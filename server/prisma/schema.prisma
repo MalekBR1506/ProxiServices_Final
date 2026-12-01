@@ -41,9 +41,41 @@ model ProviderProfile {
   ratingAvg   Float  @default(0)
   ratingCount Int    @default(0)
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  categories Category[]
+  services   Service[]
 
   @@index([latitude, longitude])
   @@index([delegation])
   @@map("provider_profiles")
+}
+
+model Category {
+  id     String @id @default(cuid())
+  slug   String @unique
+  nameFr String
+  nameAr String
+  nameEn String
+  icon   String
+
+  providers ProviderProfile[]
+  services  Service[]
+
+  @@map("categories")
+}
+
+model Service {
+  id          String   @id @default(cuid())
+  providerId  String
+  categoryId  String
+  title       String
+  description String   @db.Text
+  priceMin    Decimal? @db.Decimal(10, 3)
+  priceMax    Decimal? @db.Decimal(10, 3)
+  durationMin Int?
+
+  provider ProviderProfile @relation(fields: [providerId], references: [id], onDelete: Cascade)
+  category Category        @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+
+  @@map("services")
 }
