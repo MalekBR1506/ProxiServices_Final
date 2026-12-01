@@ -243,6 +243,7 @@ Success: `200` with `{ "booking": <booking object> }`.
 | ------ | ----------------------------- | -------------------- |
 | `POST` | `/api/bookings/{id}/review`   | The booking's client |
 | `GET`  | `/api/providers/{id}/reviews` | Anyone (no login)    |
+| `GET`  | `/api/reviews/{id}`           | Anyone (no login)    |
 
 A booking has at most one review. A review cannot be changed or deleted.
 
@@ -255,23 +256,25 @@ A booking has at most one review. A review cannot be changed or deleted.
   "rating": 5,
   "comment": "Travail rapide et propre.",
   "authorName": "Leila K.",
-  "photos": [{ "id": "cm4ph0001", "data": "data:image/jpeg;base64,/9j/4AAQSkZJRg==" }],
+  "photos": [{ "id": "cm4ph0001" }],
   "createdAt": "2026-12-08T12:00:00.000Z"
 }
 ```
 
 `authorName` is the client's first name and the first letter of their last name. `photos` keeps the
-order in which they were sent. The `data` value above is shortened.
+order in which they were sent. It holds only the photo IDs: the image data is returned only by
+[Get one review](#get-one-review), and the server never reads it from the database for any other
+route.
 
 ### Review a booking
 
 `POST /api/bookings/{id}/review` (the booking's client)
 
-| Field     | Type     | Required | Rule                                                                      |
-| --------- | -------- | -------- | ------------------------------------------------------------------------- |
-| `rating`  | integer  | yes      | From 1 to 5                                                               |
-| `comment` | string   | yes      | 1 to 1000 characters                                                      |
-| `photos`  | string[] | no       | At most 3. Each is a JPEG or PNG data URI of at most 1,000,000 characters |
+| Field     | Type     | Required | Rule                                                                    |
+| --------- | -------- | -------- | ----------------------------------------------------------------------- |
+| `rating`  | integer  | yes      | From 1 to 5                                                             |
+| `comment` | string   | yes      | 1 to 1000 characters                                                    |
+| `photos`  | string[] | no       | At most 3. Each is a JPEG or PNG data URI of at most 500,000 characters |
 
 ```json
 {
@@ -281,7 +284,8 @@ order in which they were sent. The `data` value above is shortened.
 }
 ```
 
-The app must resize and compress photos before sending them.
+Before sending a photo, the app must resize it to about 800 px on its longest side and compress it
+with a low quality setting. This keeps the whole request under Vercel's limit of about 4.5 MB.
 
 Success: `201` with `{ "review": <review object> }`. The server updates the provider's `ratingAvg`
 and `ratingCount` at the same time.
@@ -297,10 +301,11 @@ and `ratingCount` at the same time.
 
 ### List a provider's reviews
 
-`GET /api/providers/{id}/reviews?page=1&limit=10` (no login)
+`GET /api/providers/{id}/reviews?page=1&limit=20` (no login)
 
-`{id}` is the provider profile ID. Newest first. For this route `limit` defaults to `10` and cannot
-be more than `10`, because photos make the answer large. No request body. Success: `200`.
+`{id}` is the provider profile ID. Newest first. `page` and `limit` follow
+[Pagination](#pagination). Photos are listed by ID only, without their data. No request body.
+Success: `200`.
 
 ```json
 {
@@ -311,12 +316,12 @@ be more than `10`, because photos make the answer large. No request body. Succes
       "rating": 5,
       "comment": "Travail rapide et propre.",
       "authorName": "Leila K.",
-      "photos": [],
+      "photos": [{ "id": "cm4ph0001" }],
       "createdAt": "2026-12-08T12:00:00.000Z"
     }
   ],
   "page": 1,
-  "limit": 10,
+  "limit": 20,
   "total": 1,
   "ratingAvg": 5,
   "ratingCount": 1
@@ -327,6 +332,31 @@ be more than `10`, because photos make the answer large. No request body. Succes
 | ---------------------- | --------------------------- |
 | 400 `VALIDATION_ERROR` | Invalid query parameter     |
 | 404 `NOT_FOUND`        | The provider does not exist |
+
+### Get one review
+
+`GET /api/reviews/{id}` (no login)
+
+The only route that returns the image data. No request body. Success: `200`. The `data` value below is
+shortened.
+
+```json
+{
+  "review": {
+    "id": "cm4rv0001",
+    "bookingId": "cm4bk0001",
+    "rating": 5,
+    "comment": "Travail rapide et propre.",
+    "authorName": "Leila K.",
+    "photos": [{ "id": "cm4ph0001", "data": "data:image/jpeg;base64,/9j/4AAQSkZJRg==" }],
+    "createdAt": "2026-12-08T12:00:00.000Z"
+  }
+}
+```
+
+| Error           | When                      |
+| --------------- | ------------------------- |
+| 404 `NOT_FOUND` | The review does not exist |
 
 ## Notifications
 
@@ -425,10 +455,15 @@ No request body. Success: `200`. `updated` is the number of notifications that w
 
 ## Database fields
 
-**Status: waiting for Rania's confirmation.**
+**Status: agreed with Rania (schema owner) on 2026-12-01.**
 
 The base is the schema on the branch `feature/db-schema` (commit `d0dadd0`). "To add" marks what this
-contract needs and that schema does not have yet.
+contract needs and that commit does not have yet:
+
+- Rania adds the three `Booking` dates in task R1, before the first migration.
+- `ReviewPhoto` and the `photos` relation are added in task I17, with their own migration, reviewed
+  by Rania.
+- `Notification` does not change. `type` is a string, so new values need no migration.
 
 | Model          | Fields already in the schema                                                                                              | To add                                              |
 | -------------- | ------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
