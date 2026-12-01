@@ -17,12 +17,15 @@ The chosen design for the mobile app. Warm and professional: real photos and sho
 | `primary` (olive) | `#5F6B3A` | `#8E9A5E` | main buttons, active tab, checks |
 | `primaryDeep` (deep olive) | `#2C321C` | `#1B1E13` | dark sections, success screen, assistant, selected day |
 | `primaryDeep2` | `#394126` | `#252A1A` | text on light olive badges |
-| `accent` (terracotta) | `#B5562F` | `#D0714A` | selected time slot, links, highlights, destination pin |
+| `accent` (terracotta) | `#B5562F` | `#D0714A` | fills only: action button, selected time slot, progress bar, destination pin; text only at 24 px or larger |
+| `accentText` | `#9C4524` | `#D0714A` | links and small terracotta text (always this, never `accent`) |
+| `onPrimary` | `#FFFFFF` | `#171A10` | labels and icons on olive (`primary`) buttons |
+| `onAccent` | `#FFFFFF` | `#171A10` | labels and icons on terracotta (`accent`) fills |
 | `background` (sand) | `#F3ECE2` | `#171A10` | screen background |
 | `surface` (cream) | `#FBF8F3` | `#22261A` | cards, bottom sheets, inputs |
 | `surfaceAlt` | `#E7DCCB` | `#2C3122` | segmented control track, placeholders |
 | `text` (ink) | `#241C17` | `#F1EADF` | main text |
-| `textMuted` | `#7C6E62` | `#A9A391` | secondary text |
+| `textMuted` | `#6F6257` | `#A9A391` | secondary text |
 | `line` | `#E1D6C6` | `#3A3F2C` | dividers, borders |
 | `onDarkMuted` | `#B9B79F` | `#B9B79F` | secondary text on deep olive |
 | `success` | `#9DC26A` | `#9DC26A` | "online" dot |
