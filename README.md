@@ -1,1 +1,125 @@
 # ProxiService
+
+ProxiService is a mobile app for local services in Greater Tunis, Tunisia. Clients find nearby
+providers (plumbers, electricians, AC repair, painters, cleaners…) on a list and a map, book them,
+chat with them, follow the booking and review them with photos.
+
+Providers manage their profile, services, availability and service area. Admins validate providers
+and handle reports. An AI chatbot (French, Arabic, Tunisian derja, English) understands the problem
+and suggests the best-ranked providers.
+
+> Status: project setup (milestone M1). Only the empty app and `GET /api/health` exist so far.
+> Anything marked _(planned)_ below is not in the repo yet.
+
+## Stack
+
+| Part   | Technology                                                        |
+| ------ | ----------------------------------------------------------------- |
+| Mobile | Expo (SDK 58) + Expo Router + TypeScript, opened with **Expo Go** |
+| Server | Next.js (App Router, used as an API only) + TypeScript            |
+| Data   | Prisma ORM + MariaDB (local: XAMPP MySQL) _(planned)_             |
+| Auth   | JWT (`jose`) + bcrypt, Zod validation _(planned)_                 |
+| Tests  | Vitest _(planned)_                                                |
+| CI/CD  | GitHub Actions; server on Vercel, app via EAS Update _(planned)_  |
+| Style  | Prettier + ESLint in both folders                                 |
+
+## Folder structure
+
+```
+mobile/                 Expo app (all app code is in mobile/src/, the @/ alias points to it)
+  src/app/              Expo Router screens
+  src/components/       UI components            (planned)
+  src/lib/              theme, API client, auth  (planned)
+  src/i18n/             fr.json, ar.json, en.json (planned)
+server/                 Next.js API
+  app/api/health/       GET /api/health  ->  { "ok": true }
+  app/api/...           other route handlers     (planned)
+  lib/, prisma/, tests/ server code, database schema, tests (planned)
+docs/                   design, API contract, architecture (planned)
+```
+
+## Run the server
+
+Requirements: Node.js 20+ and npm.
+
+```bash
+cd server
+cp .env.example .env     # on Windows cmd: copy .env.example .env
+npm install
+npx next dev -H 0.0.0.0
+```
+
+`-H 0.0.0.0` makes the API reachable from your phone, not only from your laptop. Fill in `.env`
+with your own values (never commit it). The health check does not need the database yet.
+
+Check it works:
+
+```bash
+curl http://localhost:3000/api/health
+# {"ok":true}
+```
+
+## Run the app with Expo Go
+
+1. Install **Expo Go** on your phone (Android: Play Store, iPhone: App Store).
+2. Put your phone and your laptop on the **same Wi-Fi**.
+3. Find your laptop's Wi-Fi IP: run `ipconfig` (Windows) and read the IPv4 address of the Wi-Fi
+   adapter.
+4. Set up the app:
+
+   ```bash
+   cd mobile
+   cp .env.example .env   # on Windows cmd: copy .env.example .env
+   ```
+
+   Edit `mobile/.env` and set `EXPO_PUBLIC_API_URL="http://<your-laptop-wifi-ip>:3000"`. Do not use
+   `localhost`: on the phone it points to the phone itself.
+
+5. Start it and scan the QR code (Expo Go on Android, the Camera app on iPhone):
+
+   ```bash
+   npm install
+   npx expo start
+   ```
+
+If the phone cannot connect, use a tunnel instead: `npx expo start --tunnel` (Expo asks to install
+`@expo/ngrok` the first time).
+
+**Phone cannot reach the API?** Open `http://<your-laptop-wifi-ip>:3000/api/health` in the phone's
+browser. If it does not load, Windows Firewall is probably blocking port 3000 (common when the
+Wi-Fi is set to "Public"). Allow inbound TCP port 3000 in Windows Defender Firewall.
+
+## Quality checks
+
+Run these before every push (there is no CI yet):
+
+```bash
+# server/
+npm run lint && npx tsc --noEmit && npm run build && npm run format:check
+
+# mobile/
+npx expo lint && npx tsc --noEmit && npx expo-doctor && npm run format:check
+```
+
+`npm run format` (in `server/` or `mobile/`) fixes formatting with Prettier.
+
+## Branches and commits
+
+- `main`: releases only.
+- `develop`: integration branch (the default branch).
+- One branch per task, created from `develop`, merged back with a pull request.
+- Nobody pushes directly to `main` or `develop`.
+
+Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/), one logical
+change per commit:
+
+```
+feat(api): add health route
+fix(mobile): keep the keyboard from covering the login button
+docs(readme): add project description
+chore: add gitignore and env examples
+```
+
+## Team
+
+Malek Ben Romdhane, Rania, Imen – CS 488, MUST University.
