@@ -6,6 +6,7 @@ import bcrypt from 'bcryptjs';
 
 import { PrismaClient, Role } from '../app/generated/prisma/client';
 import { delegations } from './data/delegations';
+import { createSampleBookings } from './data/sample-bookings';
 import { createSampleProviders, serviceTemplates } from './data/sample-providers';
 
 const url = process.env.DATABASE_URL;
@@ -76,6 +77,8 @@ async function main() {
 
   await seedDemoAccounts(passwordHash, categoryIds);
   await seedSampleProviders(passwordHash, categoryIds);
+  await seedBookingsAndReviews();
+  await updateProviderRatings();
 }
 
 const DEMO_PASSWORD = 'Demo1234';
@@ -211,6 +214,95 @@ async function seedSampleProviders(passwordHash: string, categoryIds: Map<string
   }
 
   console.log(`Seeded ${providers.length} sample providers with ${serviceCount} services`);
+}
+
+async function seedBookingsAndReviews() {
+  const client = await prisma.user.findUniqueOrThrow({
+    where: { email: 'client@proxiservice.tn' },
+  });
+  const demoProfile = await prisma.providerProfile.findFirstOrThrow({
+    where: { user: { email: 'provider@proxiservice.tn' } },
+  });
+
+  const plans = createSampleBookings();
+  for (const plan of plans) {
+    const providerId =
+      plan.providerNumber === null
+        ? demoProfile.id
+        : `seed-profile-${String(plan.providerNumber).padStart(2, '0')}`;
+
+    // The service must belong to the provider of the booking.
+    const service = await prisma.service.findUniqueOrThrow({ where: { id: plan.serviceId } });
+    if (service.providerId !== providerId) {
+      throw new Error(`Service ${plan.serviceId} does not belong to provider ${providerId}`);
+    }
+
+    // Dates are only set on create: running the seed again keeps the existing dates.
+    const fields = {
+      clientId: client.id,
+      providerId,
+      serviceId: plan.serviceId,
+      status: plan.status,
+      address: plan.address,
+      description: plan.description,
+    };
+    await prisma.booking.upsert({
+      where: { id: plan.id },
+      update: fields,
+      create: {
+        id: plan.id,
+        ...fields,
+        scheduledAt: plan.scheduledAt,
+        createdAt: plan.createdAt,
+        acceptedAt: plan.acceptedAt,
+        startedAt: plan.startedAt,
+        completedAt: plan.completedAt,
+      },
+    });
+
+    if (plan.review) {
+      const review = {
+        bookingId: plan.id,
+        clientId: client.id,
+        providerId,
+        rating: plan.review.rating,
+        comment: plan.review.comment,
+      };
+      await prisma.review.upsert({
+        where: { id: plan.review.id },
+        update: review,
+        create: { id: plan.review.id, ...review, createdAt: plan.review.createdAt },
+      });
+    }
+  }
+
+  const reviewCount = plans.filter((plan) => plan.review).length;
+  console.log(`Seeded ${plans.length} bookings and ${reviewCount} reviews`);
+}
+
+// Recompute ratingAvg and ratingCount for every provider from the reviews in the database.
+async function updateProviderRatings() {
+  const grouped = await prisma.review.groupBy({
+    by: ['providerId'],
+    _avg: { rating: true },
+    _count: { rating: true },
+  });
+
+  await prisma.providerProfile.updateMany({
+    where: { id: { notIn: grouped.map((row) => row.providerId) } },
+    data: { ratingAvg: 0, ratingCount: 0 },
+  });
+  for (const row of grouped) {
+    await prisma.providerProfile.update({
+      where: { id: row.providerId },
+      data: {
+        ratingAvg: Math.round((row._avg.rating ?? 0) * 100) / 100,
+        ratingCount: row._count.rating,
+      },
+    });
+  }
+
+  console.log(`Updated ratings of ${grouped.length} providers`);
 }
 
 main()
