@@ -44,5 +44,8 @@
     "format": "prettier --write . --ignore-path ../.prettierignore",
     "format:check": "prettier --check . --ignore-path ../.prettierignore"
   },
-  "private": true
+  "private": true,
+  "engines": {
+    "node": ">=22.13 <23 || >=24.3 <25"
+  }
 }
