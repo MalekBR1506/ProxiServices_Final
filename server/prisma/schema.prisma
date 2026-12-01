@@ -26,6 +26,9 @@ model User {
   updatedAt    DateTime @updatedAt
 
   providerProfile ProviderProfile?
+  bookings        Booking[]
+  reviews         Review[]
+  notifications   Notification[]
 
   @@map("users")
 }
@@ -44,6 +47,8 @@ model ProviderProfile {
   user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
   categories Category[]
   services   Service[]
+  bookings   Booking[]
+  reviews    Review[]
 
   @@index([latitude, longitude])
   @@index([delegation])
@@ -76,6 +81,70 @@ model Service {
 
   provider ProviderProfile @relation(fields: [providerId], references: [id], onDelete: Cascade)
   category Category        @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  bookings Booking[]
 
   @@map("services")
+}
+
+enum BookingStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+model Booking {
+  id          String        @id @default(cuid())
+  clientId    String
+  providerId  String
+  serviceId   String?
+  scheduledAt DateTime
+  address     String
+  description String        @db.Text
+  status      BookingStatus @default(PENDING)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  client   User            @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  provider ProviderProfile @relation(fields: [providerId], references: [id], onDelete: Restrict)
+  service  Service?        @relation(fields: [serviceId], references: [id], onDelete: SetNull)
+  review   Review?
+
+  @@index([clientId])
+  @@index([providerId])
+  @@index([status])
+  @@map("bookings")
+}
+
+model Review {
+  id         String   @id @default(cuid())
+  bookingId  String   @unique
+  clientId   String
+  providerId String
+  rating     Int
+  comment    String   @db.Text
+  createdAt  DateTime @default(now())
+
+  booking  Booking         @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  client   User            @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  provider ProviderProfile @relation(fields: [providerId], references: [id], onDelete: Restrict)
+
+  @@map("reviews")
+}
+
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  type      String
+  title     String
+  body      String    @db.Text
+  data      Json?
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("notifications")
 }
