@@ -94,7 +94,10 @@ The servers come from `.cursor/mcp.json`.
 ## 6. Plugins and skills each person installs
 
 Our own four project skills (`proxiservice-task`, `proxiservice-git-push`, `proxiservice-design`,
-`proxiservice-api`) are in `.claude/skills/` and need no install. These extra ones are personal:
+`proxiservice-api`) are in the repo and need no install: `.claude/skills/` for Claude Code,
+`.github/skills/` for Copilot and `.cursor/skills/` for Cursor. `.claude/skills/` is the source:
+edit only there, then run `bash scripts/sync-skills.sh` (CI checks the copies). These extra ones are
+personal:
 
 **Superpowers** (planning, debugging and review workflows):
 

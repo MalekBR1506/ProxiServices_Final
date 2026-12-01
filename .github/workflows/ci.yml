@@ -125,3 +125,12 @@ jobs:
           else
             git log -1 --format=%B "${SHA}" | node scripts/strip-ai-trailers.mjs --check
           fi
+
+  # Always runs: the skill copies for Copilot and Cursor must match .claude/skills.
+  skills-in-sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check the skill copies
+        run: bash scripts/sync-skills.sh --check

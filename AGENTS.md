@@ -98,8 +98,10 @@ through `git` and `gh`.
 
 ## Skills
 
-Four project skills hold the detailed how-to. They live in `.claude/skills/` (Claude Code), and are
-copied to `.github/skills/` and `.cursor/skills/` for the other editors in a later step.
+Four project skills hold the detailed how-to. They live in `.claude/skills/` (the source, used by
+Claude Code) and are copied to `.github/skills/` (Copilot) and `.cursor/skills/` (Cursor). **Edit
+only `.claude/skills/`, then run `bash scripts/sync-skills.sh`.** CI fails if the copies are out of
+date (`bash scripts/sync-skills.sh --check`).
 
 | Skill                   | Use it when                                                      |
 | ----------------------- | ---------------------------------------------------------------- |

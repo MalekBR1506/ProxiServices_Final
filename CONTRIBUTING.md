@@ -100,9 +100,12 @@ npx expo lint && npx tsc --noEmit && npm test && npx expo-doctor && npm run form
 ```
 
 `npm run format` fixes the formatting. The CI jobs are `server` and `mobile` (each runs only when its
-folder changed), `no-ai-coauthors` (always) and `changes` (finds the changed folders). All of them
-must be green before a PR is merged. Never use `@ts-ignore`, `eslint-disable` or skipped tests to
-make a check pass.
+folder changed), `no-ai-coauthors` and `skills-in-sync` (both always run) and `changes` (finds the
+changed folders). All of them must be green before a PR is merged. Never use `@ts-ignore`,
+`eslint-disable` or skipped tests to make a check pass.
+
+If you edit a skill in `.claude/skills/`, run `bash scripts/sync-skills.sh` to update the copies for
+Copilot and Cursor (`.github/skills/`, `.cursor/skills/`). `skills-in-sync` fails if you forget.
 
 ## 6. Reviews and merging
 
