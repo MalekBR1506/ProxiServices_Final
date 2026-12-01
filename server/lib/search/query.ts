@@ -3,7 +3,15 @@ import { z } from 'zod';
 import type { Prisma } from '@/app/generated/prisma/client';
 import { prisma } from '@/lib/prisma';
 
-const SORTS = ['rating', 'price_asc', 'price_desc', 'distance'] as const;
+import { haversineKm, type Point } from './distance';
+
+const SORTS = ['distance', 'rating', 'price'] as const;
+
+export const DEFAULT_RADIUS_KM = 10;
+
+// One degree of latitude is about 111 km. Used to narrow the database query before the exact
+// distance is computed.
+const KM_PER_DEGREE = 111.2;
 
 const text = (max: number) => z.string().trim().min(1, 'Must not be empty').max(max);
 
@@ -73,25 +81,11 @@ const providerSelect = {
   },
 } satisfies Prisma.ProviderProfileSelect;
 
+type ProviderRow = Prisma.ProviderProfileGetPayload<{ select: typeof providerSelect }>;
+
 // Only the fields listed in providerSelect leave the server: no email, phone or password hash.
-export async function searchProviders(query: ProvidersQuery) {
-  // Only providers with at least one service. q, lat, lng, radius, sort and page come later.
-  const where: Prisma.ProviderProfileWhereInput = {
-    services: { some: {} },
-    ...(query.category ? { categories: { some: { slug: query.category } } } : {}),
-    ...(query.delegation ? { delegation: query.delegation } : {}),
-  };
-
-  const [providers, total] = await Promise.all([
-    prisma.providerProfile.findMany({
-      where,
-      select: providerSelect,
-      orderBy: [{ ratingAvg: 'desc' }, { ratingCount: 'desc' }, { id: 'asc' }],
-    }),
-    prisma.providerProfile.count({ where }),
-  ]);
-
-  const items = providers.map(({ user, services, ...provider }) => ({
+function toItem({ user, services, ...provider }: ProviderRow) {
+  return {
     id: provider.id,
     name: user.name,
     bio: provider.bio,
@@ -108,7 +102,65 @@ export async function searchProviders(query: ProvidersQuery) {
       priceMax: service.priceMax?.toNumber() ?? null,
       durationMin: service.durationMin,
     })),
-  }));
+  };
+}
 
-  return { items, total };
+// A square around the point that contains the whole circle: it only narrows the database query.
+// Providers without coordinates never match it.
+function boundingBox(point: Point, radiusKm: number): Prisma.ProviderProfileWhereInput {
+  const dLat = radiusKm / KM_PER_DEGREE;
+  const dLon =
+    radiusKm / (KM_PER_DEGREE * Math.max(Math.cos((point.latitude * Math.PI) / 180), 0.01));
+
+  return {
+    latitude: { gte: point.latitude - dLat, lte: point.latitude + dLat },
+    longitude: { gte: point.longitude - dLon, lte: point.longitude + dLon },
+  };
+}
+
+export async function searchProviders(query: ProvidersQuery) {
+  const point =
+    query.lat !== undefined && query.lng !== undefined
+      ? { latitude: query.lat, longitude: query.lng }
+      : null;
+  const radiusKm = query.radius ?? DEFAULT_RADIUS_KM;
+
+  // Only providers with at least one service. q, sort and page come in the next steps.
+  const where: Prisma.ProviderProfileWhereInput = {
+    services: { some: {} },
+    ...(query.category ? { categories: { some: { slug: query.category } } } : {}),
+    ...(query.delegation ? { delegation: query.delegation } : {}),
+    ...(point ? boundingBox(point, radiusKm) : {}),
+  };
+  const orderBy = [{ ratingAvg: 'desc' }, { ratingCount: 'desc' }, { id: 'asc' }] as const;
+
+  if (!point) {
+    const [providers, total] = await Promise.all([
+      prisma.providerProfile.findMany({ where, select: providerSelect, orderBy: [...orderBy] }),
+      prisma.providerProfile.count({ where }),
+    ]);
+    return { items: providers.map(toItem), total };
+  }
+
+  // With a point: exact distance, keep the providers within the radius, nearest first.
+  const providers = await prisma.providerProfile.findMany({
+    where,
+    select: providerSelect,
+    orderBy: [...orderBy],
+  });
+  const items = providers
+    .flatMap((provider) => {
+      if (provider.latitude === null || provider.longitude === null) {
+        return [];
+      }
+      const distance = haversineKm(point, {
+        latitude: provider.latitude,
+        longitude: provider.longitude,
+      });
+      return distance <= radiusKm ? [{ ...toItem(provider), distance }] : [];
+    })
+    .sort((a, b) => a.distance - b.distance)
+    .map(({ distance, ...item }) => ({ ...item, distanceKm: Math.round(distance * 10) / 10 }));
+
+  return { items, total: items.length };
 }
