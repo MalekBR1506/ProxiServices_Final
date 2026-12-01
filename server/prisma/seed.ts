@@ -6,6 +6,7 @@ import bcrypt from 'bcryptjs';
 
 import { PrismaClient, Role } from '../app/generated/prisma/client';
 import { delegations } from './data/delegations';
+import { createSampleProviders, serviceTemplates } from './data/sample-providers';
 
 const url = process.env.DATABASE_URL;
 if (!url) {
@@ -67,19 +68,32 @@ async function main() {
   }
   console.log(`Seeded ${categories.length} categories`);
 
-  await seedDemoAccounts();
+  const categoryRows = await prisma.category.findMany({ select: { id: true, slug: true } });
+  const categoryIds = new Map(categoryRows.map((row) => [row.slug, row.id]));
+
+  // Hashed once and reused for every demo account.
+  const passwordHash = await bcrypt.hash(DEMO_PASSWORD, BCRYPT_COST);
+
+  await seedDemoAccounts(passwordHash, categoryIds);
+  await seedSampleProviders(passwordHash, categoryIds);
 }
 
 const DEMO_PASSWORD = 'Demo1234';
 const BCRYPT_COST = 10;
 
-async function seedDemoAccounts() {
+function categoryId(categoryIds: Map<string, string>, slug: string): string {
+  const id = categoryIds.get(slug);
+  if (!id) {
+    throw new Error(`Category "${slug}" is missing: seed the categories first`);
+  }
+  return id;
+}
+
+async function seedDemoAccounts(passwordHash: string, categoryIds: Map<string, string>) {
   const benArous = delegations.find((d) => d.name === 'Ben Arous');
   if (!benArous) {
     throw new Error('Ben Arous is missing from prisma/data/delegations.ts');
   }
-
-  const passwordHash = await bcrypt.hash(DEMO_PASSWORD, BCRYPT_COST);
 
   // The hash is only set on create, so running the seed again keeps the same password hash.
   await prisma.user.upsert({
@@ -113,13 +127,90 @@ async function seedDemoAccounts() {
     latitude: benArous.latitude,
     longitude: benArous.longitude,
   };
-  await prisma.providerProfile.upsert({
+  const demoCategories = [
+    { slug: 'plumbing', templates: [0, 1] },
+    { slug: 'electricity', templates: [0] },
+  ] as const;
+  const demoCategoryIds = demoCategories.map(({ slug }) => ({ id: categoryId(categoryIds, slug) }));
+
+  const providerProfile = await prisma.providerProfile.upsert({
     where: { userId: provider.id },
-    update: profile,
-    create: { userId: provider.id, ...profile },
+    update: { ...profile, categories: { set: demoCategoryIds } },
+    create: { userId: provider.id, ...profile, categories: { connect: demoCategoryIds } },
   });
 
+  // Fixed ids, so running the seed again updates these services and creates no duplicates.
+  let serviceNumber = 0;
+  for (const { slug, templates } of demoCategories) {
+    for (const templateIndex of templates) {
+      serviceNumber += 1;
+      const data = {
+        providerId: providerProfile.id,
+        categoryId: categoryId(categoryIds, slug),
+        ...serviceTemplates[slug][templateIndex],
+      };
+      await prisma.service.upsert({
+        where: { id: `seed-service-demo-${serviceNumber}` },
+        update: data,
+        create: { id: `seed-service-demo-${serviceNumber}`, ...data },
+      });
+    }
+  }
+
   console.log('Seeded demo accounts: client@proxiservice.tn, provider@proxiservice.tn');
+}
+
+async function seedSampleProviders(passwordHash: string, categoryIds: Map<string, string>) {
+  const providers = createSampleProviders();
+  let serviceCount = 0;
+
+  for (const sample of providers) {
+    const user = await prisma.user.upsert({
+      where: { email: sample.email },
+      update: { name: sample.name, phone: sample.phone, role: Role.PROVIDER },
+      create: {
+        id: sample.id,
+        name: sample.name,
+        email: sample.email,
+        phone: sample.phone,
+        passwordHash,
+        role: Role.PROVIDER,
+      },
+    });
+
+    const profile = {
+      bio: sample.bio,
+      phone: sample.phone,
+      delegation: sample.delegation,
+      latitude: sample.latitude,
+      longitude: sample.longitude,
+    };
+    const sampleCategoryIds = sample.categorySlugs.map((slug) => ({
+      id: categoryId(categoryIds, slug),
+    }));
+    const providerProfile = await prisma.providerProfile.upsert({
+      where: { userId: user.id },
+      update: { ...profile, categories: { set: sampleCategoryIds } },
+      create: {
+        id: sample.profileId,
+        userId: user.id,
+        ...profile,
+        categories: { connect: sampleCategoryIds },
+      },
+    });
+
+    for (const { id, categorySlug, ...service } of sample.services) {
+      const data = {
+        providerId: providerProfile.id,
+        categoryId: categoryId(categoryIds, categorySlug),
+        ...service,
+      };
+      await prisma.service.upsert({ where: { id }, update: data, create: { id, ...data } });
+      serviceCount += 1;
+    }
+  }
+
+  console.log(`Seeded ${providers.length} sample providers with ${serviceCount} services`);
 }
 
 main()
