@@ -1,7 +1,5 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Get a free hosted Postgres database in seconds: `npx create-db`
+// Prisma schema for ProxiService (MariaDB / MySQL).
+// Docs: https://pris.ly/d/prisma-schema
 
 generator client {
   provider = "prisma-client"
@@ -10,4 +8,42 @@ generator client {
 
 datasource db {
   provider = "mysql"
+}
+
+enum Role {
+  CLIENT
+  PROVIDER
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  phone        String
+  passwordHash String
+  role         Role
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  providerProfile ProviderProfile?
+
+  @@map("users")
+}
+
+model ProviderProfile {
+  id          String @id @default(cuid())
+  userId      String @unique
+  bio         String @db.Text
+  phone       String
+  delegation  String
+  latitude    Float?
+  longitude   Float?
+  ratingAvg   Float  @default(0)
+  ratingCount Int    @default(0)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([latitude, longitude])
+  @@index([delegation])
+  @@map("provider_profiles")
 }
