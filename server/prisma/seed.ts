@@ -3,6 +3,7 @@ import 'dotenv/config';
 import { PrismaMariaDb } from '@prisma/adapter-mariadb';
 
 import { PrismaClient } from '../app/generated/prisma/client';
+import { delegations } from './data/delegations';
 
 const url = process.env.DATABASE_URL;
 if (!url) {
@@ -53,6 +54,8 @@ const categories = [
 ];
 
 async function main() {
+  console.log(`Loaded ${delegations.length} delegations`);
+
   for (const { slug, ...data } of categories) {
     await prisma.category.upsert({
       where: { slug },
