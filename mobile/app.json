@@ -1,11 +1,11 @@
 {
   "expo": {
-    "name": "mobile",
-    "slug": "mobile",
+    "name": "ProxiService",
+    "slug": "proxiservice",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "mobile",
+    "scheme": "proxiservice",
     "userInterfaceStyle": "automatic",
     "ios": {
       "icon": "./assets/expo.icon"
