@@ -59,6 +59,15 @@ curl http://localhost:3000/api/health
 # {"ok":true}
 ```
 
+## Database (XAMPP)
+
+1. Install XAMPP and start **MySQL** in the XAMPP Control Panel.
+2. Open <http://localhost/phpmyadmin> and run:
+   `CREATE DATABASE proxiservice CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;`
+3. In `server/`, copy `.env.example` to `.env`, then run `npx prisma migrate dev`.
+
+Full steps and troubleshooting (port 3306 busy, MySQL not starting): [docs/database.md](docs/database.md).
+
 ## Run the app with Expo Go
 
 1. Install **Expo Go** on your phone (Android: Play Store, iPhone: App Store).
