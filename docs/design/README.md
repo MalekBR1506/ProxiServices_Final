@@ -6,7 +6,7 @@ The chosen design for the mobile app. Warm and professional: real photos and sho
 
 | Folder | What it is |
 |---|---|
-| `screens/` | PNG of the 9 client screens (2x). `00-overview.png` shows them all together |
+| `screens/` | PNG of the 20 screens (client, auth, provider, admin) at 2x. `00-overview.png` shows them all together |
 | `video/atelier-parcours-complet.mp4` | 50-second walkthrough with every transition, the motion reference |
 | `prototype/` | The clickable HTML prototype the screens come from (open `prototype/index.html` with a local server, e.g. `npx serve prototype`). Exact colours, sizes and timings are in its CSS |
 
@@ -95,7 +95,7 @@ All motion with Reanimated. Respect "reduce motion" (AccessibilityInfo): no para
 
 ## Screens
 
-All 20 screens are in `screens/` (2x PNG) and in the prototype (`prototype/index.html`; open a single screen with `#s=login`, `#s=search`, `#s=bookings`, `#s=chat`, `#s=requests`, `#s=agenda`, `#s=services`, `#s=overview`, `#s=providers`, `#s=reports`).
+All 20 screens are in `screens/` (2x PNG) and in the prototype (`prototype/index.html`; open a single screen with `#s=login`, `#s=register`, `#s=search`, `#s=bookings`, `#s=chat`, `#s=requests`, `#s=agenda`, `#s=services`, `#s=overview`, `#s=providers`, `#s=reports`).
 
 | # | Screen | Role |
 |---|---|---|
