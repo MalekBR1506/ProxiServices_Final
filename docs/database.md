@@ -34,13 +34,66 @@ ProxiService uses Prisma with MariaDB. Locally, the database comes from XAMPP's 
    not committed. If it is ever missing, for example after deleting that folder, run
    `npx prisma generate` by hand.
 
-6. Fill the database with demo data (after task R2):
+6. Fill the database with demo data (see [Demo data](#demo-data-seed)):
 
    ```bash
    npx prisma db seed
    ```
 
 7. Start the API: see [Run the server](../README.md#run-the-server) for `npx next dev -H 0.0.0.0`.
+
+## Demo data (seed)
+
+`npx prisma db seed` fills an empty database with demo data. You can run it twice: it updates the
+same rows and creates no duplicates. Booking dates are relative to the day of the first run and are
+not changed by later runs.
+
+Demo accounts (password for both: `Demo1234`):
+
+| Role     | Email                      | Notes                                          |
+| -------- | -------------------------- | ---------------------------------------------- |
+| Client   | `client@proxiservice.tn`   | Owns all the sample bookings                   |
+| Provider | `provider@proxiservice.tn` | Ben Arous, 2 categories, 3 services, 3 reviews |
+
+> **Local development only.** These accounts have a public password. Never run the seed against a
+> production database.
+
+What the seed creates:
+
+- 8 categories (plumbing, electricity, ac-repair, carpentry, painting, cleaning, locksmith, appliances)
+  with names in French, Arabic and English.
+- 22 users and 21 provider profiles: the 2 demo accounts and 20 sample providers
+  (`provider01@proxiservice.tn` to `provider20@proxiservice.tn`, same password), spread over 19
+  delegations of Greater Tunis, each with 1 to 3 categories.
+- 57 services with prices in DT.
+- 12 bookings: the demo client and provider have one in every status (`PENDING`, `ACCEPTED`,
+  `DECLINED`, `IN_PROGRESS`, `COMPLETED`, `CANCELLED`) plus 2 more `COMPLETED`; 4 other providers
+  have one `COMPLETED` booking each.
+- 7 reviews, one per `COMPLETED` booking. `ratingAvg` and `ratingCount` of every provider are
+  computed from them (the demo provider has 4.67 and 3).
+
+Coordinates of the sample providers are random points within about 2 km of a delegation centre. The
+27 delegations of Greater Tunis (Tunis, Ariana, Ben Arous and Manouba) and their centre coordinates
+are in `server/prisma/data/delegations.ts`. The sample phone numbers are random and not real.
+
+## Reset the database
+
+To delete everything and start again from the migrations (all data is lost):
+
+```bash
+cd server
+npx prisma migrate reset
+```
+
+This drops the database and applies the migrations again, but it does **not** run the seed, and it
+recreates the database with the server's default collation (`utf8mb4_general_ci`). Afterwards, run:
+
+```bash
+mysql.exe -u root -e "ALTER DATABASE proxiservice CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+npx prisma db seed
+```
+
+(`mysql.exe` is in `C:\xampp\mysql\bin`; you can also run the `ALTER DATABASE` line in phpMyAdmin.)
 
 ## Troubleshooting
 
