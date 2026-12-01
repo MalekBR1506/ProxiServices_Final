@@ -90,6 +90,12 @@ checks (`server`, `mobile`, `no-ai-coauthors`). Node 24 LTS (see `.nvmrc`).
 - **Screens:** accessible (labels, 44 pt touch targets), safe areas, keyboard avoiding, French,
   Arabic and English with RTL for Arabic, light and dark themes.
 
+## AI tools
+
+The shared MCP servers (GitHub read-only, Context7, Figma) and how to connect them in Claude Code,
+VS Code Copilot and Cursor are in `AI_TOOLS.md`. MCP is for reading only: commits, PRs and reviews go
+through `git` and `gh`.
+
 ## Skills
 
 Four project skills hold the detailed how-to. They live in `.claude/skills/` (Claude Code), and are
