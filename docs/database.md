@@ -29,6 +29,11 @@ ProxiService uses Prisma with MariaDB. Locally, the database comes from XAMPP's 
    npx prisma migrate dev
    ```
 
+   `npm install` also generates the Prisma client automatically (it runs `prisma generate` and
+   does not need `DATABASE_URL`). The client is written to `server/app/generated/prisma`, which is
+   not committed. If it is ever missing, for example after deleting that folder, run
+   `npx prisma generate` by hand.
+
 6. Fill the database with demo data (after task R2):
 
    ```bash
