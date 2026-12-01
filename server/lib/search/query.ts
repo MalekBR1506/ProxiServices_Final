@@ -4,8 +4,7 @@ import type { Prisma } from '@/app/generated/prisma/client';
 import { prisma } from '@/lib/prisma';
 
 import { haversineKm, type Point } from './distance';
-
-const SORTS = ['distance', 'rating', 'price'] as const;
+import { defaultSort, lowestPriceMin, paginate, type Rankable, SORTS, sortProviders } from './sort';
 
 export const DEFAULT_RADIUS_KM = 10;
 
@@ -118,6 +117,8 @@ function boundingBox(point: Point, radiusKm: number): Prisma.ProviderProfileWher
   };
 }
 
+type Candidate = Rankable & { item: ReturnType<typeof toItem> };
+
 export async function searchProviders(query: ProvidersQuery) {
   const point =
     query.lat !== undefined && query.lng !== undefined
@@ -125,42 +126,45 @@ export async function searchProviders(query: ProvidersQuery) {
       : null;
   const radiusKm = query.radius ?? DEFAULT_RADIUS_KM;
 
-  // Only providers with at least one service. q, sort and page come in the next steps.
+  // Only providers with at least one service. q comes in the next step.
   const where: Prisma.ProviderProfileWhereInput = {
     services: { some: {} },
     ...(query.category ? { categories: { some: { slug: query.category } } } : {}),
     ...(query.delegation ? { delegation: query.delegation } : {}),
     ...(point ? boundingBox(point, radiusKm) : {}),
   };
-  const orderBy = [{ ratingAvg: 'desc' }, { ratingCount: 'desc' }, { id: 'asc' }] as const;
+  const providers = await prisma.providerProfile.findMany({ where, select: providerSelect });
 
-  if (!point) {
-    const [providers, total] = await Promise.all([
-      prisma.providerProfile.findMany({ where, select: providerSelect, orderBy: [...orderBy] }),
-      prisma.providerProfile.count({ where }),
-    ]);
-    return { items: providers.map(toItem), total };
-  }
+  // 1. Filter (and measure the distance when there is a point).
+  const candidates = providers.flatMap((provider): Candidate[] => {
+    const item = toItem(provider);
+    const candidate = {
+      item,
+      id: item.id,
+      ratingAvg: item.ratingAvg,
+      ratingCount: item.ratingCount,
+      lowestPriceMin: lowestPriceMin(item.services),
+    };
 
-  // With a point: exact distance, keep the providers within the radius, nearest first.
-  const providers = await prisma.providerProfile.findMany({
-    where,
-    select: providerSelect,
-    orderBy: [...orderBy],
+    if (!point) {
+      return [{ ...candidate, distance: null }];
+    }
+    // Providers without coordinates are left out when a point is given.
+    if (item.latitude === null || item.longitude === null) {
+      return [];
+    }
+    const distance = haversineKm(point, { latitude: item.latitude, longitude: item.longitude });
+    return distance <= radiusKm ? [{ ...candidate, distance }] : [];
   });
-  const items = providers
-    .flatMap((provider) => {
-      if (provider.latitude === null || provider.longitude === null) {
-        return [];
-      }
-      const distance = haversineKm(point, {
-        latitude: provider.latitude,
-        longitude: provider.longitude,
-      });
-      return distance <= radiusKm ? [{ ...toItem(provider), distance }] : [];
-    })
-    .sort((a, b) => a.distance - b.distance)
-    .map(({ distance, ...item }) => ({ ...item, distanceKm: Math.round(distance * 10) / 10 }));
 
-  return { items, total: items.length };
+  // 2. Sort, 3. paginate.
+  const sorted = sortProviders(candidates, query.sort ?? defaultSort(point !== null));
+  const { items: pageItems, ...pagination } = paginate(sorted, query.page ?? 1);
+
+  return {
+    items: pageItems.map(({ item, distance }) =>
+      distance === null ? item : { ...item, distanceKm: Math.round(distance * 10) / 10 },
+    ),
+    ...pagination,
+  };
 }
