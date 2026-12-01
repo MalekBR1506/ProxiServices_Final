@@ -5,6 +5,7 @@ import { prisma } from '@/lib/prisma';
 
 import { haversineKm, type Point } from './distance';
 import { defaultSort, lowestPriceMin, paginate, type Rankable, SORTS, sortProviders } from './sort';
+import { escapeLike } from './text';
 
 export const DEFAULT_RADIUS_KM = 10;
 
@@ -25,7 +26,8 @@ const numberParam = (min: number, max: number) =>
 export const providersQuerySchema = z.object({
   category: text(64).optional(), // category slug
   delegation: text(100).optional(), // plain string for now (exact match)
-  q: text(100).optional(),
+  // Trimmed; an empty q is ignored (it is not an error).
+  q: z.string().trim().max(100).optional(),
   lat: numberParam(-90, 90).optional(),
   lng: numberParam(-180, 180).optional(),
   radius: numberParam(0.1, 100).optional(), // km
@@ -117,6 +119,22 @@ function boundingBox(point: Point, radiusKm: number): Prisma.ProviderProfileWher
   };
 }
 
+// Text search: the provider's name, its bio or the title of one of its services.
+// `contains` becomes SQL LIKE. On MariaDB the comparison ignores case and accents because the
+// columns use the utf8mb4_unicode_ci collation (Prisma's `mode: 'insensitive'` is not needed and is
+// not available for MySQL/MariaDB).
+// `%` and `_` in q are escaped first (Prisma does not do it), so they are matched as plain text.
+function textSearch(q: string): Prisma.ProviderProfileWhereInput {
+  const contains = escapeLike(q);
+  return {
+    OR: [
+      { user: { name: { contains } } },
+      { bio: { contains } },
+      { services: { some: { title: { contains } } } },
+    ],
+  };
+}
+
 type Candidate = Rankable & { item: ReturnType<typeof toItem> };
 
 export async function searchProviders(query: ProvidersQuery) {
@@ -126,11 +144,12 @@ export async function searchProviders(query: ProvidersQuery) {
       : null;
   const radiusKm = query.radius ?? DEFAULT_RADIUS_KM;
 
-  // Only providers with at least one service. q comes in the next step.
+  // Only providers with at least one service, then the filters.
   const where: Prisma.ProviderProfileWhereInput = {
     services: { some: {} },
     ...(query.category ? { categories: { some: { slug: query.category } } } : {}),
     ...(query.delegation ? { delegation: query.delegation } : {}),
+    ...(query.q ? textSearch(query.q) : {}),
     ...(point ? boundingBox(point, radiusKm) : {}),
   };
   const providers = await prisma.providerProfile.findMany({ where, select: providerSelect });
