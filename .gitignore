@@ -1,0 +1,19 @@
+# dependencies
+node_modules
+
+# build output
+.expo
+.next
+dist
+web-build
+coverage
+
+# env files (real secrets stay local; only .env.example is committed)
+.env
+.env.local
+.env.*
+!.env.example
+
+# logs and OS files
+*.log
+.DS_Store
