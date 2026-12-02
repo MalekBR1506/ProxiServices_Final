@@ -162,14 +162,18 @@ The password is compared exactly: spaces and capital letters count. The email is
 
 ### Current user
 
-`GET /api/auth/me` (anyone logged in). Built in M6, step 4.
+`GET /api/auth/me` (anyone logged in). Send `Authorization: Bearer <token>`.
 
 No body. Success: `200` with `{ "user": <user object> }`. The user is read from the database, so
-`role` is the current one.
+`role` is the current one. The response is `Cache-Control: no-store`.
 
 | Error                 | When                                                           |
 | --------------------- | -------------------------------------------------------------- |
 | 401 `UNAUTHENTICATED` | No token, an invalid or expired token, or the user was deleted |
+
+The 401 is always the same, whatever is wrong with the token: message `Not logged in.` and header
+`WWW-Authenticate: Bearer`. A server without `JWT_SECRET` answers a
+server error, not a 401.
 
 ## Bookings
 
