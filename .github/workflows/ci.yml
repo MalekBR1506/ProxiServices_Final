@@ -1,0 +1,136 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [develop, main]
+  push:
+    branches: [develop, main]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Detects which folders changed, so each group only runs when needed.
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      server: ${{ steps.filter.outputs.server }}
+      mobile: ${{ steps.filter.outputs.mobile }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: filter
+        uses: dorny/paths-filter@v4
+        with:
+          filters: |
+            server:
+              - 'server/**'
+              - '.nvmrc'
+              - '.github/workflows/ci.yml'
+            mobile:
+              - 'mobile/**'
+              - '.nvmrc'
+              - '.github/workflows/ci.yml'
+
+  server:
+    needs: changes
+    if: needs.changes.outputs.server == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: server
+    services:
+      mariadb:
+        image: mariadb:11
+        env:
+          # Throwaway password for the CI container only.
+          MARIADB_ROOT_PASSWORD: root
+          MARIADB_DATABASE: proxiservice_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    env:
+      DATABASE_URL: mysql://root:root@127.0.0.1:3306/proxiservice_test
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - name: Apply Prisma migrations
+        if: ${{ hashFiles('server/prisma/**') != '' }}
+        run: npx prisma migrate deploy
+      - run: npm test
+      - run: npm run build
+
+  mobile:
+    needs: changes
+    if: needs.changes.outputs.mobile == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - run: npm ci
+      - run: npx expo lint
+      - run: npx tsc --noEmit
+      - run: npm test -- --passWithNoTests
+      - run: npx expo-doctor
+
+  # Always runs: catches AI co-author lines from cloud agents or a laptop where the hook did not run.
+  no-ai-coauthors:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - name: Test the check script
+        run: node --test "scripts/**/*.test.mjs"
+      - name: Check commit messages
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+          BEFORE: ${{ github.event.before }}
+          SHA: ${{ github.sha }}
+        run: |
+          if [ "$EVENT" = "pull_request" ]; then
+            git log --format=%B "origin/${BASE_REF}..HEAD" | node scripts/strip-ai-trailers.mjs --check
+          elif [ -n "$BEFORE" ] && ! echo "$BEFORE" | grep -qE '^0+$' && git cat-file -e "${BEFORE}^{commit}" 2>/dev/null; then
+            git log --format=%B "${BEFORE}..${SHA}" | node scripts/strip-ai-trailers.mjs --check
+          else
+            git log -1 --format=%B "${SHA}" | node scripts/strip-ai-trailers.mjs --check
+          fi
+
+  # Always runs: the skill copies for Copilot and Cursor must match .claude/skills.
+  skills-in-sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check the skill copies
+        run: bash scripts/sync-skills.sh --check

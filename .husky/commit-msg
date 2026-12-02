@@ -1,0 +1,2 @@
+node scripts/strip-ai-trailers.mjs "$1"
+npx --no -- commitlint --edit "$1"

@@ -40,7 +40,8 @@ docs/                   design, API contract, architecture (planned)
 
 ## Run the server
 
-Requirements: Node.js 20+ and npm.
+Requirements: Node 24 LTS and npm. We all use Node 24 LTS (`nvm use` / nvm-windows; the version is
+pinned in `.nvmrc`).
 
 ```bash
 cd server
@@ -65,7 +66,8 @@ curl http://localhost:3000/api/health
 2. Open <http://localhost/phpmyadmin> and run:
    `CREATE DATABASE proxiservice CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;`
 3. In `server/`, copy `.env.example` to `.env`, run `npm install` (it generates the Prisma client
-   automatically; `npx prisma generate` is the manual fallback), then run `npx prisma migrate dev`.
+   automatically; `npx prisma generate` is the manual fallback), then run `npx prisma migrate dev`
+   and `npx prisma db seed` (demo accounts and sample data, local development only).
 
 Full steps and troubleshooting (port 3306 busy, MySQL not starting): [docs/database.md](docs/database.md).
 
