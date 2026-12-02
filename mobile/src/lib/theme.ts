@@ -331,6 +331,86 @@ export const statTile = {
   deltaGap: 6,
 } as const;
 
+// Sheet, select, toast, segmented control, chip and screen metrics, from the prototype CSS
+// (`.scrim`, `.sheet`, `.grab`, `.seg`, `.chip`, `.body`) and docs/design/screens/06-booking-sheet.png.
+export const sheet = {
+  scrim: 'rgba(24,19,14,0.42)',
+  blurIntensity: 10,
+  handleWidth: 42,
+  handleHeight: 5,
+  handleRadius: 3,
+  handleGap: 16,
+  paddingTop: 12,
+  paddingBottom: 30,
+  // The sheet is at most this share of the screen height.
+  maxHeightRatio: 0.9,
+  // Drag down further than this (points) or faster than this (points / ms) to close it.
+  closeDistance: 80,
+  closeVelocity: 0.8,
+} as const;
+
+export const select = {
+  optionHeight: 56,
+  optionGap: 14,
+  radioSize: 22,
+  radioBorderWidth: 2,
+  radioDotSize: 10,
+  chevronSize: 20,
+} as const;
+
+// The toast is a dark pill in both light and dark mode (like the tab bar and the alert tile), so it
+// uses fixed tokens: ink background, cream text, the dark-mode icon colours.
+export const toast = {
+  background: lightColors.text,
+  text: lightColors.surface,
+  border: darkColors.line,
+  success: darkColors.success,
+  error: darkColors.error,
+  info: lightColors.onDarkMuted,
+  paddingVertical: 14,
+  paddingHorizontal: 18,
+  gap: 10,
+  iconSize: 20,
+  // How long it stays on screen (ms) and the gap above the tab bar.
+  duration: 3000,
+  offsetAboveBar: 12,
+  maxWidth: 480,
+} as const;
+
+export const segmented = {
+  padding: 4,
+  radius: 16,
+  pillRadius: 12,
+  itemHeight: 44,
+  fontSize: 13,
+  // Soft shadow of the sliding pill.
+  pillShadow: {
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.15,
+    shadowRadius: 6,
+    elevation: 2,
+  },
+} as const;
+
+export const chip = {
+  paddingVertical: 10,
+  paddingHorizontal: 14,
+  fontSize: 13,
+  gap: 8,
+  borderWidth: 1,
+  iconSize: 14,
+} as const;
+
+export const screen = {
+  // The content panel overlaps the hero by this much, and starts this far below its top edge.
+  heroOverlap: 28,
+  contentPaddingTop: 26,
+  // Backdrop over the status bar: light blur, and the sand colour at this opacity on top of it.
+  statusBarBlur: 20,
+  statusBarOpacity: 0.85,
+} as const;
+
 // '#RRGGBB' + 0..1 opacity -> 'rgba(r,g,b,a)'.
 export function withAlpha(hex: string, opacity: number): string {
   const value = hex.replace('#', '');
@@ -356,6 +436,12 @@ export type Theme = {
   avatar: typeof avatar;
   statRow: typeof statRow;
   statTile: typeof statTile;
+  sheet: typeof sheet;
+  select: typeof select;
+  toast: typeof toast;
+  segmented: typeof segmented;
+  chip: typeof chip;
+  screen: typeof screen;
   // The tab bar colours for the current mode: tabBar.light or tabBar.dark.
   tabBarColors: TabBarPalette;
 };
@@ -376,6 +462,12 @@ const lightTheme: Theme = {
   avatar,
   statRow,
   statTile,
+  sheet,
+  select,
+  toast,
+  segmented,
+  chip,
+  screen,
   tabBarColors: tabBar.light,
 };
 

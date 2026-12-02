@@ -7,11 +7,22 @@ import { Easing } from 'react-native-reanimated';
 // Screen transitions, fades and reveals.
 export const ease = Easing.bezier(0.22, 0.8, 0.2, 1);
 
-// Bottom sheet, segmented pill, day marker, selected slot. Use with withSpring(value, spring).
-export const spring = { damping: 18, stiffness: 180 } as const;
+// Small sliding things: segmented pill, day marker, tab bar pill, selected slot, press scale.
+// Use with withSpring(value, spring). overshootClamping stops it from visibly passing its target.
+// design-owner decision, synced to docs/design in M3 step 5
+export const spring = { damping: 18, stiffness: 180, overshootClamping: true } as const;
 
 // Durations in ms.
-export const dur = { fast: 250, base: 400, slow: 750, hero: 900 } as const;
+export const dur = {
+  fast: 250,
+  base: 400,
+  slow: 750,
+  hero: 900,
+  // Bottom sheets (Sheet, Select sheet) slide with `ease`, no spring, so they never bounce.
+  // design-owner decision, synced to docs/design in M3 step 5
+  sheetOpen: 380,
+  sheetClose: 260,
+} as const;
 
 // true when the phone has "reduce motion" on. When true: no parallax, no auto-playing video,
 // instant transitions (use duration 0 or skip the animation).
