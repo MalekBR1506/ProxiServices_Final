@@ -1,13 +1,12 @@
 import type { Prisma } from '../../app/generated/prisma/client';
-// Relative path on purpose: the tests replace this module with vi.mock, and Vitest does not know the
-// "@/" alias.
 import { prisma } from '../prisma';
 import { getBearerToken } from './bearer';
 import { verifyToken } from './session';
 
 // The fields of a user that may leave the server. passwordHash is never selected, so it can not end
-// up in a response or a log by mistake. Add a field here only if it is safe to show.
-const currentUserSelect = {
+// up in a response or a log by mistake. Add a field here only if it is safe to show. The auth routes
+// use it too, so the user object is the same everywhere (docs/api-contract.md, "The user object").
+export const currentUserSelect = {
   id: true,
   name: true,
   email: true,

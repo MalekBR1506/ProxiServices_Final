@@ -1,0 +1,20 @@
+// Responses of the auth routes. Every one of them is `no-store`: a token or a user must never be
+// kept in a cache. Errors have the shape of docs/api-contract.md: { error: { code, message } }.
+// (Validation errors come from lib/api-error.ts.)
+const NO_STORE = { 'Cache-Control': 'no-store' };
+
+export function authJson(body: unknown, status: number): Response {
+  return Response.json(body, { status, headers: NO_STORE });
+}
+
+export function authError(
+  status: 401 | 409,
+  code: 'EMAIL_TAKEN' | 'INVALID_CREDENTIALS' | 'UNAUTHENTICATED',
+  message: string,
+): Response {
+  return authJson({ error: { code, message } }, status);
+}
+
+export function emailTaken(): Response {
+  return authError(409, 'EMAIL_TAKEN', 'This email is already registered.');
+}
