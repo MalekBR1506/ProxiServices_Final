@@ -1,4 +1,14 @@
+export { Avatar } from './Avatar';
+export type { AvatarProps, AvatarSize } from './Avatar';
+export { Badge } from './Badge';
+export type { BadgeProps, BadgeVariant, StatusVariant } from './Badge';
 export { Button } from './Button';
 export type { ButtonProps, ButtonSize, ButtonVariant } from './Button';
+export { Card } from './Card';
+export type { CardProps, CardSize } from './Card';
+export { StatRow } from './StatRow';
+export type { Stat, StatRowProps } from './StatRow';
+export { StatTile } from './StatTile';
+export type { StatTileProps } from './StatTile';
 export { TextField } from './TextField';
 export type { TextFieldProps } from './TextField';

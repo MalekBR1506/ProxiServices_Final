@@ -285,6 +285,52 @@ export const textField = {
   strengthRadius: 2,
 } as const;
 
+// Card, badge, avatar and stat metrics, from the prototype CSS (`.card`, `.badge`, `.stat`, `.av`,
+// `.av2`, `.stats`, `.kpis`, `.tile`) and the screens 04-provider.png and 18-admin-overview.png.
+export const card = {
+  padding: 18,
+  // Corner radius by card size.
+  radius: { sm: 20, md: 24, lg: 26 },
+} as const;
+
+export const badge = {
+  paddingVertical: 6,
+  paddingHorizontal: 11,
+  statusPaddingVertical: 5,
+  statusPaddingHorizontal: 10,
+  gap: 6,
+  fontSize: 12,
+  iconSize: 14,
+} as const;
+
+export const avatar = {
+  // Side of the avatar in points, by size.
+  sizes: { sm: 32, md: 44, lg: 64, xl: 96 },
+  // Initials are this fraction of the avatar side (16 / 44 in the design).
+  initialsRatio: 0.36,
+  // Bottom corners of the arched variant (the top is a full half circle).
+  archBottomRadius: 12,
+} as const;
+
+export const statRow = {
+  paddingVertical: 18,
+  compactPaddingVertical: 14,
+  compactNumberSize: 22,
+  labelFontSize: 12,
+  dividerWidth: 1,
+} as const;
+
+export const statTile = {
+  padding: 16,
+  radius: 22,
+  gap: 6,
+  labelFontSize: 12,
+  numberFontSize: 30,
+  numberLineHeight: 33,
+  deltaIconSize: 16,
+  deltaGap: 6,
+} as const;
+
 // '#RRGGBB' + 0..1 opacity -> 'rgba(r,g,b,a)'.
 export function withAlpha(hex: string, opacity: number): string {
   const value = hex.replace('#', '');
@@ -305,6 +351,11 @@ export type Theme = {
   tabBar: typeof tabBar;
   button: typeof button;
   textField: typeof textField;
+  card: typeof card;
+  badge: typeof badge;
+  avatar: typeof avatar;
+  statRow: typeof statRow;
+  statTile: typeof statTile;
   // The tab bar colours for the current mode: tabBar.light or tabBar.dark.
   tabBarColors: TabBarPalette;
 };
@@ -320,6 +371,11 @@ const lightTheme: Theme = {
   tabBar,
   button,
   textField,
+  card,
+  badge,
+  avatar,
+  statRow,
+  statTile,
   tabBarColors: tabBar.light,
 };
 
