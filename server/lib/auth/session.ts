@@ -1,0 +1,60 @@
+import { jwtVerify, SignJWT } from 'jose';
+
+import type { Role } from '../../app/generated/prisma/client';
+
+// Login tokens: a signed JWT (HS256) that says who the user is (`sub` = user id) and which role they
+// have. The secret comes from JWT_SECRET (server/.env.example). A token is valid for 7 days.
+const ALGORITHM = 'HS256';
+const EXPIRES_IN = '7d';
+const MIN_SECRET_LENGTH = 32;
+
+// Roles a token may carry. Typed with the Prisma enum, so a role that does not exist is a type error.
+// A role that is not in this list (for example a new one added later) is refused until it is added here.
+const ROLES: readonly Role[] = ['CLIENT', 'PROVIDER'];
+
+export type Session = { userId: string; role: Role };
+
+// Read at each use (not cached) so a configuration problem shows up as a clear error and tests can
+// change the value. It throws instead of returning null: a missing secret is a server problem, not
+// a bad token.
+function getSecret(): Uint8Array {
+  const secret = process.env.JWT_SECRET;
+  if (!secret) {
+    throw new Error('JWT_SECRET is not set. Add it to server/.env (see server/.env.example).');
+  }
+  if (secret.length < MIN_SECRET_LENGTH) {
+    throw new Error(
+      `JWT_SECRET is too short (${secret.length} characters): it must be at least ${MIN_SECRET_LENGTH}. See server/.env.example.`,
+    );
+  }
+  return new TextEncoder().encode(secret);
+}
+
+export async function signToken({ userId, role }: Session): Promise<string> {
+  return new SignJWT({ role })
+    .setProtectedHeader({ alg: ALGORITHM })
+    .setSubject(userId)
+    .setIssuedAt()
+    .setExpirationTime(EXPIRES_IN)
+    .sign(getSecret());
+}
+
+function isRole(value: unknown): value is Role {
+  return typeof value === 'string' && (ROLES as readonly string[]).includes(value);
+}
+
+// Returns the session of a valid token, or null for any token problem: tampered, expired, malformed,
+// signed with another secret or another algorithm, or with missing or unknown claims. It only throws
+// when JWT_SECRET itself is missing or too short.
+export async function verifyToken(token: string): Promise<Session | null> {
+  const secret = getSecret();
+  try {
+    const { payload } = await jwtVerify(token, secret, { algorithms: [ALGORITHM] });
+    if (typeof payload.sub !== 'string' || payload.sub === '' || !isRole(payload.role)) {
+      return null;
+    }
+    return { userId: payload.sub, role: payload.role };
+  } catch {
+    return null;
+  }
+}

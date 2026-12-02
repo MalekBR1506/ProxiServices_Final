@@ -42,3 +42,6 @@ yarn-error.log*
 next-env.d.ts
 
 /app/generated/prisma
+
+# written and re-created by `next dev` (Next.js notice for AI tools): not ours, never commit it
+/AGENTS.md
