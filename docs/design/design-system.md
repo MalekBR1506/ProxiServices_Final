@@ -2,7 +2,7 @@
 
 The rules and values every screen and component of the app follows. It comes from [README.md](README.md), which comes from the team's `DESIGN.md`. The same values are in [tokens.json](tokens.json): M4 imports that file into `mobile/src/lib/theme.ts`. **README.md, this file and `tokens.json` must always say the same thing.** If you change one, change the three.
 
-Skills for the AI tools (design, screen, motion, media, i18n, charts, ui review) are added in the next step of this task.
+`mobile/src/lib/theme.ts` and `motion.ts` are built from this file. The AI tools read it through the project skills in `.claude/skills/` (design, screen, motion, media, a11y-i18n, charts and ui-review); update the skills when this file changes.
 
 ## 1. Colours
 
@@ -28,6 +28,7 @@ Every colour is a token with a light and a dark value. Never write a hex in a sc
 | `onDarkMuted` | `#B9B79F` | `#B9B79F` | secondary text on deep olive |
 | `success` | `#9DC26A` | `#9DC26A` | "online" dot |
 | `disabled` | `#B7AF9F` | `#4A4A3C` | disabled buttons |
+| `error` | `#B3261E` | `#F28B82` | field errors: the message, its alert icon and the 1.5 px field border (always an icon and a message; `status.critical` is for badges only) |
 
 Rules:
 
@@ -36,6 +37,8 @@ Rules:
 - Terracotta **text** (links, small labels) is always `accentText`. `accent` is for fills, and for text at 24 px or larger.
 - The label on an olive or terracotta button is `onPrimary` / `onAccent`: white in light mode, dark ink (`#171A10`) in dark mode.
 - White text only on olive, deep olive, terracotta or a dark photo gradient. Elsewhere use `text` or `textMuted`.
+- **Errors** use `error` for the message, its alert icon and the field border, always together: an icon, a message and the colour. `status.critical` is only for badges.
+- **Floating tab bar in dark mode** is solid terracotta (`#D0714A`): the only terracotta that is not an action button or a small accent.
 - Photos and videos get a light grade so they match: `saturate 0.82, contrast 1.04, sepia 0.08`.
 
 ### Status colours (badges)
@@ -100,10 +103,16 @@ Text must keep working at font scale 1.3 without being clipped.
 
 ## 4. Layout patterns
 
-- **Floating tab bar:** dark pill (`rgba(36,28,23,.86)` + blur), centred, 24 from the bottom. The active tab is a cream pill with icon + label; the others are icons only. It hides when scrolling down and comes back when scrolling up.
+- **Floating tab bar:** a centred pill, 24 from the bottom (or the bottom safe area if larger). The active tab is a pill with icon + label; the others are icons only. It hides when scrolling down and comes back when scrolling up.
+  - Light mode: dark glass `rgba(36,28,23,.86)` + blur 20, inactive icons `#B9B79F`, active pill cream `#FBF8F3` with ink `#241C17` icon and label.
+  - Dark mode: **solid terracotta `#D0714A`** (opacity 1, no blur), inactive icons `#171A10`, active pill `#171A10` with `#F1EADF` icon and label. Contrast: bar against the page 5.2:1, icons 5.2:1, active label 14.8:1.
+  - The solid terracotta bar in dark mode is the **only exception to the orange-touch rule**: it is navigation, not an action.
 - **Hero:** full-width video or photo with a gradient (dark top, deep olive bottom), headline at the bottom left.
 - **Content sheet:** the content after a hero starts in a sand panel with 28 top corners that overlaps the hero by 28.
 - **Rails:** horizontal lists with snap, 22 left padding, 12 gap.
+- **Bottom sheet:** cream `surface`, 28 top radius, a 42 × 5 drag handle, over a dimmed backdrop (`rgba(24,19,14,.42)`) with a light blur. It slides up smoothly and **never bounces**: 380 ms open, 260 ms close, both with `ease`. It closes on a backdrop tap, a drag down on the handle and the Android back button.
+- **SegmentedControl:** track `surfaceAlt`, 4 padding, radius 16, items 44 high. The selected pill slides with `spring` and is `surface` (cream) in light mode and `line` (`#3A3F2C`, lighter than the track) in dark mode.
+- **Status-bar band:** `Screen` puts a band in the `background` (sand) colour at 85% over a light blur (opaque on Android) over the top safe-area inset, always above the scrolling content, so content never runs under the clock. With a hero, the hero stays under the status bar and the band appears only after the hero has scrolled away.
 - **Sticky bottom action:** price on the left ("À partir de" + big number), primary button on the right, on a sand gradient.
 
 ## 5. Icons
@@ -117,7 +126,8 @@ All motion with Reanimated. **Respect "reduce motion"** (`AccessibilityInfo`): n
 | Name | Reanimated | Duration | Where |
 |---|---|---|---|
 | `ease` | `Easing.bezier(0.22, 0.8, 0.2, 1)` | 350-900 ms | screen transitions, fades, reveals |
-| `spring` | `withSpring(value, { damping: 18, stiffness: 180 })` | n/a | bottom sheet, segmented pill, day marker, selected slot |
+| `spring` | `withSpring(value, { damping: 18, stiffness: 180, overshootClamping: true })` | n/a | small sliding things only: segmented pill, day marker, tab bar pill, selected slot, press scale. `overshootClamping` stops anything from visibly passing its target |
+| `sheet` | `withTiming(0, { duration: 380, easing: ease })` to open, 260 ms to close | 380 / 260 ms | bottom sheets (Sheet, Select): a smooth slide, **no spring, no bounce** |
 
 | Moment | What happens |
 |---|---|
@@ -126,7 +136,7 @@ All motion with Reanimated. **Respect "reduce motion"** (`AccessibilityInfo`): n
 | Home scroll | hero moves at 0.35× scroll speed (parallax); top bar becomes glass after the hero; tab bar hides on scroll down; trust numbers count up once (1.2 s, ease-out) |
 | Card → Provider | shared element: the card photo grows into the 470-high header (750 ms `ease`); then the provider content rises in, 70 ms apart |
 | Provider gallery | thumbnails on the right; the selected photo crossfades (600 ms) and settles from scale 1.06 |
-| Booking sheet | dim + light blur behind; sheet springs up; service pill and day marker slide with `spring`; the price rolls (old number up and out, new one in) |
+| Booking sheet | dim + light blur behind; sheet slides up smoothly (380 ms, `ease`, no bounce); service pill and day marker slide with `spring`; the price rolls (old number up and out, new one in) |
 | Confirm | button shrinks into a 58 circle with a spinner; the success screen opens as a growing circle from the button (900 ms); the check draws itself; the summary card rises |
 | Tracking | animated dashed route with a moving marker; the 4 steps fill one after another (Demande envoyée → Acceptée → Sur place → Terminé, no "En route") |
 | Assistant | typing dots, then the answer and the artisan cards rise in one by one |
@@ -142,6 +152,7 @@ The exact timings of the other moments are in the CSS of [prototype/index.html](
 
 - **Touch targets:** at least 48 × 48 (project minimum 44 pt). Use `hitSlop` for small icons.
 - **Contrast: AA.** Every text colour pair of the tokens passes WCAG AA (4.5:1 for normal text, 3:1 for text of 24 px or larger and for UI shapes). The measured ratios are below.
+- **Errors:** an alert icon and a message always come with the `error` colour. The field border (1.5 px) only needs 3:1, which it has.
 - **Colour is never the only signal.** Olive and terracotta look almost the same to people with red-green colour blindness (measured ΔE 1.2). Never use them as the only difference between two things: the selected slot is also scaled and its label changes the button text; statuses always have an icon and a word.
 - **Reduce motion:** see section 6.
 - **Font scale:** the layout works at 1.3 without clipping.
@@ -162,6 +173,12 @@ The exact timings of the other moments are in the CSS of [prototype/index.html](
 | `onPrimary` on `primary` | 5.7 | 5.8 |
 | `onAccent` on `accent` | 4.8 | 5.2 |
 | `onAccentSoft` on `accentSoft` | 5.6 | 5.5 |
+| `error` on `background` | 5.6 | 7.4 |
+| `error` on `surface` | 6.2 | 6.5 |
+| `error` on `surfaceAlt` | 4.8 | 5.6 |
+| tab bar: inactive icons on the bar | 5.6 | 5.2 |
+| tab bar: bar against the page | n/a (dark glass) | 5.2 |
+| tab bar: active label on the active pill | 15.8 | 14.8 |
 | `onDarkMuted` on `primaryDeep` | 6.5 | 8.3 |
 | `primary` on `background` (olive text or icon) | 4.9 | 5.8 |
 | `primary` on `surface` | 5.4 | 5.1 |

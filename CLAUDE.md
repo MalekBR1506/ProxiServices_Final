@@ -5,9 +5,11 @@
 The rules, the repository map and the commands are in `AGENTS.md` (imported above). This file only
 adds what is specific to Claude Code.
 
-- **Skills:** the four project skills are in `.claude/skills/`. Use `proxiservice-task` first for any
-  tracker task, `proxiservice-git-push` before every commit or push, `proxiservice-design` for mobile
-  screens and components, `proxiservice-api` for server routes and Prisma.
+- **Skills:** the ten project skills are in `.claude/skills/`. Use `proxiservice-task` first for any
+  tracker task, `proxiservice-git-push` before every commit or push, `proxiservice-api` for server
+  routes and Prisma. For mobile UI use `proxiservice-design`, `proxiservice-screen`,
+  `proxiservice-motion`, `proxiservice-media`, `proxiservice-a11y-i18n` and `proxiservice-charts`, and
+  run `proxiservice-ui-review` before saying a UI step is done.
 - **Plan first:** before editing files, tell the user what you will change and how you will test
   it, then wait for their OK. After the change, run the quality gate for the folder you touched.
 - **Never add attribution to commits or PR descriptions.** The user's Claude Code settings already

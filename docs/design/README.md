@@ -32,6 +32,7 @@ The chosen design for the mobile app. Warm and professional: real photos and sho
 | `onDarkMuted` | `#B9B79F` | `#B9B79F` | secondary text on deep olive |
 | `success` | `#9DC26A` | `#9DC26A` | "online" dot |
 | `disabled` | `#B7AF9F` | `#4A4A3C` | disabled buttons |
+| `error` | `#B3261E` | `#F28B82` | field errors: the message, its alert icon and the 1.5 px field border (always an icon and a message; `status.critical` is for badges only) |
 
 Photos and videos get a light grade so they match: `saturate 0.82, contrast 1.04, sepia 0.08`.
 
@@ -66,11 +67,17 @@ No all-caps labels anywhere else.
 
 ## Layout patterns
 
-- **Floating tab bar:** dark pill (`rgba(36,28,23,.86)` + blur), centred, 24 from the bottom. The active tab is a cream pill with icon + label; the others are icons only. It hides when scrolling down and comes back when scrolling up.
+- **Floating tab bar:** a centred pill, 24 from the bottom (or the bottom safe area if larger). The active tab is a pill with icon + label; the others are icons only. It hides when scrolling down and comes back when scrolling up.
+  - Light mode: dark glass `rgba(36,28,23,.86)` + blur 20, inactive icons `#B9B79F`, active pill cream `#FBF8F3` with ink `#241C17` icon and label.
+  - Dark mode: **solid terracotta `#D0714A`** (opacity 1, no blur), inactive icons `#171A10`, active pill `#171A10` with `#F1EADF` icon and label. Contrast: bar against the page 5.2:1, icons 5.2:1, active label 14.8:1.
+  - The solid terracotta bar in dark mode is the **only exception to the orange-touch rule**: it is navigation, not an action.
 - **Hero:** full-width video or photo with a gradient (dark top, deep olive bottom), headline at the bottom left.
 - **Content sheet:** the content after a hero starts in a sand panel with 28 top corners that overlaps the hero by 28.
 - **Rails:** horizontal lists with snap, 22 left padding, 12 gap.
 - **Sticky bottom action:** price on the left ("À partir de" + big number), primary button on the right, on a sand gradient.
+- **Bottom sheet:** cream `surface`, 28 top radius, a 42 × 5 drag handle, over a dimmed backdrop (`rgba(24,19,14,.42)`) with a light blur. It slides up smoothly and **never bounces**: 380 ms open, 260 ms close, both with `ease`. It closes on a backdrop tap, a drag down on the handle and the Android back button.
+- **SegmentedControl:** track `surfaceAlt`, 4 padding, radius 16, items 44 high. The selected pill slides with `spring` and is `surface` (cream) in light mode and `line` (`#3A3F2C`, lighter than the track) in dark mode.
+- **Status-bar band:** `Screen` puts a band in the `background` (sand) colour at 85% over a light blur (opaque on Android) over the top safe-area inset, always above the scrolling content, so content never runs under the clock. With a hero, the hero stays under the status bar and the band appears only after the hero has scrolled away.
 - **Icons:** Feather from `@expo/vector-icons`, stroke 1.8, size 22.
 
 ## Motion
@@ -80,7 +87,8 @@ All motion with Reanimated. Respect "reduce motion" (AccessibilityInfo): no para
 | Name | Curve | Duration | Where |
 |---|---|---|---|
 | `ease` | `Easing.bezier(0.22, 0.8, 0.2, 1)` | 350-900 ms | screen transitions, fades, reveals |
-| `spring` | `withSpring({ damping: 18, stiffness: 180 })` | | bottom sheet, segmented pill, day marker, selected slot |
+| `spring` | `withSpring(value, { damping: 18, stiffness: 180, overshootClamping: true })` | | small sliding things only: segmented pill, day marker, tab bar pill, selected slot, press scale. `overshootClamping` stops anything from visibly passing its target |
+| `sheet` | `withTiming(0, { duration: 380, easing: ease })` to open, 260 ms to close | 380 / 260 ms | bottom sheets (Sheet, Select): a smooth slide, **no spring, no bounce** |
 
 | Moment | What happens |
 |---|---|
@@ -89,7 +97,7 @@ All motion with Reanimated. Respect "reduce motion" (AccessibilityInfo): no para
 | Home scroll | hero moves at 0.35× scroll speed (parallax); top bar becomes glass after the hero; tab bar hides on scroll down; trust numbers count up once (1.2 s, ease-out) |
 | Card → Provider | shared element: the card photo grows into the 470-high header (750 ms `ease`); then the provider content rises in, 70 ms apart |
 | Provider gallery | thumbnails on the right; the selected photo crossfades (600 ms) and settles from scale 1.06 |
-| Booking sheet | dim + light blur behind; sheet springs up; service pill and day marker slide with `spring`; the price rolls (old number up and out, new one in) |
+| Booking sheet | dim + light blur behind; sheet slides up smoothly (380 ms, `ease`, no bounce); service pill and day marker slide with `spring`; the price rolls (old number up and out, new one in) |
 | Confirm | button shrinks into a 58 circle with a spinner; the success screen opens as a growing circle from the button (900 ms); the check draws itself; the summary card rises |
 | Tracking | animated dashed route with a moving marker; the 4 steps fill one after another (Demande envoyée → Acceptée → Sur place → Terminé, no "En route") |
 | Assistant | typing dots, then the answer and the artisan cards rise in one by one |
