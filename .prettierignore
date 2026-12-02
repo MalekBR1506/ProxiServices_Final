@@ -6,3 +6,4 @@ dist
 package-lock.json
 next-env.d.ts
 server/app/generated
+docs/design/prototype

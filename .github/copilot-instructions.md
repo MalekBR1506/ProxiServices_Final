@@ -27,6 +27,15 @@ makes every commit. Do not use the Copilot coding agent or any cloud agent.
 - Commit messages: Conventional Commits (`feat(api): add health route`). **No AI attribution:** no
   `Co-authored-by` line for an AI, no "Generated with ..." or "Made-with" line.
 
+## Project skills
+
+Ten project skills are in `.github/skills/` (copies of `.claude/skills/`, kept in sync by
+`bash scripts/sync-skills.sh`): `proxiservice-task`, `proxiservice-git-push`, `proxiservice-api`, and for
+the mobile UI `proxiservice-design`, `proxiservice-screen`, `proxiservice-motion`, `proxiservice-media`,
+`proxiservice-a11y-i18n`, `proxiservice-charts` and `proxiservice-ui-review`. The design lives in
+`docs/design/` (Atelier: `design-system.md`, `tokens.json`, `screens/`): use the theme in
+`mobile/src/lib/theme.ts` and the UI kit in `mobile/src/components/ui/`, never hard-coded colours.
+
 ## Before suggesting the work is done
 
 ```bash

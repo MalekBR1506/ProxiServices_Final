@@ -40,7 +40,7 @@ server/                    Next.js 16 App Router, used as an API only
   app/generated/prisma/    generated client: git-ignored, never edit or commit it
 docs/                      database.md today; design, API contract and architecture (planned)
 scripts/                   strip-ai-trailers.mjs (+ tests)
-.claude/skills/            the four project skills (see "Skills")
+.claude/skills/            the ten project skills (see "Skills")
 ```
 
 Stack: Prisma 7 with MariaDB (XAMPP MySQL locally, a MariaDB container in CI), JWT (`jose`) with
@@ -98,14 +98,20 @@ through `git` and `gh`.
 
 ## Skills
 
-Four project skills hold the detailed how-to. They live in `.claude/skills/` (the source, used by
+Ten project skills hold the detailed how-to. They live in `.claude/skills/` (the source, used by
 Claude Code) and are copied to `.github/skills/` (Copilot) and `.cursor/skills/` (Cursor). **Edit
 only `.claude/skills/`, then run `bash scripts/sync-skills.sh`.** CI fails if the copies are out of
 date (`bash scripts/sync-skills.sh --check`).
 
-| Skill                   | Use it when                                                      |
-| ----------------------- | ---------------------------------------------------------------- |
-| `proxiservice-task`     | starting, doing or finishing a tracker task                      |
-| `proxiservice-git-push` | branching, committing, pushing, opening or updating a PR         |
-| `proxiservice-design`   | building or changing a mobile screen or UI component             |
-| `proxiservice-api`      | adding or changing a server route, validation, or a Prisma query |
+| Skill                    | Use it when                                                                       |
+| ------------------------ | --------------------------------------------------------------------------------- |
+| `proxiservice-task`      | starting, doing or finishing a tracker task                                       |
+| `proxiservice-git-push`  | branching, committing, pushing, opening or updating a PR                          |
+| `proxiservice-design`    | any visual work: colours, fonts, spacing, components, tab bar, sheets, dark mode  |
+| `proxiservice-screen`    | building a new screen or route (structure, states, forms)                         |
+| `proxiservice-motion`    | adding animation or transitions (Reanimated, sheets, reduce motion)               |
+| `proxiservice-media`     | showing photos or videos, adding media files, uploads                             |
+| `proxiservice-a11y-i18n` | any user-facing text, form or button (French, Arabic RTL, English, accessibility) |
+| `proxiservice-charts`    | adding a chart, a stat tile or a KPI                                              |
+| `proxiservice-ui-review` | before saying a UI step is done, and when reviewing a screen PR                   |
+| `proxiservice-api`       | adding or changing a server route, validation, or a Prisma query                  |
