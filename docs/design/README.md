@@ -17,8 +17,10 @@ The chosen design for the mobile app. Warm and professional: real photos and sho
 | `primary` (olive) | `#5F6B3A` | `#8E9A5E` | main buttons, active tab, checks |
 | `primaryDeep` (deep olive) | `#2C321C` | `#1B1E13` | dark sections, success screen, assistant, selected day |
 | `primaryDeep2` | `#394126` | `#252A1A` | text on light olive badges |
-| `accent` (terracotta) | `#B5562F` | `#D0714A` | fills only: action button, selected time slot, progress bar, destination pin; text only at 24 px or larger |
-| `accentText` | `#9C4524` | `#D0714A` | links and small terracotta text (always this, never `accent`) |
+| `accent` (terracotta) | `#B5562F` | `#D0714A` | fills only: the one action button of a screen (Commencer, Trouver un artisan, Confirmer, assistant button), selected time slot, progress bar, destination pin; text only at 24 px or larger |
+| `accentText` | `#9C4524` | `#E08A63` | links and small terracotta text (always this, never `accent`) |
+| `accentSoft` | `#F4DDD1` | `#3A2418` | background of trade badges and "Nouveau" badges |
+| `onAccentSoft` | `#8E3F1F` | `#E08A63` | text and icons on `accentSoft` |
 | `onPrimary` | `#FFFFFF` | `#171A10` | labels and icons on olive (`primary`) buttons |
 | `onAccent` | `#FFFFFF` | `#171A10` | labels and icons on terracotta (`accent`) fills |
 | `background` (sand) | `#F3ECE2` | `#171A10` | screen background |
@@ -57,7 +59,8 @@ No all-caps labels anywhere else.
 
 - Spacing scale: 4, 8, 12, 16, 22 (page side padding), 28, 34, 40.
 - Radius: 12 (thumbnails), 14 (slots), 16 (inputs, icons), 18 (day chips), 20 (category cards), 22 (quotes), 26 (editorial cards), 28 (sheet top corners), full (buttons, chips, nav).
-- Buttons: height 58, fully rounded. Primary = olive, white text. Secondary = cream with ink text and a round dark arrow on the right.
+- Buttons: height 58, fully rounded. **Action (terracotta)** = the one action that moves the user forward on that screen: Commencer, Trouver un artisan, Confirmer la réservation, the assistant button. **Primary (olive)** = every other main button (Réserver, Se connecter, Accepter, Valider), label `onPrimary`. **Secondary** = cream with ink text and a round dark arrow on the right.
+- The orange touch: at most one terracotta button per screen, plus small terracotta accents (prices and links in `accentText`, trade badges on `accentSoft`, the selected slot, the welcome progress bar). Large areas stay sand, cream and olive.
 - Shadows: soft and low, e.g. `0 20 40 -24 rgba(0,0,0,.6)` for floating search, `0 18 34 -16 rgba(0,0,0,.7)` for the floating tab bar.
 - Glass: `rgba(251,248,243,.9)` + blur 20 (expo-blur) for the floating search card and the scrolled top bar.
 

@@ -13,8 +13,10 @@ Every colour is a token with a light and a dark value. Never write a hex in a sc
 | `primary` (olive) | `#5F6B3A` | `#8E9A5E` | main buttons, active tab, checks |
 | `primaryDeep` (deep olive) | `#2C321C` | `#1B1E13` | dark sections, success screen, assistant, selected day |
 | `primaryDeep2` | `#394126` | `#252A1A` | text on light olive badges |
-| `accent` (terracotta) | `#B5562F` | `#D0714A` | fills only: action button, selected time slot, progress bar, destination pin; text only at 24 px or larger |
-| `accentText` | `#9C4524` | `#D0714A` | links and small terracotta text (always this, never `accent`) |
+| `accent` (terracotta) | `#B5562F` | `#D0714A` | fills only: the one action button of a screen (Commencer, Trouver un artisan, Confirmer, assistant button), selected time slot, progress bar, destination pin; text only at 24 px or larger |
+| `accentText` | `#9C4524` | `#E08A63` | links and small terracotta text (always this, never `accent`) |
+| `accentSoft` | `#F4DDD1` | `#3A2418` | background of trade badges and "Nouveau" badges |
+| `onAccentSoft` | `#8E3F1F` | `#E08A63` | text and icons on `accentSoft` |
 | `onPrimary` | `#FFFFFF` | `#171A10` | labels and icons on olive (`primary`) buttons |
 | `onAccent` | `#FFFFFF` | `#171A10` | labels and icons on terracotta (`accent`) fills |
 | `background` (sand) | `#F3ECE2` | `#171A10` | screen background |
@@ -29,7 +31,8 @@ Every colour is a token with a light and a dark value. Never write a hex in a sc
 
 Rules:
 
-- **Terracotta is rare.** One forward action per screen, plus small accents (selected slot, progress, pin).
+- **The orange touch.** Terracotta (`accent`) is for the ONE action that moves the user forward on a screen: Commencer, Trouver un artisan, Confirmer, the assistant button. At most one terracotta button per screen. Every other main button is olive (`primary`).
+- **Small terracotta accents** are allowed: prices and links in `accentText`, trade and "Nouveau" badges on `accentSoft` with `onAccentSoft` text, the selected time slot, the welcome progress bar, the destination pin. Large areas stay sand, cream and olive.
 - Terracotta **text** (links, small labels) is always `accentText`. `accent` is for fills, and for text at 24 px or larger.
 - The label on an olive or terracotta button is `onPrimary` / `onAccent`: white in light mode, dark ink (`#171A10`) in dark mode.
 - White text only on olive, deep olive, terracotta or a dark photo gradient. Elsewhere use `text` or `textMuted`.
@@ -89,7 +92,7 @@ Text must keep working at font scale 1.3 without being clipped.
 | top corners of a sheet | 28 |
 | buttons, chips, tab bar | full (pill) |
 
-- **Buttons:** height 58, fully rounded. Primary = olive with `onPrimary` label. Secondary = cream with ink text and a round dark arrow on the right.
+- **Buttons:** height 58, fully rounded. **Action** = terracotta with `onAccent` label (the one forward action of a screen). **Primary** = olive with `onPrimary` label (every other main button). **Secondary** = cream with ink text and a round dark arrow on the right.
 - **Shadows:** soft and low.
   - Floating search: `0 20 40 -24 rgba(0,0,0,.6)` (x y blur spread colour).
   - Floating tab bar: `0 18 34 -16 rgba(0,0,0,.7)`.
@@ -154,10 +157,11 @@ The exact timings of the other moments are in the CSS of [prototype/index.html](
 | `text` on `surfaceAlt` | 12.4 | 11.2 |
 | `textMuted` on `background` | 5.0 | 7.0 |
 | `textMuted` on `surface` | 5.6 | 6.1 |
-| `accentText` on `background` | 5.4 | 5.2 |
-| `accentText` on `surface` | 6.0 | 4.5 |
+| `accentText` on `background` | 5.4 | 6.7 |
+| `accentText` on `surface` | 6.0 | 5.9 |
 | `onPrimary` on `primary` | 5.7 | 5.8 |
 | `onAccent` on `accent` | 4.8 | 5.2 |
+| `onAccentSoft` on `accentSoft` | 5.6 | 5.5 |
 | `onDarkMuted` on `primaryDeep` | 6.5 | 8.3 |
 | `primary` on `background` (olive text or icon) | 4.9 | 5.8 |
 | `primary` on `surface` | 5.4 | 5.1 |
@@ -169,8 +173,8 @@ Every pair above passes AA. Three things to respect so it stays true:
 
 - **`textMuted` on `surfaceAlt`** is 4.3 in light mode (5.3 in dark): below 4.5. Do not put `textMuted` text on `surfaceAlt` (the segmented control track, placeholders): use `text` there.
 - **`accent` as text** (`#B5562F` on sand is 4.1) only passes for text of 24 px or larger. Small terracotta text uses `accentText`.
-- **Dark `accentText`** is the same colour as dark `accent` (`#D0714A`): it was not given a separate dark value, and it passes on both the dark background and the dark surface (4.5 on `surface`, the lowest).
+- **Dark `accentText`** (`#E08A63`) is a lighter terracotta than dark `accent` (`#D0714A`), and the same colour as dark `onAccentSoft`. It passes on the dark background (6.7), the dark surface (5.9), `surfaceAlt` (5.1) and `accentSoft` (5.5).
 
 White on the dark-mode buttons would only be 3.0 (olive) and 3.4 (terracotta), which is why dark mode uses `onPrimary` / `onAccent` = `#171A10` instead.
 
-The clickable prototype in `prototype/` and the PNGs in `screens/` were drawn before these contrast fixes: they still use the old, lighter `textMuted` and `accent` for small terracotta text. The prototype has no dark mode. The tables here and in `tokens.json` win over what the images show.
+The clickable prototype in `prototype/` and the PNGs in `screens/` already show the orange touch, `accentText` and `accentSoft`, but they were drawn before the `textMuted` contrast fix and still use the older, lighter `textMuted`. The prototype has no dark mode. The tables here and in `tokens.json` win over what the images show.
