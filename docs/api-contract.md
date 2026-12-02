@@ -1,0 +1,476 @@
+# API contract: bookings, reviews and notifications
+
+The routes below are the agreement between the app (`mobile/`) and the API (`server/`). They are not
+implemented yet. The booking statuses and who can change them are described in
+[bookings.md](bookings.md).
+
+## Conventions
+
+- Base URL: the value of `EXPO_PUBLIC_API_URL`. All paths start with `/api`.
+- Requests and responses are JSON (`Content-Type: application/json`).
+- Routes that need a login read the header `Authorization: Bearer <token>`.
+- IDs are strings.
+- Dates are ISO 8601 strings in UTC, for example `2026-12-08T09:30:00.000Z`.
+- `providerId` is the ID of the provider **profile**, not the ID of the provider's user account.
+- "Own booking" means: for a client, a booking they created; for a provider, a booking sent to their
+  profile.
+
+### Pagination
+
+List routes accept two query parameters and answer with `items`, `page`, `limit` and `total`.
+
+| Parameter | Type    | Default | Rule         |
+| --------- | ------- | ------- | ------------ |
+| `page`    | integer | `1`     | 1 or more    |
+| `limit`   | integer | `20`    | from 1 to 50 |
+
+### Errors
+
+Every error has the same shape. `fields` is present only for validation errors.
+
+```json
+{
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "Some fields are invalid.",
+    "fields": {
+      "address": "Required",
+      "scheduledAt": "Must be in the future"
+    }
+  }
+}
+```
+
+| HTTP | `code`                  | When                                                                          |
+| ---- | ----------------------- | ----------------------------------------------------------------------------- |
+| 400  | `VALIDATION_ERROR`      | The body or a query parameter is missing, has the wrong type or breaks a rule |
+| 401  | `UNAUTHENTICATED`       | No token, or the token is invalid or expired                                  |
+| 403  | `FORBIDDEN`             | The user's role is not allowed to do this                                     |
+| 404  | `NOT_FOUND`             | The resource does not exist, or it belongs to someone else                    |
+| 409  | `SLOT_TAKEN`            | The provider already has an active booking at that time                       |
+| 409  | `INVALID_TRANSITION`    | The booking cannot go from its current status to the requested one            |
+| 409  | `BOOKING_NOT_COMPLETED` | A review was sent for a booking that is not `COMPLETED`                       |
+| 409  | `REVIEW_ALREADY_EXISTS` | The booking already has a review                                              |
+
+The `message` is in English and meant for developers. The app shows its own translated text, chosen
+from `code`.
+
+## Bookings
+
+| Method  | Path                        | Who can call it           |
+| ------- | --------------------------- | ------------------------- |
+| `POST`  | `/api/bookings`             | Client                    |
+| `GET`   | `/api/bookings`             | Client or provider        |
+| `GET`   | `/api/bookings/{id}`        | The booking's two parties |
+| `PATCH` | `/api/bookings/{id}/status` | The booking's two parties |
+
+### The booking object
+
+Every booking route returns this object.
+
+```json
+{
+  "id": "cm4bk0001",
+  "status": "PENDING",
+  "scheduledAt": "2026-12-08T09:30:00.000Z",
+  "address": "Rue de la République, Ben Arous",
+  "description": "Fuite chauffe-eau. Vanne déjà fermée.",
+  "createdAt": "2026-12-01T08:43:00.000Z",
+  "updatedAt": "2026-12-01T08:43:00.000Z",
+  "acceptedAt": null,
+  "startedAt": null,
+  "completedAt": null,
+  "client": {
+    "id": "cm4us0001",
+    "name": "Leila Karoui",
+    "phone": "+21620000001"
+  },
+  "provider": {
+    "id": "cm4pp0001",
+    "name": "Sami Trabelsi",
+    "phone": "+21620000002",
+    "ratingAvg": 4.9,
+    "ratingCount": 32
+  },
+  "service": {
+    "id": "cm4sv0001",
+    "title": "Réparation chauffe-eau",
+    "priceMin": "40.000",
+    "priceMax": "90.000"
+  },
+  "review": null
+}
+```
+
+- `service` is `null` when the booking has no service. Prices are in Tunisian dinars, sent as strings
+  so that no precision is lost, and can be `null`.
+- `review` is `null` or a [review object](#the-review-object).
+- Phone numbers are visible only to the two parties of the booking.
+
+### Create a booking
+
+`POST /api/bookings` (client)
+
+| Field         | Type   | Required | Rule                              |
+| ------------- | ------ | -------- | --------------------------------- |
+| `providerId`  | string | yes      | An existing provider profile      |
+| `serviceId`   | string | no       | A service of that provider        |
+| `scheduledAt` | string | yes      | ISO 8601 date, in the future      |
+| `address`     | string | yes      | 1 to 191 characters               |
+| `description` | string | yes      | The problem, 1 to 1000 characters |
+
+```json
+{
+  "providerId": "cm4pp0001",
+  "serviceId": "cm4sv0001",
+  "scheduledAt": "2026-12-08T09:30:00.000Z",
+  "address": "Rue de la République, Ben Arous",
+  "description": "Fuite chauffe-eau. Vanne déjà fermée."
+}
+```
+
+Success: `201` with `{ "booking": <booking object> }`. The status is `PENDING`.
+
+A time slot is taken when the same provider already has a `PENDING`, `ACCEPTED` or `IN_PROGRESS`
+booking with the same `scheduledAt`. The check and the creation must happen together, so that two
+clients cannot take one slot at the same moment.
+
+| Error                  | When                                                                 |
+| ---------------------- | -------------------------------------------------------------------- |
+| 400 `VALIDATION_ERROR` | Invalid field, or `serviceId` is not one of this provider's services |
+| 401 `UNAUTHENTICATED`  | Not logged in                                                        |
+| 403 `FORBIDDEN`        | The user is not a client                                             |
+| 404 `NOT_FOUND`        | The provider does not exist                                          |
+| 409 `SLOT_TAKEN`       | The slot is taken                                                    |
+
+### List my bookings
+
+`GET /api/bookings?status=PENDING&page=1&limit=20` (client or provider)
+
+Returns only the caller's own bookings, latest `scheduledAt` first.
+
+| Parameter | Type   | Required | Rule                          |
+| --------- | ------ | -------- | ----------------------------- |
+| `status`  | string | no       | One of the six statuses       |
+| `page`    | number | no       | See [Pagination](#pagination) |
+| `limit`   | number | no       | See [Pagination](#pagination) |
+
+No request body. Success: `200`.
+
+```json
+{
+  "items": [
+    {
+      "id": "cm4bk0001",
+      "status": "PENDING",
+      "scheduledAt": "2026-12-08T09:30:00.000Z",
+      "address": "Rue de la République, Ben Arous",
+      "description": "Fuite chauffe-eau. Vanne déjà fermée.",
+      "createdAt": "2026-12-01T08:43:00.000Z",
+      "updatedAt": "2026-12-01T08:43:00.000Z",
+      "acceptedAt": null,
+      "startedAt": null,
+      "completedAt": null,
+      "client": { "id": "cm4us0001", "name": "Leila Karoui", "phone": "+21620000001" },
+      "provider": {
+        "id": "cm4pp0001",
+        "name": "Sami Trabelsi",
+        "phone": "+21620000002",
+        "ratingAvg": 4.9,
+        "ratingCount": 32
+      },
+      "service": null,
+      "review": null
+    }
+  ],
+  "page": 1,
+  "limit": 20,
+  "total": 1
+}
+```
+
+| Error                  | When                                   |
+| ---------------------- | -------------------------------------- |
+| 400 `VALIDATION_ERROR` | Invalid query parameter                |
+| 401 `UNAUTHENTICATED`  | Not logged in                          |
+| 403 `FORBIDDEN`        | The user is not a client or a provider |
+
+### Get one booking
+
+`GET /api/bookings/{id}` (the booking's client or provider)
+
+No request body. Success: `200` with `{ "booking": <booking object> }`.
+
+| Error                 | When                                              |
+| --------------------- | ------------------------------------------------- |
+| 401 `UNAUTHENTICATED` | Not logged in                                     |
+| 403 `FORBIDDEN`       | The user is not a client or a provider            |
+| 404 `NOT_FOUND`       | The booking does not exist or is not the caller's |
+
+### Change the status
+
+`PATCH /api/bookings/{id}/status` (the booking's client or provider)
+
+| Field    | Type   | Required | Rule                                                              |
+| -------- | ------ | -------- | ----------------------------------------------------------------- |
+| `status` | string | yes      | `ACCEPTED`, `DECLINED`, `IN_PROGRESS`, `COMPLETED` or `CANCELLED` |
+
+```json
+{ "status": "ACCEPTED" }
+```
+
+| Requested status | Allowed role | Allowed current status | Date that is set |
+| ---------------- | ------------ | ---------------------- | ---------------- |
+| `ACCEPTED`       | Provider     | `PENDING`              | `acceptedAt`     |
+| `DECLINED`       | Provider     | `PENDING`              | none             |
+| `IN_PROGRESS`    | Provider     | `ACCEPTED`             | `startedAt`      |
+| `COMPLETED`      | Provider     | `IN_PROGRESS`          | `completedAt`    |
+| `CANCELLED`      | Client       | `PENDING`, `ACCEPTED`  | none             |
+
+Success: `200` with `{ "booking": <booking object> }`.
+
+| Error                    | When                                                                       |
+| ------------------------ | -------------------------------------------------------------------------- |
+| 400 `VALIDATION_ERROR`   | `status` is missing or not in the list (`PENDING` is refused)              |
+| 401 `UNAUTHENTICATED`    | Not logged in                                                              |
+| 403 `FORBIDDEN`          | The role cannot request this status, for example a client sends `ACCEPTED` |
+| 404 `NOT_FOUND`          | The booking does not exist or is not the caller's                          |
+| 409 `INVALID_TRANSITION` | The current status does not allow this change                              |
+
+## Reviews
+
+| Method | Path                          | Who can call it      |
+| ------ | ----------------------------- | -------------------- |
+| `POST` | `/api/bookings/{id}/review`   | The booking's client |
+| `GET`  | `/api/providers/{id}/reviews` | Anyone (no login)    |
+| `GET`  | `/api/reviews/{id}`           | Anyone (no login)    |
+
+A booking has at most one review. A review cannot be changed or deleted.
+
+### The review object
+
+```json
+{
+  "id": "cm4rv0001",
+  "bookingId": "cm4bk0001",
+  "rating": 5,
+  "comment": "Travail rapide et propre.",
+  "authorName": "Leila K.",
+  "photos": [{ "id": "cm4ph0001" }],
+  "createdAt": "2026-12-08T12:00:00.000Z"
+}
+```
+
+`authorName` is the client's first name and the first letter of their last name. `photos` keeps the
+order in which they were sent. It holds only the photo IDs: the image data is returned only by
+[Get one review](#get-one-review), and the server never reads it from the database for any other
+route.
+
+### Review a booking
+
+`POST /api/bookings/{id}/review` (the booking's client)
+
+| Field     | Type     | Required | Rule                                                                    |
+| --------- | -------- | -------- | ----------------------------------------------------------------------- |
+| `rating`  | integer  | yes      | From 1 to 5                                                             |
+| `comment` | string   | yes      | 1 to 1000 characters                                                    |
+| `photos`  | string[] | no       | At most 3. Each is a JPEG or PNG data URI of at most 500,000 characters |
+
+```json
+{
+  "rating": 5,
+  "comment": "Travail rapide et propre.",
+  "photos": ["data:image/jpeg;base64,/9j/4AAQSkZJRg=="]
+}
+```
+
+Before sending a photo, the app must resize it to about 800 px on its longest side and compress it
+with a low quality setting. This keeps the whole request under Vercel's limit of about 4.5 MB.
+
+Success: `201` with `{ "review": <review object> }`. The server updates the provider's `ratingAvg`
+and `ratingCount` at the same time.
+
+| Error                       | When                                              |
+| --------------------------- | ------------------------------------------------- |
+| 400 `VALIDATION_ERROR`      | Invalid rating, comment or photo                  |
+| 401 `UNAUTHENTICATED`       | Not logged in                                     |
+| 403 `FORBIDDEN`             | The user is not a client                          |
+| 404 `NOT_FOUND`             | The booking does not exist or is not the caller's |
+| 409 `BOOKING_NOT_COMPLETED` | The booking is not `COMPLETED`                    |
+| 409 `REVIEW_ALREADY_EXISTS` | The booking already has a review                  |
+
+### List a provider's reviews
+
+`GET /api/providers/{id}/reviews?page=1&limit=20` (no login)
+
+`{id}` is the provider profile ID. Newest first. `page` and `limit` follow
+[Pagination](#pagination). Photos are listed by ID only, without their data. No request body.
+Success: `200`.
+
+```json
+{
+  "items": [
+    {
+      "id": "cm4rv0001",
+      "bookingId": "cm4bk0001",
+      "rating": 5,
+      "comment": "Travail rapide et propre.",
+      "authorName": "Leila K.",
+      "photos": [{ "id": "cm4ph0001" }],
+      "createdAt": "2026-12-08T12:00:00.000Z"
+    }
+  ],
+  "page": 1,
+  "limit": 20,
+  "total": 1,
+  "ratingAvg": 5,
+  "ratingCount": 1
+}
+```
+
+| Error                  | When                        |
+| ---------------------- | --------------------------- |
+| 400 `VALIDATION_ERROR` | Invalid query parameter     |
+| 404 `NOT_FOUND`        | The provider does not exist |
+
+### Get one review
+
+`GET /api/reviews/{id}` (no login)
+
+The only route that returns the image data. No request body. Success: `200`. The `data` value below is
+shortened.
+
+```json
+{
+  "review": {
+    "id": "cm4rv0001",
+    "bookingId": "cm4bk0001",
+    "rating": 5,
+    "comment": "Travail rapide et propre.",
+    "authorName": "Leila K.",
+    "photos": [{ "id": "cm4ph0001", "data": "data:image/jpeg;base64,/9j/4AAQSkZJRg==" }],
+    "createdAt": "2026-12-08T12:00:00.000Z"
+  }
+}
+```
+
+| Error           | When                      |
+| --------------- | ------------------------- |
+| 404 `NOT_FOUND` | The review does not exist |
+
+## Notifications
+
+| Method  | Path                           | Who can call it    |
+| ------- | ------------------------------ | ------------------ |
+| `GET`   | `/api/notifications`           | Any logged in user |
+| `PATCH` | `/api/notifications/{id}/read` | Its recipient      |
+| `POST`  | `/api/notifications/read-all`  | Any logged in user |
+
+Only the server creates notifications. The app reads them from these routes and can show them as
+local notifications.
+
+| `type`              | Sent to  | When                            |
+| ------------------- | -------- | ------------------------------- |
+| `BOOKING_REQUESTED` | Provider | A client creates a booking      |
+| `BOOKING_ACCEPTED`  | Client   | The provider accepts            |
+| `BOOKING_DECLINED`  | Client   | The provider declines           |
+| `BOOKING_STARTED`   | Client   | The provider starts the work    |
+| `BOOKING_COMPLETED` | Client   | The provider completes the work |
+| `BOOKING_CANCELLED` | Provider | The client cancels              |
+| `REVIEW_RECEIVED`   | Provider | The client posts a review       |
+
+The app builds the translated text from `type`. `title` and `body` are a French fallback.
+
+### List my notifications
+
+`GET /api/notifications?page=1&limit=20` (any logged in user)
+
+Returns only the caller's notifications, newest first. `page` and `limit` follow
+[Pagination](#pagination). No request body. Success: `200`. `unreadCount` counts all unread
+notifications, not only those of this page.
+
+```json
+{
+  "items": [
+    {
+      "id": "cm4nt0001",
+      "type": "BOOKING_ACCEPTED",
+      "title": "Réservation acceptée",
+      "body": "Sami Trabelsi a accepté votre demande.",
+      "data": { "bookingId": "cm4bk0001" },
+      "readAt": null,
+      "createdAt": "2026-12-01T08:51:00.000Z"
+    }
+  ],
+  "page": 1,
+  "limit": 20,
+  "total": 1,
+  "unreadCount": 1
+}
+```
+
+| Error                  | When                    |
+| ---------------------- | ----------------------- |
+| 400 `VALIDATION_ERROR` | Invalid query parameter |
+| 401 `UNAUTHENTICATED`  | Not logged in           |
+
+### Mark one as read
+
+`PATCH /api/notifications/{id}/read` (its recipient)
+
+No request body. Success: `200`. Calling it again changes nothing and keeps the first `readAt`.
+
+```json
+{
+  "notification": {
+    "id": "cm4nt0001",
+    "type": "BOOKING_ACCEPTED",
+    "title": "Réservation acceptée",
+    "body": "Sami Trabelsi a accepté votre demande.",
+    "data": { "bookingId": "cm4bk0001" },
+    "readAt": "2026-12-01T09:00:00.000Z",
+    "createdAt": "2026-12-01T08:51:00.000Z"
+  }
+}
+```
+
+| Error                 | When                                                   |
+| --------------------- | ------------------------------------------------------ |
+| 401 `UNAUTHENTICATED` | Not logged in                                          |
+| 404 `NOT_FOUND`       | The notification does not exist or is not the caller's |
+
+### Mark all as read
+
+`POST /api/notifications/read-all` (any logged in user)
+
+No request body. Success: `200`. `updated` is the number of notifications that were unread.
+
+```json
+{ "updated": 3 }
+```
+
+| Error                 | When          |
+| --------------------- | ------------- |
+| 401 `UNAUTHENTICATED` | Not logged in |
+
+## Database fields
+
+**Status: agreed with Rania (schema owner) on 2026-12-01.**
+
+The base is the schema on the branch `feature/db-schema` (commit `d0dadd0`). "To add" marks what this
+contract needs and that commit does not have yet:
+
+- Rania adds the three `Booking` dates in task R1, before the first migration.
+- `ReviewPhoto` and the `photos` relation are added in task I17, with their own migration, reviewed
+  by Rania.
+- `Notification` does not change. `type` is a string, so new values need no migration.
+
+| Model          | Fields already in the schema                                                                                              | To add                                              |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| `Booking`      | `id`, `clientId`, `providerId`, `serviceId?`, `scheduledAt`, `address`, `description`, `status`, `createdAt`, `updatedAt` | `acceptedAt?`, `startedAt?`, `completedAt?`         |
+| `Review`       | `id`, `bookingId` (unique), `clientId`, `providerId`, `rating`, `comment`, `createdAt`                                    | relation `photos`                                   |
+| `ReviewPhoto`  | model does not exist                                                                                                      | `id`, `reviewId`, `data` (`MediumText`), `position` |
+| `Notification` | `id`, `userId`, `type`, `title`, `body`, `data?` (JSON), `readAt?`, `createdAt`                                           | nothing                                             |
+
+`BookingStatus` has the six values `PENDING`, `ACCEPTED`, `DECLINED`, `IN_PROGRESS`, `COMPLETED` and
+`CANCELLED`.
