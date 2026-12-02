@@ -310,7 +310,7 @@ function splash(){const L='PROXISERVICE'.split('').map((c,i)=>`<i style="animati
 /* HOME */
 function home(first){
  const el=layer(`<div class="topbar" id="tb"><span class="logo">PROXISERVICE</span><span class="sp"></span><span class="row" style="font-size:13px;font-weight:700;gap:4px">${ic('pin',15)} Ben Arous</span><div class="av">${im('door')}</div></div>
- <div class="hero"><div class="media" id="media">${vid(23753)}</div><div class="shade"></div><div class="copy"><p class="fadeup" style="margin:0 0 12px;font-size:13px;font-weight:700;color:#E3D9CB;animation-delay:.25s">Bonsoir Malek</p><h1 class="h-xl">${lines(['Des mains sûres','pour votre maison.'],.35)}</h1><button class="cta terra fadeup" style="width:auto;height:50px;padding:0 10px 0 22px;margin-top:18px;font-size:15px;animation-delay:.6s" id="find">Trouver un artisan <span class="arr" style="margin-left:14px;margin-right:0;width:34px;height:34px">${ic('arrow',17,2.2)}</span></button></div></div>
+ <div class="hero"><div class="media" id="media">${vid(23753)}</div><div class="shade"></div><div class="copy"><p class="fadeup" style="margin:0 0 12px;font-size:13px;font-weight:700;color:#E3D9CB;animation-delay:.25s">Bonsoir Sami</p><h1 class="h-xl">${lines(['Des mains sûres','pour votre maison.'],.35)}</h1><button class="cta terra fadeup" style="width:auto;height:50px;padding:0 10px 0 22px;margin-top:18px;font-size:15px;animation-delay:.6s" id="find">Trouver un artisan <span class="arr" style="margin-left:14px;margin-right:0;width:34px;height:34px">${ic('arrow',17,2.2)}</span></button></div></div>
  <button class="glass fadeup" style="animation-delay:.7s" id="ask"><div class="t"><b>Qu'est-ce qui ne va pas ?</b><span>Décrivez-le, on trouve l'artisan</span></div><span class="go">${ic('spark',22)}</span></button>
  <div class="sec"><div class="sechead px"><h2 class="h-m">Métiers</h2><a>Tout voir</a></div><div class="rail">${TR.map(([n,k,c])=>`<button class="trade"><div class="ph">${im(k)}</div><b>${n}</b><span>${c} artisans proches</span></button>`).join('')}</div></div>
  <div class="sec"><div class="sechead px"><h2 class="h-m">Le savoir-faire du quartier</h2></div><div class="rail">${['nour','karim','sami','leila'].map(id=>{const p=PROS[id];return `<button class="ed" data-pro="${id}"><div class="ph">${im(p.g[0])}<span class="tag">${p.t}</span><span class="rt">★ ${p.r}</span></div><b>${p.n}</b><span>${p.y} ans de métier · ${p.q}</span></button>`}).join('')}</div></div>
@@ -417,7 +417,7 @@ function focusables(el){el.querySelectorAll('.inp input').forEach(i=>{i.onfocus=
 
 function sLogin(){const el=layer(`<div style="position:relative;height:330px;overflow:hidden;border-radius:0 0 32px 32px">${im('paint2','cover grade')}<div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(24,19,14,.45),transparent 40%,rgba(36,40,22,.75))"></div><span class="logo" style="position:absolute;top:60px;left:0;right:0;text-align:center;color:#fff;font:600 14px Brico;letter-spacing:.28em">PROXISERVICE</span></div>
  <div class="px" style="margin:28px 0 22px"><h1 class="h-l">${lines(['Bon retour.'],.1)}</h1><p class="lead fadeup" style="margin-top:6px;animation-delay:.2s">Connectez-vous pour suivre vos réservations.</p></div>
- <div class="fadeup" style="animation-delay:.3s">${field('Email','vous@exemple.tn',{icon:'mail',v:'malek@proxiservice.tn',type:'email'})}${field('Mot de passe','8 caractères minimum',{icon:'lock',v:'••••••••',eye:1})}
+ <div class="fadeup" style="animation-delay:.3s">${field('Email','vous@exemple.tn',{icon:'mail',v:'sami@exemple.tn',type:'email'})}${field('Mot de passe','8 caractères minimum',{icon:'lock',v:'••••••••',eye:1})}
  <div class="px" style="text-align:right;margin:-4px 0 20px"><button style="font-size:13px;font-weight:700;color:var(--terra-ink)">Mot de passe oublié ?</button></div>
  <div class="px"><button class="cta olive" id="go">Se connecter</button><p style="text-align:center;font-size:14px;color:var(--mute);margin:18px 0 30px">Pas encore de compte ? <button style="font-weight:800;color:var(--ink)" id="toreg">Créer un compte</button></p></div></div>`,'inup');focusables(el);
  el.querySelector('#toreg').onclick=()=>{sRegister();setTimeout(()=>el.remove(),600)};
@@ -426,7 +426,7 @@ function sLogin(){const el=layer(`<div style="position:relative;height:330px;ove
 function sRegister(){let role=0;const el=layer(`<div class="backrow"><button class="circ sand" aria-label="Retour">${ic('back')}</button><span class="sp"></span><span style="font-size:13px;font-weight:700;color:var(--mute)">Étape 1 sur 2</span></div>
  <div class="px" style="margin:8px 0 18px"><h1 class="h-l">${lines(['Créer votre compte'],.1)}</h1><p class="lead fadeup" style="margin-top:6px;animation-delay:.2s">Vous cherchez un artisan, ou vous en êtes un ?</p></div>
  <div class="px fadeup" style="display:flex;gap:10px;margin-bottom:22px;animation-delay:.3s">${[['door','Je cherche un artisan'],['wood5','Je suis artisan']].map((r,i)=>`<button class="role" data-r="${i}" aria-pressed="${i===role}">${im(r[0])}<span class="tick">${ic('check',16,3)}</span><span class="cap"><b>${r[1]}</b></span></button>`).join('')}</div>
- <div class="fadeup" style="animation-delay:.4s">${field('Nom complet','Votre nom',{v:'Malek Ben Romdhane'})}${field('Téléphone','22 123 456',{pre:'+216',v:'22 12 34',cls:'err',err:'Numéro tunisien : 8 chiffres'})}${field('Mot de passe','8 caractères, une lettre et un chiffre',{v:'••••••••••',eye:1,str:3})}
+ <div class="fadeup" style="animation-delay:.4s">${field('Nom complet','Votre nom',{v:'Sami Kacem'})}${field('Téléphone','22 123 456',{pre:'+216',v:'22 12 34',cls:'err',err:'Numéro tunisien : 8 chiffres'})}${field('Mot de passe','8 caractères, une lettre et un chiffre',{v:'••••••••••',eye:1,str:3})}
  <div class="px" style="margin-top:8px;padding-bottom:40px"><button class="cta olive">Continuer</button></div></div>`,'inup');focusables(el);
  el.querySelectorAll('.role').forEach(b=>b.onclick=()=>{el.querySelectorAll('.role').forEach(x=>x.setAttribute('aria-pressed',x===b));b.animate([{transform:'scale(.97)'},{transform:'scale(1)'}],{duration:350,easing:'ease-out'})});return el}
 
@@ -452,14 +452,14 @@ function sChat(){const el=layer(`<div class="chathdr"><button class="circ sand" 
  <div style="display:grid;gap:8px;padding:0 18px 160px" id="log"><p style="text-align:center;font-size:12px;color:var(--mute);margin:4px 0">Aujourd'hui</p>
  <div class="cb me">Bonjour, la porte de l'armoire ne ferme plus et une charnière est cassée.<time>19:44</time></div>
  <div class="cphoto" style="margin-left:auto;border-radius:20px 20px 6px 20px">${im('wood5','cover')}</div>
- <div class="cb them">Bonjour Malek ! Sur la photo c'est la charnière du haut. J'apporte la pièce, ce sera 70 DT tout compris.<time>19:49</time></div>
+ <div class="cb them">Bonjour Sami ! Sur la photo c'est la charnière du haut. J'apporte la pièce, ce sera 70 DT tout compris.<time>19:49</time></div>
  <div class="cb them">Je serai là mercredi à 9h30. Il y a un parking près de chez vous ?<time>19:50</time></div></div>
  <div style="position:absolute;left:0;right:0;bottom:92px;z-index:10" class="qr"><button>Oui, devant l'immeuble</button><button>Je vous envoie la localisation</button></div>
  <div class="compose"><button class="plus" aria-label="Ajouter une photo">${ic('image',19)}</button><input placeholder="Votre message…" aria-label="Message"><button class="send" aria-label="Envoyer">${ic('send',18)}</button></div>`,'inup');
  el.querySelectorAll('.qr button').forEach(b=>b.onclick=()=>{const log=el.querySelector('#log');log.insertAdjacentHTML('beforeend',`<div class="cb me fadeup">${b.textContent}<time>19:51</time></div>`);el.querySelector('.qr').style.display='none';setTimeout(()=>log.insertAdjacentHTML('beforeend',`<div class="cb them fadeup">Parfait, à mercredi !<time>19:52</time></div>`),1200);const sc=el.querySelector('.sc');setTimeout(()=>sc.scrollTo({top:9999,behavior:'smooth'}),60)});return el}
 
 /* provider role */
-function sRequests(){const R=[['Malek B.','Réparation de meuble','Mer 2 déc. · 09:30','Ben Arous · 1,9 km','70 DT'],['Sarra T.','Réglage de porte','Jeu 3 déc. · 11:00','Radès · 3,2 km','45 DT'],['Youssef K.','Placard sur mesure','Sam 5 déc. · 14:00','Mégrine · 2,4 km','sur devis']];
+function sRequests(){const R=[['Sami K.','Réparation de meuble','Mer 2 déc. · 09:30','Ben Arous · 1,9 km','70 DT'],['Sarra T.','Réglage de porte','Jeu 3 déc. · 11:00','Radès · 3,2 km','45 DT'],['Youssef K.','Placard sur mesure','Sam 5 déc. · 14:00','Mégrine · 2,4 km','sur devis']];
  const el=layer(`<div class="hdr row" style="align-items:flex-start"><div class="sp"><p class="lead" style="font-size:13px;margin:0 0 4px">Mardi 1 décembre</p><h1 class="h-l">${lines(['Bonjour Nour'],.05)}</h1></div><button class="row" id="avail" style="gap:8px;margin-top:22px;font-size:13px;font-weight:700"><span id="avl">Disponible</span><span class="sw" id="sw"></span></button></div>
  <div class="kpis fadeup" style="animation-delay:.15s"><div><b>3</b><span>nouvelles demandes</span></div><div><b>4,9</b><span>87 avis</span></div><div><b>1 240 DT</b><span>ce mois-ci</span></div></div>
  <p class="px" style="font-weight:700;margin:0 0 10px">Nouvelles demandes</p>
@@ -473,7 +473,7 @@ function sAgenda(){const H=['08:00','09:00','10:00','11:00','12:00','13:00','14:
  const el=layer(`<div class="hdr row"><h1 class="h-l sp">${lines(['Agenda'],.05)}</h1><span style="font-weight:700;color:var(--mute);font-size:14px;margin-top:10px">Décembre</span></div>
  <div class="wk">${['Lun 30','Mar 1','Mer 2','Jeu 3','Ven 4','Sam 5','Dim 6'].map((d,i)=>{const [a,b]=d.split(' ');return `<button aria-pressed="${i===2}"><span>${a}</span><b>${b}</b>${[2,3,5].includes(i)?'<i></i>':''}</button>`}).join('')}</div>
  <div class="tl fadeup" style="animation-delay:.15s">${H.map(h=>`<div class="h"><span style="transform:translateY(-7px)">${h}</span></div>`).join('')}
- <div class="ev bk1" style="top:${y(1.5)+3}px;height:${56*1.5-6}px"><b>Malek B. · Meuble</b><span>09:30 – 11:00 · Ben Arous</span></div>
+ <div class="ev bk1" style="top:${y(1.5)+3}px;height:${56*1.5-6}px"><b>Sami K. · Meuble</b><span>09:30 – 11:00 · Ben Arous</span></div>
  <div class="ev pend" style="top:${y(3)+3}px;height:${56-6}px"><b>Sarra T. · à confirmer</b></div>
  <div class="ev off" style="top:${y(4)+3}px;height:${56*1.5-6}px"><b>Pause</b></div>
  <div class="ev bk1" style="top:${y(6)+3}px;height:${56*2-6}px"><b>Hichem M. · Porte d'entrée</b><span>14:00 – 16:00 · La Marsa</span></div>
