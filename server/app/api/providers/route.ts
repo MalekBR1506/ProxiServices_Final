@@ -1,5 +1,6 @@
-import { validationError, validationErrorResponse } from '@/lib/api-error';
-import { checkQueryCombination, providersQuerySchema, searchProviders } from '@/lib/search/query';
+﻿import { validationError, validationErrorResponse } from '@/lib/api-error';
+import { checkQueryCombination, providersQuerySchema } from '@/lib/search/params';
+import { searchProviders } from '@/lib/search/query';
 
 // Public route: search providers. Step 2 applies the category and delegation filters.
 export async function GET(request: Request) {

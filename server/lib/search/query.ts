@@ -1,10 +1,9 @@
-import { z } from 'zod';
-
-import type { Prisma } from '@/app/generated/prisma/client';
+﻿import type { Prisma } from '@/app/generated/prisma/client';
 import { prisma } from '@/lib/prisma';
 
 import { haversineKm, type Point } from './distance';
-import { defaultSort, lowestPriceMin, paginate, type Rankable, SORTS, sortProviders } from './sort';
+import type { ProvidersQuery } from './params';
+import { defaultSort, lowestPriceMin, paginate, type Rankable, sortProviders } from './sort';
 import { escapeLike } from './text';
 
 export const DEFAULT_RADIUS_KM = 10;
@@ -12,56 +11,6 @@ export const DEFAULT_RADIUS_KM = 10;
 // One degree of latitude is about 111 km. Used to narrow the database query before the exact
 // distance is computed.
 const KM_PER_DEGREE = 111.2;
-
-const text = (max: number) => z.string().trim().min(1, 'Must not be empty').max(max);
-
-// Query parameters arrive as strings: only a plain number is accepted ("abc" and "" are refused).
-const numberParam = (min: number, max: number) =>
-  z
-    .string()
-    .regex(/^-?\d+(\.\d+)?$/, 'Must be a number')
-    .transform(Number)
-    .pipe(z.number().min(min, `Must be at least ${min}`).max(max, `Must be at most ${max}`));
-
-export const providersQuerySchema = z.object({
-  category: text(64).optional(), // category slug
-  delegation: text(100).optional(), // plain string for now (exact match)
-  // Trimmed; an empty q is ignored (it is not an error).
-  q: z.string().trim().max(100).optional(),
-  lat: numberParam(-90, 90).optional(),
-  lng: numberParam(-180, 180).optional(),
-  radius: numberParam(0.1, 100).optional(), // km
-  sort: z.enum(SORTS).optional(),
-  page: z
-    .string()
-    .regex(/^[1-9]\d*$/, 'Must be an integer of 1 or more')
-    .transform(Number)
-    .optional(),
-});
-
-export type ProvidersQuery = z.infer<typeof providersQuerySchema>;
-
-// Rules that link several parameters. Checked only once every parameter is valid on its own,
-// so a bad value never produces a second, confusing error.
-export function checkQueryCombination(query: ProvidersQuery): Record<string, string> | null {
-  const fields: Record<string, string> = {};
-  const hasPoint = query.lat !== undefined && query.lng !== undefined;
-
-  if (query.lat === undefined && query.lng !== undefined) {
-    fields.lat = 'lat and lng must be sent together';
-  }
-  if (query.lng === undefined && query.lat !== undefined) {
-    fields.lng = 'lat and lng must be sent together';
-  }
-  if (query.radius !== undefined && !hasPoint) {
-    fields.radius = 'radius needs lat and lng';
-  }
-  if (query.sort === 'distance' && !hasPoint) {
-    fields.sort = 'sort=distance needs lat and lng';
-  }
-
-  return Object.keys(fields).length > 0 ? fields : null;
-}
 
 const providerSelect = {
   id: true,
