@@ -119,7 +119,8 @@ function boundingBox(point: Point, radiusKm: number): Prisma.ProviderProfileWher
   };
 }
 
-// Text search: the provider's name, its bio or the title of one of its services.
+// Text search: the provider's name, its bio, the title of one of its services or the name of one
+// of its categories (French, Arabic or English).
 // `contains` becomes SQL LIKE. On MariaDB the comparison ignores case and accents because the
 // columns use the utf8mb4_unicode_ci collation (Prisma's `mode: 'insensitive'` is not needed and is
 // not available for MySQL/MariaDB).
@@ -131,6 +132,13 @@ function textSearch(q: string): Prisma.ProviderProfileWhereInput {
       { user: { name: { contains } } },
       { bio: { contains } },
       { services: { some: { title: { contains } } } },
+      {
+        categories: {
+          some: {
+            OR: [{ nameFr: { contains } }, { nameAr: { contains } }, { nameEn: { contains } }],
+          },
+        },
+      },
     ],
   };
 }
