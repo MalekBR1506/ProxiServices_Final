@@ -24,6 +24,9 @@ export type Colors = {
   onDarkMuted: string;
   success: string;
   disabled: string;
+  // Field errors: text, alert icon and the 1.5 px error border all use this colour.
+  // design-owner decision, synced to docs/design in M3 step 5
+  error: string;
   status: {
     good: { foreground: string; background: string };
     warning: { foreground: string; background: string };
@@ -59,6 +62,7 @@ export const lightColors: Colors = {
   onDarkMuted: '#B9B79F',
   success: '#9DC26A',
   disabled: '#B7AF9F',
+  error: '#B3261E',
   status,
   glass: 'rgba(251,248,243,0.9)',
 };
@@ -82,6 +86,7 @@ export const darkColors: Colors = {
   onDarkMuted: '#B9B79F',
   success: '#9DC26A',
   disabled: '#4A4A3C',
+  error: '#F28B82',
   status,
   glass: 'rgba(251,248,243,0.9)',
 };
@@ -238,6 +243,57 @@ export const tabBar = {
   hideOffset: 120,
 } as const satisfies { light: TabBarPalette; dark: TabBarPalette; [metric: string]: unknown };
 
+// Smallest size a touchable may have (project minimum is 44 pt).
+export const minTouchTarget = 48;
+
+// Button metrics, from the prototype CSS (`.cta`, `.btn2`, `.arr`) and docs/design/design-system.md.
+export const button = {
+  height: 58,
+  smallHeight: 46,
+  paddingHorizontal: 24,
+  gap: 10,
+  pressScale: 0.97,
+  // The arrow circle of the buttons with an arrow.
+  arrowSize: 34,
+  arrowIconSize: 18,
+  arrowPaddingStart: 26,
+  arrowPaddingEnd: 12,
+  // The loading state shrinks the button to a circle of this size.
+  loadingSize: 58,
+  spinnerSize: 'small',
+  smallFontSize: 14,
+} as const;
+
+// Text field metrics, from the prototype CSS (`.fld`, `.inp`, `.ferr`, `.str`).
+export const textField = {
+  height: 56,
+  paddingHorizontal: 16,
+  gap: 10,
+  borderWidth: 1.5,
+  // Focus ring: a 4 px halo around the field, in the primary colour at 14%.
+  ringWidth: 4,
+  ringOpacity: 0.14,
+  labelGap: 7,
+  labelFontSize: 13,
+  errorFontSize: 12,
+  errorGap: 6,
+  iconSize: 20,
+  prefixPaddingEnd: 10,
+  strengthSegments: 4,
+  strengthHeight: 4,
+  strengthGap: 4,
+  strengthRadius: 2,
+} as const;
+
+// '#RRGGBB' + 0..1 opacity -> 'rgba(r,g,b,a)'.
+export function withAlpha(hex: string, opacity: number): string {
+  const value = hex.replace('#', '');
+  const r = parseInt(value.slice(0, 2), 16);
+  const g = parseInt(value.slice(2, 4), 16);
+  const b = parseInt(value.slice(4, 6), 16);
+  return `rgba(${r},${g},${b},${opacity})`;
+}
+
 export type Theme = {
   scheme: 'light' | 'dark';
   isDark: boolean;
@@ -247,6 +303,8 @@ export type Theme = {
   radius: typeof radius;
   shadows: typeof shadows;
   tabBar: typeof tabBar;
+  button: typeof button;
+  textField: typeof textField;
   // The tab bar colours for the current mode: tabBar.light or tabBar.dark.
   tabBarColors: TabBarPalette;
 };
@@ -260,6 +318,8 @@ const lightTheme: Theme = {
   radius,
   shadows,
   tabBar,
+  button,
+  textField,
   tabBarColors: tabBar.light,
 };
 
