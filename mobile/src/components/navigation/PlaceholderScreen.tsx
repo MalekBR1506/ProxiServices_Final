@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -14,7 +15,8 @@ const FILLER_ROWS = 10;
 export function PlaceholderScreen({
   title,
   withTabBar = true,
-}: Readonly<{ title: string; withTabBar?: boolean }>) {
+  children,
+}: Readonly<{ title: string; withTabBar?: boolean; children?: ReactNode }>) {
   const { colors, typography, spacing, radius } = useTheme();
   const insets = useSafeAreaInsets();
   const clearance = useTabBarClearance();
@@ -35,6 +37,7 @@ export function PlaceholderScreen({
         {title}
       </Text>
       <Text style={[typography.body, { color: colors.textMuted }]}>Écran à construire.</Text>
+      {children}
       {Array.from({ length: FILLER_ROWS }, (_, index) => (
         <View
           key={index}
