@@ -40,7 +40,8 @@ docs/                   design, API contract, architecture (planned)
 
 ## Run the server
 
-Requirements: Node.js 20+ and npm.
+Requirements: Node 24 LTS and npm. We all use Node 24 LTS (`nvm use` / nvm-windows; the version is
+pinned in `.nvmrc`).
 
 ```bash
 cd server

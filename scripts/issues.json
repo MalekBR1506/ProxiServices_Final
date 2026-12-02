@@ -1,0 +1,646 @@
+[
+  {
+    "id": "M1",
+    "title": "[M1] Initialize the monorepo: Expo app + API server",
+    "assignee": "MalekBR1506",
+    "milestone": "v0.1.0",
+    "labels": [
+      "task",
+      "phase 0",
+      "area: docs",
+      "area: mobile",
+      "area: server"
+    ],
+    "body": "Tracker task **M1** (owner: Malek, ~3 h). Full step prompts are in the team tracker.\n\n## What\n\n- Repo layout: mobile/ (Expo app made with npx create-expo-app@latest: TypeScript, Expo Router) and server/ (Next.js App Router used as an API only, TypeScript)\n- Use the Expo SDK version supported by the Expo Go app on your phones (create-expo-app@latest uses it by default); everyone installs the latest Expo Go\n- GET /api/health on the server returns { ok: true }\n- Root README, .gitignore (node_modules, .expo, .next, .env), .env.example files, Prettier + ESLint in both folders\n- Bootstrap first (the repo is empty): initial commit on main, create develop, make develop the default branch\n- At the end: protect main and develop (PR + 1 approval; CI checks are added in M2), add Rania and Imen as collaborators, create the GitHub Project board and the milestones v0.1.0, v0.2.0, v1.0.0\n\n## Steps (one or more commits each)\n\n- [ ] `chore: initialize expo app in mobile folder`\n- [ ] `chore: initialize next.js api server in server folder`\n- [ ] `feat(api): add health route`\n- [ ] `chore: add prettier and eslint config`\n- [ ] `chore: add gitignore and env examples`\n- [ ] `docs(readme): add project description and how to run with expo go`\n\n## Done when\n\n- [ ] cd mobile && npx expo start shows a QR code and the app opens in Expo Go on a phone\n- [ ] cd server && npm run dev answers GET http://localhost:3000/api/health with { ok: true }\n- [ ] develop is the default branch and a direct push to develop is rejected\n\nBranch: `chore/init-project`"
+  },
+  {
+    "id": "M2",
+    "title": "[M2] CI for app and server, commit rules, templates, AI skills",
+    "assignee": "MalekBR1506",
+    "milestone": "v0.1.0",
+    "labels": [
+      "task",
+      "phase 0",
+      "area: ci/release",
+      "area: mobile",
+      "area: server"
+    ],
+    "body": "Tracker task **M2** (owner: Malek, ~3 h). Full step prompts are in the team tracker.\n\n## What\n\n- GitHub Actions CI with two groups: server (lint, typecheck, Vitest with a MariaDB service, build) and mobile (expo lint, typecheck, jest-expo tests, npx expo-doctor)\n- Each group only runs when its folder changed (paths filter)\n- commitlint + husky (Conventional Commits), PR and issue templates, CONTRIBUTING.md\n- Project AI skills: .claude/skills, CLAUDE.md, AGENTS.md, .github/copilot-instructions.md (from the setup bundle)\n- AI tools for everyone (AI_TOOLS.md): MCP servers GitHub, Context7, Figma in .mcp.json, .vscode/mcp.json, .cursor/mcp.json; our 4 skills copied to .github/skills and .cursor/skills with scripts/sync-skills.sh; each person installs Superpowers and the Anthropic skills (skill-creator, frontend-design, mcp-builder, docx, pptx, pdf)\n- Run scripts/create-issues.sh; add the CI jobs as required checks in branch protection\n\n## Steps (one or more commits each)\n\n- [ ] `chore: pin node 24 with nvmrc and engines`\n- [ ] `chore(server): add typecheck script and align typescript version`\n- [ ] `chore(mobile): remove unused web template packages`\n- [ ] `ci: add server lint, typecheck, test and build jobs`\n- [ ] `ci: add mobile lint, typecheck, test and expo doctor jobs`\n- [ ] `chore: enforce conventional commits with commitlint and husky`\n- [ ] `chore: add pr and issue templates`\n- [ ] `docs: add contributing guide`\n- [ ] `chore: add project skills and agent instructions`\n- [ ] `chore: add mcp servers config for claude, copilot and cursor`\n- [ ] `chore: add shared ai skills for copilot and cursor`\n\n## Done when\n\n- [ ] A test PR shows the server and mobile CI jobs green\n- [ ] A commit with a bad message is rejected by the hook\n- [ ] The issues exist on GitHub with labels and milestones\n- [ ] Each of us sees GitHub, Context7 and Figma connected in their AI tool, and the 4 project skills load\n\n## Depends on\n\nM1\n\nBranch: `chore/ci-setup`"
+  },
+  {
+    "id": "M3",
+    "title": "[M3] Initial design: mobile wireframes and design system",
+    "assignee": "MalekBR1506",
+    "milestone": "v0.1.0",
+    "labels": [
+      "task",
+      "phase 0",
+      "area: docs",
+      "area: mobile"
+    ],
+    "body": "Tracker task **M3** (owner: Malek, ~3 h). Full step prompts are in the team tracker.\n\n## What\n\n- Mobile wireframes (Figma or paper): login/register, home + chatbot entry, search list, map, provider profile, booking form, client bookings, provider requests, chat, admin tab\n- Design system: colours (light and dark), typography, spacing, radius, icons (@expo/vector-icons)\n- Share the link in a note on this task so Rania and Imen build from it\n\n## Steps (one or more commits each)\n\n- [ ] `docs(design): add wireframes for client screens`\n- [ ] `docs(design): add wireframes for provider, chat and admin screens`\n- [ ] `docs(design): add design system colors and typography`\n\n## Done when\n\n- [ ] Wireframes exist for every screen listed and are exported to docs/design/\n- [ ] docs/design/design-system.md lists colours (hex, light and dark), fonts, sizes and spacing\n- [ ] The Figma or image link is posted as a note on this task\n\nBranch: `docs/initial-design`"
+  },
+  {
+    "id": "M4",
+    "title": "[M4] Mobile UI kit, theme and navigation",
+    "assignee": "MalekBR1506",
+    "milestone": "v0.1.0",
+    "labels": [
+      "task",
+      "phase 0",
+      "area: mobile"
+    ],
+    "body": "Tracker task **M4** (owner: Malek, ~4 h). Full step prompts are in the team tracker.\n\n## What\n\n- mobile/lib/theme.ts tokens (colours light/dark, spacing, radius, font sizes) + fonts with expo-font\n- Expo Router layouts: (auth) stack; (client) tabs Home, Search, Bookings, Profile; (provider) tabs Requests, Calendar, Services, Profile; (admin) tabs\n- Components: Button, TextField, Select, Card, Badge, Avatar, Sheet, Toast, Screen (safe area + keyboard avoiding)\n- A dev-only ui-kit screen showing every component\n\n## Steps (one or more commits each)\n\n- [ ] `feat(ui): add theme tokens and fonts`\n- [ ] `feat(ui): add expo router layouts and tabs per role`\n- [ ] `feat(ui): add button, text field and select components`\n- [ ] `feat(ui): add card, badge and avatar components`\n- [ ] `feat(ui): add sheet, toast and screen components`\n- [ ] `docs(ui): add ui kit preview screen`\n\n## Done when\n\n- [ ] Every component shows on the ui-kit screen in light and dark\n- [ ] Tabs change per role (client / provider / admin) with placeholder screens\n- [ ] Works on a small Android phone and an iPhone in Expo Go (safe areas, keyboard)\n\n## Depends on\n\nM1, M3\n\nBranch: `feature/ui-kit`"
+  },
+  {
+    "id": "R1",
+    "title": "[R1] Database: MariaDB on XAMPP + Prisma schema v1",
+    "assignee": "RaniaBouali",
+    "milestone": "v0.1.0",
+    "labels": [
+      "task",
+      "phase 0",
+      "area: docs",
+      "area: server"
+    ],
+    "body": "Tracker task **R1** (owner: Rania, ~4 h). Full step prompts are in the team tracker.\n\n## What\n\n- Install XAMPP, start the MySQL module (MariaDB), create database proxiservice (utf8mb4_unicode_ci) in phpMyAdmin\n- DATABASE_URL=\"mysql://root:@localhost:3306/proxiservice\" in .env, documented in .env.example and README so Malek and Imen can set up the same way\n- Prisma schema v1 agreed with the team: User (role CLIENT/PROVIDER), ProviderProfile, Category, Service, Booking (+ status enum), Review, Notification, ChatConversation, ChatMessage\n- Location fields: delegation + latitude/longitude\n- First migration (npx prisma migrate dev --name init) and server/lib/prisma.ts singleton\n- CI uses a MariaDB container with the same schema, nothing to change there\n- Phones running Expo Go reach the API through the laptop's Wi-Fi IP: start the server with next dev -H 0.0.0.0 and document it\n\n## Steps (one or more commits each)\n\n- [ ] `chore(db): initialize prisma with mysql provider`\n- [ ] `docs(db): add xampp setup instructions`\n- [ ] `feat(db): add user and provider profile models`\n- [ ] `feat(db): add category and service models`\n- [ ] `feat(db): add booking, review and notification models`\n- [ ] `feat(db): add chat conversation and message models`\n- [ ] `feat(db): add initial migration and prisma client singleton`\n\n## Done when\n\n- [ ] On a fresh XAMPP database, npx prisma migrate dev runs without errors\n- [ ] All tables are visible in phpMyAdmin and npx prisma studio opens\n- [ ] CI Tests job passes with the new migration\n\n## Depends on\n\nM1\n\nBranch: `feature/db-schema`"
+  },
+  {
+    "id": "R2",
+    "title": "[R2] Seed data",
+    "assignee": "RaniaBouali",
+    "milestone": "v0.1.0",
+    "labels": [
+      "task",
+      "phase 0",
+      "area: server"
+    ],
+    "body": "Tracker task **R2** (owner: Rania, ~3 h). Full step prompts are in the team tracker.\n\n## What\n\n- Categories (plumber, electrician, AC repair, carpenter, painter, cleaning, locksmith…)\n- Greater Tunis delegations with coordinates (Tunis, Ariana, Ben Arous, Manouba)\n- Demo accounts client@proxiservice.tn and provider@proxiservice.tn (Demo1234, bcrypt-hashed)\n- ~20 providers with services and prices, a few bookings and reviews\n- prisma.seed configured in package.json\n\n## Steps (one or more commits each)\n\n- [ ] `feat(seed): add categories`\n- [ ] `feat(seed): add greater tunis delegations with coordinates`\n- [ ] `feat(seed): add demo client and provider accounts`\n- [ ] `feat(seed): add sample providers and services`\n- [ ] `feat(seed): add sample bookings and reviews`\n- [ ] `docs(seed): document demo accounts and sample data`\n\n## Done when\n\n- [ ] npx prisma migrate reset runs the seed without errors\n- [ ] The 2 demo accounts exist with bcrypt-hashed passwords (never plain text)\n- [ ] ~20 providers have coordinates inside Greater Tunis\n\n## Depends on\n\nR1\n\nBranch: `feature/db-seed`"
+  },
+  {
+    "id": "I1",
+    "title": "[I1] Bookings spec and API contract",
+    "assignee": "Imen-source",
+    "milestone": "v0.1.0",
+    "labels": [
+      "task",
+      "phase 0",
+      "area: docs",
+      "area: server"
+    ],
+    "body": "Tracker task **I1** (owner: Imen, ~2 h). Full step prompts are in the team tracker.\n\n## What\n\n- Booking lifecycle diagram: PENDING → ACCEPTED / DECLINED, ACCEPTED → IN_PROGRESS → COMPLETED, CANCELLED\n- Who can do each change (client / provider)\n- API contract: routes, request and response bodies, error codes for bookings, reviews, notifications\n- Agree the Booking/Review/Notification fields with Rania for the schema\n\n## Steps (one or more commits each)\n\n- [ ] `docs(booking): add booking lifecycle and permissions`\n- [ ] `docs(api): add bookings, reviews and notifications contract`\n\n## Done when\n\n- [ ] Every status change says who can do it and from which status\n- [ ] Every route has method, URL, request body, response and error codes\n- [ ] Rania confirmed the Booking/Review/Notification fields (note on this task)\n\nBranch: `docs/bookings-spec`"
+  },
+  {
+    "id": "M5",
+    "title": "[M5] Auth library: JWT tokens (jose) + bcrypt",
+    "assignee": "MalekBR1506",
+    "milestone": "v0.1.0",
+    "labels": [
+      "task",
+      "phase 1",
+      "area: server"
+    ],
+    "body": "Tracker task **M5** (owner: Malek, ~3 h). Full step prompts are in the team tracker.\n\n## What\n\n- server/lib/auth: hashPassword / verifyPassword with bcrypt\n- signToken / verifyToken with jose (HS256, 7-day expiry); the app sends it as Authorization: Bearer <token>\n- getCurrentUser(request) for route handlers\n- JWT_SECRET in server/.env.example\n\n## Steps (one or more commits each)\n\n- [ ] `feat(auth): add password hashing helpers`\n- [ ] `feat(auth): add jose token sign and verify`\n- [ ] `feat(auth): read bearer token from requests`\n- [ ] `feat(auth): add get current user helper`\n\n## Done when\n\n- [ ] The hash differs from the password and verifyPassword returns true/false correctly\n- [ ] A tampered or expired token is rejected with 401\n- [ ] A protected route without a token returns 401\n\n## Depends on\n\nR1\n\nBranch: `feature/auth-session`"
+  },
+  {
+    "id": "M6",
+    "title": "[M6] Auth API: register, login, logout",
+    "assignee": "MalekBR1506",
+    "milestone": "v0.1.0",
+    "labels": [
+      "task",
+      "phase 1",
+      "area: server"
+    ],
+    "body": "Tracker task **M6** (owner: Malek, ~3 h). Full step prompts are in the team tracker.\n\n## What\n\n- POST /api/auth/register (Zod: name, email, phone, password, role); creates ProviderProfile for providers; returns { token, user }\n- POST /api/auth/login returns { token, user }; GET /api/auth/me returns the user from the token\n- Clear errors and status codes (400, 401, 409); never return passwordHash\n\n## Steps (one or more commits each)\n\n- [ ] `feat(auth): add register validation schema`\n- [ ] `feat(auth): add register route handler`\n- [ ] `feat(auth): add login route handler`\n- [ ] `feat(auth): add me route handler`\n\n## Done when\n\n- [ ] Register returns 201 with a token; the same email again returns 409; bad input returns 400 with field errors\n- [ ] Wrong password returns 401, demo login works\n- [ ] /api/auth/me returns the user with a valid token and 401 without\n\n## Depends on\n\nM5\n\nBranch: `feature/auth-api`"
+  },
+  {
+    "id": "M7",
+    "title": "[M7] Role guards and app auth flow",
+    "assignee": "MalekBR1506",
+    "milestone": "v0.1.0",
+    "labels": [
+      "task",
+      "phase 1",
+      "area: mobile",
+      "area: server"
+    ],
+    "body": "Tracker task **M7** (owner: Malek, ~2 h). Full step prompts are in the team tracker.\n\n## What\n\n- server: requireUser() / requireRole() helpers for route handlers (used by Rania and Imen)\n- mobile: AuthContext that keeps the token in expo-secure-store; mobile/lib/api.ts adds the Bearer header and logs out on 401\n- Expo Router: logged out → (auth) screens; logged in → the tabs of the user's role\n\n## Steps (one or more commits each)\n\n- [ ] `feat(auth): add require user and require role helpers`\n- [ ] `feat(auth): add mobile auth context with secure store`\n- [ ] `feat(auth): add api client with bearer token`\n- [ ] `feat(auth): redirect screens by role`\n\n## Done when\n\n- [ ] A client calling a provider-only route gets 403 JSON\n- [ ] Closing and reopening the app in Expo Go keeps the user logged in\n- [ ] An expired token sends the user back to the login screen\n\n## Depends on\n\nM5\n\nBranch: `feature/auth-guards`"
+  },
+  {
+    "id": "I2",
+    "title": "[I2] Login and register screens",
+    "assignee": "Imen-source",
+    "milestone": "v0.1.0",
+    "labels": [
+      "task",
+      "phase 1",
+      "area: mobile"
+    ],
+    "body": "Tracker task **I2** (owner: Imen, ~3 h). Full step prompts are in the team tracker.\n\n## What\n\n- (auth)/login and (auth)/register screens with role choice (client / provider)\n- Field errors under inputs, keyboard friendly, show/hide password\n- After login go to the right tabs by role; Logout button on the Profile tab\n\n## Steps (one or more commits each)\n\n- [ ] `feat(auth): add register screen with role choice`\n- [ ] `feat(auth): add login screen`\n- [ ] `feat(auth): redirect to tabs by role after login`\n- [ ] `feat(auth): add logout to profile screen`\n- [ ] `feat(auth): add show and hide password`\n\n## Done when\n\n- [ ] Registering as a client opens the client tabs, as a provider the provider tabs\n- [ ] Errors show under the right field and the keyboard never hides the button\n- [ ] Demo accounts log in; Logout returns to the login screen\n\n## Depends on\n\nM6, M4\n\nBranch: `feature/auth-pages`"
+  },
+  {
+    "id": "I3",
+    "title": "[I3] Auth tests",
+    "assignee": "Imen-source",
+    "milestone": "v0.1.0",
+    "labels": [
+      "task",
+      "phase 1",
+      "area: server"
+    ],
+    "body": "Tracker task **I3** (owner: Imen, ~3 h). Full step prompts are in the team tracker.\n\n## What\n\n- Vitest against the route handlers: register OK, duplicate email, invalid input\n- Login wrong password, /me with an expired or forged token, missing Authorization header\n\n## Steps (one or more commits each)\n\n- [ ] `test(auth): add test database helpers`\n- [ ] `test(auth): cover register`\n- [ ] `test(auth): cover login and logout`\n- [ ] `test(auth): cover invalid and expired sessions`\n\n## Done when\n\n- [ ] npx vitest run tests/auth is green (in server/)\n- [ ] Tests clean the database between runs (no order dependence)\n- [ ] The CI server Tests job is green on the PR\n\n## Depends on\n\nM6\n\nBranch: `test/auth`"
+  },
+  {
+    "id": "R3",
+    "title": "[R3] Provider profile and services API",
+    "assignee": "RaniaBouali",
+    "milestone": "v0.1.0",
+    "labels": [
+      "task",
+      "phase 1",
+      "area: server"
+    ],
+    "body": "Tracker task **R3** (owner: Rania, ~4 h). Full step prompts are in the team tracker.\n\n## What\n\n- GET/PUT /api/provider/profile (bio, phone, delegation, lat/lng, categories)\n- GET/POST /api/provider/services, PUT/DELETE /api/provider/services/[id]\n- Zod validation, provider-only with requireRole('PROVIDER')\n\n## Steps (one or more commits each)\n\n- [ ] `feat(providers): add profile validation schemas`\n- [ ] `feat(providers): add get and update profile route`\n- [ ] `feat(providers): add list and create services routes`\n- [ ] `feat(providers): add update and delete service routes`\n- [ ] `refactor(providers): extract provider service layer`\n\n## Done when\n\n- [ ] A provider updates only their own profile and services\n- [ ] A client gets 403; another provider's service gives 404\n- [ ] Negative price or empty title gives 400\n\n## Depends on\n\nM7, R1\n\nBranch: `feature/provider-api`"
+  },
+  {
+    "id": "R4",
+    "title": "[R4] Provider screens: my profile and my services",
+    "assignee": "RaniaBouali",
+    "milestone": "v0.1.0",
+    "labels": [
+      "task",
+      "phase 1",
+      "area: mobile"
+    ],
+    "body": "Tracker task **R4** (owner: Rania, ~4 h). Full step prompts are in the team tracker.\n\n## What\n\n- Provider Profile tab: edit bio, phone, delegation and location (pick on a map or use current location with expo-location)\n- Services screen: list with add / edit / delete and prices\n- Pull to refresh, validation errors next to fields\n\n## Steps (one or more commits each)\n\n- [ ] `feat(providers): add provider profile screen`\n- [ ] `feat(providers): add profile edit form`\n- [ ] `feat(providers): add location picker`\n- [ ] `feat(providers): add services list with add, edit and delete`\n- [ ] `feat(providers): add pull to refresh and empty states`\n\n## Done when\n\n- [ ] Profile changes are saved and still there after reopening the app\n- [ ] Add, edit and delete a service from the app\n- [ ] Validation errors are shown next to fields\n\n## Depends on\n\nR3, M4\n\nBranch: `feature/provider-profile-ui`"
+  },
+  {
+    "id": "R5",
+    "title": "[R5] Search API",
+    "assignee": "RaniaBouali",
+    "milestone": "v0.1.0",
+    "labels": [
+      "task",
+      "phase 1",
+      "area: server"
+    ],
+    "body": "Tracker task **R5** (owner: Rania, ~4 h). Full step prompts are in the team tracker.\n\n## What\n\n- GET /api/providers?category=&delegation=&q=&lat=&lng=&radius=&sort=&page=\n- Distance with the haversine formula, sort by distance / rating / price\n- Pagination (12 per page), Zod-validated query params\n- GET /api/categories\n\n## Steps (one or more commits each)\n\n- [ ] `feat(search): add categories route`\n- [ ] `feat(search): add providers query with filters`\n- [ ] `feat(search): add haversine distance and radius filter`\n- [ ] `feat(search): add sorting and pagination`\n- [ ] `feat(search): add text search on names and services`\n\n## Done when\n\n- [ ] ?category=plumber returns only plumbers\n- [ ] lat/lng of Ben Arous with radius=5 returns providers sorted by distance\n- [ ] page=2 works; lat=abc returns 400\n\n## Depends on\n\nR2\n\nBranch: `feature/search-api`"
+  },
+  {
+    "id": "R6",
+    "title": "[R6] Home and search screens",
+    "assignee": "RaniaBouali",
+    "milestone": "v0.1.0",
+    "labels": [
+      "task",
+      "phase 1",
+      "area: mobile"
+    ],
+    "body": "Tracker task **R6** (owner: Rania, ~4 h). Full step prompts are in the team tracker.\n\n## What\n\n- Home tab: greeting, search bar, categories grid, top-rated providers, chatbot entry card\n- Search tab: provider cards, filters in a bottom sheet (category, area, radius, sort), infinite scroll\n- Follow Malek's wireframes\n\n## Steps (one or more commits each)\n\n- [ ] `feat(search): add home screen`\n- [ ] `feat(search): add categories grid`\n- [ ] `feat(search): add provider card component`\n- [ ] `feat(search): add search screen with filters sheet`\n- [ ] `feat(search): add infinite scroll`\n- [ ] `feat(search): add recent searches`\n\n## Done when\n\n- [ ] Home shows categories loaded from the API\n- [ ] Changing a filter updates the results; scrolling loads the next page\n- [ ] Screens match Malek's wireframes\n\n## Depends on\n\nR5, M4\n\nBranch: `feature/search-ui`"
+  },
+  {
+    "id": "R7",
+    "title": "[R7] Provider public screen",
+    "assignee": "RaniaBouali",
+    "milestone": "v0.1.0",
+    "labels": [
+      "task",
+      "phase 1",
+      "area: mobile"
+    ],
+    "body": "Tracker task **R7** (owner: Rania, ~3 h). Full step prompts are in the team tracker.\n\n## What\n\n- mobile/app/provider/[id].tsx: info, services with prices, rating summary, reviews list\n- \"Book this provider\" button that opens Imen's booking screen\n\n## Steps (one or more commits each)\n\n- [ ] `feat(providers): add provider public screen`\n- [ ] `feat(providers): show services and prices`\n- [ ] `feat(reviews): show rating summary and reviews list`\n- [ ] `feat(providers): add book button`\n- [ ] `feat(providers): add share provider button`\n\n## Done when\n\n- [ ] A seeded provider shows services, prices and rating\n- [ ] An unknown id shows a not-found state\n- [ ] The Book button opens the booking screen for logged-in clients\n\n## Depends on\n\nR5, M4\n\nBranch: `feature/provider-public-page`"
+  },
+  {
+    "id": "I4",
+    "title": "[I4] Bookings API",
+    "assignee": "Imen-source",
+    "milestone": "v0.1.0",
+    "labels": [
+      "task",
+      "phase 1",
+      "area: server"
+    ],
+    "body": "Tracker task **I4** (owner: Imen, ~3 h). Full step prompts are in the team tracker.\n\n## What\n\n- POST /api/bookings (client only): providerId, serviceId, date/time, address, description\n- GET /api/bookings: client sees own, provider sees incoming\n- GET /api/bookings/[id] with ownership check\n\n## Steps (one or more commits each)\n\n- [ ] `feat(booking): add booking validation schema`\n- [ ] `feat(booking): add create booking route`\n- [ ] `feat(booking): add list bookings by role`\n- [ ] `feat(booking): add booking detail route with ownership check`\n\n## Done when\n\n- [ ] A client creates a booking: 201 with status PENDING\n- [ ] A provider cannot create one (403)\n- [ ] Client A cannot read client B's booking; a provider sees only their incoming bookings\n\n## Depends on\n\nM7, R1, I1\n\nBranch: `feature/bookings-api`"
+  },
+  {
+    "id": "I5",
+    "title": "[I5] Booking status workflow",
+    "assignee": "Imen-source",
+    "milestone": "v0.1.0",
+    "labels": [
+      "task",
+      "phase 1",
+      "area: server"
+    ],
+    "body": "Tracker task **I5** (owner: Imen, ~3 h). Full step prompts are in the team tracker.\n\n## What\n\n- PATCH /api/bookings/[id] following the lifecycle from I1\n- Client can cancel PENDING or ACCEPTED\n- Only the right person can make each change; invalid transition → 409\n\n## Steps (one or more commits each)\n\n- [ ] `feat(booking): add status transition map`\n- [ ] `feat(booking): add patch status route`\n- [ ] `feat(booking): let clients cancel bookings`\n- [ ] `fix(booking): return 409 on invalid transition`\n\n## Done when\n\n- [ ] Every allowed transition works\n- [ ] Forbidden transition gives 409, wrong user gives 403\n- [ ] Unit tests cover the transition map\n\n## Depends on\n\nI4\n\nBranch: `feature/booking-status`"
+  },
+  {
+    "id": "I6",
+    "title": "[I6] Booking request screen",
+    "assignee": "Imen-source",
+    "milestone": "v0.1.0",
+    "labels": [
+      "task",
+      "phase 1",
+      "area: mobile"
+    ],
+    "body": "Tracker task **I6** (owner: Imen, ~3 h). Full step prompts are in the team tracker.\n\n## What\n\n- Booking screen opened from a provider: service, date and time (@react-native-community/datetimepicker), address, problem description\n- Prefill category and description when coming from the chatbot\n- Success toast, then open My bookings\n\n## Steps (one or more commits each)\n\n- [ ] `feat(booking): add booking screen`\n- [ ] `feat(booking): connect booking screen to api`\n- [ ] `feat(booking): prefill booking from chatbot`\n- [ ] `feat(ui): add success toast and redirect`\n- [ ] `feat(booking): add booking summary before sending`\n\n## Done when\n\n- [ ] Sending creates a booking that appears in My bookings\n- [ ] Required fields are validated\n- [ ] Opening the screen with category and description params prefills it\n\n## Depends on\n\nI4, R7\n\nBranch: `feature/booking-form`"
+  },
+  {
+    "id": "I7",
+    "title": "[I7] Client bookings screen",
+    "assignee": "Imen-source",
+    "milestone": "v0.1.0",
+    "labels": [
+      "task",
+      "phase 1",
+      "area: mobile"
+    ],
+    "body": "Tracker task **I7** (owner: Imen, ~4 h). Full step prompts are in the team tracker.\n\n## What\n\n- Bookings tab: list with status badges and a filter (segmented control)\n- Cancel button; Review button when COMPLETED; pull to refresh\n\n## Steps (one or more commits each)\n\n- [ ] `feat(bookings): add client bookings list`\n- [ ] `feat(bookings): add status badges and filter`\n- [ ] `feat(bookings): add cancel action`\n- [ ] `feat(bookings): link completed bookings to review`\n- [ ] `feat(bookings): add pull to refresh and empty state`\n\n## Done when\n\n- [ ] The demo client sees their bookings with the right badges\n- [ ] Cancel changes the status right away\n- [ ] The Review button appears only for COMPLETED bookings\n\n## Depends on\n\nI5, M4\n\nBranch: `feature/client-dashboard`"
+  },
+  {
+    "id": "I8",
+    "title": "[I8] Provider requests screen",
+    "assignee": "Imen-source",
+    "milestone": "v0.1.0",
+    "labels": [
+      "task",
+      "phase 1",
+      "area: mobile"
+    ],
+    "body": "Tracker task **I8** (owner: Imen, ~4 h). Full step prompts are in the team tracker.\n\n## What\n\n- Requests tab: incoming requests with Accept / Decline, active jobs with Start / Complete\n- Counters: pending, active, completed\n\n## Steps (one or more commits each)\n\n- [ ] `feat(bookings): add provider requests list`\n- [ ] `feat(bookings): add accept and decline actions`\n- [ ] `feat(bookings): add start and complete actions`\n- [ ] `feat(bookings): add booking counters`\n- [ ] `feat(bookings): add booking detail screen for providers`\n\n## Done when\n\n- [ ] Accept, decline, start and complete each change the status and buttons\n- [ ] Counters are correct\n- [ ] The client sees the new status in their Bookings tab\n\n## Depends on\n\nI5, M4\n\nBranch: `feature/provider-dashboard`"
+  },
+  {
+    "id": "M14",
+    "title": "[M14] Release v0.1.0 (end of phase 1)",
+    "assignee": "MalekBR1506",
+    "milestone": "v0.1.0",
+    "labels": [
+      "task",
+      "phase 1",
+      "area: ci/release"
+    ],
+    "body": "Tracker task **M14** (owner: Malek, ~1 h). Full step prompts are in the team tracker.\n\n## What\n\n- Open PR develop → main, CI green, merge with a merge commit\n- Tag v0.1.0 and create a GitHub Release with generated notes\n- Publish the EAS Update on the production channel and share the Expo Go QR code\n- Check the staging/production deploy works with the demo accounts\n\n## Steps (one or more commits each)\n\n- [ ] `docs(changelog): add v0.1.0 notes`\n\n## Done when\n\n- [ ] CI is green on the release PR develop → main\n- [ ] Tag v0.1.0 and the GitHub Release exist\n- [ ] Scanning the production QR in Expo Go opens v0.1.0 and it works with the demo accounts\n\n## Depends on\n\nM5, M6, M7, I2, I3, R3, R4, R5, R6, R7, I4, I5, I6, I7, I8\n\nBranch: `release/v0.1.0`"
+  },
+  {
+    "id": "M8",
+    "title": "[M8] AI chatbot: design",
+    "assignee": "MalekBR1506",
+    "milestone": "v0.2.0",
+    "labels": [
+      "task",
+      "phase 2",
+      "area: docs",
+      "area: server"
+    ],
+    "body": "Tracker task **M8** (owner: Malek, ~3 h). Full step prompts are in the team tracker.\n\n## What\n\n- What the bot does: understands a problem in French, Arabic, Tunisian derja (Arabic and Latin script, e.g. '3andi', 'robinet') or English, finds the category and urgency, suggests nearby providers, answers questions about booking\n- Method: LLM API with a system prompt + structured JSON output (reply, category, urgency, action); keyword fallback when the API is down\n- Conversation stored in ChatConversation / ChatMessage (server)\n- Write the decision in the README so the team knows how it works\n\n## Steps (one or more commits each)\n\n- [ ] `docs(chatbot): document approach and response format`\n- [ ] `feat(chatbot): add types and category mapping`\n- [ ] `feat(chatbot): add system prompt and language rules`\n\n## Done when\n\n- [ ] The JSON reply format (reply, category, urgency, action, language) is written down\n- [ ] Category names match the database categories\n- [ ] 10 example messages in FR, AR, derja and EN with their expected category\n\n## Depends on\n\nR1\n\nBranch: `feature/chatbot-design`"
+  },
+  {
+    "id": "M9",
+    "title": "[M9] AI chatbot API",
+    "assignee": "MalekBR1506",
+    "milestone": "v0.2.0",
+    "labels": [
+      "task",
+      "phase 2",
+      "area: server"
+    ],
+    "body": "Tracker task **M9** (owner: Malek, ~5 h). Full step prompts are in the team tracker.\n\n## What\n\n- POST /api/chat { conversationId?, message } with Zod, length limit and rate limit\n- Send history + system prompt to the model, validate its JSON\n- Tool step: query providers by category and location (reuse Rania's search query)\n- Keyword fallback per language\n- Save messages; API key only in env, never in the client\n\n## Steps (one or more commits each)\n\n- [ ] `feat(chatbot): add chat request schema`\n- [ ] `feat(chatbot): add llm client with json validation`\n- [ ] `feat(chatbot): save conversations and messages`\n- [ ] `feat(chatbot): suggest providers from detected category`\n- [ ] `feat(chatbot): add keyword fallback`\n- [ ] `feat(chatbot): add rate limit`\n\n## Done when\n\n- [ ] \"fuite d'eau sous l'évier\" → plumbing with nearby providers; \"3andi mochkla fil kahraba\" → electrician\n- [ ] With LLM_API_KEY empty, the keyword fallback still answers\n- [ ] Too many requests give 429; the model API key stays on the server and never appears in the app\n\n## Depends on\n\nM8, R2\n\nBranch: `feature/chatbot-api`"
+  },
+  {
+    "id": "M10",
+    "title": "[M10] AI chatbot screen",
+    "assignee": "MalekBR1506",
+    "milestone": "v0.2.0",
+    "labels": [
+      "task",
+      "phase 2",
+      "area: mobile"
+    ],
+    "body": "Tracker task **M10** (owner: Malek, ~4 h). Full step prompts are in the team tracker.\n\n## What\n\n- Chat screen (and a floating button on Home) with message list, input, typing indicator\n- Right-to-left bubbles for Arabic\n- Provider suggestion cards inside the chat; Book opens the booking screen prefilled\n\n## Steps (one or more commits each)\n\n- [ ] `feat(chatbot): add chat screen`\n- [ ] `feat(chatbot): add message list and input`\n- [ ] `feat(chatbot): add typing indicator and rtl bubbles`\n- [ ] `feat(chatbot): show provider suggestions in chat`\n- [ ] `feat(chatbot): open prefilled booking from chat`\n\n## Done when\n\n- [ ] The chat keeps the conversation after closing and reopening the app\n- [ ] Arabic messages are right-to-left\n- [ ] Book from a suggestion opens the booking screen prefilled\n\n## Depends on\n\nM9, R6\n\nBranch: `feature/chatbot-ui`"
+  },
+  {
+    "id": "M11",
+    "title": "[M11] AI chatbot tests",
+    "assignee": "MalekBR1506",
+    "milestone": "v0.2.0",
+    "labels": [
+      "task",
+      "phase 2",
+      "area: server"
+    ],
+    "body": "Tracker task **M11** (owner: Malek, ~3 h). Full step prompts are in the team tracker.\n\n## What\n\n- Fixtures in FR, AR, derja (Arabic and Latin script) and EN\n- Mock the model; test the fallback, invalid input, rate limit and unknown problems\n\n## Steps (one or more commits each)\n\n- [ ] `test(chatbot): add multilingual fixtures`\n- [ ] `test(chatbot): cover model replies with mocks`\n- [ ] `test(chatbot): cover fallback and invalid input`\n\n## Done when\n\n- [ ] The model is mocked: no real API call during tests or CI\n- [ ] All language fixtures pass\n- [ ] Fallback and invalid input are covered\n\n## Depends on\n\nM9\n\nBranch: `test/chatbot`"
+  },
+  {
+    "id": "R8",
+    "title": "[R8] Interactive map (react-native-maps)",
+    "assignee": "RaniaBouali",
+    "milestone": "v0.2.0",
+    "labels": [
+      "task",
+      "phase 2",
+      "area: mobile"
+    ],
+    "body": "Tracker task **R8** (owner: Rania, ~6 h). Full step prompts are in the team tracker.\n\n## What\n\n- Map screen with react-native-maps (included in Expo Go): provider markers and callouts (name, rating, open profile)\n- Near me with expo-location (ask permission) and a radius circle\n- Tilted 3D camera (pitch) with a 2D/3D toggle\n- List / map switch synced with the search filters\n\n## Steps (one or more commits each)\n\n- [ ] `feat(map): add map screen with provider markers`\n- [ ] `feat(map): add marker callouts with profile link`\n- [ ] `feat(map): sync map with search filters`\n- [ ] `feat(map): add near me with expo-location`\n- [ ] `feat(map): add radius circle`\n- [ ] `feat(map): add 3d tilt toggle`\n- [ ] `feat(map): group close markers into clusters`\n\n## Done when\n\n- [ ] Markers match the search list\n- [ ] Near me asks permission and centers the map; refusing still works\n- [ ] Works in Expo Go on Android and iPhone\n\n## Depends on\n\nR6\n\nBranch: `feature/map`"
+  },
+  {
+    "id": "R9",
+    "title": "[R9] App languages FR / AR / EN",
+    "assignee": "RaniaBouali",
+    "milestone": "v0.2.0",
+    "labels": [
+      "task",
+      "phase 2",
+      "area: mobile"
+    ],
+    "body": "Tracker task **R9** (owner: Rania, ~4 h). Full step prompts are in the team tracker.\n\n## What\n\n- i18next + react-i18next + expo-localization; dictionaries fr/ar/en in mobile/i18n/\n- Language picker on the Profile tab, saved with AsyncStorage\n- Arabic: I18nManager.forceRTL(true) then reload the app; check RTL on every shared component\n- Teammates add their own screens' keys\n\n## Steps (one or more commits each)\n\n- [ ] `feat(i18n): add i18next setup and dictionaries`\n- [ ] `feat(i18n): add language picker with saved choice`\n- [ ] `feat(i18n): support rtl for arabic`\n- [ ] `feat(i18n): translate shared components`\n- [ ] `feat(i18n): format dates and prices per language`\n\n## Done when\n\n- [ ] The chosen language survives an app restart\n- [ ] Arabic switches the layout to right-to-left\n- [ ] A missing key falls back to French instead of crashing\n\n## Depends on\n\nM4\n\nBranch: `feature/i18n`"
+  },
+  {
+    "id": "I9",
+    "title": "[I9] Reviews API",
+    "assignee": "Imen-source",
+    "milestone": "v0.2.0",
+    "labels": [
+      "task",
+      "phase 2",
+      "area: server"
+    ],
+    "body": "Tracker task **I9** (owner: Imen, ~3 h). Full step prompts are in the team tracker.\n\n## What\n\n- POST /api/reviews: only the booking's client, only when COMPLETED, one per booking\n- Update the provider's average rating and review count\n- GET /api/providers/[id]/reviews with pagination\n\n## Steps (one or more commits each)\n\n- [ ] `feat(reviews): add review validation schema`\n- [ ] `feat(reviews): add create review route`\n- [ ] `feat(reviews): update provider rating stats`\n- [ ] `feat(reviews): add provider reviews route with pagination`\n\n## Done when\n\n- [ ] Reviewing a booking that isn't COMPLETED gives 409\n- [ ] A second review on the same booking gives 409\n- [ ] The provider's average rating and count update\n\n## Depends on\n\nI5\n\nBranch: `feature/reviews-api`"
+  },
+  {
+    "id": "I10",
+    "title": "[I10] Reviews UI",
+    "assignee": "Imen-source",
+    "milestone": "v0.2.0",
+    "labels": [
+      "task",
+      "phase 2",
+      "area: mobile"
+    ],
+    "body": "Tracker task **I10** (owner: Imen, ~3 h). Full step prompts are in the team tracker.\n\n## What\n\n- Star rating component and review screen opened from a COMPLETED booking\n- Reviews shown on the provider screen (coordinate with Rania)\n\n## Steps (one or more commits each)\n\n- [ ] `feat(reviews): add star rating component`\n- [ ] `feat(reviews): add review screen`\n- [ ] `feat(reviews): show reviews on provider screen`\n- [ ] `feat(reviews): sort reviews on provider screen`\n\n## Done when\n\n- [ ] Complete a demo booking, leave a review: it shows on the provider screen with the new average\n- [ ] Stars are big enough to tap (44 pt) and readable by screen readers\n- [ ] No stars selected blocks sending\n\n## Depends on\n\nI9, I7, R7\n\nBranch: `feature/reviews-ui`"
+  },
+  {
+    "id": "I11",
+    "title": "[I11] In-app notifications",
+    "assignee": "Imen-source",
+    "milestone": "v0.2.0",
+    "labels": [
+      "task",
+      "phase 2",
+      "area: mobile",
+      "area: server"
+    ],
+    "body": "Tracker task **I11** (owner: Imen, ~3 h). Full step prompts are in the team tracker.\n\n## What\n\n- Notification model; created on new booking, status change and new review (server)\n- GET /api/notifications, PATCH mark as read; Notifications screen + unread badge on the tab\n- Local notification with expo-notifications (works in Expo Go) when new items arrive while the app is open; remote push needs a development build, out of scope\n\n## Steps (one or more commits each)\n\n- [ ] `feat(notifications): create notifications on booking events`\n- [ ] `feat(notifications): add list and mark read routes`\n- [ ] `feat(notifications): add notifications screen and tab badge`\n- [ ] `feat(notifications): show local notification for new items`\n- [ ] `feat(notifications): add mark all as read`\n\n## Done when\n\n- [ ] The provider gets a notification on a new booking, the client on each status change\n- [ ] The unread badge drops when notifications are read\n- [ ] Users only see their own notifications\n\n## Depends on\n\nI5, M4\n\nBranch: `feature/notifications`"
+  },
+  {
+    "id": "M15",
+    "title": "[M15] Admin role, guards and provider validation API",
+    "assignee": "MalekBR1506",
+    "milestone": "v0.2.0",
+    "labels": [
+      "task",
+      "phase 2",
+      "area: server"
+    ],
+    "body": "Tracker task **M15** (owner: Malek, ~3 h). Full step prompts are in the team tracker.\n\n## What\n\n- Add ADMIN to the user role enum and a demo admin account admin@proxiservice.tn (Demo1234) in the seed\n- ProviderProfile gets status PENDING / APPROVED / SUSPENDED (new providers start PENDING)\n- requireRole('ADMIN') on every route in server/app/api/admin/**; admin tabs in the app only for ADMIN\n- GET /api/admin/stats: users, providers by status, bookings this week, open reports\n- GET /api/admin/providers?status= and PATCH /api/admin/providers/[id] { action: approve | suspend }\n- Only APPROVED providers appear in search and chatbot suggestions (tell Rania which field to filter on)\n\n## Steps (one or more commits each)\n\n- [ ] `feat(db): add admin role and provider verification status`\n- [ ] `feat(seed): add demo admin account`\n- [ ] `feat(auth): protect admin routes`\n- [ ] `feat(api): add admin stats route`\n- [ ] `feat(api): add provider approval routes`\n- [ ] `test(api): cover admin permissions`\n\n## Done when\n\n- [ ] A client or provider calling any /api/admin route gets 403\n- [ ] Approving a provider makes them appear in search; suspending hides them\n- [ ] Stats numbers match the database (check in Prisma Studio)\n\n## Depends on\n\nM7, R1\n\nBranch: `feature/admin-api`"
+  },
+  {
+    "id": "M16",
+    "title": "[M16] Smart ranking for search and chatbot",
+    "assignee": "MalekBR1506",
+    "milestone": "v0.2.0",
+    "labels": [
+      "task",
+      "phase 2",
+      "area: mobile",
+      "area: server"
+    ],
+    "body": "Tracker task **M16** (owner: Malek, ~3 h). Full step prompts are in the team tracker.\n\n## What\n\n- Pure function lib/search/ranking.ts: score from distance, rating, number of reviews, response time, available today, completion rate\n- Use a Bayesian average for ratings so 1 review at 5★ doesn't beat 40 reviews at 4.8★\n- Add sort=best (default) to GET /api/providers, keep distance/rating/price sorts\n- Return the reasons with each provider (\"Proche\", \"Très bien noté\", \"Dispo aujourd'hui\") and show them as small badges on cards in the app\n- The chatbot suggestions use the same ranking\n\n## Steps (one or more commits each)\n\n- [ ] `feat(search): add ranking score function`\n- [ ] `feat(search): use bayesian average for ratings`\n- [ ] `feat(search): add best match sort to providers api`\n- [ ] `feat(search): show ranking reasons on provider cards`\n- [ ] `test(search): cover ranking order`\n\n## Done when\n\n- [ ] At the same distance, 1 review at 5★ ranks below 40 reviews at 4.8★\n- [ ] sort=best is the default and gives the same order on every reload\n- [ ] Unit tests cover the score function with clear expected orders\n\n## Depends on\n\nR5\n\nBranch: `feature/smart-ranking`"
+  },
+  {
+    "id": "R13",
+    "title": "[R13] Admin screens in the app",
+    "assignee": "RaniaBouali",
+    "milestone": "v0.2.0",
+    "labels": [
+      "task",
+      "phase 2",
+      "area: mobile"
+    ],
+    "body": "Tracker task **R13** (owner: Rania, ~3 h). Full step prompts are in the team tracker.\n\n## What\n\n- (admin) tabs: Overview, Providers, Reports, in the design system\n- Overview: stat cards (users, providers to validate, bookings this week, open reports) + bookings-per-week chart\n- Providers list filtered by status with Approve / Suspend (M15's API)\n- Reports list with status change and admin note (I18's API)\n\n## Steps (one or more commits each)\n\n- [ ] `feat(admin): add admin tabs and overview`\n- [ ] `feat(admin): add providers list with approve and suspend`\n- [ ] `feat(admin): add reports list with status change`\n- [ ] `feat(admin): add bookings per week chart`\n- [ ] `feat(admin): add search and filters to admin lists`\n\n## Done when\n\n- [ ] The demo admin sees the admin tabs; clients and providers never do\n- [ ] Approve / suspend updates the list right away\n- [ ] Works on a small phone and in dark mode\n\n## Depends on\n\nM15, M4, I18\n\nBranch: `feature/admin-dashboard`"
+  },
+  {
+    "id": "R14",
+    "title": "[R14] Provider availability calendar",
+    "assignee": "RaniaBouali",
+    "milestone": "v0.2.0",
+    "labels": [
+      "task",
+      "phase 2",
+      "area: mobile",
+      "area: server"
+    ],
+    "body": "Tracker task **R14** (owner: Rania, ~5 h). Full step prompts are in the team tracker.\n\n## What\n\n- Models WeeklyAvailability (provider, weekday, start, end) and TimeOff (provider, from, to, reason)\n- Provider Calendar tab: weekly hours + days off\n- GET /api/providers/[id]/slots?date= returns free slots (hours minus bookings minus time off)\n- Booking screen only offers free slots (coordinate with Imen, she owns it)\n- Booking API rejects a taken slot with 409 inside a transaction\n\n## Steps (one or more commits each)\n\n- [ ] `feat(db): add availability and time off models`\n- [ ] `feat(providers): add availability routes`\n- [ ] `feat(providers): add weekly availability editor`\n- [ ] `feat(booking): add free slots route`\n- [ ] `feat(booking): show only free slots in booking form`\n- [ ] `fix(booking): reject double bookings`\n- [ ] `test(booking): cover free slots and double booking`\n\n## Done when\n\n- [ ] Two clients booking the same slot: the second gets 409\n- [ ] Slots respect days off and existing bookings\n- [ ] A provider's change shows immediately in the booking form\n\n## Depends on\n\nR3, I5\n\nBranch: `feature/availability-calendar`"
+  },
+  {
+    "id": "R15",
+    "title": "[R15] Service area drawn on the map",
+    "assignee": "RaniaBouali",
+    "milestone": "v0.2.0",
+    "labels": [
+      "task",
+      "phase 2",
+      "area: mobile",
+      "area: server"
+    ],
+    "body": "Tracker task **R15** (owner: Rania, ~4 h). Full step prompts are in the team tracker.\n\n## What\n\n- Provider draws their service area on the map: tap to set a center + radius slider, or tap points for a polygon (react-native-maps Circle / Polygon)\n- Stored as GeoJSON in ProviderProfile.serviceArea (migration)\n- The provider screen map shows the area\n- Search only returns providers whose area contains the client's location; fallback to radius\n\n## Steps (one or more commits each)\n\n- [ ] `feat(db): add service area to provider profile`\n- [ ] `feat(map): add service area editor`\n- [ ] `feat(map): show service area on public profile`\n- [ ] `feat(search): filter providers by service area`\n- [ ] `test(search): cover service area filtering`\n\n## Done when\n\n- [ ] A client outside the area doesn't see the provider\n- [ ] The area is saved and shown again after reopening\n- [ ] Drawing works with one finger on a phone\n\n## Depends on\n\nR8, R3\n\nBranch: `feature/service-area`"
+  },
+  {
+    "id": "I16",
+    "title": "[I16] In-app chat between client and provider",
+    "assignee": "Imen-source",
+    "milestone": "v0.2.0",
+    "labels": [
+      "task",
+      "phase 2",
+      "area: mobile",
+      "area: server"
+    ],
+    "body": "Tracker task **I16** (owner: Imen, ~6 h). Full step prompts are in the team tracker.\n\n## What\n\n- Message model (bookingId, senderId, text, createdAt, readAt); chat opens when the booking is ACCEPTED, read-only after CANCELLED\n- GET/POST /api/bookings/[id]/messages: only the booking's client and provider (others 404)\n- Chat screen opened from a booking (client and provider), right-to-left for Arabic\n- New messages appear automatically (polling every 5 s while the screen is open)\n- Unread badge + local notification on new message (reuse I11)\n\n## Steps (one or more commits each)\n\n- [ ] `feat(db): add booking messages model`\n- [ ] `feat(chat): add messages routes with participant check`\n- [ ] `feat(chat): add chat screen for bookings`\n- [ ] `feat(chat): open chat from client and provider bookings`\n- [ ] `feat(chat): add unread badges and notifications`\n- [ ] `feat(chat): refresh messages automatically`\n- [ ] `test(chat): cover participant permissions`\n\n## Done when\n\n- [ ] Only the client and provider of the booking can read or send (others get 404)\n- [ ] A new message appears for the other person within 5 seconds\n- [ ] The unread count clears when the chat is opened\n\n## Depends on\n\nI5, M4\n\nBranch: `feature/booking-chat`"
+  },
+  {
+    "id": "I17",
+    "title": "[I17] Reviews with photos",
+    "assignee": "Imen-source",
+    "milestone": "v0.2.0",
+    "labels": [
+      "task",
+      "phase 2",
+      "area: mobile",
+      "area: server"
+    ],
+    "body": "Tracker task **I17** (owner: Imen, ~3 h). Full step prompts are in the team tracker.\n\n## What\n\n- Up to 3 photos per review from the camera or gallery with expo-image-picker (works in Expo Go), compressed with expo-image-manipulator\n- Server checks type (real image) and size (max 3 MB each); ReviewPhoto model; server/lib/storage.ts (local folder in dev, Vercel Blob in production)\n- Thumbnails on the provider screen, full-screen viewer on tap\n\n## Steps (one or more commits each)\n\n- [ ] `feat(db): add review photos model`\n- [ ] `feat(reviews): add storage helper for uploads`\n- [ ] `feat(reviews): accept photos in review api`\n- [ ] `feat(reviews): add photo picker to review screen`\n- [ ] `feat(reviews): show review photos with viewer`\n\n## Done when\n\n- [ ] A 4th photo or a 5 MB file is rejected with a clear message\n- [ ] A non-image renamed to .jpg is rejected\n- [ ] Photos are still on the profile after reload\n\n## Depends on\n\nI9, I10\n\nBranch: `feature/review-photos`"
+  },
+  {
+    "id": "I18",
+    "title": "[I18] Report a problem (disputes)",
+    "assignee": "Imen-source",
+    "milestone": "v0.2.0",
+    "labels": [
+      "task",
+      "phase 2",
+      "area: mobile",
+      "area: server"
+    ],
+    "body": "Tracker task **I18** (owner: Imen, ~3 h). Full step prompts are in the team tracker.\n\n## What\n\n- Report model: bookingId, reporterId, reason (no-show, quality, price, behaviour, other), description, status OPEN / IN_REVIEW / RESOLVED, adminNote\n- \"Report a problem\" button on a booking (client and provider) opening a report screen\n- POST /api/reports, GET /api/reports/mine; admin routes GET/PATCH /api/admin/reports (used by Rania's admin screens)\n- Notify the reporter when the status changes\n\n## Steps (one or more commits each)\n\n- [ ] `feat(db): add report model`\n- [ ] `feat(reports): add create and list routes`\n- [ ] `feat(reports): add report a problem screen`\n- [ ] `feat(reports): add admin report routes`\n- [ ] `feat(reports): notify reporter on status change`\n- [ ] `test(reports): cover report permissions`\n\n## Done when\n\n- [ ] Only the booking's client or provider can report it\n- [ ] One open report per booking per person\n- [ ] An admin changes the status and the reporter sees it\n\n## Depends on\n\nI5, M15\n\nBranch: `feature/disputes`"
+  },
+  {
+    "id": "R12",
+    "title": "[R12] Release v0.2.0 (end of phase 2)",
+    "assignee": "RaniaBouali",
+    "milestone": "v0.2.0",
+    "labels": [
+      "task",
+      "phase 2",
+      "area: ci/release"
+    ],
+    "body": "Tracker task **R12** (owner: Rania, ~1 h). Full step prompts are in the team tracker.\n\n## What\n\n- Open PR develop → main, CI green, merge with a merge commit\n- Tag v0.2.0 and create a GitHub Release with generated notes\n- Publish the EAS Update on the production channel and share the Expo Go QR code\n- Check the deploy and try the chatbot and map on production\n\n## Steps (one or more commits each)\n\n- [ ] `docs(changelog): add v0.2.0 notes`\n\n## Done when\n\n- [ ] CI is green on the release PR develop → main\n- [ ] Tag v0.2.0 and the GitHub Release exist\n- [ ] Scanning the production QR in Expo Go opens v0.2.0 and it works with the demo accounts\n\n## Depends on\n\nM14, M8, M9, M10, M11, R8, R9, I9, I10, I11\n\nBranch: `release/v0.2.0`"
+  },
+  {
+    "id": "M12",
+    "title": "[M12] Screen states and offline banner",
+    "assignee": "MalekBR1506",
+    "milestone": "v1.0.0",
+    "labels": [
+      "task",
+      "phase 3",
+      "area: mobile"
+    ],
+    "body": "Tracker task **M12** (owner: Malek, ~2 h). Full step prompts are in the team tracker.\n\n## What\n\n- Reusable Loading, Empty and Error states\n- Offline banner with @react-native-community/netinfo\n- Error boundaries in the Expo Router layouts\n\n## Steps (one or more commits each)\n\n- [ ] `feat(ui): add loading and error states`\n- [ ] `feat(ui): add empty state component`\n- [ ] `feat(ui): add offline banner`\n- [ ] `feat(ui): add error boundaries to layouts`\n\n## Done when\n\n- [ ] Airplane mode shows the offline banner and no crash\n- [ ] A thrown error shows the error screen with Retry\n- [ ] Empty lists show the empty state\n\n## Depends on\n\nM4\n\nBranch: `feature/ui-states`"
+  },
+  {
+    "id": "M13",
+    "title": "[M13] Deployment: API on Vercel + app through EAS Update (Expo Go)",
+    "assignee": "MalekBR1506",
+    "milestone": "v1.0.0",
+    "labels": [
+      "task",
+      "phase 3",
+      "area: ci/release",
+      "area: docs",
+      "area: mobile",
+      "area: server"
+    ],
+    "body": "Tracker task **M13** (owner: Malek, ~4 h). Full step prompts are in the team tracker.\n\n## What\n\n- Hosted MySQL/MariaDB (staging + production); server deployed on Vercel (root directory server/), prisma migrate deploy before each deploy\n- Mobile: EXPO_PUBLIC_API_URL per environment (laptop IP for dev, Vercel URLs for preview/production)\n- eas update:configure; GitHub Action publishes an EAS Update on push to develop (preview) and main (production) and posts the Expo Go QR code\n- README: how a teacher opens the app (install Expo Go, scan the QR)\n\n## Steps (one or more commits each)\n\n- [ ] `chore(deploy): link vercel project for the server`\n- [ ] `ci: add server deploy workflow`\n- [ ] `chore(deploy): configure eas update`\n- [ ] `ci: publish eas update with expo go qr code`\n- [ ] `docs(readme): add how to open the app with expo go`\n\n## Done when\n\n- [ ] Merging into develop publishes an update; scanning its QR in Expo Go opens the latest app\n- [ ] The app opened from the QR talks to the deployed API\n- [ ] No secret is in the repo; all are in GitHub, Vercel or EAS settings\n\n## Depends on\n\nM2\n\nBranch: `chore/deploy`"
+  },
+  {
+    "id": "R10",
+    "title": "[R10] Small phones, tablets and keyboard",
+    "assignee": "RaniaBouali",
+    "milestone": "v1.0.0",
+    "labels": [
+      "task",
+      "phase 3",
+      "area: mobile"
+    ],
+    "body": "Tracker task **R10** (owner: Rania, ~2 h). Full step prompts are in the team tracker.\n\n## What\n\n- Check every client screen on a small Android (360 wide), an iPhone and a tablet\n- Safe areas, keyboard avoiding on forms, long names and translations don't break layouts\n- Empty state on search with no results\n\n## Steps (one or more commits each)\n\n- [ ] `fix(search): adapt filters for small screens`\n- [ ] `fix(providers): adapt provider screen for tablets`\n- [ ] `feat(search): show empty state when no results`\n- [ ] `fix(ui): keep forms usable with the keyboard on small screens`\n\n## Done when\n\n- [ ] No cut-off text or overlapping on a 360-wide Android\n- [ ] Forms stay usable with the keyboard open\n- [ ] An empty search shows the empty state\n\n## Depends on\n\nR8\n\nBranch: `fix/responsive-public-pages`"
+  },
+  {
+    "id": "R11",
+    "title": "[R11] Provider and search tests",
+    "assignee": "RaniaBouali",
+    "milestone": "v1.0.0",
+    "labels": [
+      "task",
+      "phase 3",
+      "area: server"
+    ],
+    "body": "Tracker task **R11** (owner: Rania, ~3 h). Full step prompts are in the team tracker.\n\n## What\n\n- Profile/services permissions (provider only, own services only)\n- Search filters, distance sort, pagination, invalid params\n\n## Steps (one or more commits each)\n\n- [ ] `test(providers): add provider fixtures`\n- [ ] `test(providers): cover profile and services permissions`\n- [ ] `test(search): cover filters and distance sort`\n- [ ] `test(search): cover pagination and invalid params`\n\n## Done when\n\n- [ ] npx vitest run tests/providers tests/search is green\n- [ ] Permissions, filters, distance sort and pagination are covered\n- [ ] CI Tests job is green\n\n## Depends on\n\nR3, R5\n\nBranch: `test/providers`"
+  },
+  {
+    "id": "R16",
+    "title": "[R16] Bonus: ProxiService MCP server (read-only)",
+    "assignee": "RaniaBouali",
+    "milestone": "v1.0.0",
+    "labels": [
+      "task",
+      "phase 3",
+      "area: server"
+    ],
+    "body": "Tracker task **R16** (owner: Rania, ~3 h). Full step prompts are in the team tracker.\n\n## What\n\n- Build a small read-only MCP server with the mcp-builder skill in mcp/ (TypeScript, official MCP SDK)\n- Tools: search_providers(category, near), get_provider(id), list_bookings(status). Read-only: GET routes of our API or a read-only MariaDB user, never production\n- Register it as \"proxiservice\" in .mcp.json, .vscode/mcp.json and .cursor/mcp.json\n- Document it in AI_TOOLS.md and show it in the demo: ask the AI \"which plumbers are near Ben Arous?\"\n\n## Steps (one or more commits each)\n\n- [ ] `feat(mcp): scaffold proxiservice mcp server`\n- [ ] `feat(mcp): add search providers tool`\n- [ ] `feat(mcp): add provider and bookings tools`\n- [ ] `chore(mcp): register server in mcp configs`\n- [ ] `docs(mcp): document the proxiservice mcp server`\n\n## Done when\n\n- [ ] The server starts and its 3 tools are listed in Claude Code (/mcp) or VS Code\n- [ ] Asking the AI for plumbers near Ben Arous returns real seeded providers\n- [ ] It cannot change any data (GET routes or read-only database user only)\n\n## Depends on\n\nR5, I5\n\nBranch: `feature/proxiservice-mcp`"
+  },
+  {
+    "id": "I12",
+    "title": "[I12] Booking and review tests",
+    "assignee": "Imen-source",
+    "milestone": "v1.0.0",
+    "labels": [
+      "task",
+      "phase 3",
+      "area: server"
+    ],
+    "body": "Tracker task **I12** (owner: Imen, ~4 h). Full step prompts are in the team tracker.\n\n## What\n\n- Allowed and forbidden status transitions, cancel rules\n- Ownership checks; review only after completion, only once\n\n## Steps (one or more commits each)\n\n- [ ] `test(booking): cover allowed transitions`\n- [ ] `test(booking): cover forbidden transitions and cancel`\n- [ ] `test(booking): cover ownership checks`\n- [ ] `test(reviews): cover review rules`\n\n## Done when\n\n- [ ] npx vitest run tests/bookings tests/reviews is green\n- [ ] Allowed/forbidden transitions, cancel, ownership and review rules are covered\n- [ ] CI Tests job is green\n\n## Depends on\n\nI5, I9\n\nBranch: `test/bookings`"
+  },
+  {
+    "id": "I13",
+    "title": "[I13] Security pass",
+    "assignee": "Imen-source",
+    "milestone": "v1.0.0",
+    "labels": [
+      "task",
+      "phase 3",
+      "area: mobile",
+      "area: server"
+    ],
+    "body": "Tracker task **I13** (owner: Imen, ~2 h). Full step prompts are in the team tracker.\n\n## What\n\n- Rate limit login and the chatbot\n- Token only in expo-secure-store (never AsyncStorage); logout everywhere on 401\n- CORS and security headers on the API, input size limits\n- Every route handler that changes data checks login and ownership\n\n## Steps (one or more commits each)\n\n- [ ] `feat(auth): rate limit login and chatbot`\n- [ ] `fix(auth): keep tokens only in secure store`\n- [ ] `chore(api): add cors and security headers`\n- [ ] `fix(api): add missing ownership checks`\n\n## Done when\n\n- [ ] The 6th wrong login within a minute gives 429\n- [ ] No token is stored in AsyncStorage\n- [ ] Every route handler that changes data checks login and ownership\n\n## Depends on\n\nM7, I6\n\nBranch: `fix/security-pass`"
+  },
+  {
+    "id": "I14",
+    "title": "[I14] README, demo script and Expo Go guide",
+    "assignee": "Imen-source",
+    "milestone": "v1.0.0",
+    "labels": [
+      "task",
+      "phase 3",
+      "area: docs"
+    ],
+    "body": "Tracker task **I14** (owner: Imen, ~2 h). Full step prompts are in the team tracker.\n\n## What\n\n- Setup: XAMPP, server .env, seed, npx expo start, EXPO_PUBLIC_API_URL with the laptop IP\n- How a teacher opens the app with Expo Go (QR from EAS Update)\n- Architecture diagram (app ↔ API ↔ MariaDB) and database diagram\n- Demo script: client → chatbot → booking → provider accepts → chat → review\n- Final report (docx skill) and presentation slides (pptx skill) from the README, diagrams and screenshots\n\n## Steps (one or more commits each)\n\n- [ ] `docs(readme): add setup and env variables`\n- [ ] `docs(readme): add architecture and database diagram`\n- [ ] `docs: add demo script`\n- [ ] `docs(readme): add screenshots of every screen`\n- [ ] `docs: add final report and presentation slides`\n\n## Done when\n\n- [ ] Someone follows the README from zero and opens the app in Expo Go without help\n- [ ] The diagram matches the real Prisma schema\n- [ ] The demo script runs in under 5 minutes\n\n## Depends on\n\nR2\n\nBranch: `docs/readme`"
+  },
+  {
+    "id": "M17",
+    "title": "[M17] Dark mode",
+    "assignee": "MalekBR1506",
+    "milestone": "v1.0.0",
+    "labels": [
+      "task",
+      "phase 3",
+      "area: mobile"
+    ],
+    "body": "Tracker task **M17** (owner: Malek, ~3 h). Full step prompts are in the team tracker.\n\n## What\n\n- Theme tokens for dark (night background, raised surfaces, readable status colours) in mobile/lib/theme.ts\n- Appearance setting on the Profile tab: system / light / dark, saved\n- Every screen and component checked in dark; dark map style and status bar\n\n## Steps (one or more commits each)\n\n- [ ] `feat(ui): add dark theme tokens`\n- [ ] `feat(ui): add appearance setting with saved choice`\n- [ ] `fix(ui): adapt status bar and map to dark mode`\n- [ ] `style(ui): adapt screens and components to dark mode`\n\n## Done when\n\n- [ ] The choice survives an app restart and follows the phone when set to system\n- [ ] Text contrast is at least 4.5:1 in dark\n- [ ] Map and charts stay readable in dark\n\n## Depends on\n\nM4\n\nBranch: `feature/dark-mode`"
+  },
+  {
+    "id": "M18",
+    "title": "[M18] Skeleton loaders, transitions and haptics",
+    "assignee": "MalekBR1506",
+    "milestone": "v1.0.0",
+    "labels": [
+      "task",
+      "phase 3",
+      "area: mobile"
+    ],
+    "body": "Tracker task **M18** (owner: Malek, ~3 h). Full step prompts are in the team tracker.\n\n## What\n\n- Skeleton component with Reanimated (works in Expo Go), static with reduce motion\n- Skeletons shaped like the real content on Home, Search, provider screen and bookings\n- Smooth screen transitions (Expo Router animations) and small haptic feedback (expo-haptics) on key actions\n- Loading state on buttons that call the API\n\n## Steps (one or more commits each)\n\n- [ ] `feat(ui): add skeleton component`\n- [ ] `feat(ui): add skeletons to home, search and provider screens`\n- [ ] `feat(ui): add skeletons to bookings screens`\n- [ ] `feat(ui): add screen transitions and haptics`\n- [ ] `feat(ui): add loading state to buttons`\n\n## Done when\n\n- [ ] With a slow network the skeletons match the final layout, nothing jumps\n- [ ] Animations are off when the phone has reduce motion on\n- [ ] No jank when scrolling lists on a mid-range Android\n\n## Depends on\n\nM4, M12\n\nBranch: `feature/skeletons-transitions`"
+  },
+  {
+    "id": "I15",
+    "title": "[I15] Release v1.0.0 (final)",
+    "assignee": "Imen-source",
+    "milestone": "v1.0.0",
+    "labels": [
+      "task",
+      "phase 3",
+      "area: ci/release"
+    ],
+    "body": "Tracker task **I15** (owner: Imen, ~1 h). Full step prompts are in the team tracker.\n\n## What\n\n- Open PR develop → main, CI green, merge with a merge commit\n- Tag v1.0.0 and create a GitHub Release with generated notes\n- Publish the EAS Update on the production channel and share the Expo Go QR code\n- Final check of production with the demo script\n\n## Steps (one or more commits each)\n\n- [ ] `docs(changelog): add v1.0.0 notes`\n\n## Done when\n\n- [ ] CI is green on the release PR develop → main\n- [ ] Tag v1.0.0 and the GitHub Release exist\n- [ ] Scanning the production QR in Expo Go opens v1.0.0 and it works with the demo accounts\n\n## Depends on\n\nR12, M12, M13, R10, R11, I12, I13, I14, R16\n\nBranch: `release/v1.0.0`"
+  }
+]
