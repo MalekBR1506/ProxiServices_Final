@@ -1,6 +1,7 @@
-import { validationError, validationErrorResponse } from '@/lib/api-error';
+import { validationError } from '@/lib/api-error';
 import { hashPassword, signToken } from '@/lib/auth';
 import { currentUserSelect } from '@/lib/auth/current-user';
+import { readJsonObject } from '@/lib/auth/request';
 import { authJson, emailTaken } from '@/lib/auth/responses';
 import { prisma } from '@/lib/prisma';
 import { registerSchema } from '@/lib/validation/auth';
@@ -14,17 +15,12 @@ function isUniqueViolation(error: unknown): boolean {
 // Public route: create an account and log in. Answers 201 { token, user }; the user never contains
 // the password or its hash (see docs/api-contract.md, "Register").
 export async function POST(request: Request) {
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return validationErrorResponse({ body: 'Must be valid JSON' });
-  }
-  if (typeof body !== 'object' || body === null || Array.isArray(body)) {
-    return validationErrorResponse({ body: 'Must be a JSON object' });
+  const read = await readJsonObject(request);
+  if (!read.ok) {
+    return read.response;
   }
 
-  const parsed = registerSchema.safeParse(body);
+  const parsed = registerSchema.safeParse(read.body);
   if (!parsed.success) {
     return validationError(parsed.error);
   }

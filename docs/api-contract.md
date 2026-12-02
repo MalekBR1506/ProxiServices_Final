@@ -135,7 +135,7 @@ service.
 
 ### Log in
 
-`POST /api/auth/login` (anyone). Built in M6, step 3.
+`POST /api/auth/login` (anyone)
 
 | Field      | Type   | Required | Rule                            |
 | ---------- | ------ | -------- | ------------------------------- |
@@ -149,7 +149,11 @@ service.
 Success: `200` with `{ "token": "<jwt>", "user": <user object> }`.
 
 The server gives the same answer whether the email does not exist or the password is wrong, so the
-answer does not tell who has an account.
+answer does not tell who has an account. It takes about the same time too. The answer is always
+`401` with `{ "error": { "code": "INVALID_CREDENTIALS", "message": "Wrong email or password." } }`:
+the app shows its own translated text, chosen from `code`.
+
+The password is compared exactly: spaces and capital letters count. The email is not case sensitive.
 
 | Error                     | When                                                                           |
 | ------------------------- | ------------------------------------------------------------------------------ |

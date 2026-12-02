@@ -18,3 +18,8 @@ export function authError(
 export function emailTaken(): Response {
   return authError(409, 'EMAIL_TAKEN', 'This email is already registered.');
 }
+
+// The same answer for an unknown email and for a wrong password: it must not tell who has an account.
+export function invalidCredentials(): Response {
+  return authError(401, 'INVALID_CREDENTIALS', 'Wrong email or password.');
+}
