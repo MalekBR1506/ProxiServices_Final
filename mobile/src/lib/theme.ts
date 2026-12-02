@@ -11,9 +11,7 @@ export type Colors = {
   primaryDeep2: string;
   accent: string;
   accentText: string;
-  // pending sync with docs/design/tokens.json (M3 step 4)
   accentSoft: string;
-  // pending sync with docs/design/tokens.json (M3 step 4)
   onAccentSoft: string;
   onPrimary: string;
   onAccent: string;
@@ -31,9 +29,8 @@ export type Colors = {
     warning: { foreground: string; background: string };
     critical: { foreground: string; background: string };
   };
-  // Overlays: glass = floating search card and scrolled top bar, tabBar = floating dark pill.
+  // Glass: floating search card and scrolled top bar. The tab bar colours are in `tabBar` below.
   glass: string;
-  tabBar: string;
 };
 
 // The design gives one set of status colours (light pills); they are used in both modes.
@@ -64,7 +61,6 @@ export const lightColors: Colors = {
   disabled: '#B7AF9F',
   status,
   glass: 'rgba(251,248,243,0.9)',
-  tabBar: 'rgba(36,28,23,0.86)',
 };
 
 export const darkColors: Colors = {
@@ -72,7 +68,7 @@ export const darkColors: Colors = {
   primaryDeep: '#1B1E13',
   primaryDeep2: '#252A1A',
   accent: '#D0714A',
-  accentText: '#D0714A',
+  accentText: '#E08A63',
   accentSoft: '#3A2418',
   onAccentSoft: '#E08A63',
   onPrimary: '#171A10',
@@ -88,7 +84,6 @@ export const darkColors: Colors = {
   disabled: '#4A4A3C',
   status,
   glass: 'rgba(251,248,243,0.9)',
-  tabBar: 'rgba(36,28,23,0.86)',
 };
 
 // Font family names exported by @expo-google-fonts/bricolage-grotesque and @expo-google-fonts/manrope.
@@ -202,6 +197,47 @@ export const shadows: Record<'floatingSearch' | 'tabBar', Shadow> = {
   },
 };
 
+export type TabBarPalette = {
+  background: string; // the bar (translucent over the blur in light mode, solid in dark mode)
+  blur: boolean; // light mode blurs what is behind the bar; dark mode is a solid colour
+  inactiveContent: string; // icons of the inactive tabs
+  activePill: string; // the pill behind the active tab
+  activeContent: string; // icon and label of the active tab
+};
+
+// Floating tab bar: metrics from the prototype CSS (docs/design/prototype/index.html, `.nav`) and
+// docs/design/design-system.md, blur intensity 20 from tokens.json.
+// `light` and `dark` are the colours of the bar in each mode.
+// design-owner decision, synced to docs/design in M3 step 5
+export const tabBar = {
+  light: {
+    background: 'rgba(36,28,23,0.86)',
+    blur: true,
+    inactiveContent: '#B9B79F',
+    activePill: '#FBF8F3', // cream
+    activeContent: '#241C17', // ink
+  },
+  dark: {
+    background: '#D0714A', // solid terracotta (5.2:1 against the page and for the icons)
+    blur: false,
+    inactiveContent: '#171A10',
+    activePill: '#171A10',
+    activeContent: '#F1EADF',
+  },
+  bottomOffset: 24,
+  padding: 6,
+  gap: 4,
+  radius: 34,
+  itemHeight: 50,
+  itemMinWidth: 50,
+  itemPadding: 14,
+  itemGap: 8,
+  labelFontSize: 14,
+  iconSize: 22,
+  blurIntensity: 20,
+  hideOffset: 120,
+} as const satisfies { light: TabBarPalette; dark: TabBarPalette; [metric: string]: unknown };
+
 export type Theme = {
   scheme: 'light' | 'dark';
   isDark: boolean;
@@ -210,6 +246,9 @@ export type Theme = {
   spacing: typeof spacing;
   radius: typeof radius;
   shadows: typeof shadows;
+  tabBar: typeof tabBar;
+  // The tab bar colours for the current mode: tabBar.light or tabBar.dark.
+  tabBarColors: TabBarPalette;
 };
 
 const lightTheme: Theme = {
@@ -220,9 +259,17 @@ const lightTheme: Theme = {
   spacing,
   radius,
   shadows,
+  tabBar,
+  tabBarColors: tabBar.light,
 };
 
-const darkTheme: Theme = { ...lightTheme, scheme: 'dark', isDark: true, colors: darkColors };
+const darkTheme: Theme = {
+  ...lightTheme,
+  scheme: 'dark',
+  isDark: true,
+  colors: darkColors,
+  tabBarColors: tabBar.dark,
+};
 
 // Picks the light or the dark theme from the phone setting (app.json: userInterfaceStyle automatic).
 export function useTheme(): Theme {
