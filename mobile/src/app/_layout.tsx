@@ -16,6 +16,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
 import { ToastProvider } from '@/components/ui';
+import { AuthProvider } from '@/lib/auth';
 import { fontFamilies, useTheme } from '@/lib/theme';
 
 // Keep the splash screen until the fonts are loaded.
@@ -43,10 +44,15 @@ export default function RootLayout() {
 
   return (
     <ToastProvider>
-      <StatusBar style="auto" />
-      <Stack
-        screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}
-      />
+      <AuthProvider>
+        <StatusBar style="auto" />
+        <Stack
+          screenOptions={{
+            headerShown: false,
+            contentStyle: { backgroundColor: colors.background },
+          }}
+        />
+      </AuthProvider>
     </ToastProvider>
   );
 }
