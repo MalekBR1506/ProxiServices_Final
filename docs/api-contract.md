@@ -1,9 +1,7 @@
-# API contract: authentication, bookings, reviews and notifications
+# API contract: authentication, bookings, reviews, notifications and search
 
-The routes below are the agreement between the app (`mobile/`) and the API (`server/`). The
-authentication routes are built in M6 (register first, then login and me); the other routes are not
-implemented yet. The booking statuses and who can change them are described in
-[bookings.md](bookings.md).
+The routes below are the agreement between the app (`mobile/`) and the API (`server/`). The booking
+statuses and who can change them are described in [bookings.md](bookings.md).
 
 ## Conventions
 
@@ -25,6 +23,9 @@ List routes accept two query parameters and answer with `items`, `page`, `limit`
 | --------- | ------- | ------- | ------------ |
 | `page`    | integer | `1`     | 1 or more    |
 | `limit`   | integer | `20`    | from 1 to 50 |
+
+The only exception is [Search providers](#search-providers): it has a fixed page size of 12, no
+`limit`, and answers with `hasMore` instead of `limit`.
 
 ### Errors
 
@@ -572,6 +573,105 @@ No request body. Success: `200`. `updated` is the number of notifications that w
 | Error                 | When          |
 | --------------------- | ------------- |
 | 401 `UNAUTHENTICATED` | Not logged in |
+
+## Search
+
+| Method | Path              | Who can call it |
+| ------ | ----------------- | --------------- |
+| `GET`  | `/api/categories` | Anyone          |
+| `GET`  | `/api/providers`  | Anyone          |
+
+Both routes need no login. They only accept `GET`; any other method answers `405`.
+
+### List the categories
+
+`GET /api/categories`
+
+Ordered by `nameFr`. The answer can be cached for one hour (`Cache-Control: public, s-maxage=3600`).
+
+```json
+{
+  "items": [
+    {
+      "id": "cm4ct0001",
+      "slug": "plumbing",
+      "nameFr": "Plomberie",
+      "nameAr": "سباكة",
+      "nameEn": "Plumbing",
+      "icon": "water"
+    }
+  ]
+}
+```
+
+### Search providers
+
+`GET /api/providers?category=plumbing&lat=36.8&lng=10.18&sort=rating&page=1`
+
+Only providers with at least one service are returned. Every parameter is optional.
+
+| Parameter    | Type    | Rule                                                                                  |
+| ------------ | ------- | ------------------------------------------------------------------------------------- |
+| `category`   | string  | A category `slug`                                                                     |
+| `delegation` | string  | Exact match on the provider's delegation                                              |
+| `q`          | string  | Up to 100 characters. An empty `q` is ignored. See below                              |
+| `lat`, `lng` | number  | Search point. `lat` from -90 to 90, `lng` from -180 to 180. Must be sent together     |
+| `radius`     | number  | In km, from 0.1 to 100, default `10`. Needs `lat` and `lng`                           |
+| `sort`       | string  | `distance`, `rating` or `price`. Default: `distance` with a point, otherwise `rating` |
+| `page`       | integer | 1 or more. The page size is fixed at 12                                               |
+
+- `q` is matched, ignoring case and accents, against the provider's name and bio, the title of one
+  of its services, and the name of one of its categories (French, Arabic or English).
+- With a point, providers without coordinates are left out, and each item has `distanceKm`.
+- `sort=distance` needs a point. `sort=price` sorts by the lowest `priceMin` of the provider's
+  services, cheapest first, and puts providers without a price last.
+
+```json
+{
+  "items": [
+    {
+      "id": "cm4pp0001",
+      "name": "Sami Trabelsi",
+      "bio": "Plombier depuis 10 ans.",
+      "delegation": "Ben Arous",
+      "latitude": 36.75,
+      "longitude": 10.22,
+      "ratingAvg": 4.9,
+      "ratingCount": 32,
+      "categories": [
+        {
+          "slug": "plumbing",
+          "nameFr": "Plomberie",
+          "nameAr": "سباكة",
+          "nameEn": "Plumbing",
+          "icon": "water"
+        }
+      ],
+      "services": [
+        {
+          "id": "cm4sv0001",
+          "title": "Réparation chauffe-eau",
+          "priceMin": 40,
+          "priceMax": 90,
+          "durationMin": 60
+        }
+      ],
+      "distanceKm": 6.3
+    }
+  ],
+  "page": 1,
+  "total": 25,
+  "hasMore": true
+}
+```
+
+- `priceMin` and `priceMax` are numbers here (not strings as in the booking object) and can be
+  `null`.
+- The answer never contains an email, a phone number or a password.
+
+| Error                  | When                                                                                                                                                       |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 400 `VALIDATION_ERROR` | A parameter is not a valid number, is out of range, or breaks a rule between parameters (`lat` without `lng`, `radius` or `sort=distance` without a point) |
 
 ## Database fields
 
