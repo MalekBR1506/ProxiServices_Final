@@ -1,6 +1,7 @@
-# API contract: bookings, reviews and notifications
+# API contract: authentication, bookings, reviews and notifications
 
-The routes below are the agreement between the app (`mobile/`) and the API (`server/`). They are not
+The routes below are the agreement between the app (`mobile/`) and the API (`server/`). The
+authentication routes are built in M6 (register first, then login and me); the other routes are not
 implemented yet. The booking statuses and who can change them are described in
 [bookings.md](bookings.md).
 
@@ -8,7 +9,8 @@ implemented yet. The booking statuses and who can change them are described in
 
 - Base URL: the value of `EXPO_PUBLIC_API_URL`. All paths start with `/api`.
 - Requests and responses are JSON (`Content-Type: application/json`).
-- Routes that need a login read the header `Authorization: Bearer <token>`.
+- Routes that need a login read the header `Authorization: Bearer <token>`. The token comes from
+  `POST /api/auth/register` or `POST /api/auth/login` (see [Authentication](#authentication)).
 - IDs are strings.
 - Dates are ISO 8601 strings in UTC, for example `2026-12-08T09:30:00.000Z`.
 - `providerId` is the ID of the provider **profile**, not the ID of the provider's user account.
@@ -45,8 +47,10 @@ Every error has the same shape. `fields` is present only for validation errors.
 | ---- | ----------------------- | ----------------------------------------------------------------------------- |
 | 400  | `VALIDATION_ERROR`      | The body or a query parameter is missing, has the wrong type or breaks a rule |
 | 401  | `UNAUTHENTICATED`       | No token, or the token is invalid or expired                                  |
+| 401  | `INVALID_CREDENTIALS`   | Login with a wrong email or a wrong password                                  |
 | 403  | `FORBIDDEN`             | The user's role is not allowed to do this                                     |
 | 404  | `NOT_FOUND`             | The resource does not exist, or it belongs to someone else                    |
+| 409  | `EMAIL_TAKEN`           | Register with an email that already has an account                            |
 | 409  | `SLOT_TAKEN`            | The provider already has an active booking at that time                       |
 | 409  | `INVALID_TRANSITION`    | The booking cannot go from its current status to the requested one            |
 | 409  | `BOOKING_NOT_COMPLETED` | A review was sent for a booking that is not `COMPLETED`                       |
@@ -54,6 +58,122 @@ Every error has the same shape. `fields` is present only for validation errors.
 
 The `message` is in English and meant for developers. The app shows its own translated text, chosen
 from `code`.
+
+## Authentication
+
+| Method | Path                 | Who can call it  |
+| ------ | -------------------- | ---------------- |
+| `POST` | `/api/auth/register` | Anyone           |
+| `POST` | `/api/auth/login`    | Anyone           |
+| `GET`  | `/api/auth/me`       | Anyone logged in |
+
+Register or log in to get a **token**, and send it in the header `Authorization: Bearer <token>` on
+every route that needs a login. A token is valid for **7 days**; after that the user logs in again.
+
+**There is no logout route.** A token is a signed JWT that the server does not store, so logging out
+is done by the app: it deletes the token from secure storage (`expo-secure-store`).
+
+The answers that carry a token, a user or an authentication error are never cached
+(`Cache-Control: no-store`). No answer ever contains the password or its hash.
+
+### The user object
+
+```json
+{
+  "id": "cm4us0001",
+  "name": "Amine Gharbi",
+  "email": "client@proxiservice.tn",
+  "phone": "+21622123456",
+  "role": "CLIENT",
+  "createdAt": "2026-12-01T10:00:00.000Z"
+}
+```
+
+| Field       | Type   | Notes                                                    |
+| ----------- | ------ | -------------------------------------------------------- |
+| `id`        | string | The ID of the user account (not of the provider profile) |
+| `name`      | string |                                                          |
+| `email`     | string | Always lowercase                                         |
+| `phone`     | string | Always `+216` followed by 8 digits                       |
+| `role`      | string | `CLIENT` or `PROVIDER`                                   |
+| `createdAt` | string | ISO 8601 date                                            |
+
+### Register
+
+`POST /api/auth/register` (anyone)
+
+| Field      | Type   | Required | Rule                                                                                                                                                                    |
+| ---------- | ------ | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`     | string | yes      | 2 to 60 characters (spaces around are removed)                                                                                                                          |
+| `email`    | string | yes      | A valid email, 254 characters at most. It is stored in lowercase                                                                                                        |
+| `phone`    | string | yes      | A Tunisian number: 8 digits starting with 2 to 9, with or without `+216`. Spaces, dots and dashes are allowed (`22 123 456`, `+216 22123456`). Stored as `+216XXXXXXXX` |
+| `password` | string | yes      | At least 8 characters, with at least one letter and one digit, and **at most 72 bytes** (a letter with an accent or an Arabic letter counts for 2 bytes)                |
+| `role`     | string | yes      | `CLIENT` or `PROVIDER`                                                                                                                                                  |
+
+```json
+{
+  "name": "Amine Gharbi",
+  "email": "client@proxiservice.tn",
+  "phone": "22 123 456",
+  "password": "Demo1234",
+  "role": "CLIENT"
+}
+```
+
+Fields that are not listed are ignored.
+
+Success: `201` with `{ "token": "<jwt>", "user": <user object> }`. The new user is logged in.
+
+A user who registers as `PROVIDER` also gets an empty provider profile (no bio, no delegation, no
+services yet). The provider is not listed by `GET /api/providers` until the profile has at least one
+service.
+
+| Error                  | When                                                                               |
+| ---------------------- | ---------------------------------------------------------------------------------- |
+| 400 `VALIDATION_ERROR` | A field is missing or breaks a rule; or the body is not valid JSON (`fields.body`) |
+| 409 `EMAIL_TAKEN`      | An account with this email already exists                                          |
+
+### Log in
+
+`POST /api/auth/login` (anyone)
+
+| Field      | Type   | Required | Rule                            |
+| ---------- | ------ | -------- | ------------------------------- |
+| `email`    | string | yes      | A valid email (case is ignored) |
+| `password` | string | yes      | Not empty, 72 bytes at most     |
+
+```json
+{ "email": "client@proxiservice.tn", "password": "Demo1234" }
+```
+
+Success: `200` with `{ "token": "<jwt>", "user": <user object> }`.
+
+The server gives the same answer whether the email does not exist or the password is wrong, so the
+answer does not tell who has an account. It takes about the same time too. The answer is always
+`401` with `{ "error": { "code": "INVALID_CREDENTIALS", "message": "Wrong email or password." } }`:
+the app shows its own translated text, chosen from `code`.
+
+The password is compared exactly: spaces and capital letters count. The email is not case sensitive.
+
+| Error                     | When                                                                           |
+| ------------------------- | ------------------------------------------------------------------------------ |
+| 400 `VALIDATION_ERROR`    | A field is missing or malformed; or the body is not valid JSON (`fields.body`) |
+| 401 `INVALID_CREDENTIALS` | Wrong email or wrong password                                                  |
+
+### Current user
+
+`GET /api/auth/me` (anyone logged in). Send `Authorization: Bearer <token>`.
+
+No body. Success: `200` with `{ "user": <user object> }`. The user is read from the database, so
+`role` is the current one. The response is `Cache-Control: no-store`.
+
+| Error                 | When                                                           |
+| --------------------- | -------------------------------------------------------------- |
+| 401 `UNAUTHENTICATED` | No token, an invalid or expired token, or the user was deleted |
+
+The 401 is always the same, whatever is wrong with the token: message `Not logged in.` and header
+`WWW-Authenticate: Bearer`. A server without `JWT_SECRET` answers a
+server error, not a 401.
 
 ## Bookings
 
