@@ -1,0 +1,64 @@
+import { z } from 'zod';
+
+// The shape of the answer of the chatbot, as written in docs/chatbot.md ("The JSON reply").
+// The same schema is used twice: it is turned into a JSON schema that tells Gemini what to answer,
+// and it validates what Gemini answered (the model is never trusted).
+
+// The slugs of the categories of prisma/seed.ts, in the same order. The bot never invents one:
+// tests/chatbot/types.test.ts fails if this list and the seed differ.
+export const CATEGORY_SLUGS = [
+  'plumbing',
+  'electricity',
+  'ac-repair',
+  'carpentry',
+  'painting',
+  'cleaning',
+  'locksmith',
+  'appliances',
+] as const;
+
+export const URGENCIES = ['low', 'normal', 'urgent'] as const;
+export const ACTIONS = ['ask_more', 'suggest_providers', 'open_booking', 'answer'] as const;
+// Derja is `derja` whatever the script (Arabic or Latin).
+export const LANGUAGES = ['fr', 'ar', 'derja', 'en'] as const;
+
+export type CategorySlug = (typeof CATEGORY_SLUGS)[number];
+export type Urgency = (typeof URGENCIES)[number];
+export type ChatAction = (typeof ACTIONS)[number];
+export type ChatLanguage = (typeof LANGUAGES)[number];
+
+export const MAX_REPLY_LENGTH = 600;
+
+export const chatReplySchema = z
+  .object({
+    // What the client sees, in the language (and script) of the client's message.
+    reply: z.string().trim().min(1).max(MAX_REPLY_LENGTH),
+    // One of our categories, or null when no trade fits (question, emergency, off-topic...).
+    category: z.enum(CATEGORY_SLUGS).nullable(),
+    urgency: z.enum(URGENCIES),
+    action: z.enum(ACTIONS),
+    language: z.enum(LANGUAGES),
+  })
+  // Rules that link two fields (docs/chatbot.md, "Actions"). A JSON schema can not say them, so
+  // they are only checked here, after the structure.
+  .refine((value) => value.action !== 'ask_more' || value.category === null, {
+    path: ['category'],
+    message: 'Must be null when the action is ask_more',
+  })
+  .refine(
+    (value) =>
+      (value.action !== 'suggest_providers' && value.action !== 'open_booking') ||
+      value.category !== null,
+    {
+      path: ['category'],
+      message: 'Required when the action is suggest_providers or open_booking',
+    },
+  );
+
+export type ChatReply = z.infer<typeof chatReplySchema>;
+
+// The JSON schema sent to Gemini (with responseMimeType application/json), built from the zod schema
+// so it is written once. The `$schema` keyword is left out: it is not needed in a request.
+export const chatReplyJsonSchema: Record<string, unknown> = Object.fromEntries(
+  Object.entries(z.toJSONSchema(chatReplySchema)).filter(([key]) => key !== '$schema'),
+);
