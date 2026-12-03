@@ -466,6 +466,27 @@ export const home = {
     titleFontSize: 15,
     subtitleFontSize: 13,
   },
+  // The "Métiers" rail (docs/design/screens/02-home.png): tall photo cards, 132 x 176, in a snap list.
+  trades: {
+    paddingTop: 32,
+    headingGap: 18,
+    cardWidth: 132,
+    cardHeight: 176,
+    gap: 12,
+    textPadding: 12,
+    textGap: 2,
+    nameFontSize: 15,
+    nameLineHeight: 19,
+    countFontSize: 12,
+    countLineHeight: 16,
+    // Clear on the top of the photo, dark under the text so it stays readable on any photo.
+    shade: 'linear-gradient(180deg, rgba(24,19,14,0) 38%, rgba(24,19,14,0.86) 100%)',
+    skeletonCount: 4,
+    // Cards reveal one after the other, the first six only (proxiservice-motion).
+    revealMax: 6,
+    imageFade: 300,
+    errorGap: 12,
+  },
   trust: {
     marginTop: 40,
     paddingTop: 34,

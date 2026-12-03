@@ -10,14 +10,16 @@ import { HomeHero } from '@/components/home/HomeHero';
 import { HomeTopBar } from '@/components/home/HomeTopBar';
 import { PLACEHOLDER_CITY, PLACEHOLDER_FIRST_NAME } from '@/components/home/placeholders';
 import { homeStrings } from '@/components/home/strings';
+import { TradesRail } from '@/components/home/TradesRail';
 import { TrustSection } from '@/components/home/TrustSection';
 import { useTabBarClearance } from '@/components/navigation/FloatingTabBar';
 import { useTabBarScroll } from '@/components/navigation/tab-bar-scroll';
 import { useToast } from '@/components/ui';
+import { getAppLocale } from '@/lib/locale';
 import { useTheme } from '@/lib/theme';
 
 // Client home (docs/design/screens/02-home.png and 03-home-scrolled.png): hero, assistant card and
-// the "Vérifiés un par un" section. The "Métiers" rail and the editorial cards come in later steps.
+// the "Métiers" rail and the "Vérifiés un par un" section. The editorial cards come in a later step.
 export default function HomeScreen() {
   const { colors, home } = useTheme();
   const insets = useSafeAreaInsets();
@@ -29,6 +31,7 @@ export default function HomeScreen() {
   const scrollRef = useAnimatedRef<Animated.ScrollView>();
   const scrollY = useScrollOffset(scrollRef);
   const [barSolid, setBarSolid] = useState(false);
+  const locale = getAppLocale();
 
   // The top bar turns into glass when the bottom of the hero reaches it.
   const barHeight = insets.top + home.topBar.paddingVertical * 2 + home.topBar.rowHeight;
@@ -64,6 +67,11 @@ export default function HomeScreen() {
           delay={assistantDelay}
           // Placeholder until the assistant screen exists (Malek's M10).
           onPress={() => toast.show(homeStrings.assistantSoon, 'info')}
+        />
+        <TradesRail
+          locale={locale}
+          // The Search tab (step 4 reads `category`); it opens filtered on that trade.
+          onSelect={(category) => router.navigate({ pathname: '/search', params: { category } })}
         />
         <TrustSection scrollY={scrollY} bottomInset={tabBarClearance} />
       </Animated.ScrollView>
