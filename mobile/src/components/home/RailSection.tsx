@@ -27,7 +27,7 @@ export function railStatus({
 }
 
 // Grey block with the shape of a card, while the data loads. It pulses softly (not with reduce motion).
-function PulseBox({
+export function PulseBox({
   width,
   height,
   borderRadius,

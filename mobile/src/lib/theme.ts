@@ -542,6 +542,29 @@ export const search = {
     priceFontSize: 16,
     imageFade: 300,
   },
+  // The search screen (12-search-results.png).
+  screen: {
+    headerGap: 10,
+    fieldHeight: 52,
+    fieldPaddingHorizontal: 14,
+    fieldGap: 10,
+    iconSize: 20,
+    chipsGap: 8,
+    chipsMarginTop: 14,
+    toggleMarginTop: 16,
+    countMarginTop: 18,
+    countFontSize: 14,
+    listMarginTop: 4,
+    messageGap: 12,
+    messagePadding: 24,
+    skeletonCount: 5,
+    skeletonRadius: 12,
+    skeletonLineHeight: 16,
+    placeholderHeight: 320,
+    sheetGap: 18,
+    sheetChipsGap: 8,
+    sheetMaxHeight: 460,
+  },
 } as const;
 
 // '#RRGGBB' + 0..1 opacity -> 'rgba(r,g,b,a)'.

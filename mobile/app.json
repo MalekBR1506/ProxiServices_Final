@@ -29,7 +29,13 @@
           "imageWidth": 76
         }
       ],
-      "expo-video"
+      "expo-video",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "ProxiService utilise votre position pour trouver les artisans proches de vous."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,
