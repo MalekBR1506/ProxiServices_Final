@@ -6,6 +6,7 @@ import Animated, { useAnimatedRef, useScrollOffset } from 'react-native-reanimat
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AssistantCard } from '@/components/home/AssistantCard';
+import { EditorialRail } from '@/components/home/EditorialRail';
 import { HomeHero } from '@/components/home/HomeHero';
 import { HomeTopBar } from '@/components/home/HomeTopBar';
 import { PLACEHOLDER_CITY, PLACEHOLDER_FIRST_NAME } from '@/components/home/placeholders';
@@ -19,7 +20,7 @@ import { getAppLocale } from '@/lib/locale';
 import { useTheme } from '@/lib/theme';
 
 // Client home (docs/design/screens/02-home.png and 03-home-scrolled.png): hero, assistant card and
-// the "Métiers" rail and the "Vérifiés un par un" section. The editorial cards come in a later step.
+// the "Métiers" rail and the "Vérifiés un par un" section.
 export default function HomeScreen() {
   const { colors, home } = useTheme();
   const insets = useSafeAreaInsets();
@@ -73,6 +74,7 @@ export default function HomeScreen() {
           // The Search tab (step 4 reads `category`); it opens filtered on that trade.
           onSelect={(category) => router.navigate({ pathname: '/search', params: { category } })}
         />
+        <EditorialRail locale={locale} />
         <TrustSection scrollY={scrollY} bottomInset={tabBarClearance} />
       </Animated.ScrollView>
       <HomeTopBar solid={barSolid} city={PLACEHOLDER_CITY} userName={PLACEHOLDER_FIRST_NAME} />

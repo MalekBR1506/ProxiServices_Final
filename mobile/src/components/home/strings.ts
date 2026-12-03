@@ -1,7 +1,7 @@
 // French texts of the home screen. There is no i18n setup yet (mobile/src/i18n/ is planned), so the
 // texts live in this one file. When i18n lands, each entry becomes a key in fr.json, ar.json, en.json.
 
-import type { AppLocale } from '@/lib/locale';
+import type { AppLocale, PluralForm } from '@/lib/locale';
 
 export const HOME_LOCALE = 'fr-FR';
 
@@ -29,8 +29,6 @@ export const homeStrings = {
 // Texts of the trades rail in the three languages of the app. The count has one text per plural form
 // ({n} is the number): French and English only tell 0, 1 and the rest, Arabic also has 2 and 3 to 10.
 // The Arabic texts should be read by a native speaker before release.
-export type PluralForm = 'zero' | 'one' | 'two' | 'few' | 'other';
-
 export type TradesStrings = {
   title: string;
   count: Record<PluralForm, string>;

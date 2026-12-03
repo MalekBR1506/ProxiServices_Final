@@ -504,6 +504,46 @@ export const home = {
   },
 } as const;
 
+// Provider cards, from the prototype CSS and the screens 03-home-scrolled.png (editorial card) and
+// 12-search-results.png (provider row). The chip on the photo is dark in both modes (it sits on a photo).
+export const search = {
+  editorial: {
+    width: 276,
+    height: 350,
+    radius: radius.editorialCard,
+    gap: 12,
+    // The trade badge (top start) and the rating chip (top end) sit this far from the photo edges.
+    inset: 14,
+    chipBackground: 'rgba(24,19,14,0.66)',
+    chipPaddingVertical: 6,
+    chipPaddingHorizontal: 11,
+    chipGap: 4,
+    chipFontSize: 12,
+    textMarginTop: 14,
+    textGap: 2,
+    nameFontSize: 18,
+    nameLineHeight: 22,
+    metaFontSize: 13,
+    metaLineHeight: 19,
+  },
+  row: {
+    photoWidth: 96,
+    photoHeight: 112,
+    photoRadius: radius.icon,
+    gap: 16,
+    paddingVertical: 12,
+    textGap: 3,
+    nameFontSize: 19,
+    nameLineHeight: 23,
+    metaFontSize: 13,
+    metaGap: 10,
+    descriptionFontSize: 14,
+    descriptionLineHeight: 20,
+    priceFontSize: 16,
+    imageFade: 300,
+  },
+} as const;
+
 // '#RRGGBB' + 0..1 opacity -> 'rgba(r,g,b,a)'.
 export function withAlpha(hex: string, opacity: number): string {
   const value = hex.replace('#', '');
@@ -536,6 +576,7 @@ export type Theme = {
   chip: typeof chip;
   screen: typeof screen;
   home: typeof home;
+  search: typeof search;
   // The tab bar colours for the current mode: tabBar.light or tabBar.dark.
   tabBarColors: TabBarPalette;
 };
@@ -563,6 +604,7 @@ const lightTheme: Theme = {
   chip,
   screen,
   home,
+  search,
   tabBarColors: tabBar.light,
 };
 

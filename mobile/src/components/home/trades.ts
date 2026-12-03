@@ -1,6 +1,8 @@
-import type { AppLocale } from '@/lib/locale';
+import { pluralForm, type AppLocale } from '@/lib/locale';
 
-import { tradesStrings, type PluralForm } from './strings';
+import { tradesStrings } from './strings';
+
+export { pluralForm };
 
 // A category as GET /api/categories sends it (docs/api-contract.md, "Categories").
 export type Category = Readonly<{
@@ -14,21 +16,13 @@ export type Category = Readonly<{
 }>;
 
 // The name of the trade in the language of the app.
-export function categoryName(category: Category, locale: AppLocale): string {
+export function categoryName(
+  category: Pick<Category, 'nameFr' | 'nameAr' | 'nameEn'>,
+  locale: AppLocale,
+): string {
   if (locale === 'ar') return category.nameAr;
   if (locale === 'en') return category.nameEn;
   return category.nameFr;
-}
-
-export function pluralForm(count: number, locale: AppLocale): PluralForm {
-  if (count === 0) return 'zero';
-  if (count === 1) return 'one';
-  if (locale === 'ar') {
-    if (count === 2) return 'two';
-    const lastTwo = count % 100;
-    if (lastTwo >= 3 && lastTwo <= 10) return 'few';
-  }
-  return 'other';
 }
 
 // "12 artisans proches", "1 artisan proche", "Aucun artisan proche" (and the same in Arabic, English).
