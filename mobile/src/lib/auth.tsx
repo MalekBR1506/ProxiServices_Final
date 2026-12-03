@@ -1,5 +1,14 @@
-import { createContext, type ReactNode, useContext, useEffect, useRef, useState } from 'react';
+import {
+  createContext,
+  type ReactNode,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 
+import { configureApi } from './api';
 import {
   clearSession,
   loadStoredSession,
@@ -14,7 +23,8 @@ import {
 //    `user` is the cached user at once, and it is refreshed from the server in the background.
 //  - signIn(token, user): after a successful login or register (the answer of the API).
 //  - signOut(): deletes the token and the user from the phone. There is no logout route on the server.
-// The storage and the refresh are in lib/session.ts.
+// The storage and the refresh are in lib/session.ts. The API client (lib/api.ts) gets the token from
+// here, and signs the user out when the server refuses it.
 type AuthValue = {
   user: User | null;
   token: string | null;
@@ -37,6 +47,13 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
   // Goes up at each sign in and sign out. A start-up read or refresh that finishes after one of them
   // is out of date and must not bring the old session back.
   const version = useRef(0);
+  // The current token, for the API client: always up to date, even between two renders.
+  const tokenRef = useRef<string | null>(null);
+
+  function applySession(next: Session | null) {
+    tokenRef.current = next?.token ?? null;
+    setSession(next);
+  }
 
   useEffect(() => {
     const startVersion = version.current;
@@ -45,19 +62,19 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
     async function restore() {
       const stored = await loadStoredSession().catch(() => null);
       if (!isCurrent()) return;
-      setSession(stored);
+      applySession(stored);
       setLoading(false);
       if (!stored) return;
 
       const fresh = await refreshSession(stored);
-      if (isCurrent()) setSession(fresh);
+      if (isCurrent()) applySession(fresh);
     }
     restore();
   }, []);
 
   async function signIn(token: string, user: User) {
     version.current += 1;
-    setSession({ token, user });
+    applySession({ token, user });
     setLoading(false);
     try {
       await saveSession(token, user);
@@ -68,7 +85,7 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
 
   async function signOut() {
     version.current += 1;
-    setSession(null);
+    applySession(null);
     setLoading(false);
     try {
       await clearSession();
@@ -76,6 +93,13 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
       // Nothing to do: the state is already cleared.
     }
   }
+
+  // Connects the API client to the login. A layout effect runs before the effects of the screens, so
+  // a screen that calls the API as soon as it opens already finds it connected.
+  useLayoutEffect(() => {
+    configureApi({ getToken: () => tokenRef.current, onUnauthorized: () => void signOut() });
+    return () => configureApi(null);
+  });
 
   return (
     <AuthContext.Provider
