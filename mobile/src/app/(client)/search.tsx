@@ -1,6 +1,7 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Linking, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useCategories } from '@/components/home/useCategories';
 import { FilterBar } from '@/components/search/FilterBar';
@@ -19,7 +20,7 @@ import { searchScreenStrings } from '@/components/search/screen-strings';
 import { useDebouncedValue } from '@/components/search/useDebouncedValue';
 import { useProviderSearch } from '@/components/search/useProviderSearch';
 import { useUserPosition } from '@/components/search/useUserPosition';
-import { Button, SegmentedControl, Screen } from '@/components/ui';
+import { Button, SegmentedControl } from '@/components/ui';
 import { getAppLocale, pluralForm } from '@/lib/locale';
 import { useTheme } from '@/lib/theme';
 
@@ -32,6 +33,7 @@ export default function SearchScreen() {
   const { colors, typography, search } = useTheme();
   const { screen } = search;
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const locale = getAppLocale();
   const text = searchScreenStrings[locale];
   const params = useLocalSearchParams<{ category?: string }>();
@@ -74,7 +76,7 @@ export default function SearchScreen() {
     else router.replace('/');
   };
 
-  const count = result.items?.length ?? 0;
+  const count = result.total;
   const countText = text.count[pluralForm(count, locale)].replace('{n}', String(count));
   const where = filters.delegation
     ? ` ${text.inDelegation.replace('{delegation}', filters.delegation)}`
@@ -85,8 +87,8 @@ export default function SearchScreen() {
       ? text.position[position.status]
       : null;
 
-  return (
-    <Screen tabBar>
+  const header = (
+    <View>
       <SearchBar
         value={query}
         onChangeText={setQuery}
@@ -142,39 +144,55 @@ export default function SearchScreen() {
         style={{ marginTop: screen.toggleMarginTop }}
       />
 
-      {view === 'map' ? (
-        <View style={{ marginTop: screen.countMarginTop }}>
-          <MapPlaceholder text={text} />
-        </View>
-      ) : (
-        <>
-          {result.items && !result.error ? (
-            <Text
-              accessibilityRole="header"
-              style={[
-                typography.bodyStrong,
-                {
-                  fontSize: screen.countFontSize,
-                  color: colors.textMuted,
-                  marginTop: screen.countMarginTop,
-                },
-              ]}
-            >
-              {countText + where}
-            </Text>
-          ) : null}
-          <ResultsList
-            items={result.items}
-            error={result.error}
-            loading={result.loading}
-            locale={locale}
-            text={text}
-            canReset={hasActiveFilters(filters)}
-            onRetry={result.refresh}
-            onReset={() => change(EMPTY_FILTERS)}
-          />
-        </>
-      )}
+      {view === 'list' && result.items && !result.error ? (
+        <Text
+          accessibilityRole="header"
+          style={[
+            typography.bodyStrong,
+            {
+              fontSize: screen.countFontSize,
+              color: colors.textMuted,
+              marginTop: screen.countMarginTop,
+            },
+          ]}
+        >
+          {countText + where}
+        </Text>
+      ) : null}
+      {view === 'map' ? <View style={{ height: screen.countMarginTop }} /> : null}
+    </View>
+  );
+
+  return (
+    <View style={{ flex: 1, backgroundColor: colors.background }}>
+      <ResultsList
+        header={header}
+        items={result.items}
+        placeholder={view === 'map' ? <MapPlaceholder text={text} /> : null}
+        error={result.error}
+        loading={result.loading}
+        loadingMore={result.loadingMore}
+        loadMoreFailed={result.loadMoreFailed}
+        locale={locale}
+        text={text}
+        canReset={hasActiveFilters(filters)}
+        onRetry={result.refresh}
+        onReset={() => change(EMPTY_FILTERS)}
+        onEndReached={() => result.loadMore()}
+        onRetryMore={() => result.loadMore(true)}
+      />
+      {/* Sand band over the status bar, so the rows never run under the clock. */}
+      <View
+        pointerEvents="none"
+        style={{
+          position: 'absolute',
+          top: 0,
+          start: 0,
+          end: 0,
+          height: insets.top,
+          backgroundColor: colors.background,
+        }}
+      />
 
       <FiltersSheet
         visible={sheetOpen}
@@ -188,6 +206,6 @@ export default function SearchScreen() {
         }}
         onClose={() => setSheetOpen(false)}
       />
-    </Screen>
+    </View>
   );
 }

@@ -24,6 +24,8 @@ export type ScreenStrings = {
   resetFilters: string;
   error: string;
   retry: string;
+  loadingMore: string;
+  moreError: string;
   position: {
     loading: string;
     denied: string;
@@ -76,6 +78,8 @@ export const searchScreenStrings: Record<AppLocale, ScreenStrings> = {
     resetFilters: 'Réinitialiser les filtres',
     error: 'Impossible de charger les artisans.',
     retry: 'Réessayer',
+    loadingMore: 'Chargement des artisans suivants',
+    moreError: 'Impossible de charger la suite.',
     position: {
       loading: 'Recherche de votre position…',
       denied: 'Autorisez la position pour filtrer ou trier par distance.',
@@ -126,6 +130,8 @@ export const searchScreenStrings: Record<AppLocale, ScreenStrings> = {
     resetFilters: 'Reset the filters',
     error: 'Could not load the artisans.',
     retry: 'Try again',
+    loadingMore: 'Loading more artisans',
+    moreError: 'Could not load more.',
     position: {
       loading: 'Finding your position…',
       denied: 'Allow your position to filter or sort by distance.',
@@ -176,6 +182,8 @@ export const searchScreenStrings: Record<AppLocale, ScreenStrings> = {
     resetFilters: 'إعادة ضبط المرشحات',
     error: 'تعذّر تحميل الحرفيين.',
     retry: 'إعادة المحاولة',
+    loadingMore: 'جارٍ تحميل المزيد من الحرفيين',
+    moreError: 'تعذّر تحميل المزيد.',
     position: {
       loading: 'جارٍ تحديد موقعك…',
       denied: 'اسمح بتحديد الموقع للتصفية أو الترتيب حسب المسافة.',
