@@ -16,14 +16,14 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
 import { ToastProvider } from '@/components/ui';
-import { AuthProvider } from '@/lib/auth';
+import { AuthProvider, useAuth } from '@/lib/auth';
+import { canOpenGroup } from '@/lib/auth-routes';
 import { fontFamilies, useTheme } from '@/lib/theme';
 
-// Keep the splash screen until the fonts are loaded.
+// Keep the splash screen until the fonts are loaded and the phone has read the saved login.
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
-  const { colors } = useTheme();
   const [fontsLoaded, fontError] = useFonts({
     [fontFamilies.bricolage400]: BricolageGrotesque_400Regular,
     [fontFamilies.bricolage600]: BricolageGrotesque_600SemiBold,
@@ -35,10 +35,6 @@ export default function RootLayout() {
   });
   const ready = fontsLoaded || fontError !== null;
 
-  useEffect(() => {
-    if (ready) SplashScreen.hideAsync();
-  }, [ready]);
-
   // If the fonts fail to load, the app still opens with the system font instead of staying on the splash.
   if (!ready) return null;
 
@@ -46,13 +42,47 @@ export default function RootLayout() {
     <ToastProvider>
       <AuthProvider>
         <StatusBar style="auto" />
-        <Stack
-          screenOptions={{
-            headerShown: false,
-            contentStyle: { backgroundColor: colors.background },
-          }}
-        />
+        <RootNavigator />
       </AuthProvider>
     </ToastProvider>
+  );
+}
+
+// Who may open what (lib/auth-routes.ts). Expo Router only opens a screen when its guard is true,
+// including from a deep link or by typing a path: a client can not open the provider tabs. When the
+// user logs in or out, or their role changes, the app leaves the groups that are now closed.
+//  - (auth): logged out.   - (client) / (provider): that role only.   - (admin): nobody until M15.
+//  - (app): every other screen, any logged-in user. A new screen goes in (app)/, never at the root.
+function RootNavigator() {
+  const { colors } = useTheme();
+  const { user, loading } = useAuth();
+
+  useEffect(() => {
+    if (!loading) SplashScreen.hideAsync();
+  }, [loading]);
+
+  // The splash screen is still showing: the saved login is being read (a few milliseconds).
+  if (loading) return null;
+
+  return (
+    <Stack
+      screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}
+    >
+      <Stack.Protected guard={canOpenGroup(user, 'auth')}>
+        <Stack.Screen name="(auth)" />
+      </Stack.Protected>
+      <Stack.Protected guard={canOpenGroup(user, 'client')}>
+        <Stack.Screen name="(client)" />
+      </Stack.Protected>
+      <Stack.Protected guard={canOpenGroup(user, 'provider')}>
+        <Stack.Screen name="(provider)" />
+      </Stack.Protected>
+      <Stack.Protected guard={canOpenGroup(user, 'admin')}>
+        <Stack.Screen name="(admin)" />
+      </Stack.Protected>
+      <Stack.Protected guard={canOpenGroup(user, 'app')}>
+        <Stack.Screen name="(app)" />
+      </Stack.Protected>
+    </Stack>
   );
 }

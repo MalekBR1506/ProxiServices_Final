@@ -1,0 +1,125 @@
+import { canOpenGroup, homeHref, ROUTE_GROUPS, type RouteGroup } from '@/lib/auth-routes';
+import type { User } from '@/lib/session';
+
+const client: User = {
+  id: 'user-1',
+  name: 'Amine Gharbi',
+  email: 'client@proxiservice.tn',
+  phone: '+21622123456',
+  role: 'CLIENT',
+  createdAt: '2026-12-01T10:00:00.000Z',
+};
+const provider: User = { ...client, id: 'user-2', name: 'Sami Trabelsi', role: 'PROVIDER' };
+
+function opened(user: User | null): RouteGroup[] {
+  return ROUTE_GROUPS.filter((group) => canOpenGroup(user, group));
+}
+
+describe('homeHref: the first screen', () => {
+  it('is the login when nobody is logged in', () => {
+    expect(homeHref(null)).toBe('/login');
+  });
+
+  it('is the home tab for a client', () => {
+    expect(homeHref(client)).toBe('/home');
+  });
+
+  it('is the requests tab for a provider', () => {
+    expect(homeHref(provider)).toBe('/requests');
+  });
+
+  it('is always in a group that the user may open (no redirect loop)', () => {
+    const groupOf = { '/login': 'auth', '/home': 'client', '/requests': 'provider' } as const;
+
+    for (const user of [null, client, provider]) {
+      expect(canOpenGroup(user, groupOf[homeHref(user)])).toBe(true);
+    }
+  });
+});
+
+describe('canOpenGroup: who may open what', () => {
+  it('logged out: only (auth)', () => {
+    expect(opened(null)).toEqual(['auth']);
+  });
+
+  it('client: the client tabs and the shared screens, nothing else', () => {
+    expect(opened(client)).toEqual(['client', 'app']);
+  });
+
+  it('provider: the provider tabs and the shared screens, nothing else', () => {
+    expect(opened(provider)).toEqual(['provider', 'app']);
+  });
+
+  it('a client can not open the provider tabs, and a provider can not open the client tabs', () => {
+    expect(canOpenGroup(client, 'provider')).toBe(false);
+    expect(canOpenGroup(provider, 'client')).toBe(false);
+  });
+
+  it('nobody can open the admin tabs until the ADMIN role exists (M15)', () => {
+    for (const user of [null, client, provider]) {
+      expect(canOpenGroup(user, 'admin')).toBe(false);
+    }
+  });
+
+  it('a logged-in user can not open the login screens', () => {
+    expect(canOpenGroup(client, 'auth')).toBe(false);
+    expect(canOpenGroup(provider, 'auth')).toBe(false);
+  });
+
+  it('the shared screens (provider/[id], booking, chat, review, ui-kit) are for any logged-in user and closed when logged out', () => {
+    expect(canOpenGroup(client, 'app')).toBe(true);
+    expect(canOpenGroup(provider, 'app')).toBe(true);
+    expect(canOpenGroup(null, 'app')).toBe(false);
+  });
+
+  it('lists every group of the app', () => {
+    expect([...ROUTE_GROUPS]).toEqual(['auth', 'client', 'provider', 'admin', 'app']);
+  });
+});
+
+// The rule "a new screen is protected by default" only holds if every screen is inside a group
+// that the root layout guards. A file directly in src/app/ would be open to everybody.
+// (The test reads the folder from mobile/, where `npm test` runs. No @types/node is declared here,
+// so the two Node modules are typed by hand.)
+describe('the folder src/app', () => {
+  const fs = jest.requireActual<{
+    readdirSync(
+      path: string,
+      options: { withFileTypes: true },
+    ): { name: string; isDirectory(): boolean }[];
+    existsSync(path: string): boolean;
+  }>('fs');
+  const entries = fs.readdirSync('src/app', { withFileTypes: true });
+
+  it('has no screen at the root: only the layout, the index and the guarded groups', () => {
+    const allowedFiles = ['_layout.tsx', 'index.tsx', '+not-found.tsx'];
+    const groups = ROUTE_GROUPS.map((group) => `(${group})`);
+
+    const unexpected = entries
+      .filter((entry) =>
+        entry.isDirectory() ? !groups.includes(entry.name) : !allowedFiles.includes(entry.name),
+      )
+      .map((entry) => entry.name);
+
+    expect(unexpected).toEqual([]);
+  });
+
+  it('has a folder for each group that the root layout guards', () => {
+    const folders = entries.filter((entry) => entry.isDirectory()).map((entry) => entry.name);
+
+    for (const group of ROUTE_GROUPS) {
+      expect(folders).toContain(`(${group})`);
+    }
+  });
+
+  it('gives each group its own layout', () => {
+    for (const group of ROUTE_GROUPS) {
+      expect(fs.existsSync(`src/app/(${group})/_layout.tsx`)).toBe(true);
+    }
+  });
+
+  it('keeps the UI kit preview in (app): closed when logged out', () => {
+    expect(fs.existsSync('src/app/(app)/ui-kit.tsx')).toBe(true);
+    expect(fs.existsSync('src/app/ui-kit.tsx')).toBe(false);
+  });
+});
