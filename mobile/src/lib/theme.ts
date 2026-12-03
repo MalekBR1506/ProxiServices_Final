@@ -411,6 +411,37 @@ export const screen = {
   statusBarOpacity: 0.85,
 } as const;
 
+// Register and login screens, from the prototype CSS (`.role`, `.circ`) and the screens
+// 10-login.png and 11-register.png.
+export const auth = {
+  // White text on the dark gradient over the role photos, in both modes.
+  onDark: lightColors.onPrimary,
+  // Round back button at the top.
+  backSize: 44,
+  backIconSize: 22,
+  headerGap: 8,
+  titleGap: 6,
+  // The two photo cards that choose the role.
+  role: {
+    height: 190,
+    radius: 22,
+    gap: 10,
+    borderWidth: 2,
+    tickSize: 28,
+    tickInset: 10,
+    tickIconSize: 16,
+    captionPaddingTop: 40,
+    captionPadding: 12,
+    captionFontSize: 16,
+    captionLineHeight: 18,
+    // Transparent at the top, ink at 85% at the bottom (the caption stays readable on any photo).
+    scrim: 'linear-gradient(180deg, rgba(36,28,23,0) 0%, rgba(36,28,23,0.85) 100%)',
+  },
+  // Space between the title block, the role cards, the fields and the button.
+  sectionGap: 22,
+  fieldGap: 16,
+} as const;
+
 // '#RRGGBB' + 0..1 opacity -> 'rgba(r,g,b,a)'.
 export function withAlpha(hex: string, opacity: number): string {
   const value = hex.replace('#', '');
@@ -442,6 +473,7 @@ export type Theme = {
   segmented: typeof segmented;
   chip: typeof chip;
   screen: typeof screen;
+  auth: typeof auth;
   // The tab bar colours for the current mode: tabBar.light or tabBar.dark.
   tabBarColors: TabBarPalette;
 };
@@ -468,6 +500,7 @@ const lightTheme: Theme = {
   segmented,
   chip,
   screen,
+  auth,
   tabBarColors: tabBar.light,
 };
 

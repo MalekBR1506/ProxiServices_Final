@@ -1,0 +1,57 @@
+import type { EmailError, NameError, PasswordError, PhoneError } from './validation';
+
+// French texts of the auth screens. There is no i18n setup yet (mobile/src/i18n/ is planned), so the
+// texts live in this one file. When i18n lands, each entry becomes a key in fr.json, ar.json, en.json.
+
+export const authStrings = {
+  back: 'Retour',
+  registerTitle: 'Créer votre compte',
+  registerLead: 'Vous cherchez un artisan, ou vous en êtes un ?',
+  roleGroup: 'Je veux',
+  roleClient: 'Je cherche un artisan',
+  roleProvider: 'Je suis artisan',
+  nameLabel: 'Nom complet',
+  namePlaceholder: 'Votre nom',
+  emailLabel: 'E-mail',
+  emailPlaceholder: 'vous@exemple.tn',
+  phoneLabel: 'Téléphone',
+  phonePlaceholder: '22 123 456',
+  phonePrefix: '+216',
+  passwordLabel: 'Mot de passe',
+  passwordPlaceholder: '8 caractères, une lettre et un chiffre',
+  showPassword: 'Afficher le mot de passe',
+  hidePassword: 'Masquer le mot de passe',
+  strength: {
+    1: 'Mot de passe trop faible',
+    2: 'Mot de passe correct',
+    3: 'Bon mot de passe',
+    4: 'Excellent mot de passe',
+  },
+  registerSubmit: 'Créer mon compte',
+  // Placeholder until the register request is connected (step 2 of the task).
+  registerSoon: "L'inscription sera bientôt disponible.",
+} as const;
+
+export const authErrors = {
+  name: {
+    required: 'Entrez votre nom complet',
+    tooShort: 'Au moins 2 caractères',
+    tooLong: '60 caractères au plus',
+  } satisfies Record<NameError, string>,
+  email: {
+    required: 'Entrez votre adresse e-mail',
+    tooLong: '254 caractères au plus',
+    invalid: 'Adresse e-mail invalide',
+  } satisfies Record<EmailError, string>,
+  phone: {
+    required: 'Entrez votre numéro de téléphone',
+    invalid: 'Numéro tunisien : 8 chiffres',
+  } satisfies Record<PhoneError, string>,
+  password: {
+    required: 'Choisissez un mot de passe',
+    tooShort: 'Au moins 8 caractères',
+    noLetter: 'Ajoutez au moins une lettre',
+    noDigit: 'Ajoutez au moins un chiffre',
+    tooLong: '72 octets au plus (une lettre accentuée compte pour 2)',
+  } satisfies Record<PasswordError, string>,
+} as const;
