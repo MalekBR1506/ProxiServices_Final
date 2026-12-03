@@ -411,6 +411,78 @@ export const screen = {
   statusBarOpacity: 0.85,
 } as const;
 
+// Home screen metrics, from the prototype CSS (`.hero`, `.glass`, `.dark`, `.proof`) and the screens
+// 02-home.png and 03-home-scrolled.png. The hero, the glass card and the trust section sit on dark
+// photos or dark olive in both modes, so their text uses fixed tokens (like the toast).
+export const home = {
+  // White text on the hero photo and on the deep olive section, in both modes.
+  onDark: lightColors.onPrimary,
+  // Entrance: items rise by `rise` points while fading in, `stagger` ms apart; headline lines
+  // slide up from their mask `lineStagger` ms apart (proxiservice-motion).
+  reveal: { rise: 24, stagger: 70, lineStagger: 90, startDelay: 150 },
+  hero: {
+    height: 540,
+    // The media starts this far above the hero, so the parallax never shows a gap at the top.
+    mediaOverflow: 20,
+    copyBottom: 86,
+    // Hero moves at 0.35x the scroll speed and zooms by scrollY / zoomDivisor (design-system.md, 6).
+    parallax: 0.35,
+    zoomDivisor: 2400,
+    // Dark top, clear middle, deep olive bottom. Drawn by React Native itself (no extra package).
+    shade:
+      'linear-gradient(180deg, rgba(24,19,14,0.5) 0%, rgba(24,19,14,0) 26%, rgba(24,19,14,0.15) 50%, rgba(36,40,22,0.92) 100%)',
+    greeting: '#E3D9CB',
+    greetingFontSize: 13,
+    greetingGap: 12,
+    buttonMarginTop: 18,
+    // Room under each headline line so the mask of the line reveal does not cut descenders.
+    lineMaskPadding: 8,
+    headlineMinFontScale: 0.6,
+  },
+  topBar: {
+    paddingVertical: 8,
+    rowHeight: 48,
+    locationGap: 6,
+    gap: 12,
+    iconSize: 22,
+    blurIntensity: 20,
+    // The glass is cream in both modes (colors.glass), so its ink does not flip with the mode.
+    ink: lightColors.text,
+    border: lightColors.line,
+  },
+  assistant: {
+    ink: lightColors.text,
+    inkMuted: lightColors.textMuted,
+    overlap: 64,
+    marginHorizontal: 16,
+    padding: 8,
+    paddingStart: 18,
+    radius: 22,
+    gap: 12,
+    goSize: 48,
+    goRadius: 16,
+    goIconSize: 22,
+    blurIntensity: 20,
+    titleFontSize: 15,
+    subtitleFontSize: 13,
+  },
+  trust: {
+    marginTop: 40,
+    paddingTop: 34,
+    paddingBottom: 40,
+    radius: 30,
+    leadGap: 10,
+    statsMarginTop: 22,
+    statsPaddingTop: 16,
+    divider: 'rgba(239,232,220,0.15)',
+    numberSize: 28,
+    // Count-up (design-system.md, 6): 1.2 s with `ease`, once, when the numbers come into view.
+    countUpDuration: 1200,
+    // The numbers start counting when this many points of the section are on screen.
+    revealOffset: 120,
+  },
+} as const;
+
 // '#RRGGBB' + 0..1 opacity -> 'rgba(r,g,b,a)'.
 export function withAlpha(hex: string, opacity: number): string {
   const value = hex.replace('#', '');
@@ -442,6 +514,7 @@ export type Theme = {
   segmented: typeof segmented;
   chip: typeof chip;
   screen: typeof screen;
+  home: typeof home;
   // The tab bar colours for the current mode: tabBar.light or tabBar.dark.
   tabBarColors: TabBarPalette;
 };
@@ -468,6 +541,7 @@ const lightTheme: Theme = {
   segmented,
   chip,
   screen,
+  home,
   tabBarColors: tabBar.light,
 };
 
