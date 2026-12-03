@@ -16,15 +16,13 @@ quality 72, each under 40 KB, no identifiable face. Seven come from the design p
 under their free licences. The prototype does not keep the original page of each photo, so **the
 source URL of each one is still to be added by the design owner** (open question, not invented here).
 
-| File in the app          | Source                                                          | Licence                   | Notes                                             |
-| ------------------------ | --------------------------------------------------------------- | ------------------------- | ------------------------------------------------- |
-| `trades/plumbing.jpg`    | prototype `plumb1.jpg`, URL to add                              | Pexels or Unsplash (free) | Hands on a pipe                                   |
-| `trades/electricity.jpg` | prototype `elec2.jpg`, URL to add                               | Pexels or Unsplash (free) | A socket and a screwdriver                        |
-| `trades/painting.jpg`    | prototype `paint5.jpg`, URL to add                              | Pexels or Unsplash (free) | A paint roller against a wall                     |
-| `trades/carpentry.jpg`   | prototype `wood1.jpg`, URL to add                               | Pexels or Unsplash (free) | A drill and a hinge                               |
-| `trades/cleaning.jpg`    | prototype `clean4.jpg`, URL to add                              | Pexels or Unsplash (free) | A gloved hand with a squeegee                     |
-| `trades/appliances.jpg`  | prototype `appl1.jpg`, URL to add                               | Pexels or Unsplash (free) | A washing machine                                 |
-| `trades/locksmith.jpg`   | prototype `door.jpg`, URL to add                                | Pexels or Unsplash (free) | A door (also the avatar photo)                    |
-| `trades/ac-repair.jpg`   | Unsplash, photographer and page URL **to add** (see note below) | Unsplash License          | A wall air conditioner and a hand with its remote |
-
-Note for `trades/ac-repair.jpg`: it is a free Unsplash photo, but its page URL and the photographer's name were not available when it was added (only a pasted copy was). They are in the name of the downloaded file (`<photographer>-<id>-unsplash.jpg`); add them to the table row.
+| File in the app          | Source                                                                      | Licence                   | Notes                                                                            |
+| ------------------------ | --------------------------------------------------------------------------- | ------------------------- | -------------------------------------------------------------------------------- |
+| `trades/plumbing.jpg`    | prototype `plumb1.jpg`, URL to add                                          | Pexels or Unsplash (free) | Hands on a pipe                                                                  |
+| `trades/electricity.jpg` | prototype `elec2.jpg`, URL to add                                           | Pexels or Unsplash (free) | A socket and a screwdriver                                                       |
+| `trades/painting.jpg`    | prototype `paint5.jpg`, URL to add                                          | Pexels or Unsplash (free) | A paint roller against a wall                                                    |
+| `trades/carpentry.jpg`   | prototype `wood1.jpg`, URL to add                                           | Pexels or Unsplash (free) | A drill and a hinge                                                              |
+| `trades/cleaning.jpg`    | prototype `clean4.jpg`, URL to add                                          | Pexels or Unsplash (free) | A gloved hand with a squeegee                                                    |
+| `trades/appliances.jpg`  | prototype `appl1.jpg`, URL to add                                           | Pexels or Unsplash (free) | A washing machine                                                                |
+| `trades/locksmith.jpg`   | prototype `door.jpg`, URL to add                                            | Pexels or Unsplash (free) | A door (also the avatar photo)                                                   |
+| `trades/ac-repair.jpg`   | Pexels, José Andrés Pacheco Cortes, <https://www.pexels.com/photo/5463576/> | Pexels License (free)     | A technician working on an outdoor air conditioner unit (face hidden by the hat) |
