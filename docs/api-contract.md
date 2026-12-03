@@ -226,7 +226,9 @@ Every booking route returns this object.
 - `service` is `null` when the booking has no service. Prices are in Tunisian dinars, sent as strings
   so that no precision is lost, and can be `null`.
 - `review` is `null` or a [review object](#the-review-object).
-- Phone numbers are visible only to the two parties of the booking.
+- Phone numbers are visible only to the two parties of the booking. `client.phone` is the phone of
+  the client's account; `provider.phone` is the phone of the provider's **profile** (the number the
+  provider gave for work), not the phone of their user account.
 
 ### Create a booking
 
@@ -350,6 +352,10 @@ No request body. Success: `200` with `{ "booking": <booking object> }`.
 
 Success: `200` with `{ "booking": <booking object> }`.
 
+The server checks in this order and stops at the first error: login (401), the booking exists and
+belongs to the caller (404), the role may request this status (403), then the current status allows
+the change (409).
+
 | Error                    | When                                                                       |
 | ------------------------ | -------------------------------------------------------------------------- |
 | 400 `VALIDATION_ERROR`   | `status` is missing or not in the list (`PENDING` is refused)              |
@@ -385,7 +391,7 @@ A booking has at most one review. A review cannot be changed or deleted.
 `authorName` is the client's first name and the first letter of their last name. `photos` keeps the
 order in which they were sent. It holds only the photo IDs: the image data is returned only by
 [Get one review](#get-one-review), and the server never reads it from the database for any other
-route.
+route. Until task I17 adds the `ReviewPhoto` model, `photos` is always an empty array.
 
 ### Review a booking
 
@@ -677,20 +683,19 @@ Only providers with at least one service are returned. Every parameter is option
 
 **Status: agreed with Rania (schema owner) on 2026-12-01.**
 
-The base is the schema on the branch `feature/db-schema` (commit `d0dadd0`). "To add" marks what this
-contract needs and that commit does not have yet:
+The base is `server/prisma/schema.prisma` on `develop`. The three `Booking` dates (task R1) are in
+the schema and in the first migration. "To add" marks what this contract still needs:
 
-- Rania adds the three `Booking` dates in task R1, before the first migration.
 - `ReviewPhoto` and the `photos` relation are added in task I17, with their own migration, reviewed
   by Rania.
 - `Notification` does not change. `type` is a string, so new values need no migration.
 
-| Model          | Fields already in the schema                                                                                              | To add                                              |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
-| `Booking`      | `id`, `clientId`, `providerId`, `serviceId?`, `scheduledAt`, `address`, `description`, `status`, `createdAt`, `updatedAt` | `acceptedAt?`, `startedAt?`, `completedAt?`         |
-| `Review`       | `id`, `bookingId` (unique), `clientId`, `providerId`, `rating`, `comment`, `createdAt`                                    | relation `photos`                                   |
-| `ReviewPhoto`  | model does not exist                                                                                                      | `id`, `reviewId`, `data` (`MediumText`), `position` |
-| `Notification` | `id`, `userId`, `type`, `title`, `body`, `data?` (JSON), `readAt?`, `createdAt`                                           | nothing                                             |
+| Model          | Fields in the schema                                                                                                                                                   | To add                                              |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| `Booking`      | `id`, `clientId`, `providerId`, `serviceId?`, `scheduledAt`, `address`, `description`, `status`, `createdAt`, `updatedAt`, `acceptedAt?`, `startedAt?`, `completedAt?` | nothing                                             |
+| `Review`       | `id`, `bookingId` (unique), `clientId`, `providerId`, `rating`, `comment`, `createdAt`                                                                                 | relation `photos`                                   |
+| `ReviewPhoto`  | model does not exist                                                                                                                                                   | `id`, `reviewId`, `data` (`MediumText`), `position` |
+| `Notification` | `id`, `userId`, `type`, `title`, `body`, `data?` (JSON), `readAt?`, `createdAt`                                                                                        | nothing                                             |
 
 `BookingStatus` has the six values `PENDING`, `ACCEPTED`, `DECLINED`, `IN_PROGRESS`, `COMPLETED` and
 `CANCELLED`.
