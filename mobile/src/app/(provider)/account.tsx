@@ -1,11 +1,12 @@
-import { DevAuthPanel } from '@/components/auth/DevAuthPanel';
-import { PlaceholderScreen } from '@/components/navigation/PlaceholderScreen';
+import { AccountSection } from '@/components/auth/AccountSection';
+import { Screen } from '@/components/ui';
 
+// Compte tab of a provider: who is logged in and the logout. The rest of the account is built in
+// its own task.
 export default function AccountScreen() {
   return (
-    <PlaceholderScreen title="Profil">
-      {/* Developer shortcuts (sign out...): not in production builds. */}
-      <DevAuthPanel />
-    </PlaceholderScreen>
+    <Screen tabBar>
+      <AccountSection />
+    </Screen>
   );
 }

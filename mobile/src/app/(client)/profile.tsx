@@ -1,21 +1,22 @@
 import { useRouter } from 'expo-router';
 
-import { PlaceholderScreen } from '@/components/navigation/PlaceholderScreen';
-import { DevAuthPanel } from '@/components/auth/DevAuthPanel';
-import { Button } from '@/components/ui';
+import { AccountSection } from '@/components/auth/AccountSection';
+import { Button, Screen } from '@/components/ui';
+import { useTheme } from '@/lib/theme';
 
+// Profil tab of a client: who is logged in and the logout. The rest of the profile is built in its
+// own task.
 export default function ProfileScreen() {
   const router = useRouter();
+  const { spacing } = useTheme();
 
   return (
-    <PlaceholderScreen title="Profil">
-      {/* Developer shortcuts: not in production builds. */}
+    <Screen tabBar contentStyle={{ gap: spacing.lg }}>
+      <AccountSection />
+      {/* Developer shortcut: not in production builds. */}
       {__DEV__ ? (
-        <>
-          <DevAuthPanel />
-          <Button label="UI kit (dev)" variant="secondary" onPress={() => router.push('/ui-kit')} />
-        </>
+        <Button label="UI kit (dev)" variant="secondary" onPress={() => router.push('/ui-kit')} />
       ) : null}
-    </PlaceholderScreen>
+    </Screen>
   );
 }
