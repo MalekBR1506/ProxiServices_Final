@@ -1,0 +1,119 @@
+import * as SecureStore from 'expo-secure-store';
+
+// The login of the app, without React: where the token and the user are kept, and how they are
+// restored when the app starts. The React side is lib/auth.tsx (AuthProvider, useAuth).
+//
+// Kept in expo-secure-store (the Keychain on iOS, the Keystore on Android), never in AsyncStorage:
+//  - the token (the proof of login), and
+//  - the safe user ({ id, name, email, phone, role, createdAt }), in a separate key, so the app can
+//    show who is logged in at once, even without network. It never contains a password.
+// There is no logout route on the server (stateless JWT): logging out only deletes both from here.
+
+export type Role = 'CLIENT' | 'PROVIDER';
+
+// The user object of docs/api-contract.md ("The user object").
+export type User = {
+  id: string;
+  name: string;
+  email: string;
+  phone: string;
+  role: Role;
+  createdAt: string;
+};
+
+// `user` is null when only the token is known (the cached user is missing or damaged).
+export type Session = { token: string; user: User | null };
+
+export const TOKEN_KEY = 'proxiservice.token';
+export const USER_KEY = 'proxiservice.user';
+
+export function isUser(value: unknown): value is User {
+  if (typeof value !== 'object' || value === null) return false;
+  const user = value as Record<string, unknown>;
+  return (
+    typeof user.id === 'string' &&
+    typeof user.name === 'string' &&
+    typeof user.email === 'string' &&
+    typeof user.phone === 'string' &&
+    (user.role === 'CLIENT' || user.role === 'PROVIDER') &&
+    typeof user.createdAt === 'string'
+  );
+}
+
+// The six safe fields only: whatever else is in the object is not written to the phone.
+function toSafeUser(user: User): User {
+  const { id, name, email, phone, role, createdAt } = user;
+  return { id, name, email, phone, role, createdAt };
+}
+
+export async function saveSession(token: string, user: User): Promise<void> {
+  await SecureStore.setItemAsync(TOKEN_KEY, token);
+  await SecureStore.setItemAsync(USER_KEY, JSON.stringify(toSafeUser(user)));
+}
+
+// Used to log out, and when the server says the token is no longer valid.
+export async function clearSession(): Promise<void> {
+  await SecureStore.deleteItemAsync(TOKEN_KEY);
+  await SecureStore.deleteItemAsync(USER_KEY);
+}
+
+// What the phone remembers, or null when nobody is logged in. A cached user that can not be read
+// (damaged text, a missing field) is ignored: the token is kept and the next refresh fills it again.
+export async function loadStoredSession(): Promise<Session | null> {
+  const token = await SecureStore.getItemAsync(TOKEN_KEY);
+  if (!token) return null;
+
+  const stored = await SecureStore.getItemAsync(USER_KEY);
+  let user: User | null = null;
+  if (stored) {
+    try {
+      const parsed: unknown = JSON.parse(stored);
+      user = isUser(parsed) ? parsed : null;
+    } catch {
+      user = null;
+    }
+  }
+  return { token, user };
+}
+
+// The base URL of the API (mobile/.env, see .env.example), without a trailing slash.
+export function getApiUrl(): string | null {
+  let url = process.env.EXPO_PUBLIC_API_URL;
+  if (!url) return null;
+  while (url.endsWith('/')) {
+    url = url.slice(0, -1);
+  }
+  return url;
+}
+
+// Asks the server who the token belongs to (GET /api/auth/me) and returns the session to use:
+//  - 200: the fresh user, saved in the cache.
+//  - 401: the token is no longer valid (expired, or the account was deleted): both are deleted and
+//    the answer is null, the app goes back to the login.
+//  - anything else (no network, no API url, a 5xx, an answer that is not a user): the session is
+//    returned as it was. A server or network problem must not log the client out.
+export async function refreshSession(session: Session): Promise<Session | null> {
+  const apiUrl = getApiUrl();
+  if (!apiUrl) return session;
+
+  try {
+    const response = await fetch(`${apiUrl}/api/auth/me`, {
+      headers: { Authorization: `Bearer ${session.token}` },
+    });
+    if (response.status === 401) {
+      await clearSession();
+      return null;
+    }
+    if (!response.ok) return session;
+
+    const body: unknown = await response.json();
+    const user =
+      typeof body === 'object' && body !== null ? (body as { user?: unknown }).user : null;
+    if (!isUser(user)) return session;
+
+    await saveSession(session.token, user);
+    return { token: session.token, user: toSafeUser(user) };
+  } catch {
+    return session;
+  }
+}
