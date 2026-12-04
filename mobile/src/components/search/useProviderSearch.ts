@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { apiGet } from '@/lib/api';
+import { api } from '@/lib/api';
 import { useApiGet } from '@/lib/useApi';
 
 import { applyMinRating, buildProvidersPath, type Point, type SearchFilters } from './filters';
@@ -83,9 +83,10 @@ export function useProviderSearch({
       running.current = true;
       setMore({ ...current, path, loading: true, failed: false });
 
-      apiGet<ProvidersPage>(buildProvidersPath({ filters, query, point, page }), {
-        signal: next.signal,
-      })
+      api
+        .get<ProvidersPage>(buildProvidersPath({ filters, query, point, page }), {
+          signal: next.signal,
+        })
         .then((answer) => {
           if (next.signal.aborted) return;
           if (!Array.isArray(answer.items)) throw new Error('bad answer');

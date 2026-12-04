@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 
-import { apiGet } from '@/lib/api';
+import { api } from '@/lib/api';
 
 type State<T> = { path: string | null; data: T | null; error: boolean; loading: boolean };
 
@@ -17,7 +17,8 @@ export function useApiGet<T>(path: string | null) {
   useEffect(() => {
     if (path === null) return;
     const controller = new AbortController();
-    apiGet<T>(path, { signal: controller.signal })
+    api
+      .get<T>(path, { signal: controller.signal })
       .then((data) => setState({ path, data, error: false, loading: false }))
       .catch(() => {
         if (controller.signal.aborted) return;

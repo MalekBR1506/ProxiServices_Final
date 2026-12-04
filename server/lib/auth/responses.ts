@@ -8,8 +8,8 @@ export function authJson(body: unknown, status: number): Response {
 }
 
 export function authError(
-  status: 401 | 409,
-  code: 'EMAIL_TAKEN' | 'INVALID_CREDENTIALS' | 'UNAUTHENTICATED',
+  status: 401 | 403 | 409,
+  code: 'EMAIL_TAKEN' | 'FORBIDDEN' | 'INVALID_CREDENTIALS' | 'UNAUTHENTICATED',
   message: string,
 ): Response {
   return authJson({ error: { code, message } }, status);
@@ -27,6 +27,12 @@ export function unauthenticated(): Response {
     { error: { code: 'UNAUTHENTICATED', message: 'Not logged in.' } },
     { status: 401, headers: { ...NO_STORE, 'WWW-Authenticate': 'Bearer' } },
   );
+}
+
+// 403 for a logged-in user whose role is not allowed to do this. (A user who is not logged in gets
+// unauthenticated(), a 401, not this.)
+export function forbidden(): Response {
+  return authError(403, 'FORBIDDEN', "You don't have access to this.");
 }
 
 // The same answer for an unknown email and for a wrong password: it must not tell who has an account.

@@ -1,0 +1,39 @@
+import type { User } from './session';
+
+// Who may open which part of the app. Used by the root layout (app/_layout.tsx) to guard the route
+// groups, and by the index route (app/index.tsx) to choose the first screen.
+//
+// The route groups of mobile/src/app (the folders in parentheses do not change the URL):
+//   (auth)      the screens for someone who is logged out: login, register
+//   (client)    the tabs of a client
+//   (provider)  the tabs of a provider
+//   (admin)     the tabs of an admin: closed for everybody until the ADMIN role exists (M15)
+//   (app)       every other screen: provider/[id], booking/new, chat, review/[bookingId], ui-kit...
+//               open to any logged-in user, whatever the role, closed when logged out
+//
+// Rule for new screens: a screen that is not a tab goes in (app)/. A screen file directly in
+// src/app/ would be open to everybody, so tests/auth-routes.test.ts fails if there is one.
+export const ROUTE_GROUPS = ['auth', 'client', 'provider', 'admin', 'app'] as const;
+export type RouteGroup = (typeof ROUTE_GROUPS)[number];
+
+export function canOpenGroup(user: User | null, group: RouteGroup): boolean {
+  switch (group) {
+    case 'auth':
+      return user === null;
+    case 'client':
+      return user?.role === 'CLIENT';
+    case 'provider':
+      return user?.role === 'PROVIDER';
+    case 'admin':
+      // There is no ADMIN role yet (AGENTS.md): the admin tabs are placeholders, not reachable.
+      return false;
+    case 'app':
+      return user !== null;
+  }
+}
+
+// The first screen after the app opens, and after a login or a logout.
+export function homeHref(user: User | null): '/login' | '/home' | '/requests' {
+  if (user === null) return '/login';
+  return user.role === 'PROVIDER' ? '/requests' : '/home';
+}
