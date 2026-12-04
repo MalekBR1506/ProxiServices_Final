@@ -196,6 +196,25 @@ with `Cache-Control: no-store`. A user who is not logged in always gets the 401,
 role is read from the database at each request, so a role that was changed applies at once, even to
 a token that was signed before.
 
+## Admin
+
+Every route under `/api/admin/` is for admins only. The rules are the same for all of them:
+
+- The caller must be logged in (`Authorization: Bearer <token>`) **and have the role `ADMIN`**. There
+  is no middleware: each route starts with `requireRole(request, 'ADMIN')` (see "Protecting a
+  route"), before it reads the body or the database. A test (`server/tests/admin/guard.test.ts`)
+  fails when a route in that folder does not.
+- Not logged in: 401 `UNAUTHENTICATED`. Logged in with another role (a client, a provider): 403
+  `FORBIDDEN`. An admin is the only role that passes, and an admin is not allowed on the routes of
+  clients or providers.
+- Every answer is `Cache-Control: no-store`.
+- Admin accounts can not be created through the API (register refuses `ADMIN`): the seed creates the
+  demo admin `admin@proxiservice.tn`.
+- The routes of the reports (list, handle) are built by Imen (I18) and documented with them.
+
+The other admin routes are documented here as they are built (stats and the validation of providers
+come in M15).
+
 ## Bookings
 
 | Method  | Path                        | Who can call it           |

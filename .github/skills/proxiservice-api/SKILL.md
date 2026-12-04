@@ -29,6 +29,8 @@ Zod, `jose` (JWT) with `bcrypt`, and Vitest.
 - **Check authentication and permissions on the server**: read the `Authorization: Bearer <token>`
   header, verify the JWT, then check the role (`CLIENT`, `PROVIDER` or `ADMIN`) and
   that the resource belongs to the caller. A resource that belongs to someone else answers `404`.
+  Every route in `app/api/admin/` starts with `requireRole(request, 'ADMIN')` (no middleware); a test
+  (`tests/admin/guard.test.ts`) enforces it.
 - Get the database only through `server/lib/prisma.ts`. Use Prisma's query API. Never build SQL by
   concatenating strings. Use a transaction when a check and a write must happen together (for
   example a booking time slot).
