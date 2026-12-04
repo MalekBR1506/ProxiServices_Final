@@ -28,8 +28,30 @@ export const authStrings = {
     4: 'Excellent mot de passe',
   },
   registerSubmit: 'Créer mon compte',
-  // Placeholder until the register request is connected (step 2 of the task).
-  registerSoon: "L'inscription sera bientôt disponible.",
+  loginTitle: 'Bon retour.',
+  loginLead: 'Connectez-vous pour suivre vos réservations.',
+  loginPasswordPlaceholder: 'Votre mot de passe',
+  loginSubmit: 'Se connecter',
+  loginNoAccount: 'Pas encore de compte ?',
+  loginCreateAccount: 'Créer un compte',
+  logo: 'ProxiService',
+  registerWelcome: 'Compte créé. Bienvenue !',
+} as const;
+
+// Texts for what the server or the network answers (chosen from the error code, never from the
+// English message of the API).
+export const authRequestErrors = {
+  invalidCredentials: 'Email ou mot de passe incorrect',
+  emailTaken: 'Un compte existe déjà avec cet e-mail',
+  network: 'Impossible de joindre le serveur. Vérifiez votre connexion.',
+  generic: 'Une erreur est survenue. Réessayez dans un instant.',
+  // A field the server refused (VALIDATION_ERROR) although the screen's own checks accepted it.
+  field: {
+    name: 'Nom invalide',
+    email: 'Adresse e-mail invalide',
+    phone: 'Numéro tunisien : 8 chiffres',
+    password: 'Mot de passe invalide (8 caractères, une lettre et un chiffre)',
+  },
 } as const;
 
 export const authErrors = {

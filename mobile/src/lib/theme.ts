@@ -440,6 +440,12 @@ export const auth = {
   // Space between the title block, the role cards, the fields and the button.
   sectionGap: 22,
   fieldGap: 16,
+  // Photo at the top of the login screen (10-login.png), with the logo over a dark band.
+  hero: {
+    height: 330,
+    scrim: 'linear-gradient(180deg, rgba(36,28,23,0.55) 0%, rgba(36,28,23,0) 45%)',
+    logoTop: 64,
+  },
 } as const;
 
 // '#RRGGBB' + 0..1 opacity -> 'rgba(r,g,b,a)'.

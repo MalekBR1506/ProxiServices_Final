@@ -12,7 +12,7 @@ const clientPhoto = require('../../../assets/images/role-client.jpg');
 const providerPhoto = require('../../../assets/images/role-provider.jpg');
 
 // Register screen (docs/design/screens/11-register.png): role choice, then name, email, phone and
-// password. The checks are the server's (components/auth/validation.ts). Not connected yet.
+// password. The checks are the server's (components/auth/validation.ts), then POST /api/auth/register.
 export default function RegisterScreen() {
   const { colors, typography, spacing, auth } = useTheme();
   const router = useRouter();
@@ -117,6 +117,7 @@ export default function RegisterScreen() {
         <Button
           label={authStrings.registerSubmit}
           onPress={form.submit}
+          loading={form.busy}
           style={{ marginTop: spacing.sm }}
         />
       </View>
