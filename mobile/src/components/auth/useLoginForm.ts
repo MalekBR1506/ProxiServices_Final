@@ -23,7 +23,11 @@ export function useLoginForm() {
   const [busy, setBusy] = useState(false);
   const [serverError, setServerError] = useState<Partial<Record<Field, string>>>({});
 
-  const refs = { email: useRef<InputRef>(null), password: useRef<InputRef>(null) };
+  // One useRef per line, at the top level of the hook: the React Compiler caches an object and the
+  // hooks inside it would be skipped on the next render ("Rendered fewer hooks than expected").
+  const emailRef = useRef<InputRef>(null);
+  const passwordRef = useRef<InputRef>(null);
+  const refs = { email: emailRef, password: passwordRef };
 
   const emailCode = validateEmail(values.email);
   const passwordMissing = values.password.length === 0;

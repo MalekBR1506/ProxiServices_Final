@@ -45,12 +45,13 @@ export function useRegisterForm() {
   const [touched, setTouched] = useState(NO_TOUCH);
   const [submitted, setSubmitted] = useState(false);
 
-  const refs = {
-    name: useRef<InputRef>(null),
-    email: useRef<InputRef>(null),
-    phone: useRef<InputRef>(null),
-    password: useRef<InputRef>(null),
-  };
+  // One useRef per line, at the top level of the hook: the React Compiler caches an object and the
+  // hooks inside it would be skipped on the next render ("Rendered fewer hooks than expected").
+  const nameRef = useRef<InputRef>(null);
+  const emailRef = useRef<InputRef>(null);
+  const phoneRef = useRef<InputRef>(null);
+  const passwordRef = useRef<InputRef>(null);
+  const refs = { name: nameRef, email: emailRef, phone: phoneRef, password: passwordRef };
 
   const codes: RegisterErrors = validateRegister(values);
 
