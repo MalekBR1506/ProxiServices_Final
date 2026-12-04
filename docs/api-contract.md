@@ -95,7 +95,7 @@ The answers that carry a token, a user or an authentication error are never cach
 | `name`      | string |                                                          |
 | `email`     | string | Always lowercase                                         |
 | `phone`     | string | Always `+216` followed by 8 digits                       |
-| `role`      | string | `CLIENT` or `PROVIDER`                                   |
+| `role`      | string | `CLIENT`, `PROVIDER` or `ADMIN`                          |
 | `createdAt` | string | ISO 8601 date                                            |
 
 ### Register
@@ -108,7 +108,7 @@ The answers that carry a token, a user or an authentication error are never cach
 | `email`    | string | yes      | A valid email, 254 characters at most. It is stored in lowercase                                                                                                        |
 | `phone`    | string | yes      | A Tunisian number: 8 digits starting with 2 to 9, with or without `+216`. Spaces, dots and dashes are allowed (`22 123 456`, `+216 22123456`). Stored as `+216XXXXXXXX` |
 | `password` | string | yes      | At least 8 characters, with at least one letter and one digit, and **at most 72 bytes** (a letter with an accent or an Arabic letter counts for 2 bytes)                |
-| `role`     | string | yes      | `CLIENT` or `PROVIDER`                                                                                                                                                  |
+| `role`     | string | yes      | `CLIENT` or `PROVIDER` (nobody can register as `ADMIN`: admin accounts are made by the seed)                                                                            |
 
 ```json
 {

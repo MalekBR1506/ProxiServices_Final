@@ -9,7 +9,7 @@ import * as SecureStore from 'expo-secure-store';
 //    show who is logged in at once, even without network. It never contains a password.
 // There is no logout route on the server (stateless JWT): logging out only deletes both from here.
 
-export type Role = 'CLIENT' | 'PROVIDER';
+export type Role = 'CLIENT' | 'PROVIDER' | 'ADMIN';
 
 // The user object of docs/api-contract.md ("The user object").
 export type User = {
@@ -35,7 +35,7 @@ export function isUser(value: unknown): value is User {
     typeof user.name === 'string' &&
     typeof user.email === 'string' &&
     typeof user.phone === 'string' &&
-    (user.role === 'CLIENT' || user.role === 'PROVIDER') &&
+    (user.role === 'CLIENT' || user.role === 'PROVIDER' || user.role === 'ADMIN') &&
     typeof user.createdAt === 'string'
   );
 }

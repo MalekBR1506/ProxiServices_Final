@@ -84,4 +84,16 @@ describe('the seed', () => {
     // One status in the demo profile and one in the sample profile.
     expect(seed.match(/status: ProviderStatus\.APPROVED/g)).toHaveLength(2);
   });
+
+  it('creates the demo admin admin@proxiservice.tn with the role ADMIN (and no provider profile)', () => {
+    const block = seed.slice(
+      seed.indexOf("where: { email: 'admin@proxiservice.tn' }"),
+      seed.indexOf("where: { email: 'provider@proxiservice.tn' }"),
+    );
+
+    expect(block).toContain("email: 'admin@proxiservice.tn'");
+    expect(block.match(/role: Role\.ADMIN/g)).toHaveLength(2); // in the update and in the create
+    expect(block).toContain('passwordHash,'); // the same demo hash as the other accounts
+    expect(block).not.toContain('providerProfile');
+  });
 });

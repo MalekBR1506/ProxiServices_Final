@@ -84,7 +84,7 @@ checks (`server`, `mobile`, `no-ai-coauthors`). Node 24 LTS (see `.nvmrc`).
   `expo-location`, `expo-image-picker`, `expo-secure-store`, local `expo-notifications`,
   Reanimated, `expo-haptics`). Install with `npx expo install` and ask first.
 - **Database:** a Prisma schema change needs a migration (`npx prisma migrate dev --name <name>`)
-  that Rania reviews. Roles are `CLIENT` and `PROVIDER` only (no `ADMIN` yet).
+  that Rania reviews. Roles are `CLIENT`, `PROVIDER` and `ADMIN` (nobody can register as `ADMIN`; the demo admin comes from the seed).
 - **Quality:** no `@ts-ignore`, no `eslint-disable`, no skipped tests to make a check pass. TypeScript
   6 does not load `@types/*` automatically: declare types in `tsconfig.json` (`"types"`).
 - **Screens:** accessible (labels, 44 pt touch targets), safe areas, keyboard avoiding, French,

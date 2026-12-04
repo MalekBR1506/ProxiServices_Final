@@ -111,6 +111,19 @@ async function seedDemoAccounts(passwordHash: string, categoryIds: Map<string, s
     },
   });
 
+  // The demo admin: validates the providers (M15). It has no provider profile.
+  await prisma.user.upsert({
+    where: { email: 'admin@proxiservice.tn' },
+    update: { name: 'Admin ProxiService', phone: '+21620123456', role: Role.ADMIN },
+    create: {
+      name: 'Admin ProxiService',
+      email: 'admin@proxiservice.tn',
+      phone: '+21620123456',
+      passwordHash,
+      role: Role.ADMIN,
+    },
+  });
+
   const provider = await prisma.user.upsert({
     where: { email: 'provider@proxiservice.tn' },
     update: { name: 'Sami Trabelsi', phone: '+21698765432', role: Role.PROVIDER },
@@ -162,7 +175,9 @@ async function seedDemoAccounts(passwordHash: string, categoryIds: Map<string, s
     }
   }
 
-  console.log('Seeded demo accounts: client@proxiservice.tn, provider@proxiservice.tn');
+  console.log(
+    'Seeded demo accounts: client@proxiservice.tn, provider@proxiservice.tn, admin@proxiservice.tn',
+  );
 }
 
 async function seedSampleProviders(passwordHash: string, categoryIds: Map<string, string>) {

@@ -53,6 +53,16 @@ beforeEach(() => {
       createdAt: new Date('2026-12-01T10:00:00Z'),
       updatedAt: new Date('2026-12-01T10:00:00Z'),
     },
+    {
+      id: 'admin-1',
+      name: 'Admin ProxiService',
+      email: 'admin@proxiservice.tn',
+      phone: '+21620123456',
+      passwordHash: storedHash,
+      role: 'ADMIN',
+      createdAt: new Date('2026-12-04T10:00:00Z'),
+      updatedAt: new Date('2026-12-04T10:00:00Z'),
+    },
   ];
   findUnique.mockReset().mockImplementation(async ({ where, select }) => {
     const row = rows.find((candidate) => candidate.email === where.email);
@@ -112,6 +122,15 @@ describe('POST /api/auth/login: success', () => {
 
     expect(await verifyToken(client.token)).toEqual({ userId: 'user-1', role: 'CLIENT' });
     expect(await verifyToken(provider.token)).toEqual({ userId: 'user-2', role: 'PROVIDER' });
+  });
+
+  it('logs in the demo admin: 200, the role ADMIN and a token that carries it', async () => {
+    const response = await login({ email: 'admin@proxiservice.tn', password: PASSWORD });
+    const body = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(body.user.role).toBe('ADMIN');
+    expect(await verifyToken(body.token)).toEqual({ userId: 'admin-1', role: 'ADMIN' });
   });
 
   it('finds the user whatever the case or the spaces of the email', async () => {

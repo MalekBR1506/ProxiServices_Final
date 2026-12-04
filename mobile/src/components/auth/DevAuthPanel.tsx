@@ -13,6 +13,7 @@ import { useTheme } from '@/lib/theme';
 const DEMO_ACCOUNTS = {
   client: 'client@proxiservice.tn',
   provider: 'provider@proxiservice.tn',
+  admin: 'admin@proxiservice.tn',
 } as const;
 const DEMO_PASSWORD = 'Demo1234';
 
@@ -84,6 +85,13 @@ function Panel() {
             loading={busy === 'provider'}
             disabled={loading || busy !== null}
             onPress={() => signInAs('provider')}
+          />
+          <Button
+            label="Sign in as demo admin (dev)"
+            variant="secondary"
+            loading={busy === 'admin'}
+            disabled={loading || busy !== null}
+            onPress={() => signInAs('admin')}
           />
         </>
       )}

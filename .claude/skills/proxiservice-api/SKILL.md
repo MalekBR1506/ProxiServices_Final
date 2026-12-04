@@ -27,7 +27,7 @@ Zod, `jose` (JWT) with `bcrypt`, and Vitest.
 - **Validate every input with Zod** (body, query, path params) and answer a 400 with the error shape
   below. Never trust a client ID, role or price.
 - **Check authentication and permissions on the server**: read the `Authorization: Bearer <token>`
-  header, verify the JWT, then check the role (`CLIENT` or `PROVIDER`; there is no `ADMIN` yet) and
+  header, verify the JWT, then check the role (`CLIENT`, `PROVIDER` or `ADMIN`) and
   that the resource belongs to the caller. A resource that belongs to someone else answers `404`.
 - Get the database only through `server/lib/prisma.ts`. Use Prisma's query API. Never build SQL by
   concatenating strings. Use a transaction when a check and a write must happen together (for

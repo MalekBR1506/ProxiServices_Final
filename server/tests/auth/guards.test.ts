@@ -36,6 +36,15 @@ beforeEach(() => {
       role: 'PROVIDER',
       createdAt: new Date('2026-12-01T10:00:00Z'),
     },
+    {
+      id: 'admin-1',
+      name: 'Admin ProxiService',
+      email: 'admin@proxiservice.tn',
+      phone: '+21620123456',
+      passwordHash: 'hash-that-must-never-be-selected',
+      role: 'ADMIN',
+      createdAt: new Date('2026-12-04T10:00:00Z'),
+    },
   ];
   findUnique.mockReset().mockImplementation(async ({ where, select }) => {
     const row = rows.find((candidate) => candidate.id === where.id);
@@ -63,6 +72,9 @@ async function clientToken() {
 }
 async function providerToken() {
   return signToken({ userId: 'provider-1', role: 'PROVIDER' });
+}
+async function adminToken() {
+  return signToken({ userId: 'admin-1', role: 'ADMIN' });
 }
 
 async function expectUnauthenticated(result: unknown) {
@@ -162,6 +174,36 @@ describe('requireRole', () => {
 
       expect(result).not.toBeInstanceOf(Response);
     }
+  });
+
+  it('lets an admin through requireRole(..., "ADMIN"): the guard of every route in api/admin', async () => {
+    const result = await requireRole(requestWith(await adminToken()), 'ADMIN');
+
+    expect(result).not.toBeInstanceOf(Response);
+    expect((result as { user: { id: string; role: string } }).user).toMatchObject({
+      id: 'admin-1',
+      role: 'ADMIN',
+    });
+  });
+
+  it('answers 403 to a client and to a provider on an admin route, with the exact body', async () => {
+    await expectForbidden(await requireRole(requestWith(await clientToken()), 'ADMIN'));
+    await expectForbidden(await requireRole(requestWith(await providerToken()), 'ADMIN'));
+  });
+
+  it('answers 403 to an admin on a route for providers: an admin is not a super provider', async () => {
+    await expectForbidden(await requireRole(requestWith(await adminToken()), 'PROVIDER'));
+  });
+
+  it('answers 401, not 403, to nobody on an admin route', async () => {
+    await expectUnauthenticated(await requireRole(requestWith(), 'ADMIN'));
+  });
+
+  it('uses the role of the database for an admin too (a demoted admin loses the access at once)', async () => {
+    const token = await adminToken(); // the token says ADMIN
+    rows[2].role = 'CLIENT'; // the database now says CLIENT
+
+    await expectForbidden(await requireRole(requestWith(token), 'ADMIN'));
   });
 
   it('answers 403 when the role is in none of the allowed ones', async () => {

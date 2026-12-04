@@ -136,8 +136,15 @@ describe('verifyToken returns null (and never throws) for a bad token', () => {
     };
 
     expect(await verifyToken(await sign({}, 'user-123'))).toBeNull();
-    expect(await verifyToken(await sign({ role: 'ADMIN' }, 'user-123'))).toBeNull();
+    expect(await verifyToken(await sign({ role: 'SUPERUSER' }, 'user-123'))).toBeNull();
+    expect(await verifyToken(await sign({ role: 'admin' }, 'user-123'))).toBeNull(); // case counts
     expect(await verifyToken(await sign({ role: 'CLIENT' }))).toBeNull();
+  });
+
+  it('accepts a token of an admin', async () => {
+    const token = await signToken({ userId: 'admin-1', role: 'ADMIN' });
+
+    expect(await verifyToken(token)).toEqual({ userId: 'admin-1', role: 'ADMIN' });
   });
 
   it.each(['', 'garbage', 'a.b.c', 'only.two', '....', ' ', 'Bearer abc.def.ghi'])(

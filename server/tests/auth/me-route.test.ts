@@ -122,6 +122,34 @@ describe('GET /api/auth/me: 200', () => {
     expect(body.user.role).toBe('CLIENT');
   });
 
+  it('answers for an admin, with the six safe fields', async () => {
+    rows.push({
+      id: 'admin-1',
+      name: 'Admin ProxiService',
+      email: 'admin@proxiservice.tn',
+      phone: '+21620123456',
+      passwordHash: 'must-not-leave-the-server',
+      role: 'ADMIN',
+      createdAt: new Date('2026-12-04T10:00:00Z'),
+      updatedAt: new Date('2026-12-04T10:00:00Z'),
+    });
+    const token = await signToken({ userId: 'admin-1', role: 'ADMIN' });
+
+    const response = await me(`Bearer ${token}`);
+    const text = await response.text();
+
+    expect(response.status).toBe(200);
+    expect(JSON.parse(text).user).toEqual({
+      id: 'admin-1',
+      name: 'Admin ProxiService',
+      email: 'admin@proxiservice.tn',
+      phone: '+21620123456',
+      role: 'ADMIN',
+      createdAt: '2026-12-04T10:00:00.000Z',
+    });
+    expect(text).not.toContain('must-not-leave-the-server');
+  });
+
   it('works end to end with the token given by the login route', async () => {
     const loggedIn = await login(
       new Request('http://localhost/api/auth/login', {
@@ -184,7 +212,7 @@ describe('GET /api/auth/me: 401 UNAUTHENTICATED', () => {
   });
 
   it('with a token that carries an unknown role', async () => {
-    const token = await tokenWith(SECRET, { sub: 'user-1', role: 'ADMIN' });
+    const token = await tokenWith(SECRET, { sub: 'user-1', role: 'SUPERUSER' });
 
     await expectUnauthenticated(await me(`Bearer ${token}`));
     expect(findUnique).not.toHaveBeenCalled();
