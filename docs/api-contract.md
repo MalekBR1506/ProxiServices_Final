@@ -212,8 +212,65 @@ Every route under `/api/admin/` is for admins only. The rules are the same for a
   demo admin `admin@proxiservice.tn`.
 - The routes of the reports (list, handle) are built by Imen (I18) and documented with them.
 
-The other admin routes are documented here as they are built (stats and the validation of providers
-come in M15).
+The other admin routes are documented here as they are built (the validation of providers comes in
+M15).
+
+### Stats
+
+`GET /api/admin/stats` (admin only). No parameters. Success: `200` with `{ "stats": { ... } }`.
+Everything is counted by the database. Every key is always present: a value with nothing to count is
+`0` (or `null` for the average of no review).
+
+```json
+{
+  "stats": {
+    "users": { "total": 23, "clients": 1, "providers": 21, "admins": 1 },
+    "providers": { "pending": 0, "approved": 21, "suspended": 0 },
+    "reviews": { "count": 7, "average": 4.3 },
+    "bookings": {
+      "thisWeek": 3,
+      "byStatus": {
+        "PENDING": 1,
+        "ACCEPTED": 1,
+        "DECLINED": 1,
+        "IN_PROGRESS": 1,
+        "COMPLETED": 7,
+        "CANCELLED": 1
+      }
+    },
+    "bookingsPerWeek": [
+      { "weekStart": "2026-10-19", "count": 0 },
+      { "weekStart": "2026-10-26", "count": 0 },
+      { "weekStart": "2026-11-02", "count": 0 },
+      { "weekStart": "2026-11-09", "count": 2 },
+      { "weekStart": "2026-11-16", "count": 4 },
+      { "weekStart": "2026-11-23", "count": 1 },
+      { "weekStart": "2026-11-30", "count": 5 },
+      { "weekStart": "2026-12-07", "count": 3 }
+    ]
+  }
+}
+```
+
+| Field                         | Meaning                                                                                    |
+| ----------------------------- | ------------------------------------------------------------------------------------------ |
+| `users`                       | Accounts by role (`total` is the sum)                                                      |
+| `providers`                   | Provider profiles by validation status                                                     |
+| `reviews`                     | Number of reviews, and the average rating rounded to 1 decimal (`null` when there is none) |
+| `bookings.byStatus`           | Bookings by status, the six values of `BookingStatus`                                      |
+| `bookings.thisWeek`           | Bookings **made** this week (`createdAt`); it is the last item of `bookingsPerWeek`        |
+| `bookingsPerWeek`             | The last 8 weeks, **oldest first**, with `0` for a week without a booking                  |
+| `bookingsPerWeek[].weekStart` | The Monday of the week, `YYYY-MM-DD`                                                       |
+
+A week starts on **Monday at 00:00 in Tunis time (Africa/Tunis)**, not in UTC: a booking made on
+Sunday at 23:59 in Tunis is in the old week, one made on Monday at 00:00 is in the new one.
+
+Not in the answer yet:
+
+- `reports.open`: the reports are built by Imen (I18), who adds this number when the `Report` model
+  exists.
+- The bookings by trade ("Par métier" of the overview screen) and a choice of period (7 days,
+  30 days, 12 months): on request, when the overview screen needs them.
 
 ## Bookings
 
