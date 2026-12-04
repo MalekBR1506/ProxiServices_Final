@@ -36,6 +36,12 @@ export const authStrings = {
   loginCreateAccount: 'Créer un compte',
   logo: 'ProxiService',
   registerWelcome: 'Compte créé. Bienvenue !',
+  profileTitle: 'Profil',
+  logout: 'Se déconnecter',
+  logoutTitle: 'Se déconnecter ?',
+  logoutText: 'Vous devrez saisir à nouveau votre e-mail et votre mot de passe.',
+  logoutCancel: 'Annuler',
+  close: 'Fermer',
 } as const;
 
 // Texts for what the server or the network answers (chosen from the error code, never from the
