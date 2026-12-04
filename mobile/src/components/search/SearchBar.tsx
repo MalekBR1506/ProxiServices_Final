@@ -10,6 +10,7 @@ export function SearchBar({
   value,
   onChangeText,
   onBack,
+  onSubmit,
   placeholder,
   backLabel,
   clearLabel,
@@ -17,6 +18,8 @@ export function SearchBar({
   value: string;
   onChangeText: (text: string) => void;
   onBack: () => void;
+  // The user pressed the search key of the keyboard.
+  onSubmit: () => void;
   placeholder: string;
   backLabel: string;
   clearLabel: string;
@@ -67,6 +70,7 @@ export function SearchBar({
           accessibilityLabel={placeholder}
           maxLength={MAX_QUERY_LENGTH}
           returnKeyType="search"
+          onSubmitEditing={onSubmit}
           autoCorrect={false}
           style={[
             typography.body,

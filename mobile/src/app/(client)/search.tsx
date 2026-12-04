@@ -1,5 +1,5 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Linking, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -7,6 +7,7 @@ import { useCategories } from '@/components/home/useCategories';
 import { FilterBar } from '@/components/search/FilterBar';
 import { FiltersSheet } from '@/components/search/FiltersSheet';
 import { MapPlaceholder } from '@/components/search/MapPlaceholder';
+import { RecentSearches } from '@/components/search/RecentSearches';
 import { ResultsList } from '@/components/search/ResultsList';
 import { SearchBar } from '@/components/search/SearchBar';
 import {
@@ -17,8 +18,10 @@ import {
   type SearchFilters,
 } from '@/components/search/filters';
 import { searchScreenStrings } from '@/components/search/screen-strings';
+import { cleanSearch } from '@/components/search/recent';
 import { useDebouncedValue } from '@/components/search/useDebouncedValue';
 import { useProviderSearch } from '@/components/search/useProviderSearch';
+import { useRecentSearches } from '@/components/search/useRecentSearches';
 import { useUserPosition } from '@/components/search/useUserPosition';
 import { Button, SegmentedControl } from '@/components/ui';
 import { getAppLocale, pluralForm } from '@/lib/locale';
@@ -56,6 +59,7 @@ export default function SearchScreen() {
   const [sheetOpen, setSheetOpen] = useState(false);
 
   const position = useUserPosition();
+  const recentSearches = useRecentSearches();
   const categories = useCategories();
   const wantsPosition = needsPosition(filters);
   const result = useProviderSearch({
@@ -64,6 +68,31 @@ export default function SearchScreen() {
     point: position.point,
     wait: wantsPosition && position.status === 'loading',
   });
+
+  // A search is remembered when it is submitted, or once its text has produced results (not at
+  // each keystroke: the text is the debounced one).
+  const savedQuery = useRef('');
+  const hasResults = !result.loading && !result.error && (result.items?.length ?? 0) > 0;
+  const { add: rememberSearch } = recentSearches;
+  useEffect(() => {
+    const search = cleanSearch(debouncedQuery);
+    if (!hasResults || search === '' || savedQuery.current === search) return;
+    savedQuery.current = search;
+    rememberSearch(search);
+  }, [debouncedQuery, hasResults, rememberSearch]);
+
+  const submit = () => {
+    const search = cleanSearch(query);
+    if (search === '') return;
+    savedQuery.current = search;
+    rememberSearch(search);
+  };
+
+  const pickRecent = (search: string) => {
+    setQuery(search);
+    savedQuery.current = search;
+    rememberSearch(search);
+  };
 
   // The position is asked only when a filter needs it, never before.
   const change = (next: SearchFilters) => {
@@ -93,10 +122,19 @@ export default function SearchScreen() {
         value={query}
         onChangeText={setQuery}
         onBack={goBack}
+        onSubmit={submit}
         placeholder={text.placeholder}
         backLabel={text.back}
         clearLabel={text.clearField}
       />
+      {query === '' ? (
+        <RecentSearches
+          items={recentSearches.recent}
+          text={text}
+          onSelect={pickRecent}
+          onClear={recentSearches.clear}
+        />
+      ) : null}
       <FilterBar
         filters={filters}
         categories={categories.data}

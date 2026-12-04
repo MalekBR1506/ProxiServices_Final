@@ -24,6 +24,10 @@ export type ScreenStrings = {
   resetFilters: string;
   error: string;
   retry: string;
+  recentTitle: string;
+  recentClear: string;
+  recentClearLabel: string;
+  recentRow: string;
   loadingMore: string;
   moreError: string;
   position: {
@@ -78,6 +82,10 @@ export const searchScreenStrings: Record<AppLocale, ScreenStrings> = {
     resetFilters: 'Réinitialiser les filtres',
     error: 'Impossible de charger les artisans.',
     retry: 'Réessayer',
+    recentTitle: 'Recherches récentes',
+    recentClear: 'Effacer',
+    recentClearLabel: 'Effacer les recherches récentes',
+    recentRow: 'Rechercher à nouveau : {q}',
     loadingMore: 'Chargement des artisans suivants',
     moreError: 'Impossible de charger la suite.',
     position: {
@@ -130,6 +138,10 @@ export const searchScreenStrings: Record<AppLocale, ScreenStrings> = {
     resetFilters: 'Reset the filters',
     error: 'Could not load the artisans.',
     retry: 'Try again',
+    recentTitle: 'Recent searches',
+    recentClear: 'Clear',
+    recentClearLabel: 'Clear recent searches',
+    recentRow: 'Search again: {q}',
     loadingMore: 'Loading more artisans',
     moreError: 'Could not load more.',
     position: {
@@ -182,6 +194,10 @@ export const searchScreenStrings: Record<AppLocale, ScreenStrings> = {
     resetFilters: 'إعادة ضبط المرشحات',
     error: 'تعذّر تحميل الحرفيين.',
     retry: 'إعادة المحاولة',
+    recentTitle: 'عمليات البحث الأخيرة',
+    recentClear: 'مسح',
+    recentClearLabel: 'مسح عمليات البحث الأخيرة',
+    recentRow: 'ابحث مرة أخرى: {q}',
     loadingMore: 'جارٍ تحميل المزيد من الحرفيين',
     moreError: 'تعذّر تحميل المزيد.',
     position: {
