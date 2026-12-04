@@ -175,6 +175,27 @@ The 401 is always the same, whatever is wrong with the token: message `Not logge
 `WWW-Authenticate: Bearer`. A server without `JWT_SECRET` answers a
 server error, not a 401.
 
+### Protecting a route (for the people who write routes)
+
+Two guards in `server/lib/auth/guards.ts`, exported from `@/lib/auth`. Each one returns either
+`{ user }` or a ready `Response` that the route sends back unchanged:
+
+```ts
+const auth = await requireRole(request, 'PROVIDER'); // or requireUser(request)
+if (auth instanceof Response) return auth;
+const { user } = auth; // the six safe fields, the role read from the database
+```
+
+| Guard                            | Who passes                             | Error answers                                                           |
+| -------------------------------- | -------------------------------------- | ----------------------------------------------------------------------- |
+| `requireUser(request)`           | Anyone logged in                       | 401 `UNAUTHENTICATED`                                                   |
+| `requireRole(request, ...roles)` | A logged-in user with one of the roles | 401 `UNAUTHENTICATED`; 403 `FORBIDDEN` when the role is not in the list |
+
+The 403 is `{ "error": { "code": "FORBIDDEN", "message": "You don't have access to this." } }`,
+with `Cache-Control: no-store`. A user who is not logged in always gets the 401, never the 403. The
+role is read from the database at each request, so a role that was changed applies at once, even to
+a token that was signed before.
+
 ## Bookings
 
 | Method  | Path                        | Who can call it           |
