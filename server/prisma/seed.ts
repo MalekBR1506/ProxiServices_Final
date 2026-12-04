@@ -4,7 +4,7 @@ import { PrismaMariaDb } from '@prisma/adapter-mariadb';
 
 import bcrypt from 'bcryptjs';
 
-import { PrismaClient, Role } from '../app/generated/prisma/client';
+import { PrismaClient, ProviderStatus, Role } from '../app/generated/prisma/client';
 import { delegations } from './data/delegations';
 import { createSampleBookings } from './data/sample-bookings';
 import { createSampleProviders, serviceTemplates } from './data/sample-providers';
@@ -129,6 +129,8 @@ async function seedDemoAccounts(passwordHash: string, categoryIds: Map<string, s
     delegation: benArous.name,
     latitude: benArous.latitude,
     longitude: benArous.longitude,
+    // The demo data is already validated: a new provider would start PENDING and not be listed.
+    status: ProviderStatus.APPROVED,
   };
   const demoCategories = [
     { slug: 'plumbing', templates: [0, 1] },
@@ -187,6 +189,7 @@ async function seedSampleProviders(passwordHash: string, categoryIds: Map<string
       delegation: sample.delegation,
       latitude: sample.latitude,
       longitude: sample.longitude,
+      status: ProviderStatus.APPROVED,
     };
     const sampleCategoryIds = sample.categorySlugs.map((slug) => ({
       id: categoryId(categoryIds, slug),

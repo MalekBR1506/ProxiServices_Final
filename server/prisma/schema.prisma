@@ -13,6 +13,15 @@ datasource db {
 enum Role {
   CLIENT
   PROVIDER
+  ADMIN
+}
+
+// Validation of a provider by an admin. A new provider starts PENDING and is only listed by the
+// search once an admin has APPROVED it.
+enum ProviderStatus {
+  PENDING
+  APPROVED
+  SUSPENDED
 }
 
 model User {
@@ -35,15 +44,16 @@ model User {
 }
 
 model ProviderProfile {
-  id          String @id @default(cuid())
-  userId      String @unique
-  bio         String @db.Text
+  id          String         @id @default(cuid())
+  userId      String         @unique
+  bio         String         @db.Text
   phone       String
   delegation  String
   latitude    Float?
   longitude   Float?
-  ratingAvg   Float  @default(0)
-  ratingCount Int    @default(0)
+  ratingAvg   Float          @default(0)
+  ratingCount Int            @default(0)
+  status      ProviderStatus @default(PENDING)
 
   user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
   categories Category[]
@@ -53,6 +63,7 @@ model ProviderProfile {
 
   @@index([latitude, longitude])
   @@index([delegation])
+  @@index([status])
   @@map("provider_profiles")
 }
 
