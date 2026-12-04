@@ -218,6 +218,23 @@ describe('GET /api/auth/me: 401 UNAUTHENTICATED', () => {
     expect(findUnique).not.toHaveBeenCalled();
   });
 
+  it('with a valid token of a provider that an admin suspended (the app then signs them out)', async () => {
+    rows.push({
+      id: 'provider-1',
+      name: 'Sami Trabelsi',
+      email: 'provider@proxiservice.tn',
+      phone: '+21698765432',
+      passwordHash: 'must-not-leave-the-server',
+      role: 'PROVIDER',
+      providerProfile: { status: 'SUSPENDED' },
+      createdAt: new Date('2026-12-01T10:00:00Z'),
+      updatedAt: new Date('2026-12-01T10:00:00Z'),
+    });
+    const token = await signToken({ userId: 'provider-1', role: 'PROVIDER' });
+
+    await expectUnauthenticated(await me(`Bearer ${token}`));
+  });
+
   it('with a valid token of a user who no longer exists', async () => {
     const token = await signToken({ userId: 'user-1', role: 'CLIENT' });
     rows = [];

@@ -254,6 +254,35 @@ describe('requireRole', () => {
   });
 });
 
+describe('a provider that an admin suspended', () => {
+  it('gets the usual 401 from requireUser and from requireRole, with the token they still hold', async () => {
+    const token = await providerToken();
+    rows[1].providerProfile = { status: 'SUSPENDED' };
+
+    await expectUnauthenticated(await requireUser(requestWith(token)));
+    await expectUnauthenticated(await requireRole(requestWith(token), 'PROVIDER'));
+    await expectUnauthenticated(await requireRole(requestWith(token), 'CLIENT', 'PROVIDER'));
+  });
+
+  it('is let in again when the admin approves them again', async () => {
+    const token = await providerToken();
+    rows[1].providerProfile = { status: 'SUSPENDED' };
+    await expectUnauthenticated(await requireRole(requestWith(token), 'PROVIDER'));
+
+    rows[1].providerProfile = { status: 'APPROVED' };
+
+    expect(await requireRole(requestWith(token), 'PROVIDER')).not.toBeInstanceOf(Response);
+  });
+
+  it.each(['APPROVED', 'PENDING'])('is not blocked while %s', async (status) => {
+    rows[1].providerProfile = { status };
+
+    expect(await requireRole(requestWith(await providerToken()), 'PROVIDER')).not.toBeInstanceOf(
+      Response,
+    );
+  });
+});
+
 describe('the usage pattern of a route', () => {
   // The three lines that every protected route starts with.
   async function route(request: Request): Promise<Response> {

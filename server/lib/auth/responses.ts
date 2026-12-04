@@ -9,7 +9,8 @@ export function authJson(body: unknown, status: number): Response {
 
 export function authError(
   status: 401 | 403 | 409,
-  code: 'EMAIL_TAKEN' | 'FORBIDDEN' | 'INVALID_CREDENTIALS' | 'UNAUTHENTICATED',
+  code:
+    'ACCOUNT_SUSPENDED' | 'EMAIL_TAKEN' | 'FORBIDDEN' | 'INVALID_CREDENTIALS' | 'UNAUTHENTICATED',
   message: string,
 ): Response {
   return authJson({ error: { code, message } }, status);
@@ -33,6 +34,13 @@ export function unauthenticated(): Response {
 // unauthenticated(), a 401, not this.)
 export function forbidden(): Response {
   return authError(403, 'FORBIDDEN', "You don't have access to this.");
+}
+
+// 403 for a provider that an admin suspended, at login. It is only sent after the password was
+// checked, so it does not tell who has an account. (A token that was issued before the suspension gets
+// the usual 401 UNAUTHENTICATED: see getCurrentUser.)
+export function accountSuspended(): Response {
+  return authError(403, 'ACCOUNT_SUSPENDED', 'This account is suspended.');
 }
 
 // The same answer for an unknown email and for a wrong password: it must not tell who has an account.

@@ -43,18 +43,19 @@ Every error has the same shape. `fields` is present only for validation errors.
 }
 ```
 
-| HTTP | `code`                  | When                                                                          |
-| ---- | ----------------------- | ----------------------------------------------------------------------------- |
-| 400  | `VALIDATION_ERROR`      | The body or a query parameter is missing, has the wrong type or breaks a rule |
-| 401  | `UNAUTHENTICATED`       | No token, or the token is invalid or expired                                  |
-| 401  | `INVALID_CREDENTIALS`   | Login with a wrong email or a wrong password                                  |
-| 403  | `FORBIDDEN`             | The user's role is not allowed to do this                                     |
-| 404  | `NOT_FOUND`             | The resource does not exist, or it belongs to someone else                    |
-| 409  | `EMAIL_TAKEN`           | Register with an email that already has an account                            |
-| 409  | `SLOT_TAKEN`            | The provider already has an active booking at that time                       |
-| 409  | `INVALID_TRANSITION`    | The booking cannot go from its current status to the requested one            |
-| 409  | `BOOKING_NOT_COMPLETED` | A review was sent for a booking that is not `COMPLETED`                       |
-| 409  | `REVIEW_ALREADY_EXISTS` | The booking already has a review                                              |
+| HTTP | `code`                  | When                                                                                       |
+| ---- | ----------------------- | ------------------------------------------------------------------------------------------ |
+| 400  | `VALIDATION_ERROR`      | The body or a query parameter is missing, has the wrong type or breaks a rule              |
+| 401  | `UNAUTHENTICATED`       | No token, or the token is invalid or expired                                               |
+| 401  | `INVALID_CREDENTIALS`   | Login with a wrong email or a wrong password                                               |
+| 403  | `FORBIDDEN`             | The user's role is not allowed to do this                                                  |
+| 403  | `ACCOUNT_SUSPENDED`     | Login of a provider that an admin suspended (the password was right)                       |
+| 404  | `NOT_FOUND`             | The resource does not exist, or it belongs to someone else                                 |
+| 409  | `EMAIL_TAKEN`           | Register with an email that already has an account                                         |
+| 409  | `SLOT_TAKEN`            | The provider already has an active booking at that time                                    |
+| 409  | `INVALID_TRANSITION`    | The booking (or the provider, for an admin) cannot go from its status to the requested one |
+| 409  | `BOOKING_NOT_COMPLETED` | A review was sent for a booking that is not `COMPLETED`                                    |
+| 409  | `REVIEW_ALREADY_EXISTS` | The booking already has a review                                                           |
 
 The `message` is in English and meant for developers. The app shows its own translated text, chosen
 from `code`.
@@ -159,6 +160,11 @@ The password is compared exactly: spaces and capital letters count. The email is
 | ------------------------- | ------------------------------------------------------------------------------ |
 | 400 `VALIDATION_ERROR`    | A field is missing or malformed; or the body is not valid JSON (`fields.body`) |
 | 401 `INVALID_CREDENTIALS` | Wrong email or wrong password                                                  |
+| 403 `ACCOUNT_SUSPENDED`   | The password is right, but an admin suspended this provider                    |
+
+A provider whose profile is `PENDING` (waiting for an admin) can log in, to complete the profile. A
+`SUSPENDED` one can not: the 403 is only sent after the password was checked, so a wrong password is
+still the same 401 for everybody. The app shows its own text for `ACCOUNT_SUSPENDED`.
 
 ### Current user
 
@@ -170,6 +176,9 @@ No body. Success: `200` with `{ "user": <user object> }`. The user is read from 
 | Error                 | When                                                           |
 | --------------------- | -------------------------------------------------------------- |
 | 401 `UNAUTHENTICATED` | No token, an invalid or expired token, or the user was deleted |
+
+A provider that an admin suspended also gets this 401 on every route, with the token they already
+hold: the app then signs them out, and the login answers 403 `ACCOUNT_SUSPENDED`.
 
 The 401 is always the same, whatever is wrong with the token: message `Not logged in.` and header
 `WWW-Authenticate: Bearer`. A server without `JWT_SECRET` answers a
@@ -212,8 +221,11 @@ Every route under `/api/admin/` is for admins only. The rules are the same for a
   demo admin `admin@proxiservice.tn`.
 - The routes of the reports (list, handle) are built by Imen (I18) and documented with them.
 
-The other admin routes are documented here as they are built (the validation of providers comes in
-M15).
+| Method  | Path                        | What it does                       |
+| ------- | --------------------------- | ---------------------------------- |
+| `GET`   | `/api/admin/stats`          | The numbers of the overview screen |
+| `GET`   | `/api/admin/providers`      | The providers, with their status   |
+| `PATCH` | `/api/admin/providers/[id]` | Approve or suspend a provider      |
 
 ### Stats
 
@@ -271,6 +283,80 @@ Not in the answer yet:
   exists.
 - The bookings by trade ("Par métier" of the overview screen) and a choice of period (7 days,
   30 days, 12 months): on request, when the overview screen needs them.
+
+### Providers
+
+A provider profile has a `status`: `PENDING` (a new provider, waiting for an admin), `APPROVED` or
+`SUSPENDED`. Only an `APPROVED` provider is listed by the public search.
+
+**List:** `GET /api/admin/providers` (admin only), newest account first.
+
+| Parameter | Type    | Default | Rule                                                                           |
+| --------- | ------- | ------- | ------------------------------------------------------------------------------ |
+| `status`  | string  | all     | `PENDING`, `APPROVED` or `SUSPENDED` (capitals); no value lists every provider |
+| `page`    | integer | `1`     | 1 or more                                                                      |
+| `limit`   | integer | `20`    | from 1 to 50                                                                   |
+
+Success: `200` with `{ "items": [...], "page": 1, "limit": 20, "total": 21 }`. An empty page is not an
+error. A bad parameter is a `400 VALIDATION_ERROR` with the problem under its name in `fields`.
+
+```json
+{
+  "items": [
+    {
+      "id": "cmx8xpjt400007ger3clxqtdg",
+      "name": "Sami Trabelsi",
+      "email": "provider@proxiservice.tn",
+      "phone": "+21698765432",
+      "delegation": "Ben Arous",
+      "bio": "Plombier et électricien avec 10 ans d’expérience.",
+      "categories": [
+        { "slug": "plumbing", "nameFr": "Plomberie", "nameAr": "سباكة", "nameEn": "Plumbing" }
+      ],
+      "servicesCount": 3,
+      "ratingAvg": 4.5,
+      "ratingCount": 12,
+      "status": "PENDING",
+      "registeredAt": "2026-12-04T09:30:00.000Z"
+    }
+  ],
+  "page": 1,
+  "limit": 20,
+  "total": 1
+}
+```
+
+`id` is the id of the provider **profile** (the one the `PATCH` below takes), and `registeredAt` is when
+the account was created. The email and the phone are shown because the route is for admins only.
+Nothing secret is in the answer.
+
+**Approve or suspend:** `PATCH /api/admin/providers/{id}` (admin only), with the body
+`{ "action": "approve" }` or `{ "action": "suspend" }`. Success: `200` with `{ "provider": { ... } }`, the
+same object as an item of the list, with its new `status`.
+
+| Action    | From                   | To          |
+| --------- | ---------------------- | ----------- |
+| `approve` | `PENDING`, `SUSPENDED` | `APPROVED`  |
+| `suspend` | `PENDING`, `APPROVED`  | `SUSPENDED` |
+
+Approving a `SUSPENDED` provider reinstates it, and suspending a `PENDING` one rejects it. The change is
+made in one step, so two admins who click at the same moment can not both win.
+
+| Error                    | When                                                                                   |
+| ------------------------ | -------------------------------------------------------------------------------------- |
+| 400 `VALIDATION_ERROR`   | `action` is missing or is not `approve` or `suspend`; or the body is not a JSON object |
+| 404 `NOT_FOUND`          | There is no provider profile with this id                                              |
+| 409 `INVALID_TRANSITION` | The status does not allow the action (for example approving an `APPROVED` provider)    |
+
+What a status means for the provider:
+
+- `PENDING`: can log in and complete the profile, but is not listed by the search.
+- `APPROVED`: listed by the search and can receive bookings.
+- `SUSPENDED`: **can not log in** (403 `ACCOUNT_SUSPENDED`, see "Log in"), the token they hold stops
+  working at once (401 on every route), and they are not listed.
+
+No notification is sent to the provider when the status changes. Imen's I11 can add
+`PROVIDER_APPROVED` and `PROVIDER_SUSPENDED` notifications later.
 
 ## Bookings
 
