@@ -761,19 +761,19 @@ No request body. Success: `200`. `updated` is the number of notifications that w
 
 The chatbot of the app: the user describes a problem, the model finds the trade and the urgency. How it
 works (prompt, languages, privacy) is in [chatbot.md](chatbot.md). Built in M9, step by step: today the
-route answers from the model only; saving the conversation, the providers and the other limits come in
-the next steps.
+route answers from the model and saves the conversation; the providers, the fallback and the rate limit
+come in the next steps.
 
 ### Send a message
 
 `POST /api/chat` (any logged in user)
 
-| Field            | Type   | Required | Rule                                                                              |
-| ---------------- | ------ | -------- | --------------------------------------------------------------------------------- |
-| `message`        | string | yes      | 1 to 1000 characters, after the spaces around it are removed                      |
-| `conversationId` | string | no       | The `id` of an earlier conversation, 1 to 64 characters (ignored for now, step 3) |
-| `lat`            | number | no       | Latitude of the user, from -90 to 90. Sent together with `lng`, or not at all     |
-| `lng`            | number | no       | Longitude of the user, from -180 to 180. Sent together with `lat`, or not at all  |
+| Field            | Type   | Required | Rule                                                                                                     |
+| ---------------- | ------ | -------- | -------------------------------------------------------------------------------------------------------- |
+| `message`        | string | yes      | 1 to 1000 characters, after the spaces around it are removed                                             |
+| `conversationId` | string | no       | The `id` of one of the caller's conversations, 1 to 64 characters. Without it, a new conversation starts |
+| `lat`            | number | no       | Latitude of the user, from -90 to 90. Sent together with `lng`, or not at all                            |
+| `lng`            | number | no       | Longitude of the user, from -180 to 180. Sent together with `lat`, or not at all                         |
 
 ```json
 { "message": "3andi fuite fel robinet", "lat": 36.8065, "lng": 10.1815 }
@@ -783,10 +783,17 @@ the next steps.
 suggests (step 4) can not be sorted by distance. A message with only one of the two is refused, with
 the problem under the missing field (`fields.lng` or `fields.lat`), like the search of providers.
 
-Success: `200` with the answer of the model, checked by the server (the model is never trusted):
+A message without `conversationId` starts a new conversation. The answer gives its `id`: the app keeps
+it and sends it with every next message of the same chat, and the model then reads the last 10
+messages of the conversation (the 10 most recent ones, oldest first) before the new message. A
+conversation belongs to the user who started it: nobody else can continue it, not even an admin.
+
+Success: `200` with the id of the conversation and the answer of the model, checked by the server (the
+model is never trusted):
 
 ```json
 {
+  "conversationId": "cmxa7cnlr0000moercod3ldxi",
   "reply": "Mafhoum, mochkla fil robinet. Hethom plombiers 9rab lik, ekhtar wa7ed w inti tconfirmi el 7ajz.",
   "category": "plumbing",
   "urgency": "normal",
@@ -795,22 +802,31 @@ Success: `200` with the answer of the model, checked by the server (the model is
 }
 ```
 
-| Field      | Type           | Values                                                                                                                                                 |
-| ---------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `reply`    | string         | The text to show, in the language and the script of the message (1 to 600 characters)                                                                  |
-| `category` | string or null | A category slug (`plumbing`, `electricity`, `ac-repair`, `carpentry`, `painting`, `cleaning`, `locksmith`, `appliances`), or `null` when no trade fits |
-| `urgency`  | string         | `low`, `normal` or `urgent`                                                                                                                            |
-| `action`   | string         | `ask_more`, `suggest_providers`, `open_booking` or `answer` (what the app does next)                                                                   |
-| `language` | string         | `fr`, `ar`, `derja` (any script) or `en`                                                                                                               |
+| Field            | Type           | Values                                                                                                                                                 |
+| ---------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `conversationId` | string         | The conversation of this message: the one that was sent, or the new one                                                                                |
+| `reply`          | string         | The text to show, in the language and the script of the message (1 to 600 characters)                                                                  |
+| `category`       | string or null | A category slug (`plumbing`, `electricity`, `ac-repair`, `carpentry`, `painting`, `cleaning`, `locksmith`, `appliances`), or `null` when no trade fits |
+| `urgency`        | string         | `low`, `normal` or `urgent`                                                                                                                            |
+| `action`         | string         | `ask_more`, `suggest_providers`, `open_booking` or `answer` (what the app does next)                                                                   |
+| `language`       | string         | `fr`, `ar`, `derja` (any script) or `en`                                                                                                               |
 
 The answer is never cached (`Cache-Control: no-store`). The server removes phone numbers and e-mail
-addresses from the message before it goes to the model; names and addresses are not removed.
+addresses from the message before it goes to the model; names and addresses are not removed. Dates and
+times (`05-12-2026`, `2026-12-05`, `10:30`, `08.30-12.30`) are kept. The text that is **stored** is the
+same cleaned text: the original message is never written in the database. The user message and the
+reply are saved as two messages of the conversation.
 
 | Error                       | When                                                                                                                                                                               |
 | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 400 `VALIDATION_ERROR`      | `message` is missing, empty or longer than 1000 characters; `lat` or `lng` is out of range, not a number, or sent without the other; the body is not a JSON object (`fields.body`) |
 | 401 `UNAUTHENTICATED`       | Not logged in                                                                                                                                                                      |
+| 404 `NOT_FOUND`             | `conversationId` does not exist, or belongs to somebody else (the same answer for both)                                                                                            |
 | 503 `ASSISTANT_UNAVAILABLE` | The model is not set up on the server, did not answer in 15 seconds, refused, or answered twice with something invalid                                                             |
+
+When the model fails (`503`), the message of the user is **still saved** in the conversation, but there
+is no reply to save. The `503` does not give a `conversationId`: a new conversation that was started by
+that message stays empty of answers, and the app starts again without an id.
 
 `503` carries no detail on purpose (no key, no model name). The app shows its own text, for example
 "The assistant is not available, try again in a moment". This is the state until step 7: the keyword

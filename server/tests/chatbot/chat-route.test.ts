@@ -4,11 +4,115 @@ import { POST } from '@/app/api/chat/route';
 import { signToken } from '@/lib/auth/session';
 import { SYSTEM_PROMPT } from '@/lib/chatbot/prompt';
 
-// No database and no Gemini: Prisma gives the user of the token, and the SDK is a fake that records
-// what the route sends to it. Everything between them (the guard, the validation, the masking, the
-// prompt, the validation of the answer) is the real code.
-const db = vi.hoisted(() => ({ users: [] as Record<string, unknown>[] }));
-const prismaMock = vi.hoisted(() => ({ user: { findUnique: vi.fn() } }));
+// No database and no Gemini. Prisma is a fake that keeps users, conversations and messages in memory
+// (and does what the real queries ask: filter, order, take), and the SDK is a fake that records what
+// the route sends to it. Everything between them (the guard, the validation, the masking, the
+// conversation, the prompt, the validation of the answer) is the real code.
+type Message = {
+  id: string;
+  conversationId: string;
+  role: 'USER' | 'ASSISTANT';
+  content: string;
+  createdAt: Date;
+};
+
+const db = vi.hoisted(() => ({
+  users: [] as Record<string, unknown>[],
+  conversations: [] as { id: string; userId: string | null }[],
+  messages: [] as {
+    id: string;
+    conversationId: string;
+    role: 'USER' | 'ASSISTANT';
+    content: string;
+    createdAt: Date;
+  }[],
+  clock: 0,
+  counter: 0,
+  // One second after the one before, so the order of the messages is the order they were saved in.
+  add(conversationId: string, role: 'USER' | 'ASSISTANT', content: string) {
+    db.clock += 1;
+    db.counter += 1;
+    db.messages.push({
+      id: `msg-${String(db.counter).padStart(4, '0')}`,
+      conversationId,
+      role,
+      content,
+      createdAt: new Date(Date.UTC(2026, 11, 5, 10, 0, 0) + db.clock * 1000),
+    });
+  },
+}));
+
+type OrderBy = Record<string, 'asc' | 'desc'>[];
+
+const prismaMock = vi.hoisted(() => ({
+  user: { findUnique: vi.fn() },
+  chatConversation: {
+    findFirst: vi.fn(async ({ where }: { where: { id: string; userId?: string } }) => {
+      const found = db.conversations.find(
+        (conversation) =>
+          conversation.id === where.id &&
+          (where.userId === undefined || conversation.userId === where.userId),
+      );
+      return found ? { id: found.id } : null;
+    }),
+    create: vi.fn(
+      async ({
+        data,
+      }: {
+        data: {
+          userId: string;
+          messages: { create: { role: 'USER' | 'ASSISTANT'; content: string } };
+        };
+      }) => {
+        const id = `conv-${db.conversations.length + 1}`;
+        db.conversations.push({ id, userId: data.userId });
+        db.add(id, data.messages.create.role, data.messages.create.content);
+        return { id };
+      },
+    ),
+  },
+  chatMessage: {
+    findMany: vi.fn(
+      async ({
+        where,
+        orderBy,
+        take,
+      }: {
+        where: { conversationId: string };
+        orderBy: OrderBy;
+        take: number;
+      }) => {
+        const rows: Message[] = db.messages.filter(
+          (message) => message.conversationId === where.conversationId,
+        );
+        rows.sort((a, b) => {
+          for (const order of orderBy) {
+            const [field, direction] = Object.entries(order)[0] as [
+              'createdAt' | 'id',
+              'asc' | 'desc',
+            ];
+            const left = field === 'createdAt' ? a.createdAt.getTime() : a.id;
+            const right = field === 'createdAt' ? b.createdAt.getTime() : b.id;
+            if (left < right) return direction === 'asc' ? -1 : 1;
+            if (left > right) return direction === 'asc' ? 1 : -1;
+          }
+          return 0;
+        });
+        return rows.slice(0, take).map(({ role, content }) => ({ role, content }));
+      },
+    ),
+    create: vi.fn(
+      async ({
+        data,
+      }: {
+        data: { conversationId: string; role: 'USER' | 'ASSISTANT'; content: string };
+      }) => {
+        db.add(data.conversationId, data.role, data.content);
+        return {};
+      },
+    ),
+  },
+}));
 vi.mock('@/lib/prisma', () => ({ prisma: prismaMock }));
 
 const sdk = vi.hoisted(() => ({ generateContent: vi.fn() }));
@@ -29,6 +133,8 @@ const GOOD = {
   action: 'suggest_providers',
   language: 'derja',
 };
+// What the route answers: the same, with the id of the conversation.
+const ANSWER = { ...GOOD, conversationId: expect.any(String) };
 
 function person(id: string, role: string) {
   return {
@@ -53,6 +159,18 @@ beforeEach(() => {
     person('provider-1', 'PROVIDER'),
     person('admin-1', 'ADMIN'),
   ];
+  db.conversations = [];
+  db.messages = [];
+  db.clock = 0;
+  db.counter = 0;
+  for (const mock of [
+    prismaMock.chatConversation.findFirst,
+    prismaMock.chatConversation.create,
+    prismaMock.chatMessage.findMany,
+    prismaMock.chatMessage.create,
+  ]) {
+    mock.mockClear();
+  }
   prismaMock.user.findUnique.mockReset().mockImplementation(async ({ where, select }) => {
     const row = db.users.find((candidate) => candidate.id === where.id);
     return row
@@ -81,25 +199,44 @@ async function send(body: unknown, userId: string | null = 'client-1', role = 'C
   );
 }
 
-// What the route sent to Gemini: the text of every message of `contents`.
-function sentTexts(): string[] {
-  const { contents } = sdk.generateContent.mock.calls[0][0] as {
+type Sent = { role: string; text: string };
+
+// What the route sent to Gemini in its `call`-th request: the role and the text of every message.
+function sent(call = 0): Sent[] {
+  const { contents } = sdk.generateContent.mock.calls[call][0] as {
     contents: { role: string; parts: { text: string }[] }[];
   };
-  return contents.flatMap((content) => content.parts.map((part) => part.text));
+  return contents.flatMap((content) =>
+    content.parts.map((part) => ({ role: content.role, text: part.text })),
+  );
+}
+const sentTexts = (call = 0) => sent(call).map((message) => message.text);
+
+// A conversation that already exists, with `count` messages that alternate USER / ASSISTANT:
+// "m01" (user), "m02" (assistant), "m03" (user)...
+function seedConversation(id: string, userId: string | null, count: number) {
+  db.conversations.push({ id, userId });
+  for (let index = 1; index <= count; index += 1) {
+    db.add(id, index % 2 === 1 ? 'USER' : 'ASSISTANT', `m${String(index).padStart(2, '0')}`);
+  }
 }
 
+const stored = (conversationId: string) =>
+  db.messages
+    .filter((message) => message.conversationId === conversationId)
+    .map(({ role, content }) => ({ role, content }));
+
 describe('POST /api/chat: the answer', () => {
-  it('answers 200 with the reply, the category, the urgency, the action and the language', async () => {
+  it('answers 200 with the conversation, the reply, the category, the urgency, the action and the language', async () => {
     const response = await send({ message: '3andi fuite fel robinet' });
 
     expect(response.status).toBe(200);
     expect(response.headers.get('cache-control')).toBe('no-store');
     expect(response.headers.get('content-type')).toMatch(/application\/json/);
-    expect(await response.json()).toEqual(GOOD);
+    expect(await response.json()).toEqual(ANSWER);
   });
 
-  it('gives exactly these five fields, nothing of the model that is not in the contract', async () => {
+  it('gives exactly these six fields, nothing of the model that is not in the contract', async () => {
     sdk.generateContent.mockResolvedValue({ text: JSON.stringify({ ...GOOD, secret: 'x' }) });
 
     const body = await (await send({ message: 'bonjour' })).json();
@@ -107,6 +244,7 @@ describe('POST /api/chat: the answer', () => {
     expect(Object.keys(body).sort()).toEqual([
       'action',
       'category',
+      'conversationId',
       'language',
       'reply',
       'urgency',
@@ -121,11 +259,11 @@ describe('POST /api/chat: the answer', () => {
     expect((await send({ message: 'bonjour' }, userId, role)).status).toBe(200);
   });
 
-  it('sends the system prompt and the message to the model, and no history', async () => {
+  it('sends the system prompt and the message to the model, and no history, to a new conversation', async () => {
     await send({ message: '  3andi fuite fel robinet  ' });
 
     expect(sdk.generateContent.mock.calls[0][0].config.systemInstruction).toBe(SYSTEM_PROMPT);
-    expect(sentTexts()).toEqual(['3andi fuite fel robinet']);
+    expect(sent()).toEqual([{ role: 'user', text: '3andi fuite fel robinet' }]);
   });
 
   it('accepts lat and lng', async () => {
@@ -133,16 +271,281 @@ describe('POST /api/chat: the answer', () => {
 
     expect(response.status).toBe(200);
   });
+});
 
-  it('accepts a conversationId and ignores it for now (step 3 will use it)', async () => {
-    const response = await send({
-      message: 'bonjour',
-      conversationId: 'cmxa7cnlr0000moercod3ldxi',
+describe('POST /api/chat: a new conversation', () => {
+  it('creates a conversation for the logged in user and answers with its id', async () => {
+    const response = await send({ message: 'bonjour' }, 'provider-1', 'PROVIDER');
+    const { conversationId } = await response.json();
+
+    expect(db.conversations).toEqual([{ id: conversationId, userId: 'provider-1' }]);
+  });
+
+  it('saves the message of the user and the reply of the assistant, in this order', async () => {
+    const { conversationId } = await (await send({ message: '3andi fuite fel robinet' })).json();
+
+    expect(stored(conversationId)).toEqual([
+      { role: 'USER', content: '3andi fuite fel robinet' },
+      { role: 'ASSISTANT', content: GOOD.reply },
+    ]);
+  });
+
+  it('creates one conversation per request that has no conversationId', async () => {
+    await send({ message: 'un' });
+    await send({ message: 'deux' });
+
+    expect(db.conversations).toHaveLength(2);
+    expect(db.conversations.map((conversation) => conversation.id)).toEqual(['conv-1', 'conv-2']);
+  });
+
+  it('stores the trimmed and MASKED text, never the original', async () => {
+    const original =
+      '  Appelez-moi au 22 123 456 ou écrivez à amine@proxiservice.tn, fuite fel robinet ';
+    const { conversationId } = await (await send({ message: original })).json();
+
+    expect(stored(conversationId)[0]).toEqual({
+      role: 'USER',
+      content: 'Appelez-moi au [phone] ou écrivez à [email], fuite fel robinet',
+    });
+    expect(JSON.stringify(db.messages)).not.toMatch(/22 123 456|amine@/);
+  });
+
+  it('does not store the position of the user', async () => {
+    await send({ message: 'bonjour', lat: 36.8123, lng: 10.1987 });
+
+    expect(JSON.stringify([db.conversations, db.messages])).not.toMatch(/36\.8123|10\.1987/);
+  });
+
+  it('stores the reply as the model gave it (validated and trimmed)', async () => {
+    sdk.generateContent.mockResolvedValue({
+      text: JSON.stringify({ ...GOOD, reply: '  Salut  ' }),
     });
 
+    const { conversationId, reply } = await (await send({ message: 'bonjour' })).json();
+
+    expect(reply).toBe('Salut');
+    expect(stored(conversationId)[1].content).toBe('Salut');
+  });
+});
+
+describe('POST /api/chat: continuing a conversation', () => {
+  it('adds the new messages to the same conversation and answers with the same id', async () => {
+    const first = await (await send({ message: 'premier message' })).json();
+    const second = await (
+      await send({ message: 'deuxième message', conversationId: first.conversationId })
+    ).json();
+
+    expect(second.conversationId).toBe(first.conversationId);
+    expect(db.conversations).toHaveLength(1);
+    expect(stored(first.conversationId)).toEqual([
+      { role: 'USER', content: 'premier message' },
+      { role: 'ASSISTANT', content: GOOD.reply },
+      { role: 'USER', content: 'deuxième message' },
+      { role: 'ASSISTANT', content: GOOD.reply },
+    ]);
+  });
+
+  it('sends the earlier messages to the model, in order, then the new one', async () => {
+    const first = await (await send({ message: 'premier message' })).json();
+    await send({ message: 'deuxième message', conversationId: first.conversationId });
+
+    expect(sent(1)).toEqual([
+      { role: 'user', text: 'premier message' },
+      { role: 'model', text: GOOD.reply },
+      { role: 'user', text: 'deuxième message' },
+    ]);
+  });
+
+  it('sends the history that was stored (masked), not the original text', async () => {
+    const first = await (await send({ message: 'mon numéro 22 123 456' })).json();
+    await send({ message: 'et voilà', conversationId: first.conversationId });
+
+    expect(sentTexts(1)).toEqual(['mon numéro [phone]', GOOD.reply, 'et voilà']);
+  });
+
+  it('sends the LAST 10 messages and the new one when the conversation is longer', async () => {
+    seedConversation('conv-seed', 'client-1', 14);
+
+    await send({ message: 'nouveau', conversationId: 'conv-seed' });
+
+    expect(sentTexts()).toEqual([
+      'm05',
+      'm06',
+      'm07',
+      'm08',
+      'm09',
+      'm10',
+      'm11',
+      'm12',
+      'm13',
+      'm14',
+      'nouveau',
+    ]);
+    expect(sent().map((message) => message.role)).toEqual([
+      'user',
+      'model',
+      'user',
+      'model',
+      'user',
+      'model',
+      'user',
+      'model',
+      'user',
+      'model',
+      'user',
+    ]);
+  });
+
+  it('reads at most 10 messages from the database, not the whole conversation', async () => {
+    seedConversation('conv-seed', 'client-1', 14);
+
+    await send({ message: 'nouveau', conversationId: 'conv-seed' });
+
+    expect(prismaMock.chatMessage.findMany).toHaveBeenCalledTimes(1);
+    expect(prismaMock.chatMessage.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ take: 10, where: { conversationId: 'conv-seed' } }),
+    );
+  });
+
+  it('stores the MASKED text of a message that continues a conversation', async () => {
+    seedConversation('conv-seed', 'client-1', 2);
+
+    await send({
+      message: 'rappelez-moi au 98 765 432 ou sur amine@proxiservice.tn',
+      conversationId: 'conv-seed',
+    });
+
+    expect(stored('conv-seed')[2]).toEqual({
+      role: 'USER',
+      content: 'rappelez-moi au [phone] ou sur [email]',
+    });
+    expect(JSON.stringify(db.messages)).not.toMatch(/98 765 432|amine@/);
+  });
+
+  it('sends all 10 messages of a conversation that has exactly 10', async () => {
+    seedConversation('conv-seed', 'client-1', 10);
+
+    await send({ message: 'nouveau', conversationId: 'conv-seed' });
+
+    expect(sentTexts()).toHaveLength(11);
+    expect(sentTexts()[0]).toBe('m01');
+    expect(sentTexts()[10]).toBe('nouveau');
+  });
+
+  it('sends all the messages of a short conversation', async () => {
+    seedConversation('conv-seed', 'client-1', 3);
+
+    await send({ message: 'nouveau', conversationId: 'conv-seed' });
+
+    expect(sentTexts()).toEqual(['m01', 'm02', 'm03', 'nouveau']);
+  });
+
+  it('keeps the order when two messages have the same date (the id breaks the tie)', async () => {
+    db.conversations.push({ id: 'conv-seed', userId: 'client-1' });
+    db.add('conv-seed', 'USER', 'a');
+    db.add('conv-seed', 'ASSISTANT', 'b');
+    db.add('conv-seed', 'USER', 'c');
+    for (const message of db.messages) message.createdAt = new Date('2026-12-05T10:00:00Z');
+
+    await send({ message: 'd', conversationId: 'conv-seed' });
+
+    expect(sentTexts()).toEqual(['a', 'b', 'c', 'd']);
+  });
+
+  it('does not send the new message twice, and saves it once', async () => {
+    seedConversation('conv-seed', 'client-1', 2);
+
+    await send({ message: 'nouveau', conversationId: 'conv-seed' });
+
+    expect(sentTexts().filter((text) => text === 'nouveau')).toHaveLength(1);
+    expect(stored('conv-seed').filter((message) => message.content === 'nouveau')).toHaveLength(1);
+  });
+
+  it('only reads the messages of that conversation', async () => {
+    seedConversation('conv-seed', 'client-1', 2);
+    seedConversation('conv-other', 'client-1', 4);
+
+    await send({ message: 'nouveau', conversationId: 'conv-seed' });
+
+    expect(sentTexts()).toEqual(['m01', 'm02', 'nouveau']);
+  });
+
+  it('trims the conversationId', async () => {
+    seedConversation('conv-seed', 'client-1', 2);
+
+    const response = await send({ message: 'nouveau', conversationId: '  conv-seed ' });
+
     expect(response.status).toBe(200);
-    expect(sentTexts()).toEqual(['bonjour']);
-    expect(await response.json()).not.toHaveProperty('conversationId');
+    expect((await response.json()).conversationId).toBe('conv-seed');
+  });
+
+  it('does not send the user, the position or the id of the conversation to the model', async () => {
+    seedConversation('conv-seed', 'client-1', 2);
+
+    await send({ message: 'bonjour', lat: 36.8123, lng: 10.1987, conversationId: 'conv-seed' });
+
+    const request = JSON.stringify(sdk.generateContent.mock.calls[0][0]);
+    expect(request).not.toMatch(/36\.8123|10\.1987|conv-seed|client-1|proxiservice\.tn/);
+  });
+});
+
+describe('POST /api/chat: a conversation that is not yours is 404', () => {
+  const NOT_FOUND = { error: { code: 'NOT_FOUND', message: 'Conversation not found.' } };
+
+  it('answers 404 for the conversation of somebody else, and saves and sends nothing', async () => {
+    seedConversation('conv-of-provider', 'provider-1', 4);
+    const before = JSON.stringify(db.messages);
+
+    const response = await send({ message: 'bonjour', conversationId: 'conv-of-provider' });
+
+    expect(response.status).toBe(404);
+    expect(response.headers.get('cache-control')).toBe('no-store');
+    expect(await response.json()).toEqual(NOT_FOUND);
+    expect(sdk.generateContent).not.toHaveBeenCalled();
+    expect(JSON.stringify(db.messages)).toBe(before);
+    expect(prismaMock.chatMessage.findMany).not.toHaveBeenCalled();
+    expect(prismaMock.chatMessage.create).not.toHaveBeenCalled();
+  });
+
+  it('answers the SAME 404 for a conversation that does not exist', async () => {
+    seedConversation('conv-of-provider', 'provider-1', 4);
+
+    const others = await send({ message: 'bonjour', conversationId: 'conv-of-provider' });
+    const missing = await send({ message: 'bonjour', conversationId: 'does-not-exist' });
+
+    expect(missing.status).toBe(others.status);
+    expect(await missing.text()).toBe(await others.text());
+    expect([...missing.headers].sort()).toEqual([...others.headers].sort());
+  });
+
+  it('answers 404 for a conversation that belongs to nobody', async () => {
+    seedConversation('conv-guest', null, 2);
+
+    expect((await send({ message: 'bonjour', conversationId: 'conv-guest' })).status).toBe(404);
+    expect(sdk.generateContent).not.toHaveBeenCalled();
+  });
+
+  it('is the same for an admin: an admin does not read the conversations of others', async () => {
+    seedConversation('conv-of-client', 'client-1', 2);
+
+    const response = await send(
+      { message: 'bonjour', conversationId: 'conv-of-client' },
+      'admin-1',
+      'ADMIN',
+    );
+
+    expect(response.status).toBe(404);
+    expect(sdk.generateContent).not.toHaveBeenCalled();
+  });
+
+  it('asks the database for the conversation of THIS user only', async () => {
+    seedConversation('conv-seed', 'client-1', 2);
+
+    await send({ message: 'bonjour', conversationId: 'conv-seed' });
+
+    expect(prismaMock.chatConversation.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: 'conv-seed', userId: 'client-1' } }),
+    );
   });
 });
 
@@ -156,11 +559,10 @@ describe('POST /api/chat: privacy', () => {
     expect(JSON.stringify(sdk.generateContent.mock.calls)).not.toMatch(/22 123 456|amine@/);
   });
 
-  it('does not send the user, the position or the id of the conversation to the model', async () => {
-    await send({ message: 'bonjour', lat: 36.8123, lng: 10.1987, conversationId: 'abc123' });
+  it('keeps the dates of the message', async () => {
+    await send({ message: 'le 05-12-2026 à 10:30, tel 22 123 456' });
 
-    const sent = JSON.stringify(sdk.generateContent.mock.calls[0][0]);
-    expect(sent).not.toMatch(/36\.8123|10\.1987|abc123|client-1|proxiservice\.tn/);
+    expect(sentTexts()).toEqual(['le 05-12-2026 à 10:30, tel [phone]']);
   });
 });
 
@@ -168,13 +570,15 @@ describe('POST /api/chat: who may call it', () => {
   it.each([
     ['no token', null],
     ['a deleted user', 'deleted-user'],
-  ])('answers 401 to %s, and does not call the model', async (_name, userId) => {
+  ])('answers 401 to %s, and does not call the model or the database', async (_name, userId) => {
     const response = await send({ message: 'bonjour' }, userId);
 
     expect(response.status).toBe(401);
     expect(response.headers.get('www-authenticate')).toBe('Bearer');
     expect((await response.json()).error.code).toBe('UNAUTHENTICATED');
     expect(sdk.generateContent).not.toHaveBeenCalled();
+    expect(db.conversations).toEqual([]);
+    expect(db.messages).toEqual([]);
   });
 
   it('answers 401 to a garbage token', async () => {
@@ -230,16 +634,26 @@ describe('POST /api/chat: 400', () => {
       { message: 'bonjour', lat: 91, lng: 10 },
       { lat: 'Must be at most 90' },
     ],
-  ])('answers 400 for %s, and does not call the model', async (_name, body, fields) => {
-    const response = await send(body);
+    [
+      'an empty conversationId',
+      { message: 'bonjour', conversationId: '' },
+      { conversationId: 'Must not be empty' },
+    ],
+  ])(
+    'answers 400 for %s, and saves nothing and does not call the model',
+    async (_name, body, fields) => {
+      const response = await send(body);
 
-    expect(response.status).toBe(400);
-    expect(response.headers.get('cache-control')).toBe('no-store');
-    const json = await response.json();
-    expect(json.error.code).toBe('VALIDATION_ERROR');
-    expect(json.error.fields).toEqual(fields);
-    expect(sdk.generateContent).not.toHaveBeenCalled();
-  });
+      expect(response.status).toBe(400);
+      expect(response.headers.get('cache-control')).toBe('no-store');
+      const json = await response.json();
+      expect(json.error.code).toBe('VALIDATION_ERROR');
+      expect(json.error.fields).toEqual(fields);
+      expect(sdk.generateContent).not.toHaveBeenCalled();
+      expect(db.conversations).toEqual([]);
+      expect(db.messages).toEqual([]);
+    },
+  );
 });
 
 describe('POST /api/chat: 503 when the assistant can not answer', () => {
@@ -278,6 +692,47 @@ describe('POST /api/chat: 503 when the assistant can not answer', () => {
     expect(response.status).toBe(503);
     expect(response.headers.get('cache-control')).toBe('no-store');
     expect(await response.json()).toEqual(UNAVAILABLE);
+  });
+
+  it('saves the message of the user but no reply, in a new conversation', async () => {
+    sdk.generateContent.mockRejectedValue(new TypeError('fetch failed'));
+
+    const response = await send({ message: '3andi fuite fel robinet' });
+
+    expect(response.status).toBe(503);
+    expect(db.conversations).toHaveLength(1);
+    expect(stored('conv-1')).toEqual([{ role: 'USER', content: '3andi fuite fel robinet' }]);
+  });
+
+  it('saves the message of the user but no reply, in an existing conversation', async () => {
+    seedConversation('conv-seed', 'client-1', 2);
+    sdk.generateContent.mockRejectedValue(new TypeError('fetch failed'));
+
+    const response = await send({ message: 'nouveau', conversationId: 'conv-seed' });
+
+    expect(response.status).toBe(503);
+    expect(stored('conv-seed')).toEqual([
+      { role: 'USER', content: 'm01' },
+      { role: 'ASSISTANT', content: 'm02' },
+      { role: 'USER', content: 'nouveau' },
+    ]);
+  });
+
+  it('saves the MASKED message when the model fails', async () => {
+    sdk.generateContent.mockRejectedValue(new TypeError('fetch failed'));
+
+    await send({ message: 'tel 22 123 456' });
+
+    expect(stored('conv-1')).toEqual([{ role: 'USER', content: 'tel [phone]' }]);
+  });
+
+  it('does not give a conversationId in the 503', async () => {
+    sdk.generateContent.mockRejectedValue(new TypeError('fetch failed'));
+
+    const text = await (await send({ message: 'bonjour' })).text();
+
+    expect(text).not.toContain('conv-1');
+    expect(text).not.toContain('conversationId');
   });
 
   it('says nothing about the key, the model or the message in the answer', async () => {
