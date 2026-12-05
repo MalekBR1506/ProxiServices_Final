@@ -56,6 +56,7 @@ Every error has the same shape. `fields` is present only for validation errors.
 | 409  | `INVALID_TRANSITION`    | The booking (or the provider, for an admin) cannot go from its status to the requested one |
 | 409  | `BOOKING_NOT_COMPLETED` | A review was sent for a booking that is not `COMPLETED`                                    |
 | 409  | `REVIEW_ALREADY_EXISTS` | The booking already has a review                                                           |
+| 503  | `ASSISTANT_UNAVAILABLE` | The chatbot can not answer now (see [Chat](#chat))                                         |
 
 The `message` is in English and meant for developers. The app shows its own translated text, chosen
 from `code`.
@@ -755,6 +756,66 @@ No request body. Success: `200`. `updated` is the number of notifications that w
 | Error                 | When          |
 | --------------------- | ------------- |
 | 401 `UNAUTHENTICATED` | Not logged in |
+
+## Chat
+
+The chatbot of the app: the user describes a problem, the model finds the trade and the urgency. How it
+works (prompt, languages, privacy) is in [chatbot.md](chatbot.md). Built in M9, step by step: today the
+route answers from the model only; saving the conversation, the providers and the other limits come in
+the next steps.
+
+### Send a message
+
+`POST /api/chat` (any logged in user)
+
+| Field            | Type   | Required | Rule                                                                              |
+| ---------------- | ------ | -------- | --------------------------------------------------------------------------------- |
+| `message`        | string | yes      | 1 to 1000 characters, after the spaces around it are removed                      |
+| `conversationId` | string | no       | The `id` of an earlier conversation, 1 to 64 characters (ignored for now, step 3) |
+| `lat`            | number | no       | Latitude of the user, from -90 to 90. Sent together with `lng`, or not at all     |
+| `lng`            | number | no       | Longitude of the user, from -180 to 180. Sent together with `lat`, or not at all  |
+
+```json
+{ "message": "3andi fuite fel robinet", "lat": 36.8065, "lng": 10.1815 }
+```
+
+`lat` and `lng` are optional: without them the app can still talk to the bot, but the providers it
+suggests (step 4) can not be sorted by distance. A message with only one of the two is refused, with
+the problem under the missing field (`fields.lng` or `fields.lat`), like the search of providers.
+
+Success: `200` with the answer of the model, checked by the server (the model is never trusted):
+
+```json
+{
+  "reply": "Mafhoum, mochkla fil robinet. Hethom plombiers 9rab lik, ekhtar wa7ed w inti tconfirmi el 7ajz.",
+  "category": "plumbing",
+  "urgency": "normal",
+  "action": "suggest_providers",
+  "language": "derja"
+}
+```
+
+| Field      | Type           | Values                                                                                                                                                 |
+| ---------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `reply`    | string         | The text to show, in the language and the script of the message (1 to 600 characters)                                                                  |
+| `category` | string or null | A category slug (`plumbing`, `electricity`, `ac-repair`, `carpentry`, `painting`, `cleaning`, `locksmith`, `appliances`), or `null` when no trade fits |
+| `urgency`  | string         | `low`, `normal` or `urgent`                                                                                                                            |
+| `action`   | string         | `ask_more`, `suggest_providers`, `open_booking` or `answer` (what the app does next)                                                                   |
+| `language` | string         | `fr`, `ar`, `derja` (any script) or `en`                                                                                                               |
+
+The answer is never cached (`Cache-Control: no-store`). The server removes phone numbers and e-mail
+addresses from the message before it goes to the model; names and addresses are not removed.
+
+| Error                       | When                                                                                                                                                                               |
+| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 400 `VALIDATION_ERROR`      | `message` is missing, empty or longer than 1000 characters; `lat` or `lng` is out of range, not a number, or sent without the other; the body is not a JSON object (`fields.body`) |
+| 401 `UNAUTHENTICATED`       | Not logged in                                                                                                                                                                      |
+| 503 `ASSISTANT_UNAVAILABLE` | The model is not set up on the server, did not answer in 15 seconds, refused, or answered twice with something invalid                                                             |
+
+`503` carries no detail on purpose (no key, no model name). The app shows its own text, for example
+"The assistant is not available, try again in a moment". This is the state until step 7: the keyword
+fallback then replaces the `503` with a reply of its own, so the app will rarely see it. The rate limit
+(`429 RATE_LIMITED`, with a `Retry-After` header) is added in step 8.
 
 ## Database fields
 
