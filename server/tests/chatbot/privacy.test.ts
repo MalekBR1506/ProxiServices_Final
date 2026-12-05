@@ -55,6 +55,76 @@ describe('maskPersonalData: phone numbers', () => {
   });
 });
 
+describe('maskPersonalData: dates and times are not phone numbers', () => {
+  it.each([
+    '2026-12-05', // yyyy-mm-dd
+    '2026.12.05',
+    '05/12/2026', // dd/mm/yyyy
+    '05-12-2026', // dd-mm-yyyy
+    '05.12.2026', // dd.mm.yyyy
+    '31-01-1999',
+    '01.01.2000',
+    '2026/12/05',
+  ])('keeps the date %j', (date) => {
+    expect(maskPersonalData(date)).toBe(date);
+  });
+
+  it.each([
+    '10:30',
+    '10:30:45',
+    '08h30',
+    '8h',
+    '08.30-12.30',
+    '14.30-18.00',
+    '2026-12-05 10:30:45',
+  ])('keeps the time or the time range %j', (time) => {
+    expect(maskPersonalData(time)).toBe(time);
+  });
+
+  it.each([
+    'rendez-vous le 05-12-2026 à 10:30',
+    'le 2026-12-05, vers 08h30',
+    'je suis dispo du 05.12.2026 au 10.12.2026',
+    'disponible 08.30-12.30 et 14.30-18.00',
+    'تاريخ 05/12/2026 الساعة 10:30',
+  ])('keeps the dates and times inside %j', (text) => {
+    expect(maskPersonalData(text)).toBe(text);
+  });
+
+  it.each([
+    ['le 05-12-2026, mon numéro 22 123 456', 'le 05-12-2026, mon numéro [phone]'],
+    ['rdv 05.12.2026 appelez 98.765.432', 'rdv 05.12.2026 appelez [phone]'],
+    ['dispo 08.30-12.30, tel 22123456', 'dispo 08.30-12.30, tel [phone]'],
+    ['22123456 le 2026-12-05 à 10:30', '[phone] le 2026-12-05 à 10:30'],
+    ['+216 22 123 456 (avant le 05/12/2026)', '[phone] (avant le 05/12/2026)'],
+    ['le 05-12-2026 22123456', 'le 05-12-2026 [phone]'],
+  ])('masks the phone and keeps the date of %j', (text, expected) => {
+    expect(maskPersonalData(text)).toBe(expected);
+  });
+
+  // A shape that is not a real date can only be a phone number: it stays masked.
+  it.each([
+    '2026-13-05', // month 13
+    '2026-12-32', // day 32
+    '32-01-2026',
+    '00-12-2026',
+    '05-00-2026',
+    '2212-34-56',
+    '2212-12-05', // a month and a day that exist, but the year is not 19xx or 20xx
+    '05-12-2212',
+    '2026-12.05', // two different separators
+    '05.12-2026',
+    '25.30-12.30', // hour 25
+    '08.60-12.30', // minute 60
+    '08.30-24.30',
+    '22-12-34-56',
+    '22-123-456',
+    '2212.3456',
+  ])('still masks %j (not a date)', (text) => {
+    expect(maskPersonalData(text)).toBe('[phone]');
+  });
+});
+
 describe('maskPersonalData: e-mails', () => {
   it.each([
     'amine@proxiservice.tn',
