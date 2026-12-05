@@ -756,6 +756,37 @@ No request body. Success: `200`. `updated` is the number of notifications that w
 | --------------------- | ------------- |
 | 401 `UNAUTHENTICATED` | Not logged in |
 
+## Categories
+
+| Method | Path              | Who can call it   |
+| ------ | ----------------- | ----------------- |
+| `GET`  | `/api/categories` | Anyone (no login) |
+
+### List the categories
+
+`GET /api/categories` (no login)
+
+Ordered by French name. `providerCount` is the number of providers listed for the category: the
+same providers that `GET /api/providers?category={slug}` finds (a provider is listed when it has at
+least one service). The answer is cached for an hour (`Cache-Control: public, s-maxage=3600`), so a
+count can be up to an hour old. No request body. Success: `200`.
+
+```json
+{
+  "items": [
+    {
+      "id": "cm4ct0001",
+      "slug": "plumbing",
+      "nameFr": "Plomberie",
+      "nameAr": "سباكة",
+      "nameEn": "Plumbing",
+      "icon": "water",
+      "providerCount": 12
+    }
+  ]
+}
+```
+
 ## Database fields
 
 **Status: agreed with Rania (schema owner) on 2026-12-01.**

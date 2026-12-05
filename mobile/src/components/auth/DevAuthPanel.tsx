@@ -27,7 +27,10 @@ async function login(email: string) {
 }
 
 function describeError(error: unknown): string {
-  if (error instanceof ApiError) return `${error.code} (HTTP ${error.status})`;
+  if (error instanceof ApiError) {
+    const base = `${error.code} (HTTP ${error.status})`;
+    return error.url ? `${base} ${error.url}` : base;
+  }
   return error instanceof Error ? error.message : 'Erreur';
 }
 
