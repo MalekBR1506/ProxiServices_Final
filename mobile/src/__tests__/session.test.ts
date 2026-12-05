@@ -89,7 +89,7 @@ describe('saveSession and loadStoredSession', () => {
     ['damaged text', '{oops'],
     ['not an object', '"text"'],
     ['a missing field', JSON.stringify({ id: 'user-1', name: 'Amine' })],
-    ['an unknown role', JSON.stringify({ ...user, role: 'ADMIN' })],
+    ['an unknown role', JSON.stringify({ ...user, role: 'SUPERUSER' })],
   ])('keeps the token and ignores a cached user with %s', async (_label, cached) => {
     mockStore.set(TOKEN_KEY, 'token-123');
     mockStore.set(USER_KEY, cached);
@@ -248,10 +248,12 @@ describe('getApiUrl and isUser', () => {
     expect(getApiUrl()).toBeNull();
   });
 
-  it('accepts a client and a provider, and refuses anything else', () => {
+  it('accepts a client, a provider and an admin, and refuses anything else', () => {
     expect(isUser(user)).toBe(true);
     expect(isUser({ ...user, role: 'PROVIDER' })).toBe(true);
-    expect(isUser({ ...user, role: 'ADMIN' })).toBe(false);
+    expect(isUser({ ...user, role: 'ADMIN' })).toBe(true);
+    expect(isUser({ ...user, role: 'SUPERUSER' })).toBe(false);
+    expect(isUser({ ...user, role: 'admin' })).toBe(false); // case counts
     expect(isUser({ ...user, id: 42 })).toBe(false);
     expect(isUser(null)).toBe(false);
     expect(isUser('user')).toBe(false);
