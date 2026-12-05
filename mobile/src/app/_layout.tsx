@@ -18,7 +18,11 @@ import { useEffect } from 'react';
 import { ToastProvider } from '@/components/ui';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { canOpenGroup } from '@/lib/auth-routes';
+import { applyDevRtl } from '@/lib/locale';
 import { fontFamilies, useTheme } from '@/lib/theme';
+
+// Dev-only language override (EXPO_PUBLIC_DEV_LOCALE): set the text direction before the first render.
+applyDevRtl();
 
 // Keep the splash screen until the fonts are loaded and the phone has read the saved login.
 SplashScreen.preventAutoHideAsync();
