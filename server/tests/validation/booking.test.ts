@@ -4,9 +4,11 @@ import { validationError } from '../../lib/api-error';
 import {
   ADDRESS_MAX,
   ADDRESS_MIN,
+  BOOKING_STATUSES,
   createBookingSchema,
   DESCRIPTION_MAX,
   DESCRIPTION_MIN,
+  listBookingsQuerySchema,
 } from '../../lib/validation/booking';
 
 // The clock is frozen, so "in the future" does not depend on the day the tests run.
@@ -267,5 +269,47 @@ describe('createBookingSchema: missing fields and the error response', () => {
         },
       },
     });
+  });
+});
+
+describe('listBookingsQuerySchema', () => {
+  it('accepts no parameter, and leaves the defaults to the route', () => {
+    expect(listBookingsQuerySchema.parse({})).toEqual({});
+  });
+
+  it('turns page and limit into numbers, and accepts a status', () => {
+    expect(listBookingsQuerySchema.parse({ status: 'PENDING', page: '2', limit: '50' })).toEqual({
+      status: 'PENDING',
+      page: 2,
+      limit: 50,
+    });
+  });
+
+  it.each(BOOKING_STATUSES)('accepts the status %s', (status) => {
+    expect(listBookingsQuerySchema.safeParse({ status }).success).toBe(true);
+  });
+
+  it('knows exactly the six statuses of the lifecycle', () => {
+    expect([...BOOKING_STATUSES]).toEqual([
+      'PENDING',
+      'ACCEPTED',
+      'DECLINED',
+      'IN_PROGRESS',
+      'COMPLETED',
+      'CANCELLED',
+    ]);
+  });
+
+  it.each(['', 'pending', 'DONE', 'PENDING,ACCEPTED'])('refuses the status "%s"', (status) => {
+    expect(listBookingsQuerySchema.safeParse({ status }).success).toBe(false);
+  });
+
+  it.each(['0', '-1', '1.5', 'abc', '', '01', ' 2', '1e3'])('refuses page "%s"', (page) => {
+    expect(listBookingsQuerySchema.safeParse({ page }).success).toBe(false);
+  });
+
+  it('accepts a limit up to 50 and refuses 51', () => {
+    expect(listBookingsQuerySchema.safeParse({ limit: '50' }).success).toBe(true);
+    expect(listBookingsQuerySchema.safeParse({ limit: '51' }).success).toBe(false);
   });
 });

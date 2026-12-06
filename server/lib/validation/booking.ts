@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import type { BookingStatus } from '../../app/generated/prisma/client';
+
 // Input rules of the booking routes (docs/api-contract.md, "Bookings"; the lifecycle is in
 // docs/bookings.md). Errors are turned into the contract shape
 // ({ error: { code: 'VALIDATION_ERROR', message, fields } }) by validationError in lib/api-error.ts.
@@ -44,3 +46,33 @@ export const createBookingSchema = z.object({
 });
 
 export type CreateBookingInput = z.infer<typeof createBookingSchema>;
+
+// Typed against the Prisma enum, so a status that does not exist is a type error.
+export const BOOKING_STATUSES = [
+  'PENDING',
+  'ACCEPTED',
+  'DECLINED',
+  'IN_PROGRESS',
+  'COMPLETED',
+  'CANCELLED',
+] as const satisfies readonly BookingStatus[];
+
+// Pagination of the list routes (docs/api-contract.md, "Pagination"): the same rules as the admin list.
+export const DEFAULT_LIMIT = 20;
+export const MAX_LIMIT = 50;
+
+// A query parameter arrives as text: only a plain whole number is accepted ("abc", "0", "-1" and
+// "1.5" are refused).
+const wholeNumber = z
+  .string()
+  .regex(/^[1-9]\d*$/, 'Must be an integer of 1 or more')
+  .transform(Number);
+
+// GET /api/bookings?status=&page=&limit=
+export const listBookingsQuerySchema = z.object({
+  status: z.enum(BOOKING_STATUSES, { error: 'Must be one of the six booking statuses' }).optional(),
+  page: wholeNumber.optional(),
+  limit: wholeNumber.pipe(z.number().max(MAX_LIMIT, `Must be at most ${MAX_LIMIT}`)).optional(),
+});
+
+export type ListBookingsQuery = z.infer<typeof listBookingsQuerySchema>;
