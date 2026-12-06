@@ -48,8 +48,9 @@ function statusOf(error: unknown): number | undefined {
   return typeof status === 'number' ? status : undefined;
 }
 
-// The text of the answer parsed and validated, or null when it is not a valid ChatReply.
-function parseReply(text: string | undefined): ChatReply | null {
+// The text of the answer parsed and validated, or null when it is not a valid ChatReply. Shared with
+// the backup provider (groq.ts): both are checked by the same schema.
+export function parseReply(text: string | undefined): ChatReply | null {
   if (!text) return null;
   let json: unknown;
   try {

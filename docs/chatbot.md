@@ -43,6 +43,22 @@ app  ──message──▶  server (POST /api/chat, planned)  ──▶  Gemini
   models page.
 - **System prompt:** fixed text in `server/lib/chatbot/prompt.ts` _(planned, step 3)_. It lists the
   categories, the rules (below) and the output format.
+- **Backup provider: Groq** (free plan), called by `server/lib/chatbot/groq.ts` with a plain `fetch` (no
+  SDK; Groq speaks the OpenAI chat completions protocol). The server asks Gemini first and asks Groq
+  only when Gemini fails for any reason (not set up, timeout, refused, quota, invalid answer); when
+  both fail the route answers 503. Key `GROQ_API_KEY`, model `GROQ_MODEL`, both in `server/.env`; an
+  empty one skips Groq. Groq gets the same cleaned text, the same history and the same system prompt
+  as Gemini, nothing more, with `response_format: json_object` (valid JSON, but no schema, so the
+  fields are in the prompt) and the same zod check.
+- **Groq model: `qwen/qwen3.8-27b`**, chosen on 2026-12-06 by testing the same prompt on the three
+  chat models the account can use. All three returned valid JSON in under 2 seconds. The two
+  `openai/gpt-oss` models answered in standard Arabic for a derja message in Arabic script and set
+  `language: "ar"`; Qwen answered in derja and set `derja`, used about a third of the output tokens
+  (no reasoning) and was the fastest (about 0.6 s). Its risk is that it is not in Groq's list of
+  production models: if Groq retires it, set `GROQ_MODEL=openai/gpt-oss-120b`, nothing else changes.
+  Free plan limits (the same for these models): 30 requests per minute, 1,000 per day, 8,000 tokens
+  per minute, 200,000 per day; one request costs about 1,200 tokens, so Groq alone holds about 6
+  messages per minute.
 - **Structured output:** the request asks for `application/json` with a JSON schema generated from
   our zod schema (`z.toJSONSchema`), so the schema is written once. The exact option names depend on
   the SDK version (`responseMimeType` and a JSON-schema option today); they are checked against the
@@ -108,10 +124,15 @@ checks that it matches the categories of the database.
 
 ## Fallback
 
-Gemini can be down, slow, out of quota or can return something that is not valid. In any of these
-cases (network error, timeout of 8 seconds, HTTP 429 or 5xx from Gemini, empty answer, invalid JSON,
-a reply that fails the zod schema) the server does not show an error to the client. It uses a
-**keyword fallback**:
+The order is: **Gemini, then Groq, then the keyword fallback**. Gemini can be down, slow, out of quota
+or can return something that is not valid. In any of these cases (network error, timeout of 15
+seconds, HTTP 429 or 5xx, empty answer, invalid JSON, a reply that fails the zod schema, a missing
+key) the server asks Groq with the same conversation. Each provider has its own 15 second deadline,
+so a client waits at most about 30 seconds when both are slow. The logs say only which provider
+answered or failed and why (the kind and the HTTP status), never a message, an answer or a key.
+
+When Groq fails too, the server does not show an error to the client (since step 7; until then the
+route answers `503`). It uses a **keyword fallback**:
 
 1. Normalise the message: lower case, no accents, no Arabic diacritics, Latin digits used as letters
    in derja (3, 7, 9...) kept as they are.
@@ -149,8 +170,8 @@ a `userId` is only reachable with its id.
 
 ## Privacy and limits
 
-- **Sent to Gemini:** only the text of the current message and of the recent messages of the same
-  conversation, plus the system prompt. **Never** the name, phone, email, address, user id or
+- **Sent to Gemini (and to Groq when Gemini fails):** only the text of the current message and of the
+  recent messages of the same conversation, plus the system prompt. **Never** the name, phone, email, address, user id or
   position of the client. The position is used on our server, for the provider search only.
 - **Why:** the free tier may use the data to improve Google's products. A client can still type
   personal data in a message, so the server removes phone numbers and email addresses from the text

@@ -122,9 +122,14 @@ vi.mock('@google/genai', () => ({
   },
 }));
 
+// The backup provider (Groq) is called with `fetch`: replaced by a fake, so no test goes to the network.
+const groq = vi.hoisted(() => ({ fetch: vi.fn() }));
+
 const SECRET = 'test-secret-for-chat-route-tests-0123456789abcdef';
 const KEY = 'test-key-that-must-never-leak-0123456789';
 const MODEL = 'test-model-name';
+const GROQ_KEY = 'test-groq-key-that-must-never-leak-0123456789';
+const GROQ_MODEL = 'test-groq-model-name';
 
 const GOOD = {
   reply: 'Mafhoum, mochkla fil robinet. Hethom plombiers 9rab lik.',
@@ -149,11 +154,17 @@ function person(id: string, role: string) {
 }
 
 let errorLog: ReturnType<typeof vi.spyOn>;
+let infoLog: ReturnType<typeof vi.spyOn>;
 
 beforeEach(() => {
   vi.stubEnv('JWT_SECRET', SECRET);
   vi.stubEnv('LLM_API_KEY', KEY);
   vi.stubEnv('LLM_MODEL', MODEL);
+  vi.stubEnv('GROQ_API_KEY', GROQ_KEY);
+  vi.stubEnv('GROQ_MODEL', GROQ_MODEL);
+  // By default Groq is down: a test that needs it to answer says so.
+  groq.fetch.mockReset().mockRejectedValue(new TypeError('fetch failed'));
+  vi.stubGlobal('fetch', groq.fetch);
   db.users = [
     person('client-1', 'CLIENT'),
     person('provider-1', 'PROVIDER'),
@@ -179,10 +190,12 @@ beforeEach(() => {
   });
   sdk.generateContent.mockReset().mockResolvedValue({ text: JSON.stringify(GOOD) });
   errorLog = vi.spyOn(console, 'error').mockImplementation(() => {});
+  infoLog = vi.spyOn(console, 'info').mockImplementation(() => {});
 });
 
 afterEach(() => {
   vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
 
@@ -746,22 +759,225 @@ describe('POST /api/chat: 503 when the assistant can not answer', () => {
     expect(text).not.toContain('22 123 456');
   });
 
-  it('logs the kind and the status of the failure, and never the message, the key or the model', async () => {
+  it('logs which provider failed, the kind and the status, and never the message, a key or a model', async () => {
     sdk.generateContent.mockRejectedValue(Object.assign(new Error(`key ${KEY}`), { status: 429 }));
+    groq.fetch.mockRejectedValue(new TypeError(`fetch failed for ${GROQ_KEY}`));
 
     await send({ message: 'fuite secrete 22 123 456 amine@proxiservice.tn' });
 
-    expect(errorLog).toHaveBeenCalledTimes(1);
-    expect(errorLog.mock.calls[0][1]).toEqual({ kind: 'request_failed', status: 429 });
-    const logged = JSON.stringify(errorLog.mock.calls);
-    expect(logged).not.toContain(KEY);
-    expect(logged).not.toContain(MODEL);
+    expect(errorLog).toHaveBeenCalledTimes(2);
+    expect(errorLog.mock.calls[0][1]).toEqual({
+      provider: 'gemini',
+      kind: 'request_failed',
+      status: 429,
+    });
+    expect(errorLog.mock.calls[1][1]).toEqual({ provider: 'groq', kind: 'request_failed' });
+    const logged = JSON.stringify([...errorLog.mock.calls, ...infoLog.mock.calls]);
+    for (const secret of [KEY, MODEL, GROQ_KEY, GROQ_MODEL]) expect(logged).not.toContain(secret);
     expect(logged).not.toMatch(/fuite|secrete|22 123 456|amine@/);
   });
 
-  it('does not log when everything works', async () => {
+  it('does not log an error when everything works', async () => {
     await send({ message: 'bonjour' });
 
     expect(errorLog).not.toHaveBeenCalled();
+  });
+});
+
+// The reply of Groq: a chat completion whose message is the JSON of `value`.
+const groqAnswer = (value: unknown) =>
+  new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify(value) } }] }));
+
+const GROQ_GOOD = {
+  reply: 'Mafhoum, mochkla fel robinet. Hethom plombiers 9rab lik, ekhtar wa7ed.',
+  category: 'plumbing',
+  urgency: 'normal',
+  action: 'suggest_providers',
+  language: 'derja',
+};
+
+describe('POST /api/chat: Gemini first, Groq as the backup', () => {
+  it('uses Gemini when it answers, and never calls Groq', async () => {
+    const response = await send({ message: 'bonjour' });
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual(ANSWER);
+    expect(groq.fetch).not.toHaveBeenCalled();
+    expect(infoLog).toHaveBeenCalledTimes(1);
+    expect(infoLog.mock.calls[0][1]).toEqual({ provider: 'gemini' });
+  });
+
+  it('asks Groq when Gemini fails, and answers 200 with the answer of Groq', async () => {
+    sdk.generateContent.mockRejectedValue(Object.assign(new Error('quota'), { status: 429 }));
+    groq.fetch.mockResolvedValue(groqAnswer(GROQ_GOOD));
+
+    const response = await send({ message: '3andi fuite fel robinet' });
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ ...GROQ_GOOD, conversationId: 'conv-1' });
+    expect(sdk.generateContent).toHaveBeenCalledTimes(1);
+    expect(groq.fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('saves the reply of Groq like the reply of Gemini', async () => {
+    sdk.generateContent.mockRejectedValue(new TypeError('fetch failed'));
+    groq.fetch.mockResolvedValue(groqAnswer(GROQ_GOOD));
+
+    await send({ message: '3andi fuite fel robinet' });
+
+    expect(stored('conv-1')).toEqual([
+      { role: 'USER', content: '3andi fuite fel robinet' },
+      { role: 'ASSISTANT', content: GROQ_GOOD.reply },
+    ]);
+  });
+
+  it('logs that Gemini failed and that Groq answered', async () => {
+    sdk.generateContent.mockRejectedValue(Object.assign(new Error('quota'), { status: 429 }));
+    groq.fetch.mockResolvedValue(groqAnswer(GROQ_GOOD));
+
+    await send({ message: 'bonjour' });
+
+    expect(errorLog).toHaveBeenCalledTimes(1);
+    expect(errorLog.mock.calls[0][1]).toEqual({
+      provider: 'gemini',
+      kind: 'request_failed',
+      status: 429,
+    });
+    expect(infoLog).toHaveBeenCalledTimes(1);
+    expect(infoLog.mock.calls[0][1]).toEqual({ provider: 'groq' });
+  });
+
+  it.each([
+    ['Gemini is unreachable', () => sdk.generateContent.mockRejectedValue(new TypeError('x'))],
+    [
+      'Gemini answers with garbage twice',
+      () => sdk.generateContent.mockResolvedValue({ text: 'blah' }),
+    ],
+    [
+      'Gemini answers with a category that does not exist',
+      () =>
+        sdk.generateContent.mockResolvedValue({
+          text: JSON.stringify({ ...GOOD, category: 'gardening' }),
+        }),
+    ],
+    ['Gemini refuses', () => sdk.generateContent.mockRejectedValue({ status: 403 })],
+  ])('asks Groq when %s', async (_name, setUp) => {
+    setUp();
+    groq.fetch.mockResolvedValue(groqAnswer(GROQ_GOOD));
+
+    const response = await send({ message: 'bonjour' });
+
+    expect(response.status).toBe(200);
+    expect((await response.json()).reply).toBe(GROQ_GOOD.reply);
+  });
+
+  it('asks Groq when the key of Gemini is missing, without calling Gemini', async () => {
+    vi.stubEnv('LLM_API_KEY', '');
+    groq.fetch.mockResolvedValue(groqAnswer(GROQ_GOOD));
+
+    const response = await send({ message: 'bonjour' });
+
+    expect(response.status).toBe(200);
+    expect(sdk.generateContent).not.toHaveBeenCalled();
+    expect(groq.fetch).toHaveBeenCalledTimes(1);
+    expect(errorLog.mock.calls[0][1]).toEqual({ provider: 'gemini', kind: 'not_configured' });
+  });
+
+  it('answers 503 when Gemini and Groq both fail, and saves the message of the user', async () => {
+    sdk.generateContent.mockRejectedValue(Object.assign(new Error('quota'), { status: 429 }));
+    groq.fetch.mockImplementation(async () => new Response('{}', { status: 500 }));
+
+    const response = await send({ message: '3andi fuite fel robinet' });
+
+    expect(response.status).toBe(503);
+    expect(response.headers.get('cache-control')).toBe('no-store');
+    expect(await response.json()).toEqual({
+      error: { code: 'ASSISTANT_UNAVAILABLE', message: 'The assistant is not available now.' },
+    });
+    expect(stored('conv-1')).toEqual([{ role: 'USER', content: '3andi fuite fel robinet' }]);
+    expect(errorLog.mock.calls.map((call: unknown[]) => call[1])).toEqual([
+      { provider: 'gemini', kind: 'request_failed', status: 429 },
+      { provider: 'groq', kind: 'request_failed', status: 500 },
+    ]);
+    expect(infoLog).not.toHaveBeenCalled();
+  });
+
+  it('answers 503 when Gemini fails and Groq answers with garbage twice', async () => {
+    sdk.generateContent.mockRejectedValue(new TypeError('fetch failed'));
+    groq.fetch.mockImplementation(async () => groqAnswer({ ...GROQ_GOOD, category: 'gardening' }));
+
+    const response = await send({ message: 'bonjour' });
+
+    expect(response.status).toBe(503);
+    expect(groq.fetch).toHaveBeenCalledTimes(2);
+    expect(errorLog.mock.calls[1][1]).toEqual({ provider: 'groq', kind: 'invalid_reply' });
+  });
+
+  it.each([
+    ['GROQ_API_KEY', ''],
+    ['GROQ_MODEL', ''],
+  ])(
+    'skips Groq when %s is empty: no request is made, and the answer is 503',
+    async (name, value) => {
+      vi.stubEnv(name, value);
+      sdk.generateContent.mockRejectedValue(new TypeError('fetch failed'));
+
+      const response = await send({ message: 'bonjour' });
+
+      expect(response.status).toBe(503);
+      expect(groq.fetch).not.toHaveBeenCalled();
+      expect(errorLog.mock.calls[1][1]).toEqual({ provider: 'groq', kind: 'not_configured' });
+    },
+  );
+
+  it('answers 503 when neither provider is set up, and calls nobody', async () => {
+    vi.stubEnv('LLM_API_KEY', '');
+    vi.stubEnv('GROQ_API_KEY', '');
+
+    const response = await send({ message: 'bonjour' });
+
+    expect(response.status).toBe(503);
+    expect(sdk.generateContent).not.toHaveBeenCalled();
+    expect(groq.fetch).not.toHaveBeenCalled();
+  });
+
+  it('sends Groq the same masked text and the same history as Gemini, nothing more', async () => {
+    seedConversation('conv-seed', 'client-1', 2);
+    sdk.generateContent.mockRejectedValue(new TypeError('fetch failed'));
+    groq.fetch.mockResolvedValue(groqAnswer(GROQ_GOOD));
+
+    await send({
+      message: 'rappelez le 22 123 456',
+      conversationId: 'conv-seed',
+      lat: 36.8,
+      lng: 10.1,
+    });
+
+    const [, init] = groq.fetch.mock.calls[0] as [string, RequestInit];
+    const body = JSON.parse(String(init.body));
+    expect(body.messages.slice(1)).toEqual([
+      { role: 'user', content: 'm01' },
+      { role: 'assistant', content: 'm02' },
+      { role: 'user', content: 'rappelez le [phone]' },
+    ]);
+    const everything = String(init.body);
+    expect(everything).not.toContain('22 123 456');
+    expect(everything).not.toMatch(/client-1|conv-seed|36\.8|10\.1/);
+  });
+
+  it('never puts a key, a model or the message in the answer or in the logs when Groq answers', async () => {
+    sdk.generateContent.mockRejectedValue(Object.assign(new Error(`key ${KEY}`), { status: 401 }));
+    groq.fetch.mockResolvedValue(groqAnswer(GROQ_GOOD));
+
+    const response = await send({ message: 'fuite secrete 22 123 456' });
+    const everything = JSON.stringify([
+      await response.text(),
+      errorLog.mock.calls,
+      infoLog.mock.calls,
+    ]);
+
+    for (const secret of [KEY, MODEL, GROQ_KEY, GROQ_MODEL])
+      expect(everything).not.toContain(secret);
+    expect(everything).not.toMatch(/fuite|secrete|22 123 456/);
   });
 });

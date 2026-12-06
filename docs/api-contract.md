@@ -761,8 +761,8 @@ No request body. Success: `200`. `updated` is the number of notifications that w
 
 The chatbot of the app: the user describes a problem, the model finds the trade and the urgency. How it
 works (prompt, languages, privacy) is in [chatbot.md](chatbot.md). Built in M9, step by step: today the
-route answers from the model and saves the conversation; the providers, the fallback and the rate limit
-come in the next steps.
+route answers from Gemini, or from Groq when Gemini fails, and saves the conversation; the keyword
+fallback and the rate limit come in the next steps.
 
 ### Send a message
 
@@ -822,7 +822,7 @@ reply are saved as two messages of the conversation.
 | 400 `VALIDATION_ERROR`      | `message` is missing, empty or longer than 1000 characters; `lat` or `lng` is out of range, not a number, or sent without the other; the body is not a JSON object (`fields.body`) |
 | 401 `UNAUTHENTICATED`       | Not logged in                                                                                                                                                                      |
 | 404 `NOT_FOUND`             | `conversationId` does not exist, or belongs to somebody else (the same answer for both)                                                                                            |
-| 503 `ASSISTANT_UNAVAILABLE` | The model is not set up on the server, did not answer in 15 seconds, refused, or answered twice with something invalid                                                             |
+| 503 `ASSISTANT_UNAVAILABLE` | Gemini and Groq both failed: not set up on the server, no answer in 15 seconds, refused, or an answer that is invalid twice                                                        |
 
 When the model fails (`503`), the message of the user is **still saved** in the conversation, but there
 is no reply to save. The `503` does not give a `conversationId`: a new conversation that was started by

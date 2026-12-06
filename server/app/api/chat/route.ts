@@ -9,7 +9,8 @@ import {
   ownsConversation,
   startConversation,
 } from '@/lib/chatbot/conversations';
-import { LlmError, callModel } from '@/lib/chatbot/llm';
+import { askAssistant } from '@/lib/chatbot/assistant';
+import { LlmError } from '@/lib/chatbot/llm';
 import { maskPersonalData } from '@/lib/chatbot/privacy';
 import { buildContents, type ChatHistoryMessage } from '@/lib/chatbot/prompt';
 import { assistantUnavailable, conversationNotFound } from '@/lib/chatbot/responses';
@@ -52,17 +53,16 @@ export async function POST(request: Request) {
     await addMessage(conversationId, 'USER', text);
   }
 
-  // The message of the client is saved even when the model fails: only the answer is missing.
+  // The message of the client is saved even when no model answers: only the answer is missing.
   try {
-    const { reply, category, urgency, action, language } = await callModel(
+    // Gemini, then Groq (lib/chatbot/assistant.ts, which also logs which one answered or failed).
+    const { reply, category, urgency, action, language } = await askAssistant(
       buildContents(history, text),
     );
     await addMessage(conversationId, 'ASSISTANT', reply);
     return authJson({ conversationId, reply, category, urgency, action, language }, 200);
   } catch (error) {
     if (!(error instanceof LlmError)) throw error;
-    // What went wrong, and nothing else: never the message of the client, the key or the model.
-    console.error('chat: the model call failed', { kind: error.kind, status: error.status });
     return assistantUnavailable();
   }
 }
