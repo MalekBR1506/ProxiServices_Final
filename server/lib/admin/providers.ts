@@ -1,4 +1,5 @@
-import type { Prisma, ProviderStatus } from '@/app/generated/prisma/client';
+import type { AdminActionType, Prisma, ProviderStatus } from '@/app/generated/prisma/client';
+import { logAdminAction } from '@/lib/admin/log';
 import { prisma } from '@/lib/prisma';
 import {
   DEFAULT_LIMIT,
@@ -18,6 +19,12 @@ export const TRANSITIONS = {
   ProviderAction,
   { to: ProviderStatus; from: readonly ProviderStatus[] }
 >;
+
+// What is written in the admin log for each action.
+const LOG_ACTIONS = {
+  approve: 'PROVIDER_APPROVED',
+  suspend: 'PROVIDER_SUSPENDED',
+} as const satisfies Record<ProviderAction, AdminActionType>;
 
 // The only fields that are read. The password hash is not in the list, so it can not leave by mistake.
 const providerSelect = {
@@ -96,29 +103,43 @@ export type ChangeResult =
   | { kind: 'not_found' }
   | { kind: 'conflict'; status: ProviderStatus };
 
-// Applies approve or suspend. The change is ONE conditional update ("set the status where the id
-// matches and the current status allows it"), so two admins who click at the same moment can not both
-// win: the second one finds nothing to update and gets a 409.
+// Applies approve or suspend for the admin `adminId`. The change is ONE conditional update ("set the
+// status where the id matches and the current status allows it"), so two admins who click at the same
+// moment can not both win: the second one finds nothing to update and gets a 409.
+//
+// The update and the row of the admin log are in ONE transaction: if the log can not be written, the
+// status is not changed either (the error goes up and the route answers 500). A 404 or a 409 changes
+// nothing, so it writes no log row.
 export async function changeProviderStatus(
   id: string,
   action: ProviderAction,
+  adminId: string,
 ): Promise<ChangeResult> {
   const { to, from } = TRANSITIONS[action];
 
-  const { count } = await prisma.providerProfile.updateMany({
-    where: { id, status: { in: [...from] } },
-    data: { status: to },
-  });
-
-  if (count === 0) {
-    // Nothing was updated: either there is no such provider, or its status does not allow the action.
-    const current = await prisma.providerProfile.findUnique({
-      where: { id },
-      select: { status: true },
+  return prisma.$transaction(async (tx): Promise<ChangeResult> => {
+    const { count } = await tx.providerProfile.updateMany({
+      where: { id, status: { in: [...from] } },
+      data: { status: to },
     });
-    return current ? { kind: 'conflict', status: current.status } : { kind: 'not_found' };
-  }
 
-  const row = await prisma.providerProfile.findUnique({ where: { id }, select: providerSelect });
-  return row ? { kind: 'ok', provider: toAdminProvider(row) } : { kind: 'not_found' };
+    if (count === 0) {
+      // Nothing was updated: either there is no such provider, or its status does not allow the action.
+      const current = await tx.providerProfile.findUnique({
+        where: { id },
+        select: { status: true },
+      });
+      return current ? { kind: 'conflict', status: current.status } : { kind: 'not_found' };
+    }
+
+    await logAdminAction(tx, {
+      adminId,
+      action: LOG_ACTIONS[action],
+      targetType: 'PROVIDER',
+      targetId: id,
+    });
+
+    const row = await tx.providerProfile.findUnique({ where: { id }, select: providerSelect });
+    return row ? { kind: 'ok', provider: toAdminProvider(row) } : { kind: 'not_found' };
+  });
 }

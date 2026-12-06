@@ -56,6 +56,7 @@ Every error has the same shape. `fields` is present only for validation errors.
 | 409  | `INVALID_TRANSITION`    | The booking (or the provider, for an admin) cannot go from its status to the requested one |
 | 409  | `BOOKING_NOT_COMPLETED` | A review was sent for a booking that is not `COMPLETED`                                    |
 | 409  | `REVIEW_ALREADY_EXISTS` | The booking already has a review                                                           |
+| 500  | `INTERNAL_ERROR`        | A change and its log could not be saved: nothing was changed (see Admin)                   |
 
 The `message` is in English and meant for developers. The app shows its own translated text, chosen
 from `code`.
@@ -342,11 +343,21 @@ same object as an item of the list, with its new `status`.
 Approving a `SUSPENDED` provider reinstates it, and suspending a `PENDING` one rejects it. The change is
 made in one step, so two admins who click at the same moment can not both win.
 
+**Every approve and suspend is logged.** In the same database transaction as the change of status, the
+server writes one row of the admin log (`AdminAction`): `action` `PROVIDER_APPROVED` or
+`PROVIDER_SUSPENDED`, `targetType` `PROVIDER`, `targetId` the provider profile id, `adminId` the admin
+who called. The status and its log row succeed or fail together: if the row can not be written, the
+status does not change and the answer is `500`. A `404` or a `409` changes nothing, so it writes no row.
+The other admin routes (the reports of I18, the chat flags of M20) call the same helper
+`logAdminAction` (`server/lib/admin/log.ts`) with the transaction client. The route that reads the log
+comes in the next step of M21.
+
 | Error                    | When                                                                                   |
 | ------------------------ | -------------------------------------------------------------------------------------- |
 | 400 `VALIDATION_ERROR`   | `action` is missing or is not `approve` or `suspend`; or the body is not a JSON object |
 | 404 `NOT_FOUND`          | There is no provider profile with this id                                              |
 | 409 `INVALID_TRANSITION` | The status does not allow the action (for example approving an `APPROVED` provider)    |
+| 500 `INTERNAL_ERROR`     | The change or its log row failed: nothing was changed                                  |
 
 What a status means for the provider:
 

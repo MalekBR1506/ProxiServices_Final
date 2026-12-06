@@ -66,6 +66,9 @@ const prismaMock = vi.hoisted(() => ({
     findUnique: vi.fn(async () => PROFILE),
     updateMany: vi.fn(async () => ({ count: 1 })),
   },
+  adminAction: { create: vi.fn(async () => ({ id: 'log-1' })) },
+  // The change of a provider and its log row are one transaction: the fake just runs it.
+  $transaction: vi.fn(async (run: (tx: unknown) => unknown) => run(prismaMock)),
   booking: { groupBy: vi.fn(async () => []), count: vi.fn(async () => 0) },
   review: { aggregate: vi.fn(async () => ({ _count: { _all: 0 }, _avg: { rating: null } })) },
 }));
@@ -78,6 +81,8 @@ const dataMocks = [
   prismaMock.providerProfile.findMany,
   prismaMock.providerProfile.findUnique,
   prismaMock.providerProfile.updateMany,
+  prismaMock.adminAction.create,
+  prismaMock.$transaction,
   prismaMock.booking.groupBy,
   prismaMock.booking.count,
   prismaMock.review.aggregate,
