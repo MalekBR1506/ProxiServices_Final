@@ -102,6 +102,7 @@ const FIRE = [
   '7ri9a',
   'harika',
   'dokhan',
+  'd5an',
   'doukhan',
   'dokhkhan',
   'chaalet',

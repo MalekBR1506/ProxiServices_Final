@@ -1,5 +1,5 @@
 import { findCategory, normalizeText } from './categories';
-import { detectDanger, type DangerKind } from './danger';
+import { detectDanger, type Danger, type DangerKind } from './danger';
 import type { CategorySlug, ChatLanguage, ChatReply } from './types';
 
 // The keyword fallback (docs/chatbot.md, "Fallback"): the last answer of the chatbot, used only when
@@ -220,28 +220,36 @@ const EMERGENCY: Record<Exclude<DangerKind, 'hurt'>, Record<Script, string>> = {
     en: 'Open the windows, do not light anything and do not touch any switch. Close the gas valve if you can, leave the home and call the Civil Protection on 198.',
     ar: 'افتح النوافذ ولا تشعل أي شيء ولا تلمس أي مفتاح كهربائي. أغلق صنبور الغاز إن استطعت، واخرج من المنزل واتصل بالحماية المدنية على 198.',
     derjaAr:
-      'حل الشبابيك، ما تشعل شي وما تلمس حتى مفتاح ضو. سكر روبيني الغاز كان تنجم، اخرج من الدار وعيط للحماية المدنية على 198.',
+      'حل شبابيكك، ما تشعل شي وما تمسّش حتى انتيروبتور. سكر روبيني الغاز كان تنجم، اخرج من الدار وكلم الحماية المدنية على 198.',
     derjaLatin:
-      'Hal el chbabek, ma tchaa3lch chay w ma tlemsech ay interrupteur. Sakker robinet el gaz ken tnajjem, okhrej mel dar w 3ayet lel Protection Civile 3al 198.',
+      '7ell chbebek, ma tcha3el chay w matmess 7atta interrupteur. Sakker robinet l gaz ken tnajjem, okhrej mel dar w kallem l Protection Civile 3al 198.',
   },
   fire: {
     fr: 'Sortez immédiatement du logement, fermez la porte derrière vous et n’utilisez pas l’ascenseur. Une fois dehors, appelez la Protection Civile au 198.',
     en: 'Get out of the home right away, close the door behind you and do not use the lift. Once outside, call the Civil Protection on 198.',
     ar: 'اخرج من المنزل فورا، وأغلق الباب خلفك ولا تستعمل المصعد. بعد الخروج اتصل بالحماية المدنية على 198.',
     derjaAr:
-      'اخرج من الدار توا، سكر الباب من وراك وما تستعملش الأسانسور. كي تخرج عيط للحماية المدنية على 198.',
+      'اخرج من الدار توا وبعّد على النار. كلم الحماية المدنية على 198 وما ترجعش للدار قبل ما يجيو.',
     derjaLatin:
-      'Okhrej mel dar tawa, sakker el beb mel wra w ma testa3melch el ascenseur. Ki tokhrej 3ayet lel Protection Civile 3al 198.',
+      'Okhrej mel dar tawa w eb3ed 3al nar. Kallem l Protection Civile 3al 198 w matarja3ch lel dar 9bal ma yjiw.',
   },
   electric: {
     fr: 'Coupez le courant au disjoncteur seulement si vous pouvez le faire sans danger, ne touchez à rien de mouillé ni à l’appareil, et éloignez-vous. Appelez la Protection Civile au 198.',
     en: 'Cut the power at the breaker only if you can do it safely, do not touch anything wet or the device, and move away. Call the Civil Protection on 198.',
     ar: 'اقطع التيار من القاطع فقط إن كان ذلك آمنا، ولا تلمس أي شيء مبلل ولا الجهاز، وابتعد. اتصل بالحماية المدنية على 198.',
     derjaAr:
-      'اقطع الضو من الديزونكتور كان تنجم تعملها بلا خطر، ما تلمس حتى حاجة مبلولة ولا الجهاز، وبعّد. عيط للحماية المدنية على 198.',
+      'وقف الكهرباء من الديزونكتور وما تمسّش حتى شي. كان فما نار ولا دخان، اخرج وكلم الحماية المدنية على 198.',
     derjaLatin:
-      'Aqta3 el dhaw mel disjoncteur ken tnajjem t3amelha bla khatar, ma tlemsech 7ata 7aja mabloula wala el appareil, w ib3ed. 3ayet lel Protection Civile 3al 198.',
+      'Wa9ef l kahraba mel disjoncteur w matmess 7atta chay. Ken famma nar wala d5an, okhrej w kallem l Protection Civile 3al 198.',
   },
+};
+
+// An electric shock (the electric danger with somebody hurt), in derja: it already gives the SAMU (190),
+// so AMBULANCE is not added to it.
+const SHOCK_DERJA: Record<'derjaAr' | 'derjaLatin', string> = {
+  derjaAr: 'ما تمسّوش كان الكهرباء مازالت. وقف الكهرباء من الديزونكتور وكلم السامو على 190 توا.',
+  derjaLatin:
+    'Matmessouch ken l kahraba mazelet. Wa9ef l kahraba mel disjoncteur w kallem l SAMU 3al 190 tawa.',
 };
 
 // Added to an emergency when somebody is hurt.
@@ -249,8 +257,8 @@ const AMBULANCE: Record<Script, string> = {
   fr: ' Si quelqu’un est blessé, appelez aussi le SAMU au 190.',
   en: ' If someone is hurt, also call the SAMU (ambulance) on 190.',
   ar: ' إذا كان هناك مصاب، اتصل أيضا بالإسعاف (السامو) على 190.',
-  derjaAr: ' كان فما واحد مصاب، عيط زادة للسامو على 190.',
-  derjaLatin: ' Ken fama wa7ed mjar7, 3ayet zeda lel SAMU 3al 190.',
+  derjaAr: ' كان فما واحد مصاب، كلم زادة السامو على 190.',
+  derjaLatin: ' Ken famma wa7ed mjar7, kallem zeda l SAMU 3al 190.',
 };
 
 // Somebody is hurt and no other danger is named.
@@ -259,9 +267,9 @@ const HURT_ONLY: Record<Script, string> = {
   en: 'Call the SAMU (ambulance) on 190 right now and stay with the person. If a danger is still there (gas, fire, electric current), move away and also call the Civil Protection on 198.',
   ar: 'اتصل بالإسعاف (السامو) على 190 فورا وابق مع المصاب. إذا كان الخطر ما زال موجودا (غاز، حريق، تيار كهربائي) فابتعد واتصل أيضا بالحماية المدنية على 198.',
   derjaAr:
-    'عيط للسامو على 190 توا وخليك مع الشخص. كان الخطر مازال موجود (غاز، نار، ضو) بعّد وعيط زادة للحماية المدنية على 198.',
+    'كلم السامو على 190 توا وخليك مع الشخص. كان الخطر مازال (غاز، نار، كهرباء)، بعّد وكلم زادة الحماية المدنية على 198.',
   derjaLatin:
-    '3ayet lel SAMU 3al 190 tawa w khalik m3a el chakhs. Ken el khatar mazel mawjoud (gaz, nar, dhaw) ib3ed w 3ayet zeda lel Protection Civile 3al 198.',
+    'Kallem l SAMU 3al 190 tawa w khalli m3a l chakhs. Ken l khatar mazel (gaz, nar, kahraba), eb3ed w kallem zeda l Protection Civile 3al 198.',
 };
 
 // How the trade is called, in each script. Typed on the categories of the seed: a new category is a
@@ -325,7 +333,19 @@ const TRADE_NAMES: Record<CategorySlug, Record<Script, string>> = {
   },
 };
 
-const SUGGEST: Record<Script, (trade: string) => string> = {
+// Who the client is shown, in derja in Latin letters: the French word of the trade, plural.
+const PROVIDER_NAMES: Record<CategorySlug, string> = {
+  plumbing: 'plombiers',
+  electricity: 'electriciens',
+  'ac-repair': 'techniciens clim',
+  carpentry: 'menuisiers',
+  painting: 'peintres',
+  cleaning: 'agents de nettoyage',
+  locksmith: 'serruriers',
+  appliances: 'techniciens electromenager',
+};
+
+const SUGGEST: Record<Script, (trade: string, providers: string) => string> = {
   fr: (trade) =>
     `Compris, c’est pour la ${trade}. Je vous montre les professionnels proches de chez vous : choisissez-en un et confirmez votre demande.`,
   en: (trade) =>
@@ -333,22 +353,34 @@ const SUGGEST: Record<Script, (trade: string) => string> = {
   ar: (trade) =>
     `فهمت، الأمر يتعلق بـ${trade}. سأعرض لك المختصين القريبين منك، اختر واحدا وأكد طلبك.`,
   derjaAr: (trade) =>
-    `فهمت، عندك مشكل في ${trade}. هاو المختصين القريبين منك، اختار واحد وانتي تأكد الحجز.`,
-  derjaLatin: (trade) =>
-    `Mafhoum, 3andek mochkla fi ${trade}. Hethom el professionnels el 9rab lik, ekhtar wa7ed w inti tconfirmi el 7ajz.`,
+    `فهمتك، عندك مشكل في ${trade}. هاو المختصين القريبين منك، اختار واحد وأعمل الحجز.`,
+  derjaLatin: (trade, providers) =>
+    `Fhemtek, 3andek mochkla fel ${trade}. Hethom ${providers} 9rab lik, ekhtar wa7ed w a3mel l 7ajz.`,
 };
 
 const ASK_MORE: Record<Script, string> = {
   fr: 'Pouvez-vous me dire quel est le problème exactement ? Par exemple : une fuite d’eau, une panne d’électricité, un climatiseur, une serrure...',
   en: 'Can you tell me exactly what the problem is? For example: a water leak, a power cut, an air conditioner, a lock...',
   ar: 'ما هي المشكلة بالضبط؟ مثلا: تسرب ماء، انقطاع الكهرباء، مكيف، قفل...',
-  derjaAr: 'شنوة المشكل بالضبط؟ مثلا: تسرب ماء، كهرباء، كليم، قفل...',
-  derjaLatin: 'Chnowa el mochkla bedhabt? Mathalan: fuite fel ma, kahraba, clim, serrure...',
+  derjaAr: 'شنوة المشكل بالضبط؟ مثلا: تسرب ماء، كهرباء مخدومة، كليم، قفل…',
+  derjaLatin: 'Chnowa l mochkla bedhabt? Mathalan: fuite mta3 ma, kahraba ma5douma, clim, serrure…',
 };
 
 // ---------------------------------------------------------------------------------------------
 // The answer
 // ---------------------------------------------------------------------------------------------
+
+function emergencyReply(danger: Danger, script: Script): string {
+  if (danger.kind === 'hurt') return HURT_ONLY[script];
+  if (
+    danger.kind === 'electric' &&
+    danger.hurt &&
+    (script === 'derjaAr' || script === 'derjaLatin')
+  ) {
+    return SHOCK_DERJA[script];
+  }
+  return EMERGENCY[danger.kind][script] + (danger.hurt ? AMBULANCE[script] : '');
+}
 
 // The fallback reply to the (already masked) message of the client. It never fails and never calls
 // anything: the same message always gets the same reply.
@@ -358,17 +390,14 @@ export function keywordFallback(message: string): ChatReply {
 
   const danger = detectDanger(message);
   if (danger) {
-    const reply =
-      danger.kind === 'hurt'
-        ? HURT_ONLY[script]
-        : EMERGENCY[danger.kind][script] + (danger.hurt ? AMBULANCE[script] : '');
+    const reply = emergencyReply(danger, script);
     return { reply, category: null, urgency: 'urgent', action: 'answer', language, safety: 'ok' };
   }
 
   const category = findCategory(message);
   if (category) {
     return {
-      reply: SUGGEST[script](TRADE_NAMES[category][script]),
+      reply: SUGGEST[script](TRADE_NAMES[category][script], PROVIDER_NAMES[category]),
       category,
       urgency: 'normal',
       action: 'suggest_providers',

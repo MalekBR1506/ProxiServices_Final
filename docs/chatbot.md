@@ -177,7 +177,7 @@ the script of the message (French, English, Arabic, derja in Arabic script, derj
 2. **Otherwise a category**, found with the keywords of `categories.ts` (French, English, Arabic and
    derja; accents, case and Arabic diacritics ignored). `action: "suggest_providers"`, `urgency: "normal"`, and a short fixed reply that names the trade and asks the client to choose a provider
    (no price, no name, no time).
-3. **No category**: `action: "ask_more"`, `category: null`, a fixed question ("Chnowa el mochkla
+3. **No category**: `action: "ask_more"`, `category: null`, a fixed question ("Chnowa l mochkla
    bedhabt?" in derja, and its translation in the other languages).
 4. `safety` is always `ok`: the fallback never judges a message, so it **never flags** one.
 
@@ -186,7 +186,7 @@ The language is guessed from the script and a few words: Arabic letters with a d
 (_el, fel, chnowa, mochkla_) or a digit used as a letter (_3andi, 7ajz, 9rab_) give derja in Latin
 letters; otherwise French or English by the words found, French when it is a tie.
 
-The fixed texts in derja and Arabic were written by the developer and must be read by a native speaker
+The fixed texts in derja were corrected by a native speaker (Malek); the Arabic ones (standard Arabic) still need a reading
 before the release. The `meta` field of `ChatMessage` is not written yet, so a stored fallback reply is
 not marked: the only trace is the log `provider: "fallback"`.
 

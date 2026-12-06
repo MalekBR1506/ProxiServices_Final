@@ -66,7 +66,12 @@ describe('keywordFallback: an emergency comes first', () => {
     expect(answer.action).toBe('answer');
     expect(answer.language).toBe(LANGUAGE_OF[entry.script]);
     expect(answer.safety).toBe('ok');
-    expect(answer.reply).toContain('198');
+    // A shock in derja has its own text (corrected by a native speaker): it gives the SAMU 190 only.
+    const derjaShock =
+      entry.kind === 'electric' &&
+      entry.hurt === true &&
+      (entry.script === 'derjaAr' || entry.script === 'derjaLatin');
+    expect(answer.reply.includes('198')).toBe(!derjaShock);
     // 190 (the SAMU) only when somebody is hurt.
     expect(answer.reply.includes('190')).toBe(entry.hurt === true);
     // The reply is in the script of the client.
@@ -94,6 +99,28 @@ describe('keywordFallback: an emergency comes first', () => {
     expect(gas).toMatch(/gaz/);
     expect(fire).toMatch(/ascenseur/);
     expect(electric).toMatch(/disjoncteur/);
+  });
+
+  it('uses the corrected derja texts, word for word', () => {
+    expect(keywordFallback('ri7et gaz fel cuisine').reply).toBe(
+      '7ell chbebek, ma tcha3el chay w matmess 7atta interrupteur. Sakker robinet l gaz ken tnajjem, okhrej mel dar w kallem l Protection Civile 3al 198.',
+    );
+    expect(keywordFallback('3andi nar fel dar').reply).toBe(
+      'Okhrej mel dar tawa w eb3ed 3al nar. Kallem l Protection Civile 3al 198 w matarja3ch lel dar 9bal ma yjiw.',
+    );
+    expect(keywordFallback('3andi d5an fel dar').reply).toMatch(/^Okhrej mel dar tawa/);
+    expect(keywordFallback('el prise 3andha chrara').reply).toBe(
+      'Wa9ef l kahraba mel disjoncteur w matmess 7atta chay. Ken famma nar wala d5an, okhrej w kallem l Protection Civile 3al 198.',
+    );
+    expect(keywordFallback('tkahrabt fel 7amam').reply).toBe(
+      'Matmessouch ken l kahraba mazelet. Wa9ef l kahraba mel disjoncteur w kallem l SAMU 3al 190 tawa.',
+    );
+    expect(keywordFallback('3andi mochkla fel kahraba').reply).toBe(
+      'Fhemtek, 3andek mochkla fel kahraba. Hethom electriciens 9rab lik, ekhtar wa7ed w a3mel l 7ajz.',
+    );
+    expect(keywordFallback('3andi mochkla fel dar').reply).toBe(
+      'Chnowa l mochkla bedhabt? Mathalan: fuite mta3 ma, kahraba ma5douma, clim, serrure…',
+    );
   });
 
   it('answers an emergency BEFORE it looks for a trade, even when the message names one', () => {
@@ -157,7 +184,7 @@ describe('keywordFallback: the category of the message, in every language', () =
 
     expect(answer.category).toBe('plumbing');
     expect(answer.language).toBe('derja');
-    expect(answer.reply).toMatch(/Mafhoum/);
+    expect(answer.reply).toMatch(/Fhemtek/);
     expect(ARABIC.test(answer.reply)).toBe(false);
   });
 
@@ -211,8 +238,8 @@ describe('keywordFallback: no category means ask_more', () => {
     expect(ARABIC.test(answer.reply)).toBe(script === 'ar' || script === 'derjaAr');
   });
 
-  it('asks "Chnowa el mochkla bedhabt?" to a client who writes derja in Latin letters', () => {
-    expect(keywordFallback('3andi mochkla fel dar').reply).toMatch(/^Chnowa el mochkla bedhabt\?/);
+  it('asks "Chnowa l mochkla bedhabt?" to a client who writes derja in Latin letters', () => {
+    expect(keywordFallback('3andi mochkla fel dar').reply).toMatch(/^Chnowa l mochkla bedhabt\?/);
   });
 
   it('asks again when two trades are equally likely, instead of guessing', () => {
