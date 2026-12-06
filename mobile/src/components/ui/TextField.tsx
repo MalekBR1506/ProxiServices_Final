@@ -10,7 +10,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 
-import { minTouchTarget, useTheme, withAlpha } from '@/lib/theme';
+import { minTouchTarget, strengthColor, useTheme, withAlpha } from '@/lib/theme';
 
 // Atelier text field (docs/design/screens/10-login.png and 11-register.png):
 // label above, 56 high cream field, olive focus border + soft ring, error line with an alert icon.
@@ -57,7 +57,7 @@ export function TextField({
   accessibilityLabel,
   ...inputProps
 }: TextFieldProps) {
-  const { colors, typography, radius, spacing, textField } = useTheme();
+  const { colors, typography, radius, spacing, textField, isDark } = useTheme();
   const [focused, setFocused] = useState(false);
   const [revealed, setRevealed] = useState(false);
 
@@ -66,6 +66,8 @@ export function TextField({
   const idleBorder = focused ? colors.primary : colors.line;
   const borderColor = showsError ? colors.error : idleBorder;
   const ring = focused && !showsError;
+  // Colour of the strength bar and of its label (none while nothing is typed).
+  const strengthTone = strength ? strengthColor(strength, colors, isDark) : undefined;
 
   return (
     <View style={[{ gap: textField.labelGap }, containerStyle]}>
@@ -199,13 +201,15 @@ export function TextField({
                   flex: 1,
                   height: textField.strengthHeight,
                   borderRadius: textField.strengthRadius,
-                  backgroundColor: index < strength ? colors.primary : colors.line,
+                  backgroundColor: index < strength ? strengthTone : colors.line,
                 }}
               />
             ))}
           </View>
           {strengthLabel ? (
-            <Text style={[typography.small, { color: colors.textMuted }]}>{strengthLabel}</Text>
+            <Text style={[typography.small, { color: strengthTone ?? colors.textMuted }]}>
+              {strengthLabel}
+            </Text>
           ) : null}
         </View>
       ) : null}

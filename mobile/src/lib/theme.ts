@@ -283,7 +283,17 @@ export const textField = {
   strengthHeight: 4,
   strengthGap: 4,
   strengthRadius: 2,
+  // Colour of the bar and of its label by level: weak is red, medium is orange, good is green.
+  strengthStatus: { 1: 'critical', 2: 'warning', 3: 'good', 4: 'good' },
 } as const;
+
+// Colour of the password strength bar and of its label for a level from 1 to 4 (the status colours).
+// The status foregrounds are dark: on the light background they read at 6:1 or more, on the dark
+// background they do not (about 2:1), so there the light status backgrounds are used (12:1 or more).
+export function strengthColor(level: 1 | 2 | 3 | 4, colors: Colors, isDark: boolean): string {
+  const status = colors.status[textField.strengthStatus[level]];
+  return isDark ? status.background : status.foreground;
+}
 
 // Card, badge, avatar and stat metrics, from the prototype CSS (`.card`, `.badge`, `.stat`, `.av`,
 // `.av2`, `.stats`, `.kpis`, `.tile`) and the screens 04-provider.png and 18-admin-overview.png.
