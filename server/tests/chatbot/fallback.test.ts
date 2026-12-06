@@ -130,6 +130,7 @@ describe('keywordFallback: an emergency comes first', () => {
   });
 
   it('names the trades as the native speaker wrote them', () => {
+    expect(keywordFallback('لدي مشكلة في الكهرباء').reply).toMatch(/^فهمت، الأمر يتعلق بالكهرباء./);
     expect(keywordFallback('el clim ma tkhdemch').reply).toContain('fel clim.');
     expect(keywordFallback('n7eb sebagha lel dar').reply).toContain('fel sbigha');
     expect(keywordFallback('el ghassala ma tkhdemch').reply).toContain('fel électroménager');
@@ -372,5 +373,45 @@ describe('detectScript', () => {
     ['', 'fr'],
   ] as const)('"%s" is %s', (message, script) => {
     expect(detectScript(message)).toBe(script);
+  });
+});
+
+// One message per case of the language rule: the reply is in the language AND the script of the message.
+describe('keywordFallback: the reply has the language and the script of the message', () => {
+  const ARABIC_LETTERS = /[؀-ۿ]/;
+  const FRENCH_MARKER = /^(?:Compris|Pouvez-vous|Ouvrez|Sortez|Appelez)/;
+  const ENGLISH_MARKER = /^(?:Got it|Can you|Open the|Get out|Call the)/;
+  const DERJA_LATIN_MARKER = /^(?:Fhemtek|Chnowa|7ell|Okhrej|Wa9ef|Kallem)/;
+
+  it.each([
+    // [case, message, language, Arabic letters in the reply?, marker of the reply]
+    ['derja, Arabic letters', 'عندي مشكل في الضو', 'derja', true, /فهمتك/],
+    ['derja, Latin letters', '3andi mochkla fel kahraba', 'derja', false, DERJA_LATIN_MARKER],
+    [
+      'derja mixed with French, Latin letters',
+      '3andi fuite sous l’évier w el ma ytalla3 partout',
+      'derja',
+      false,
+      DERJA_LATIN_MARKER,
+    ],
+    ['French', 'J’ai une fuite d’eau', 'fr', false, FRENCH_MARKER],
+    ['English', 'My AC is broken', 'en', false, ENGLISH_MARKER],
+    ['standard Arabic', 'لدي مشكلة في الكهرباء', 'ar', true, /فهمت، الأمر يتعلق/],
+    ['derja, Arabic letters, danger', 'فما ريحة غاز في الكوزينة', 'derja', true, /كلّم/],
+    ['derja, Latin letters, danger', 'ri7et gaz fel cuisine', 'derja', false, DERJA_LATIN_MARKER],
+    ['French, danger', 'Il y a une odeur de gaz', 'fr', false, FRENCH_MARKER],
+    ['English, danger', 'There is a gas smell', 'en', false, ENGLISH_MARKER],
+    ['standard Arabic, danger', 'رائحة غاز في المطبخ', 'ar', true, /افتح النوافذ/],
+    ['French, no category', 'Bonjour', 'fr', false, FRENCH_MARKER],
+    ['English, no category', 'Hello there', 'en', false, ENGLISH_MARKER],
+    ['derja, Latin letters, no category', 'chnowa na3mel', 'derja', false, DERJA_LATIN_MARKER],
+    ['derja, Arabic letters, no category', 'شنوة نعمل', 'derja', true, /شنوّة/],
+    ['standard Arabic, no category', 'مرحبا أحتاج مساعدة', 'ar', true, /ما هي المشكلة/],
+  ])('%s: "%s"', (_case, message, language, arabic, marker) => {
+    const answer = keywordFallback(message as string);
+
+    expect(answer.language).toBe(language);
+    expect(ARABIC_LETTERS.test(answer.reply)).toBe(arabic);
+    expect(answer.reply).toMatch(marker as RegExp);
   });
 });

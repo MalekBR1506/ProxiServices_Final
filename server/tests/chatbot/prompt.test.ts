@@ -40,7 +40,7 @@ describe('SYSTEM_PROMPT', () => {
   });
 
   it('states the rules of the doc: language and script, one question, emergencies, no invention', () => {
-    expect(SYSTEM_PROMPT).toMatch(/language AND the script/);
+    expect(SYSTEM_PROMPT).toMatch(/language AND the same script/);
     expect(SYSTEM_PROMPT).toMatch(/exactly ONE question/);
     expect(SYSTEM_PROMPT).toMatch(/EMERGENCIES/);
     expect(SYSTEM_PROMPT).toMatch(/Protection Civile at 198/);
@@ -111,7 +111,11 @@ describe('FEW_SHOT_EXAMPLES', () => {
   });
 
   it('tells the model that derja mixed with French is answered in derja', () => {
-    expect(SYSTEM_PROMPT).toMatch(/Derja mixed with French or English words is still derja/);
+    expect(SYSTEM_PROMPT).toMatch(/ALWAYS in the same language AND the same script/);
+    expect(SYSTEM_PROMPT).toMatch(/also when it is mixed with French or English words/);
+    expect(SYSTEM_PROMPT).toMatch(/Answer in French only when the whole message is French/);
+    expect(SYSTEM_PROMPT).toMatch(/standard Arabic: reply in standard Arabic/);
+    expect(SYSTEM_PROMPT).toMatch(/Never switch script/);
   });
 
   it('covers derja in both scripts, French and English', () => {

@@ -351,7 +351,7 @@ const SUGGEST: Record<Script, (trade: string, providers: string) => string> = {
   en: (trade) =>
     `Got it, this is about ${trade}. I will show you the providers near you: choose one and confirm your request.`,
   ar: (trade) =>
-    `فهمت، الأمر يتعلق بـ${trade}. سأعرض لك المختصين القريبين منك، اختر واحدا وأكد طلبك.`,
+    `فهمت، الأمر يتعلق ب${trade}. سأعرض لك المختصين القريبين منك، اختر واحدا وأكد طلبك.`,
   derjaAr: (trade) =>
     `فهمتك، عندك مشكل في ${trade}. هاو الصنايعية القراب ليك، اختار واحد واعمل الحجز.`,
   derjaLatin: (trade, providers) =>
