@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { POST } from '@/app/api/chat/route';
 import { signToken } from '@/lib/auth/session';
 import { SYSTEM_PROMPT } from '@/lib/chatbot/prompt';
+import { resetRateLimits } from '@/lib/rate-limit';
 
 // No database and no Gemini. Prisma is a fake that keeps users, conversations and messages in memory
 // (and does what the real queries ask: filter, order, take), and the SDK is a fake that records what
@@ -171,6 +172,7 @@ let errorLog: ReturnType<typeof vi.spyOn>;
 let infoLog: ReturnType<typeof vi.spyOn>;
 
 beforeEach(() => {
+  resetRateLimits();
   vi.stubEnv('JWT_SECRET', SECRET);
   vi.stubEnv('LLM_API_KEY', KEY);
   vi.stubEnv('LLM_MODEL', MODEL);
@@ -1156,5 +1158,116 @@ describe('POST /api/chat: the safety of the message', () => {
       where: { id: 'msg-0001' },
       data: { flag: 'abusive' },
     });
+  });
+});
+
+describe('POST /api/chat: the rate limit (20 messages in 10 minutes for each user)', () => {
+  const TEN_MINUTES = 10 * 60 * 1000;
+
+  beforeEach(() => {
+    // Only the clock is fake: the promises and the timers of the route keep their real behaviour.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-06T10:00:00Z'));
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  async function sendMany(count: number, userId = 'client-1') {
+    const statuses: number[] = [];
+    for (let index = 0; index < count; index += 1) {
+      statuses.push((await send({ message: `message ${index}` }, userId)).status);
+    }
+    return statuses;
+  }
+
+  it('answers 20 messages, then 429 RATE_LIMITED with Retry-After in seconds', async () => {
+    expect(await sendMany(20)).toEqual(Array(20).fill(200));
+
+    const response = await send({ message: 'le 21e' });
+
+    expect(response.status).toBe(429);
+    expect(response.headers.get('retry-after')).toBe('600');
+    expect(response.headers.get('cache-control')).toBe('no-store');
+    expect(await response.json()).toEqual({
+      error: { code: 'RATE_LIMITED', message: 'Too many requests. Try again later.' },
+    });
+  });
+
+  it('counts down Retry-After as the time passes', async () => {
+    await sendMany(20);
+    vi.advanceTimersByTime(4 * 60 * 1000 + 500);
+
+    const response = await send({ message: 'trop tot' });
+
+    expect(response.status).toBe(429);
+    expect(response.headers.get('retry-after')).toBe('360');
+  });
+
+  it('saves nothing and calls no model for a refused message', async () => {
+    await sendMany(20);
+    const conversations = db.conversations.length;
+    const messages = db.messages.length;
+    sdk.generateContent.mockClear();
+    groq.fetch.mockClear();
+    prismaMock.chatConversation.create.mockClear();
+    prismaMock.chatMessage.create.mockClear();
+
+    const response = await send({ message: 'le 21e' });
+
+    expect(response.status).toBe(429);
+    expect(db.conversations).toHaveLength(conversations);
+    expect(db.messages).toHaveLength(messages);
+    expect(prismaMock.chatConversation.create).not.toHaveBeenCalled();
+    expect(prismaMock.chatMessage.create).not.toHaveBeenCalled();
+    expect(sdk.generateContent).not.toHaveBeenCalled();
+    expect(groq.fetch).not.toHaveBeenCalled();
+  });
+
+  it('refuses a message of an existing conversation without reading or saving anything', async () => {
+    seedConversation('conv-seed', 'client-1', 2);
+    await sendMany(20);
+    const messages = db.messages.length;
+    prismaMock.chatMessage.findMany.mockClear();
+    sdk.generateContent.mockClear();
+
+    const response = await send({ message: 'suite', conversationId: 'conv-seed' });
+
+    expect(response.status).toBe(429);
+    expect(db.messages).toHaveLength(messages);
+    expect(prismaMock.chatMessage.findMany).not.toHaveBeenCalled();
+    expect(sdk.generateContent).not.toHaveBeenCalled();
+  });
+
+  it('answers again when the 10 minutes have passed', async () => {
+    await sendMany(20);
+    expect((await send({ message: 'trop tot' })).status).toBe(429);
+
+    vi.advanceTimersByTime(TEN_MINUTES);
+
+    expect((await send({ message: 'de nouveau' })).status).toBe(200);
+  });
+
+  it('gives each user a separate counter', async () => {
+    await sendMany(20, 'client-1');
+
+    expect((await send({ message: 'le 21e' }, 'client-1')).status).toBe(429);
+    expect((await send({ message: 'bonjour' }, 'provider-1', 'PROVIDER')).status).toBe(200);
+    expect((await send({ message: 'bonjour' }, 'admin-1', 'ADMIN')).status).toBe(200);
+  });
+
+  it('does not count a message that is not valid (400)', async () => {
+    for (let index = 0; index < 25; index += 1) {
+      expect((await send({ message: '' })).status).toBe(400);
+    }
+
+    expect(await sendMany(20)).toEqual(Array(20).fill(200));
+  });
+
+  it('is checked after the login: a stranger gets 401, not 429', async () => {
+    await sendMany(20);
+
+    expect((await send({ message: 'bonjour' }, null)).status).toBe(401);
   });
 });

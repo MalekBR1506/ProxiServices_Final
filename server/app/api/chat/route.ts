@@ -14,12 +14,16 @@ import { askAssistant } from '@/lib/chatbot/assistant';
 import { maskPersonalData } from '@/lib/chatbot/privacy';
 import { buildContents, type ChatHistoryMessage } from '@/lib/chatbot/prompt';
 import { conversationNotFound } from '@/lib/chatbot/responses';
+import { rateLimit, rateLimited } from '@/lib/rate-limit';
 import { chatRequestSchema } from '@/lib/validation/chat';
+
+// 20 messages per 10 minutes for each user (docs/chatbot.md, "Privacy and limits").
+const CHAT_RATE_LIMIT = { limit: 20, windowMs: 10 * 60 * 1000 };
 
 // The chatbot: a message of a logged in user, answered by the model. Body { message, conversationId?,
 // lat?, lng? }. Without conversationId a new conversation starts; with one, the message continues it
 // (the model reads the last messages of it). Answers 200 { conversationId, reply, category, urgency,
-// action, language }, 400, 401 or 404. See docs/api-contract.md, "Chat".
+// action, language }, 400, 401, 404 or 429 (more than 20 messages in 10 minutes). See docs/api-contract.md, "Chat".
 export async function POST(request: Request) {
   const auth = await requireUser(request);
   if (auth instanceof Response) return auth;
@@ -32,6 +36,11 @@ export async function POST(request: Request) {
   if (!parsed.success) {
     return withNoStore(validationError(parsed.error));
   }
+
+  // The rate limit comes BEFORE anything is saved and before any model is called: a refused message
+  // costs nothing. A message that is not valid (400) does not count.
+  const limited = rateLimit(`chat:${auth.user.id}`, CHAT_RATE_LIMIT);
+  if (!limited.allowed) return rateLimited(limited.retryAfter);
 
   // TODO(M9 step 4): `lat` and `lng` are for the search of providers near the client.
   const { message, conversationId: requestedId } = parsed.data;

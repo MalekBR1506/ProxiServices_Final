@@ -221,9 +221,13 @@ a `userId` is only reachable with its id.
   ask for personal data.
 - **Message length:** at most 500 characters; longer is refused with 400 `VALIDATION_ERROR`.
 - **History:** the last 10 messages of the conversation are sent, older ones are dropped.
-- **Rate limit:** our own, in front of Gemini: 20 messages per minute per user (per IP for a
-  guest), then 429 `RATE_LIMITED` with a `Retry-After` header. Proposed values; Imen's rate-limit
-  work (I13) should provide the shared limiter.
+- **Rate limit:** our own, in front of the models: 20 messages per 10 minutes for each logged in user,
+  then 429 `RATE_LIMITED` with a `Retry-After` header (seconds). It is checked before the message is saved
+  and before any model is called. It is a sliding window kept **in the memory of the server**
+  (`server/lib/rate-limit.ts`, reusable: login and password reset can use it with their own key and
+  limits): the counters reset when the server restarts, and on Vercel each instance has its own
+  counter, so the real limit can be higher. That is fine for now; a shared store would replace the file
+  later.
 - **Cost and quota:** the free tier has its own limits. When Gemini answers 429 the client does not
   see it: the fallback answers (see above).
 - **No secret in logs:** the key, the full prompt and the full messages are not logged.

@@ -56,6 +56,7 @@ Every error has the same shape. `fields` is present only for validation errors.
 | 409  | `INVALID_TRANSITION`    | The booking (or the provider, for an admin) cannot go from its status to the requested one |
 | 409  | `BOOKING_NOT_COMPLETED` | A review was sent for a booking that is not `COMPLETED`                                    |
 | 409  | `REVIEW_ALREADY_EXISTS` | The booking already has a review                                                           |
+| 429  | `RATE_LIMITED`          | Too many requests: wait `Retry-After` seconds (see [Chat](#chat))                          |
 
 The `message` is in English and meant for developers. The app shows its own translated text, chosen
 from `code`.
@@ -761,7 +762,7 @@ No request body. Success: `200`. `updated` is the number of notifications that w
 The chatbot of the app: the user describes a problem, the model finds the trade and the urgency. How it
 works (prompt, languages, privacy) is in [chatbot.md](chatbot.md). Built in M9, step by step: today the
 route answers from Gemini, or from Groq when Gemini fails, or from a keyword fallback when both fail,
-and saves the conversation; the rate limit comes in step 8.
+and saves the conversation, with a limit of 20 messages per 10 minutes for each user.
 
 ### Send a message
 
@@ -818,22 +819,35 @@ times (`05-12-2026`, `2026-12-05`, `10:30`, `08.30-12.30`) are kept. The text th
 same cleaned text: the original message is never written in the database. The user message and the
 reply are saved as two messages of the conversation.
 
-| Error                                                                                                       | When                                                                                                                                                                               |
-| ----------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 400 `VALIDATION_ERROR`                                                                                      | `message` is missing, empty or longer than 1000 characters; `lat` or `lng` is out of range, not a number, or sent without the other; the body is not a JSON object (`fields.body`) |
-| 401 `UNAUTHENTICATED`                                                                                       | Not logged in                                                                                                                                                                      |
-| 404 `NOT_FOUND`                                                                                             | `conversationId` does not exist, or belongs to somebody else (the same answer for both)                                                                                            |
-| There is **no `503`** on this route. When Gemini and Groq both fail (not set up on the server, no answer in |
-| 8 seconds, refused, or an answer that is invalid twice), the server answers `200` with a **keyword          |
-| fallback**: a fixed reply in the language of the message, with the same six fields (see                     |
-| [chatbot.md](chatbot.md#fallback)). A message about gas, fire, sparks, an electric shock or somebody        |
-| who is hurt gets an emergency reply first (`urgency: "urgent"`, `category: null`, `action: "answer"`,       |
-| with the Protection Civile 198, and the SAMU 190 when somebody is hurt); a message with a known trade gets  |
-| `suggest_providers`; any other message gets `ask_more`. The app handles these replies like any other.       |
-| The user message and the fallback reply are saved like a normal exchange, and the message is never flagged. |
+| Error                  | When                                                                                                                                                                               |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 400 `VALIDATION_ERROR` | `message` is missing, empty or longer than 1000 characters; `lat` or `lng` is out of range, not a number, or sent without the other; the body is not a JSON object (`fields.body`) |
+| 401 `UNAUTHENTICATED`  | Not logged in                                                                                                                                                                      |
+| 404 `NOT_FOUND`        | `conversationId` does not exist, or belongs to somebody else (the same answer for both)                                                                                            |
+| 429 `RATE_LIMITED`     | The user sent more than 20 messages in the last 10 minutes (see below)                                                                                                             |
 
-Only a failure of our own database gives an error (`500`). The rate limit (`429 RATE_LIMITED`, with a
-`Retry-After` header) is added in step 8.
+There is **no `503`** on this route. When Gemini and Groq both fail (not set up on the server, no answer in
+8 seconds, refused, or an answer that is invalid twice), the server answers `200` with a **keyword
+fallback**: a fixed reply in the language of the message, with the same six fields (see
+[chatbot.md](chatbot.md#fallback)). A message about gas, fire, sparks, an electric shock or somebody
+who is hurt gets an emergency reply first (`urgency: "urgent"`, `category: null`, `action: "answer"`,
+with the Protection Civile 198, and the SAMU 190 when somebody is hurt); a message with a known trade gets
+`suggest_providers`; any other message gets `ask_more`. The app handles these replies like any other.
+The user message and the fallback reply are saved like a normal exchange, and the message is never flagged.
+Only a failure of our own database gives an error (`500`).
+
+**Rate limit.** A user can send 20 messages in any 10 minutes. The 21st gets:
+
+```json
+{ "error": { "code": "RATE_LIMITED", "message": "Too many requests. Try again later." } }
+```
+
+with `429` and a `Retry-After` header: the number of **seconds** to wait before the next message will be
+accepted (at least 1). The app shows its own text ("Please wait a moment"), and can disable the send
+button for that time. The limit is checked after the login and the validation, and **before** anything
+is saved or any model is called: a refused message is not stored and costs nothing. A message that is
+refused with `400` does not count. The counter is per user; it is kept in the memory of the server (see
+[chatbot.md](chatbot.md#privacy-and-limits)).
 
 ## Database fields
 
