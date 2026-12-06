@@ -36,11 +36,15 @@ app  ──message──▶  server (POST /api/chat, planned)  ──▶  Gemini
   SDK is not installed yet; it is added in the task that builds the route, after asking.
 - **Only the server talks to Gemini.** The key is `LLM_API_KEY` in `server/.env`. It is never in the
   app, never in a log, never in a commit.
-- **Model:** the name is read from `LLM_MODEL` (not hard-coded). Proposal: **`gemini-3.8-flash`**,
-  which Google's models page lists as a stable Flash model on 2026-12-03; `gemini-3.5-flash-lite` is
-  the cheaper fallback if the quota is a problem. _To be confirmed by Malek._ Check the free-tier
-  quota of the chosen model in Google AI Studio before relying on it: it was not verifiable from the
-  models page.
+- **Model:** the name is read from `LLM_MODEL` (not hard-coded): **`gemini-2.5-flash`**, a stable
+  model. `gemini-3.8-flash` was the first choice, but on 6 December 2026 it answered 503 "high demand"
+  (and `gemini-3.5`, `3.6` and `3.7-flash` did not answer within 25 seconds), while 2.5 Flash answered in
+  about a second. Check the free-tier quota of the model in Google AI Studio before relying on it.
+- **Thinking is turned off** (`thinkingConfig: { thinkingBudget: 0 }`): the answer is a short JSON, and
+  thinking only adds seconds. Budget 0 is allowed on the 2.5 Flash models; `gemini-2.5-pro` can not turn
+  thinking off (its minimum is 128), so Gemini would refuse the request there and Groq would answer.
+- **Deadlines:** 8 seconds for Gemini (`GEMINI_TIMEOUT_MS` in `llm.ts`) and 8 seconds for Groq
+  (`GROQ_TIMEOUT_MS` in `groq.ts`), each for the whole call, retry included.
 - **System prompt:** fixed text in `server/lib/chatbot/prompt.ts` _(planned, step 3)_. It lists the
   categories, the rules (below) and the output format.
 - **Backup provider: Groq** (free plan), called by `server/lib/chatbot/groq.ts` with a plain `fetch` (no
@@ -127,8 +131,8 @@ checks that it matches the categories of the database.
 The order is: **Gemini, then Groq, then the keyword fallback**. Gemini can be down, slow, out of quota
 or can return something that is not valid. In any of these cases (network error, timeout of 15
 seconds, HTTP 429 or 5xx, empty answer, invalid JSON, a reply that fails the zod schema, a missing
-key) the server asks Groq with the same conversation. Each provider has its own 15 second deadline,
-so a client waits at most about 30 seconds when both are slow. The logs say only which provider
+key) the server asks Groq with the same conversation. Each provider has its own 8 second deadline,
+so a client waits at most about 16 seconds when both are slow. The logs say only which provider
 answered or failed and why (the kind and the HTTP status), never a message, an answer or a key.
 
 When Groq fails too, the server does not show an error to the client (since step 7; until then the

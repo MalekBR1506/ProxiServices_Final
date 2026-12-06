@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { callGroq } from '../../lib/chatbot/groq';
-import { LLM_ATTEMPTS, LLM_TIMEOUT_MS, LlmError } from '../../lib/chatbot/llm';
+import { GROQ_TIMEOUT_MS, callGroq } from '../../lib/chatbot/groq';
+import { LLM_ATTEMPTS, LlmError } from '../../lib/chatbot/llm';
 import { buildContents, SYSTEM_PROMPT } from '../../lib/chatbot/prompt';
 import type { ChatReply } from '../../lib/chatbot/types';
 
@@ -128,7 +128,7 @@ describe('callGroq: the request to Groq', () => {
     expect(request().body.model).toBe(MODEL);
   });
 
-  it(`asks for an answer within ${LLM_TIMEOUT_MS} ms, once for the whole call`, async () => {
+  it(`asks for an answer within ${GROQ_TIMEOUT_MS} ms, once for the whole call`, async () => {
     const timeout = vi.spyOn(AbortSignal, 'timeout');
     http.fetch
       .mockResolvedValueOnce(completion('not json'))
@@ -137,7 +137,7 @@ describe('callGroq: the request to Groq', () => {
     await callGroq(contents);
 
     expect(timeout).toHaveBeenCalledTimes(1);
-    expect(timeout).toHaveBeenCalledWith(15_000);
+    expect(timeout).toHaveBeenCalledWith(8_000);
     expect(request(0).init.signal).toBeInstanceOf(AbortSignal);
     expect(request(0).init.signal).toBe(request(1).init.signal);
   });

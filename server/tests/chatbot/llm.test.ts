@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { LLM_ATTEMPTS, LLM_TIMEOUT_MS, LlmError, callModel } from '../../lib/chatbot/llm';
+import { GEMINI_TIMEOUT_MS, LLM_ATTEMPTS, LlmError, callModel } from '../../lib/chatbot/llm';
 import { buildContents, SYSTEM_PROMPT } from '../../lib/chatbot/prompt';
 import { chatReplyJsonSchema, type ChatReply } from '../../lib/chatbot/types';
 
@@ -70,6 +70,7 @@ describe('callModel: the request to Gemini', () => {
     expect(request.config.systemInstruction).toBe(SYSTEM_PROMPT);
     expect(request.config.responseMimeType).toBe('application/json');
     expect(request.config.responseJsonSchema).toBe(chatReplyJsonSchema);
+    expect(request.config.thinkingConfig).toEqual({ thinkingBudget: 0 });
     expect(request.config.abortSignal).toBeInstanceOf(AbortSignal);
   });
 
@@ -93,7 +94,7 @@ describe('callModel: the request to Gemini', () => {
     expect(sdk.generateContent.mock.calls[0][0].model).toBe(MODEL);
   });
 
-  it(`asks for an answer within ${LLM_TIMEOUT_MS} ms, once for the whole call`, async () => {
+  it(`asks for an answer within ${GEMINI_TIMEOUT_MS} ms, once for the whole call`, async () => {
     const timeout = vi.spyOn(AbortSignal, 'timeout');
     sdk.generateContent
       .mockResolvedValueOnce(answer('not json'))
@@ -102,7 +103,7 @@ describe('callModel: the request to Gemini', () => {
     await callModel(contents);
 
     expect(timeout).toHaveBeenCalledTimes(1);
-    expect(timeout).toHaveBeenCalledWith(15_000);
+    expect(timeout).toHaveBeenCalledWith(8_000);
     const [first, second] = sdk.generateContent.mock.calls;
     expect(first[0].config.abortSignal).toBe(second[0].config.abortSignal);
   });

@@ -1,4 +1,4 @@
-import { LLM_ATTEMPTS, LLM_TIMEOUT_MS, LlmError, parseReply } from './llm';
+import { LLM_ATTEMPTS, LlmError, parseReply } from './llm';
 import { SYSTEM_PROMPT, type GeminiContent } from './prompt';
 import type { ChatReply } from './types';
 
@@ -7,6 +7,9 @@ import type { ChatReply } from './types';
 // no SDK: Groq speaks the OpenAI chat completions protocol, a plain `fetch` is enough.
 // The key and the model come from the environment of the server (GROQ_API_KEY, GROQ_MODEL). Nothing
 // here writes the message of the client or the key anywhere: an error only says what went wrong.
+
+// The whole call to Groq, with its retry, must end within this time (the deadline of Gemini is in llm.ts).
+export const GROQ_TIMEOUT_MS = 8_000;
 
 const GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions';
 
@@ -46,7 +49,7 @@ function textOf(body: unknown): string | undefined {
 // (`json_object`: valid JSON, but no schema, so the fields are described in the system prompt) and is
 // checked with the zod schema of ChatReply: the model is never trusted. An invalid answer is asked
 // once more; a second one throws LlmError('invalid_reply'). Other failures throw at once, and the whole
-// call, retry included, ends within LLM_TIMEOUT_MS.
+// call, retry included, ends within GROQ_TIMEOUT_MS.
 export async function callGroq(contents: readonly GeminiContent[]): Promise<ChatReply> {
   const apiKey = readSetting('GROQ_API_KEY');
   const model = readSetting('GROQ_MODEL');
@@ -60,7 +63,7 @@ export async function callGroq(contents: readonly GeminiContent[]): Promise<Chat
     max_completion_tokens: MAX_COMPLETION_TOKENS,
   });
   // One deadline for the whole call, retry included.
-  const signal = AbortSignal.timeout(LLM_TIMEOUT_MS);
+  const signal = AbortSignal.timeout(GROQ_TIMEOUT_MS);
 
   for (let attempt = 1; attempt <= LLM_ATTEMPTS; attempt += 1) {
     let text: string | undefined;

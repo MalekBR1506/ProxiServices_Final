@@ -8,8 +8,9 @@ import { chatReplyJsonSchema, chatReplySchema, type ChatReply } from './types';
 // Nothing in this file writes the message of the client or the key anywhere: an error only says what
 // went wrong, with a `kind`, and the answer of the model is only read, never repeated.
 
-// The whole call, with its retry, must end within this time.
-export const LLM_TIMEOUT_MS = 15_000;
+// The whole call to Gemini, with its retry, must end within this time. Short on purpose: when Gemini is
+// slow, the client should not wait: Groq (its own deadline, groq.ts) answers instead.
+export const GEMINI_TIMEOUT_MS = 8_000;
 
 // The model is asked twice at most: once, and once more when its answer is not valid.
 export const LLM_ATTEMPTS = 2;
@@ -17,7 +18,7 @@ export const LLM_ATTEMPTS = 2;
 export type LlmErrorKind =
   // LLM_API_KEY or LLM_MODEL is empty: the assistant is not set up on this server.
   | 'not_configured'
-  // No answer within LLM_TIMEOUT_MS.
+  // No answer within the deadline of the provider (GEMINI_TIMEOUT_MS, GROQ_TIMEOUT_MS).
   | 'timeout'
   // Gemini refused or could not be reached (bad key, quota, network, server error).
   | 'request_failed'
@@ -73,7 +74,7 @@ export async function callModel(contents: readonly GeminiContent[]): Promise<Cha
 
   const client = new GoogleGenAI({ apiKey });
   // One deadline for the whole call, retry included.
-  const signal = AbortSignal.timeout(LLM_TIMEOUT_MS);
+  const signal = AbortSignal.timeout(GEMINI_TIMEOUT_MS);
 
   for (let attempt = 1; attempt <= LLM_ATTEMPTS; attempt += 1) {
     let text: string | undefined;
@@ -85,6 +86,9 @@ export async function callModel(contents: readonly GeminiContent[]): Promise<Cha
           systemInstruction: SYSTEM_PROMPT,
           responseMimeType: 'application/json',
           responseJsonSchema: chatReplyJsonSchema,
+          // No thinking: the answer is a short JSON, and thinking only adds seconds. 0 turns it off on the
+          // 2.5 Flash models (2.5 Pro can not, its minimum is 128): see docs/chatbot.md.
+          thinkingConfig: { thinkingBudget: 0 },
           abortSignal: signal,
         },
       });
