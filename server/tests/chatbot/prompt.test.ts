@@ -118,6 +118,32 @@ describe('FEW_SHOT_EXAMPLES', () => {
     expect(SYSTEM_PROMPT).toMatch(/Never switch script/);
   });
 
+  it('writes every derja reply in the corrected style', () => {
+    const arabicScript = (text: string) => /[؀-ۿ]/.test(text);
+    const derja = FEW_SHOT_EXAMPLES.filter(({ reply }) => reply.language === 'derja');
+
+    expect(derja.length).toBeGreaterThanOrEqual(3);
+    for (const { user, reply } of derja) {
+      const text = reply.reply;
+      expect(text, user).not.toMatch(/Mafhoum|inti tconfirmi|3ayet|انتي تأكد|فهمت،|عيط/i);
+      if (!arabicScript(text)) expect(text, user).not.toMatch(/(^| )el( |$)/i);
+    }
+    // The style the prompt asks for is the one of the examples.
+    expect(derja.some(({ reply }) => /^Fhemtek/.test(reply.reply))).toBe(true);
+    expect(derja.some(({ reply }) => /a3mel l 7ajz/.test(reply.reply))).toBe(true);
+    expect(derja.some(({ reply }) => /^فهمتك/.test(reply.reply))).toBe(true);
+    expect(derja.some(({ reply }) => /اعمل الحجز/.test(reply.reply))).toBe(true);
+  });
+
+  it('asks the model to write derja in this style', () => {
+    expect(SYSTEM_PROMPT).toMatch(/In derja, write like a Tunisian talking, in this style/);
+    for (const word of ['Fhemtek', 'matmess', 'a3mel l 7ajz', 'kallem', 'disjoncteur', 'فهمتك']) {
+      expect(SYSTEM_PROMPT).toContain(word);
+    }
+    // The old words are not in the prompt, not even as examples.
+    expect(SYSTEM_PROMPT).not.toMatch(/Mafhoum|inti tconfirmi|3ayet/);
+  });
+
   it('covers derja in both scripts, French and English', () => {
     const arabicScript = (text: string) => /[؀-ۿ]/.test(text);
     const derja = FEW_SHOT_EXAMPLES.filter(({ reply }) => reply.language === 'derja');

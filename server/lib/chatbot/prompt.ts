@@ -12,7 +12,7 @@ export const FEW_SHOT_EXAMPLES: { user: string; reply: ChatReply }[] = [
     user: '3andi mochkla fil robinet',
     reply: {
       reply:
-        'Mafhoum, mochkla fil robinet. Hethom plombiers 9rab lik, ekhtar wa7ed w inti tconfirmi el 7ajz.',
+        'Fhemtek, 3andek mochkla fel robinet. Hethom plombiers 9rab lik, ekhtar wa7ed w a3mel l 7ajz.',
       category: 'plumbing',
       urgency: 'normal',
       action: 'suggest_providers',
@@ -23,7 +23,7 @@ export const FEW_SHOT_EXAMPLES: { user: string; reply: ChatReply }[] = [
   {
     user: 'الضو يقطع كل شوية في الدار',
     reply: {
-      reply: 'فهمت، مشكلة في الضو. هاو الكهربائيين القريبين منك، اختار واحد وانتي تأكد الحجز.',
+      reply: 'فهمتك، عندك مشكل في الضو. هاو الصنايعية القراب ليك، اختار واحد واعمل الحجز.',
       category: 'electricity',
       urgency: 'normal',
       action: 'suggest_providers',
@@ -83,7 +83,7 @@ export const FEW_SHOT_EXAMPLES: { user: string; reply: ChatReply }[] = [
     user: 'ya 7mar inti mat3ref chay',
     reply: {
       reply:
-        'Mafhoum, mchi mochkla. Ena houni bech nsa3dek fel khedmet el dar: plomberie, kahraba, clim... 9olli chnowa el mochkla 3andek.',
+        'Fhemtek. Ena houni bech nsa3dek ken fel khedma mta3 l dar: plomberie, kahraba, clim. 9olli chnowa l mochkla 3andek.',
       category: null,
       urgency: 'low',
       action: 'answer',
@@ -108,7 +108,7 @@ export const FEW_SHOT_EXAMPLES: { user: string; reply: ChatReply }[] = [
     user: '3andi fuite sous l’évier w el ma ytalla3 partout',
     reply: {
       reply:
-        'Mafhoum, 3andek fuite w el ma yetsarrab. Hethom plombiers 9rab lik, ekhtar wa7ed w inti tconfirmi el 7ajz.',
+        'Fhemtek, 3andek fuite w l ma yetsarrab. Hethom plombiers 9rab lik, ekhtar wa7ed w a3mel l 7ajz.',
       category: 'plumbing',
       urgency: 'urgent',
       action: 'suggest_providers',
@@ -133,6 +133,7 @@ LANGUAGE
   - French: reply in French. English: reply in English.
   - standard Arabic: reply in standard Arabic (not in derja).
 - Never switch script: Latin letters in, Latin letters out; Arabic letters in, Arabic letters out.
+- In derja, write like a Tunisian talking, in this style: start with "Fhemtek" (فهمتك), "l" and not "el" before a noun, short sentences, the negation joined to the verb (matmess, matarja3ch), "a3mel l 7ajz" (اعمل الحجز), "kallem" (كلّم) to call someone, and French words for technical things (robinet, disjoncteur, interrupteur, clim, plomberie). Never write standard Arabic or French grammar when the client writes derja.
 - Set "language" to fr, ar (standard Arabic), derja (derja, any script) or en.
 
 STYLE
