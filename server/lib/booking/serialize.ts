@@ -1,0 +1,91 @@
+import type { BookingStatus, Prisma } from '@/app/generated/prisma/client';
+
+// The booking object of docs/api-contract.md ("The booking object"), shared by the booking routes.
+
+// The only fields that are read from the database. The password hash, the email and the id of the
+// provider's user account are not in the list, so they can not leave by mistake.
+export const bookingSelect = {
+  id: true,
+  status: true,
+  scheduledAt: true,
+  address: true,
+  description: true,
+  createdAt: true,
+  updatedAt: true,
+  acceptedAt: true,
+  startedAt: true,
+  completedAt: true,
+  client: { select: { id: true, name: true, phone: true } },
+  provider: {
+    select: {
+      id: true,
+      phone: true,
+      ratingAvg: true,
+      ratingCount: true,
+      user: { select: { name: true } },
+    },
+  },
+  service: { select: { id: true, title: true, priceMin: true, priceMax: true } },
+} satisfies Prisma.BookingSelect;
+
+export type BookingRow = Prisma.BookingGetPayload<{ select: typeof bookingSelect }>;
+
+export type BookingObject = {
+  id: string;
+  status: BookingStatus;
+  scheduledAt: string;
+  address: string;
+  description: string;
+  createdAt: string;
+  updatedAt: string;
+  acceptedAt: string | null;
+  startedAt: string | null;
+  completedAt: string | null;
+  client: { id: string; name: string; phone: string };
+  provider: { id: string; name: string; phone: string; ratingAvg: number; ratingCount: number };
+  service: {
+    id: string;
+    title: string;
+    priceMin: string | null;
+    priceMax: string | null;
+  } | null;
+  // Always null for now: the review (and its photos) is added with the reviews task (I17).
+  review: null;
+};
+
+const iso = (date: Date | null): string | null => (date ? date.toISOString() : null);
+
+// Prices are in Tunisian dinars with three decimals, sent as strings so that no precision is lost.
+const price = (value: Prisma.Decimal | null): string | null => (value ? value.toFixed(3) : null);
+
+export function serializeBooking(row: BookingRow): BookingObject {
+  return {
+    id: row.id,
+    status: row.status,
+    scheduledAt: row.scheduledAt.toISOString(),
+    address: row.address,
+    description: row.description,
+    createdAt: row.createdAt.toISOString(),
+    updatedAt: row.updatedAt.toISOString(),
+    acceptedAt: iso(row.acceptedAt),
+    startedAt: iso(row.startedAt),
+    completedAt: iso(row.completedAt),
+    client: { id: row.client.id, name: row.client.name, phone: row.client.phone },
+    provider: {
+      id: row.provider.id,
+      name: row.provider.user.name,
+      phone: row.provider.phone,
+      ratingAvg: row.provider.ratingAvg,
+      ratingCount: row.provider.ratingCount,
+    },
+    service: row.service
+      ? {
+          id: row.service.id,
+          title: row.service.title,
+          priceMin: price(row.service.priceMin),
+          priceMax: price(row.service.priceMax),
+        }
+      : null,
+    review: null,
+  };
+}
