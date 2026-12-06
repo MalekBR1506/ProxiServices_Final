@@ -1,7 +1,6 @@
 import { validationError } from '@/lib/api-error';
 import { requireUser } from '@/lib/auth';
 import { readJsonObject } from '@/lib/auth/request';
-import { authJson } from '@/lib/auth/responses';
 import { withNoStore } from '@/lib/admin/responses';
 import {
   addMessage,
@@ -13,7 +12,7 @@ import {
 import { askAssistant } from '@/lib/chatbot/assistant';
 import { maskPersonalData } from '@/lib/chatbot/privacy';
 import { buildContents, type ChatHistoryMessage } from '@/lib/chatbot/prompt';
-import { conversationNotFound } from '@/lib/chatbot/responses';
+import { chatAnswer, conversationNotFound } from '@/lib/chatbot/responses';
 import { rateLimit, rateLimited } from '@/lib/rate-limit';
 import { chatRequestSchema } from '@/lib/validation/chat';
 
@@ -23,7 +22,7 @@ const CHAT_RATE_LIMIT = { limit: 20, windowMs: 10 * 60 * 1000 };
 // The chatbot: a message of a logged in user, answered by the model. Body { message, conversationId?,
 // lat?, lng? }. Without conversationId a new conversation starts; with one, the message continues it
 // (the model reads the last messages of it). Answers 200 { conversationId, reply, category, urgency,
-// action, language }, 400, 401, 404 or 429 (more than 20 messages in 10 minutes). See docs/api-contract.md, "Chat".
+// action, language, quickReplies, summary }, 400, 401, 404 or 429 (more than 20 messages in 10 minutes). See docs/api-contract.md, "Chat".
 export async function POST(request: Request) {
   const auth = await requireUser(request);
   if (auth instanceof Response) return auth;
@@ -66,14 +65,12 @@ export async function POST(request: Request) {
   // The message of the client is saved before anybody answers, so it is kept whatever happens next.
   // Gemini, then Groq, then the keyword fallback (lib/chatbot/assistant.ts, which also logs which one
   // answered or failed): there is always an answer, so this route never answers 503.
-  const { reply, category, urgency, action, language, safety } = await askAssistant(
-    buildContents(history, text),
-    text,
-  );
+  const answer = await askAssistant(buildContents(history, text), text);
+  const { reply, safety } = answer;
   await addMessage(conversationId, 'ASSISTANT', reply);
   // A model judged the message of the client: anything but ok is flagged for the admin. The keyword
   // fallback judges nothing (its safety is always ok), so it never flags. The app does not get `safety`:
   // it is for the server and the admin, not for the screen of the client.
   if (safety !== 'ok') await flagMessage(messageId, safety);
-  return authJson({ conversationId, reply, category, urgency, action, language }, 200);
+  return chatAnswer(conversationId, answer);
 }

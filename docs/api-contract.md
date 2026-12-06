@@ -798,18 +798,22 @@ model is never trusted):
   "category": "plumbing",
   "urgency": "normal",
   "action": "suggest_providers",
-  "language": "derja"
+  "language": "derja",
+  "quickReplies": [],
+  "summary": "Mochkla fel robinet"
 }
 ```
 
-| Field            | Type           | Values                                                                                                                                                 |
-| ---------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `conversationId` | string         | The conversation of this message: the one that was sent, or the new one                                                                                |
-| `reply`          | string         | The text to show, in the language and the script of the message (1 to 600 characters)                                                                  |
-| `category`       | string or null | A category slug (`plumbing`, `electricity`, `ac-repair`, `carpentry`, `painting`, `cleaning`, `locksmith`, `appliances`), or `null` when no trade fits |
-| `urgency`        | string         | `low`, `normal` or `urgent`                                                                                                                            |
-| `action`         | string         | `ask_more`, `suggest_providers`, `open_booking` or `answer` (what the app does next)                                                                   |
-| `language`       | string         | `fr`, `ar`, `derja` (any script) or `en`                                                                                                               |
+| Field            | Type           | Values                                                                                                                                                                   |
+| ---------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `conversationId` | string         | The conversation of this message: the one that was sent, or the new one                                                                                                  |
+| `reply`          | string         | The text to show, in the language and the script of the message (1 to 600 characters)                                                                                    |
+| `category`       | string or null | A category slug (`plumbing`, `electricity`, `ac-repair`, `carpentry`, `painting`, `cleaning`, `locksmith`, `appliances`), or `null` when no trade fits                   |
+| `urgency`        | string         | `low`, `normal` or `urgent`                                                                                                                                              |
+| `action`         | string         | `ask_more`, `suggest_providers`, `open_booking` or `answer` (what the app does next)                                                                                     |
+| `language`       | string         | `fr`, `ar`, `derja` (any script) or `en`                                                                                                                                 |
+| `quickReplies`   | string[]       | 0 to 4 short answers (30 characters at most each) to the question of `reply`, in the language and script of the client. Not empty only when `action` is `ask_more`       |
+| `summary`        | string or null | One short line (120 characters at most) that describes the problem, in the language and script of the client. Not `null` only with `suggest_providers` or `open_booking` |
 
 The answer is never cached (`Cache-Control: no-store`). The model also judges the message (`ok`, `off_topic`,
 `abusive` or `harmful`, see [chatbot.md](chatbot.md#safety)); a message that is not `ok` is saved as flagged for
@@ -835,6 +839,16 @@ with the Protection Civile 198, and the SAMU 190 when somebody is hurt); a messa
 `suggest_providers`; any other message gets `ask_more`. The app handles these replies like any other.
 The user message and the fallback reply are saved like a normal exchange, and the message is never flagged.
 Only a failure of our own database gives an error (`500`).
+
+**Questions and quick replies.** Before it suggests providers, the bot may ask up to 3 short questions,
+one per message, that anyone can answer by looking or listening ("where is it?", "since when?"). A
+question has `action: "ask_more"` and `category: null`, and its `quickReplies` are the answers the client can
+tap. The app (M10) shows them as chips under the reply; a tap sends the text of the chip as the next
+`message` of the same conversation. When the problem is clear the bot answers `suggest_providers` (or
+`open_booking`) with a `summary`, which the app uses to prefill the description of the booking. An
+emergency is never a question: it has no chip and no summary. Both fields are always in the answer
+(`[]` and `null` when empty), so the app does not test for their presence. `safety` is still not in the
+answer.
 
 **Rate limit.** A user can send 20 messages in any 10 minutes. The 21st gets:
 

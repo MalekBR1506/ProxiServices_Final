@@ -415,3 +415,62 @@ describe('keywordFallback: the reply has the language and the script of the mess
     expect(answer.reply).toMatch(marker as RegExp);
   });
 });
+
+describe('keywordFallback: the question has quick replies of the main trades', () => {
+  it.each([
+    ['fr', 'Bonjour'],
+    ['en', 'Hello there'],
+    ['ar', 'مرحبا أحتاج مساعدة'],
+    ['derjaAr', 'شنوة نعمل'],
+    ['derjaLatin', 'chnowa na3mel'],
+  ])('%s: 4 chips, 30 characters at most, in the script of the client', (_script, message) => {
+    const answer = keywordFallback(message);
+    const arabic = /[؀-ۿ]/;
+
+    expect(answer.action).toBe('ask_more');
+    expect(answer.quickReplies).toHaveLength(4);
+    for (const chip of answer.quickReplies ?? []) {
+      expect(chip.length).toBeLessThanOrEqual(30);
+      expect(arabic.test(chip), chip).toBe(arabic.test(message));
+    }
+    expect(answer.summary).toBeNull();
+  });
+
+  it.each(['Bonjour', 'Hello there', 'مرحبا أحتاج مساعدة', 'شنوة نعمل', 'chnowa na3mel'])(
+    'tapping a chip of "%s" finds the trade it names, in the same language',
+    (message) => {
+      const { quickReplies } = keywordFallback(message);
+      const trades = (quickReplies ?? []).map((chip) => {
+        const answer = keywordFallback(chip);
+        expect(answer.action, chip).toBe('suggest_providers');
+        expect(answer.language, chip).toBe(keywordFallback(message).language);
+        return answer.category;
+      });
+
+      expect(trades).toEqual(['plumbing', 'electricity', 'ac-repair', 'locksmith']);
+    },
+  );
+
+  it('asks nothing in an emergency, and gives no chip and no summary', () => {
+    for (const message of [
+      'ri7et gaz fel cuisine',
+      'odeur de gaz',
+      'فما نار في الدار',
+      'tkahrabt',
+    ]) {
+      const answer = keywordFallback(message);
+
+      expect(answer.action).toBe('answer');
+      expect(answer.quickReplies ?? []).toEqual([]);
+      expect(answer.summary ?? null).toBeNull();
+      expect(answer.reply).not.toContain('?');
+    }
+  });
+
+  it('gives no chip when it suggests providers', () => {
+    const answer = keywordFallback('3andi mochkla fel kahraba');
+
+    expect(answer.action).toBe('suggest_providers');
+    expect(answer.quickReplies ?? []).toEqual([]);
+  });
+});

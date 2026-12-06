@@ -1,7 +1,32 @@
 import { authJson } from '@/lib/auth/responses';
 
+import type { ChatReply } from './types';
+
 // 404: the conversation does not exist, or it belongs to somebody else. The same answer for both, so
 // nobody can find out which conversation ids exist.
 export function conversationNotFound(): Response {
   return authJson({ error: { code: 'NOT_FOUND', message: 'Conversation not found.' } }, 404);
+}
+
+// The answer of POST /api/chat: the fields of the reply that the app needs, and the id of the
+// conversation. `safety` is not in it (it is for the server and the admin). `quickReplies` is always a
+// list, and only a question (ask_more) has some; `summary` is always there, and only
+// suggest_providers and open_booking have one: whatever else a model sent is dropped.
+export function chatAnswer(conversationId: string, answer: ChatReply): Response {
+  const { reply, category, urgency, action, language } = answer;
+  const asksMore = action === 'ask_more';
+  const hasProblem = action === 'suggest_providers' || action === 'open_booking';
+  return authJson(
+    {
+      conversationId,
+      reply,
+      category,
+      urgency,
+      action,
+      language,
+      quickReplies: asksMore ? (answer.quickReplies ?? []) : [],
+      summary: hasProblem ? (answer.summary ?? null) : null,
+    },
+    200,
+  );
 }

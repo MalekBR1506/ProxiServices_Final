@@ -46,7 +46,7 @@ export const CATEGORY_KEYWORDS: Record<CategorySlug, Record<KeywordGroup, string
       'clogged',
     ],
     ar: ['سباكة', 'سباك', 'حنفية', 'تسرب', 'تسريب', 'ماسورة', 'مواسير', 'مجاري', 'حوض', 'مغسلة'],
-    derjaAr: ['روبيني', 'روبينيه', 'حنفية', 'يقطر', 'سباك', 'مسدود', 'تسرب'],
+    derjaAr: ['روبيني', 'روبينيه', 'حنفية', 'يقطر', 'سباك', 'بلومبري', 'مسدود', 'تسرب'],
     derjaLatin: [
       'robini',
       'robinet',
@@ -147,7 +147,7 @@ export const CATEGORY_KEYWORDS: Record<CategorySlug, Record<KeywordGroup, string
     fr: ['serrurerie', 'serrurier', 'serrure', 'cle', 'cles', 'cadenas', 'verrou'],
     en: ['locksmith', 'lock', 'locked', 'key', 'keys', 'padlock', 'deadbolt'],
     ar: ['حدادة', 'حداد', 'قفل', 'اقفال', 'مفتاح', 'مفاتيح'],
-    derjaAr: ['قفل', 'مفتاح', 'مفاتيح', 'حداد'],
+    derjaAr: ['قفل', 'مفتاح', 'مفاتيح', 'حداد', 'سرورة', 'سرورات'],
     derjaLatin: [
       'serrure',
       'serrourou',

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   buildContents,
   FEW_SHOT_EXAMPLES,
+  MULTI_TURN_EXAMPLES,
   MAX_HISTORY_MESSAGES,
   SYSTEM_PROMPT,
   type ChatHistoryMessage,
@@ -70,9 +71,9 @@ describe('SYSTEM_PROMPT', () => {
 });
 
 describe('FEW_SHOT_EXAMPLES', () => {
-  it('has between 4 and 9 examples', () => {
+  it('has between 4 and 11 examples', () => {
     expect(FEW_SHOT_EXAMPLES.length).toBeGreaterThanOrEqual(4);
-    expect(FEW_SHOT_EXAMPLES.length).toBeLessThanOrEqual(9);
+    expect(FEW_SHOT_EXAMPLES.length).toBeLessThanOrEqual(11);
   });
 
   it('has an example of every safety value, and a refusal always has no category and the action answer', () => {
@@ -182,7 +183,12 @@ describe('FEW_SHOT_EXAMPLES', () => {
   it('are all written in the prompt, as the exact JSON', () => {
     for (const { user, reply } of FEW_SHOT_EXAMPLES) {
       expect(SYSTEM_PROMPT).toContain(`Client: ${user}`);
-      expect(SYSTEM_PROMPT).toContain(JSON.stringify(reply));
+      const shown = {
+        ...reply,
+        quickReplies: reply.quickReplies ?? [],
+        summary: reply.summary ?? null,
+      };
+      expect(SYSTEM_PROMPT).toContain(JSON.stringify(shown));
     }
   });
 
@@ -289,5 +295,104 @@ describe('buildContents', () => {
     buildContents(history, 'new');
 
     expect(history).toEqual(copy);
+  });
+});
+
+describe('the simple diagnostic questions', () => {
+  it('tells the model the rules of the questions', () => {
+    expect(SYSTEM_PROMPT).toMatch(/up to 3 SHORT questions/);
+    expect(SYSTEM_PROMPT).toMatch(/ONE per message/);
+    expect(SYSTEM_PROMPT).toMatch(/by looking or listening, with no technical word/);
+    expect(SYSTEM_PROMPT).toMatch(/Stop asking as soon as the problem is clear/);
+    expect(SYSTEM_PROMPT).toMatch(/In an emergency .* ask NOTHING/);
+    expect(SYSTEM_PROMPT).toMatch(/"quickReplies": 2 to 4 short answers \(30 characters at most/);
+    expect(SYSTEM_PROMPT).toMatch(/set "summary" to one short line/);
+  });
+
+  it('lists the two new fields in the output format', () => {
+    expect(SYSTEM_PROMPT).toMatch(/- quickReplies: a list of 0 to 4 short answers/);
+    expect(SYSTEM_PROMPT).toMatch(/- summary: one short line about the problem/);
+  });
+
+  it('has 2 conversations of 3 turns, in derja in Latin letters and in French', () => {
+    expect(MULTI_TURN_EXAMPLES).toHaveLength(2);
+    expect(MULTI_TURN_EXAMPLES.map(({ turns }) => turns[0].reply.language)).toEqual([
+      'derja',
+      'fr',
+    ]);
+    for (const { turns } of MULTI_TURN_EXAMPLES) expect(turns).toHaveLength(3);
+  });
+
+  it.each(MULTI_TURN_EXAMPLES.map(({ turns }, index) => [index, turns] as const))(
+    'conversation %i: valid answers, one question per message, then providers with a summary',
+    (_index, turns) => {
+      for (const { user, reply } of turns) {
+        expect(chatReplySchema.parse(reply), user).toEqual(reply);
+      }
+      const [first, second, last] = turns.map(({ reply }) => reply);
+      for (const question of [first, second]) {
+        expect(question.action).toBe('ask_more');
+        expect(question.category).toBeNull();
+        expect(question.summary).toBeNull();
+        expect(question.quickReplies?.length).toBeGreaterThanOrEqual(2);
+        expect(question.reply.match(/\?/g)).toHaveLength(1);
+      }
+      expect(last.action).toBe('suggest_providers');
+      expect(last.category).not.toBeNull();
+      expect(last.quickReplies).toEqual([]);
+      expect(last.summary).toBeTruthy();
+    },
+  );
+
+  it('writes the derja conversation in the corrected style, in Latin letters', () => {
+    const [{ turns }] = MULTI_TURN_EXAMPLES;
+    const text = JSON.stringify(turns);
+
+    expect(turns[0].reply.reply).toMatch(/^Fhemtek/);
+    expect(turns[2].reply.reply).toMatch(/a3mel l 7ajz/);
+    expect(text).not.toMatch(/Mafhoum|inti tconfirmi|3ayet/);
+    expect(/[؀-ۿ]/.test(text)).toBe(false);
+  });
+
+  it('answers in the script of the client, quick replies included, in every example', () => {
+    const arabicScript = (text: string) => /[؀-ۿ]/.test(text);
+    const all = [...FEW_SHOT_EXAMPLES, ...MULTI_TURN_EXAMPLES.flatMap(({ turns }) => turns)];
+
+    for (const { user, reply } of all) {
+      for (const text of [...(reply.quickReplies ?? []), reply.summary].filter(
+        Boolean,
+      ) as string[]) {
+        expect(arabicScript(text), `${user} -> ${text}`).toBe(arabicScript(user));
+      }
+    }
+  });
+
+  it('shows the conversations in the prompt, as the exact JSON', () => {
+    for (const { turns } of MULTI_TURN_EXAMPLES) {
+      for (const { user, reply } of turns) {
+        const shown = {
+          ...reply,
+          quickReplies: reply.quickReplies ?? [],
+          summary: reply.summary ?? null,
+        };
+        expect(SYSTEM_PROMPT).toContain(`Client: ${user}`);
+        expect(SYSTEM_PROMPT).toContain(JSON.stringify(shown));
+      }
+    }
+  });
+
+  it('keeps every quick reply and every summary within the limits', () => {
+    const all = [...FEW_SHOT_EXAMPLES, ...MULTI_TURN_EXAMPLES.flatMap(({ turns }) => turns)];
+
+    for (const { reply } of all) {
+      expect(reply.quickReplies?.length ?? 0).toBeLessThanOrEqual(4);
+      for (const text of reply.quickReplies ?? []) expect(text.length).toBeLessThanOrEqual(30);
+      expect(reply.summary?.length ?? 0).toBeLessThanOrEqual(120);
+      // Only a question has quick replies, only a request for providers has a summary.
+      if (reply.action !== 'ask_more') expect(reply.quickReplies ?? []).toEqual([]);
+      if (reply.action !== 'suggest_providers' && reply.action !== 'open_booking') {
+        expect(reply.summary ?? null).toBeNull();
+      }
+    }
   });
 });

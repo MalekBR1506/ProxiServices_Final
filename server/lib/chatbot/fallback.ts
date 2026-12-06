@@ -36,6 +36,12 @@ const DERJA_ARABIC_WORDS = new Set(
   [
     'شنوة',
     'شنو',
+    // The names of the trades in derja: the quick replies of the question are some of them.
+    'ضو',
+    'كليماتيزور',
+    'بلومبري',
+    'سرورة',
+    'سرورات',
     'علاش',
     'توا',
     'برشا',
@@ -64,6 +70,10 @@ const DERJA_NEGATION_WORD = 'ما';
 
 const DERJA_LATIN_WORDS = new Set([
   'chnowa',
+  // The names of the trades in derja (the quick replies of the question).
+  'sabbak',
+  'kahrabji',
+  'klimatizour',
   'chnoua',
   'chnia',
   'mochkla',
@@ -136,6 +146,10 @@ const FRENCH_WORDS = new Set([
 ]);
 
 const ENGLISH_WORDS = new Set([
+  'plumbing',
+  'electricity',
+  'locksmith',
+  'conditioning',
   'the',
   'my',
   'is',
@@ -366,6 +380,17 @@ const ASK_MORE: Record<Script, string> = {
   derjaLatin: 'Chnowa l mochkla bedhabt? Mathalan: fuite mta3 ma, kahraba ma5douma, clim, serrure…',
 };
 
+// The quick replies of the question: the main trades, in the words of the client. Each one is a keyword of
+// the trade (tests/chatbot/fallback.test.ts checks it), so tapping it sends a message that finds the
+// category. At most 30 characters each.
+const QUICK_REPLIES: Record<Script, string[]> = {
+  fr: ['Plomberie', 'Électricité', 'Climatisation', 'Serrurerie'],
+  en: ['Plumbing', 'Electricity', 'Air conditioning', 'Locksmith'],
+  ar: ['سباكة', 'كهرباء', 'تكييف', 'أقفال'],
+  derjaAr: ['البلومبري', 'الضو', 'الكليماتيزور', 'السرّورة'],
+  derjaLatin: ['Sabbak', 'Kahrabji', 'Klimatizour', '9fal'],
+};
+
 // ---------------------------------------------------------------------------------------------
 // The answer
 // ---------------------------------------------------------------------------------------------
@@ -413,5 +438,7 @@ export function keywordFallback(message: string): ChatReply {
     action: 'ask_more',
     language,
     safety: 'ok',
+    quickReplies: QUICK_REPLIES[script],
+    summary: null,
   };
 }

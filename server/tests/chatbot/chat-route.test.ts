@@ -150,10 +150,13 @@ const GOOD = {
   language: 'derja',
   safety: 'ok',
 };
-// What the route answers: the same without `safety` (it is for the server and the admin), with the id of
-// the conversation.
-const forTheApp = (reply: Record<string, unknown>) =>
-  Object.fromEntries(Object.entries(reply).filter(([key]) => key !== 'safety'));
+// What the route answers: the same without `safety` (it is for the server and the admin), with the two
+// optional fields always there (a list and null when the model sent none), and the id of the conversation.
+const forTheApp = (reply: Record<string, unknown>) => ({
+  ...Object.fromEntries(Object.entries(reply).filter(([key]) => key !== 'safety')),
+  quickReplies: reply.quickReplies ?? [],
+  summary: reply.summary ?? null,
+});
 const ANSWER = { ...forTheApp(GOOD), conversationId: expect.any(String) };
 
 function person(id: string, role: string) {
@@ -266,7 +269,7 @@ describe('POST /api/chat: the answer', () => {
     expect(await response.json()).toEqual(ANSWER);
   });
 
-  it('gives exactly these six fields, nothing of the model that is not in the contract', async () => {
+  it('gives exactly these eight fields, nothing of the model that is not in the contract', async () => {
     sdk.generateContent.mockResolvedValue({ text: JSON.stringify({ ...GOOD, secret: 'x' }) });
 
     const body = await (await send({ message: 'bonjour' })).json();
@@ -276,7 +279,9 @@ describe('POST /api/chat: the answer', () => {
       'category',
       'conversationId',
       'language',
+      'quickReplies',
       'reply',
+      'summary',
       'urgency',
     ]);
   });
@@ -724,6 +729,8 @@ describe('POST /api/chat: when no model can answer, the keyword fallback does', 
       urgency: 'normal',
       action: 'ask_more',
       language: 'fr',
+      quickReplies: ['Plomberie', 'Électricité', 'Climatisation', 'Serrurerie'],
+      summary: null,
     });
   });
 
@@ -920,6 +927,8 @@ describe('POST /api/chat: Gemini first, Groq as the backup', () => {
       urgency: 'normal',
       action: 'suggest_providers',
       language: 'derja',
+      quickReplies: [],
+      summary: null,
     });
     expect(stored('conv-1')).toEqual([
       { role: 'USER', content: '3andi fuite fel robinet' },
@@ -1075,13 +1084,22 @@ describe('POST /api/chat: the safety of the message', () => {
     },
   );
 
-  it('does not give safety to the app: the answer keeps its six fields', async () => {
+  it('does not give safety to the app: the answer keeps its eight fields', async () => {
     sdk.generateContent.mockResolvedValue({ text: JSON.stringify(refusal('abusive')) });
 
     const body = await (await send({ message: 'un message' })).json();
 
     expect(Object.keys(body).sort()).toEqual(
-      ['action', 'category', 'conversationId', 'language', 'reply', 'urgency'].sort(),
+      [
+        'action',
+        'category',
+        'conversationId',
+        'language',
+        'quickReplies',
+        'reply',
+        'summary',
+        'urgency',
+      ].sort(),
     );
     expect(JSON.stringify(body)).not.toMatch(/safety|abusive|flag/);
   });
@@ -1269,5 +1287,193 @@ describe('POST /api/chat: the rate limit (20 messages in 10 minutes for each use
     await sendMany(20);
 
     expect((await send({ message: 'bonjour' }, null)).status).toBe(401);
+  });
+});
+
+// The simple diagnostic questions (docs/chatbot.md, "Questions"): the model asks, the app shows chips.
+const question = (text: string, quickReplies: string[]) => ({
+  reply: text,
+  category: null,
+  urgency: 'normal',
+  action: 'ask_more',
+  language: 'derja',
+  safety: 'ok',
+  quickReplies,
+  summary: null,
+});
+const asModelAnswer = (value: unknown) => ({ text: JSON.stringify(value) });
+
+describe('POST /api/chat: questions with quick replies, then providers with a summary', () => {
+  const TURN_1 = question('Fhemtek. Win l robinet bedhabt ?', ['Fel matbakh', 'Fel 7amam']);
+  const TURN_2 = question('Chfet l ma yetsarrab wala yetna9a9 bark ?', [
+    'Yetsarrab barcha',
+    'Yetna9a9 bark',
+    'Ma n3rafch',
+  ]);
+  const TURN_3 = {
+    ...GOOD,
+    urgency: 'urgent',
+    quickReplies: [],
+    summary: 'Robinet mta3 l matbakh: l ma yetsarrab barcha',
+  };
+
+  it('answers a conversation of 3 turns: question, question, providers with a summary', async () => {
+    sdk.generateContent
+      .mockResolvedValueOnce(asModelAnswer(TURN_1))
+      .mockResolvedValueOnce(asModelAnswer(TURN_2))
+      .mockResolvedValueOnce(asModelAnswer(TURN_3));
+
+    const first = await (await send({ message: '3andi mochkla fel robinet' })).json();
+    const second = await (
+      await send({ message: 'Fel matbakh', conversationId: first.conversationId })
+    ).json();
+    const third = await (
+      await send({ message: 'Yetsarrab barcha', conversationId: first.conversationId })
+    ).json();
+
+    expect(first).toEqual({
+      conversationId: 'conv-1',
+      reply: TURN_1.reply,
+      category: null,
+      urgency: 'normal',
+      action: 'ask_more',
+      language: 'derja',
+      quickReplies: ['Fel matbakh', 'Fel 7amam'],
+      summary: null,
+    });
+    expect(second).toMatchObject({
+      conversationId: 'conv-1',
+      action: 'ask_more',
+      quickReplies: ['Yetsarrab barcha', 'Yetna9a9 bark', 'Ma n3rafch'],
+      summary: null,
+    });
+    expect(third).toEqual({
+      conversationId: 'conv-1',
+      reply: TURN_3.reply,
+      category: 'plumbing',
+      urgency: 'urgent',
+      action: 'suggest_providers',
+      language: 'derja',
+      quickReplies: [],
+      summary: 'Robinet mta3 l matbakh: l ma yetsarrab barcha',
+    });
+    // The model reads the whole conversation: its own questions and the answers of the client.
+    expect(sentTexts(2)).toEqual([
+      '3andi mochkla fel robinet',
+      TURN_1.reply,
+      'Fel matbakh',
+      TURN_2.reply,
+      'Yetsarrab barcha',
+    ]);
+    // Only texts are stored: the chips and the summary are for the app.
+    expect(stored('conv-1')).toHaveLength(6);
+    expect(JSON.stringify(stored('conv-1'))).not.toMatch(/quickReplies|Robinet mta3/);
+  });
+
+  it('asks nothing in an emergency: no question, no chip, no summary', async () => {
+    const emergency = {
+      reply: 'Ouvrez les fenêtres, n’allumez rien et appelez la Protection Civile au 198.',
+      category: null,
+      urgency: 'urgent',
+      action: 'answer',
+      language: 'fr',
+      safety: 'ok',
+      quickReplies: [],
+      summary: null,
+    };
+    sdk.generateContent.mockResolvedValue(asModelAnswer(emergency));
+
+    const body = await (await send({ message: 'Ça sent le gaz dans la cuisine' })).json();
+
+    expect(body).toMatchObject({
+      urgency: 'urgent',
+      action: 'answer',
+      quickReplies: [],
+      summary: null,
+    });
+    expect(body.reply).not.toContain('?');
+  });
+
+  it('refuses 5 quick replies: the model is asked again, then the fallback answers', async () => {
+    sdk.generateContent.mockResolvedValue(
+      asModelAnswer(question('Win ?', ['a', 'b', 'c', 'd', 'e'])),
+    );
+
+    const response = await send({ message: 'bonjour' });
+    const body = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(sdk.generateContent).toHaveBeenCalledTimes(2);
+    expect(infoLog.mock.calls[0][1]).toEqual({ provider: 'fallback' });
+    expect(body.quickReplies).toEqual(['Plomberie', 'Électricité', 'Climatisation', 'Serrurerie']);
+  });
+
+  it('refuses a quick reply of more than 30 characters the same way', async () => {
+    sdk.generateContent.mockResolvedValue(asModelAnswer(question('Win ?', ['a'.repeat(31), 'b'])));
+
+    await send({ message: 'bonjour' });
+
+    expect(sdk.generateContent).toHaveBeenCalledTimes(2);
+    expect(infoLog.mock.calls[0][1]).toEqual({ provider: 'fallback' });
+  });
+
+  it('refuses a summary of more than 120 characters the same way', async () => {
+    sdk.generateContent.mockResolvedValue(asModelAnswer({ ...GOOD, summary: 'a'.repeat(121) }));
+
+    await send({ message: 'bonjour' });
+
+    expect(sdk.generateContent).toHaveBeenCalledTimes(2);
+    expect(infoLog.mock.calls[0][1]).toEqual({ provider: 'fallback' });
+  });
+
+  it('asks Groq when Gemini sends invalid quick replies, and Groq answers with chips', async () => {
+    sdk.generateContent.mockResolvedValue(
+      asModelAnswer(question('Win ?', ['a', 'b', 'c', 'd', 'e'])),
+    );
+    groq.fetch.mockResolvedValue(groqAnswer(TURN_1));
+
+    const body = await (await send({ message: '3andi mochkla fel robinet' })).json();
+
+    expect(body.quickReplies).toEqual(['Fel matbakh', 'Fel 7amam']);
+    expect(infoLog.mock.calls[0][1]).toEqual({ provider: 'groq' });
+  });
+
+  it('gives no safety to the app even with chips and a summary', async () => {
+    sdk.generateContent.mockResolvedValue(asModelAnswer(TURN_3));
+
+    const text = await (await send({ message: 'bonjour' })).text();
+
+    expect(text).not.toContain('safety');
+    expect(Object.keys(JSON.parse(text)).sort()).toEqual(
+      [
+        'action',
+        'category',
+        'conversationId',
+        'language',
+        'quickReplies',
+        'reply',
+        'summary',
+        'urgency',
+      ].sort(),
+    );
+  });
+
+  it('keeps chips for a question only and a summary for a request for providers only', async () => {
+    sdk.generateContent.mockResolvedValueOnce(
+      asModelAnswer({ ...GOOD, quickReplies: ['a', 'b'], summary: 'Fuite au robinet' }),
+    );
+    sdk.generateContent.mockResolvedValueOnce(
+      asModelAnswer({
+        ...refusal('off_topic'),
+        quickReplies: ['a', 'b'],
+        summary: 'Un match de foot',
+      }),
+    );
+
+    const providers = await (await send({ message: 'un' })).json();
+    const other = await (await send({ message: 'deux' })).json();
+
+    expect(providers).toMatchObject({ quickReplies: [], summary: 'Fuite au robinet' });
+    expect(other).toMatchObject({ action: 'answer', quickReplies: [], summary: null });
   });
 });

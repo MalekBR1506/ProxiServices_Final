@@ -80,17 +80,21 @@ app  ──message──▶  server (POST /api/chat, planned)  ──▶  Gemini
   "action": "suggest_providers", // "ask_more" | "suggest_providers" | "open_booking" | "answer"
   "language": "fr", // "fr" | "ar" | "derja" | "en"
   "safety": "ok", // "ok" | "off_topic" | "abusive" | "harmful"
+  "quickReplies": [], // optional: 0 to 4 answers to the question, 30 characters at most each
+  "summary": null, // optional: one line about the problem (suggest_providers / open_booking), else null
 }
 ```
 
-| Field      | Rules                                                                                                       |
-| ---------- | ----------------------------------------------------------------------------------------------------------- |
-| `reply`    | Required, not empty, at most 600 characters. Same language (and script) as the client's message.            |
-| `category` | A slug of the list below, or `null` when there is no trade for the problem. Anything else is invalid.       |
-| `urgency`  | `urgent` only for danger or damage that is growing (water leak, burning smell, locked out at night).        |
-| `action`   | What the app does next, see below.                                                                          |
-| `language` | Language of the client's message. Derja is `derja` whatever the script.                                     |
-| `safety`   | What the model thinks of the client's message, see "Safety" below. Required: a reply without it is invalid. |
+| Field          | Rules                                                                                                                                                                                               |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `reply`        | Required, not empty, at most 600 characters. Same language (and script) as the client's message.                                                                                                    |
+| `category`     | A slug of the list below, or `null` when there is no trade for the problem. Anything else is invalid.                                                                                               |
+| `urgency`      | `urgent` only for danger or damage that is growing (water leak, burning smell, locked out at night).                                                                                                |
+| `action`       | What the app does next, see below.                                                                                                                                                                  |
+| `language`     | Language of the client's message. Derja is `derja` whatever the script.                                                                                                                             |
+| `safety`       | What the model thinks of the client's message, see "Safety" below. Required: a reply without it is invalid.                                                                                         |
+| `quickReplies` | Optional, up to 4 strings of at most 30 characters, in the language and script of the client. A longer list or a longer string makes the whole reply invalid. Only an `ask_more` question has some. |
+| `summary`      | Optional, a string of at most 120 characters or `null`. Only `suggest_providers` and `open_booking` have one.                                                                                       |
 
 **Actions**
 
@@ -108,6 +112,36 @@ Consistency rules, checked by zod after the structure: `suggest_providers` and `
 a provider: `category: null`, `urgency: "urgent"`, `action: "answer"`, and the reply tells the client
 to get to safety first and to call the Protection Civile (198). For urgent damage a provider can fix
 (a water leak), the category is set and the providers are suggested.
+
+## Questions
+
+Before it suggests providers, the bot asks up to **3 short questions**, **one per message**, so that the
+provider gets a clear description. The rules, which are in the system prompt:
+
+- A question is something anyone can answer by looking or listening, with no technical word: where is
+  it, what do you see, hear or smell, since when, is it getting worse. Never a part, a brand or a measure.
+- It stops as soon as the problem is clear enough to choose a trade, or when the client does not know,
+  or after 3 questions (the model counts its own questions in the conversation).
+- **In an emergency it asks nothing**: the safety reply comes first (see "Emergencies").
+- Each question comes with 2 to 4 `quickReplies`, as the client would say them; the last one can be a way
+  out ("Ma n3rafch", "Je ne sais pas"). The app (M10) shows them as chips; a tap sends the text of the
+  chip as the next message.
+- With `suggest_providers` or `open_booking` the bot gives a `summary`, one line such as "Robinet de la
+  cuisine: l ma yetsarrab barcha"; M10 prefills the description of the booking with it. No price, name
+  or personal data.
+- The prompt has 2 examples of a conversation of 3 turns (derja in Latin letters, and French).
+- The route gives the app `quickReplies` (always a list) only for `ask_more` and `summary` (always there,
+  `null` if none) only for `suggest_providers` and `open_booking`; the stored message keeps only the text.
+- The keyword fallback also asks: its `ask_more` has 4 quick replies, the main trades (plumbing,
+  electricity, AC, locksmith) in the words of the client's language, and tapping one finds the trade.
+
+## Derja style
+
+When the client writes derja the reply follows the style of the native speaker of the team: it starts
+with "Fhemtek" (فهمتك), writes "l" and not "el", uses short sentences, joins the negation to the verb
+(matmess, matarja3ch), says "a3mel l 7ajz" (اعمل الحجز) and "kallem" (كلّم), and keeps the French word
+for technical things (robinet, disjoncteur, interrupteur, clim). It is in the system prompt and in
+every derja example; `tests/chatbot/prompt.test.ts` checks the examples.
 
 ## Safety
 
