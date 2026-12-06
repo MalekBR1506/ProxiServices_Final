@@ -11,7 +11,8 @@ import { authStrings } from './strings';
 // email) and the "Se déconnecter" button, which asks for a confirmation first. There is no logout
 // route on the server: signOut() deletes the token and the user from the phone, then the root layout
 // (lib/auth-routes.ts) closes the tabs and opens the login.
-export function AccountSection() {
+// `title` is the heading of the tab: "Profil" for a client and a provider, "Résumé" for an admin.
+export function AccountSection({ title = authStrings.profileTitle }: Readonly<{ title?: string }>) {
   const { colors, typography, spacing, auth } = useTheme();
   const { user, signOut } = useAuth();
   const [confirming, setConfirming] = useState(false);
@@ -28,7 +29,7 @@ export function AccountSection() {
   return (
     <View style={{ gap: spacing.lg }}>
       <Text accessibilityRole="header" style={[typography.title, { color: colors.text }]}>
-        {authStrings.profileTitle}
+        {title}
       </Text>
 
       {user ? (

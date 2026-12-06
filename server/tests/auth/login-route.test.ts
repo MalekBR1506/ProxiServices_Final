@@ -53,6 +53,16 @@ beforeEach(() => {
       createdAt: new Date('2026-12-01T10:00:00Z'),
       updatedAt: new Date('2026-12-01T10:00:00Z'),
     },
+    {
+      id: 'admin-1',
+      name: 'Admin ProxiService',
+      email: 'admin@proxiservice.tn',
+      phone: '+21620123456',
+      passwordHash: storedHash,
+      role: 'ADMIN',
+      createdAt: new Date('2026-12-04T10:00:00Z'),
+      updatedAt: new Date('2026-12-04T10:00:00Z'),
+    },
   ];
   findUnique.mockReset().mockImplementation(async ({ where, select }) => {
     const row = rows.find((candidate) => candidate.email === where.email);
@@ -112,6 +122,15 @@ describe('POST /api/auth/login: success', () => {
 
     expect(await verifyToken(client.token)).toEqual({ userId: 'user-1', role: 'CLIENT' });
     expect(await verifyToken(provider.token)).toEqual({ userId: 'user-2', role: 'PROVIDER' });
+  });
+
+  it('logs in the demo admin: 200, the role ADMIN and a token that carries it', async () => {
+    const response = await login({ email: 'admin@proxiservice.tn', password: PASSWORD });
+    const body = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(body.user.role).toBe('ADMIN');
+    expect(await verifyToken(body.token)).toEqual({ userId: 'admin-1', role: 'ADMIN' });
   });
 
   it('finds the user whatever the case or the spaces of the email', async () => {
@@ -205,6 +224,97 @@ describe('POST /api/auth/login: 401 INVALID_CREDENTIALS', () => {
     ).text();
 
     expect(text).not.toContain('token');
+  });
+});
+
+describe('POST /api/auth/login: a provider that an admin suspended (403 ACCOUNT_SUSPENDED)', () => {
+  const SUSPENDED_ANSWER = {
+    error: { code: 'ACCOUNT_SUSPENDED', message: 'This account is suspended.' },
+  };
+  const loginProvider = (password = PASSWORD) =>
+    login({ email: 'provider@proxiservice.tn', password });
+
+  it('is refused with 403, never cached, and gets no token', async () => {
+    rows[1].providerProfile = { status: 'SUSPENDED' };
+
+    const response = await loginProvider();
+    const text = await response.text();
+
+    expect(response.status).toBe(403);
+    expect(response.headers.get('cache-control')).toBe('no-store');
+    expect(JSON.parse(text)).toEqual(SUSPENDED_ANSWER);
+    expect(text).not.toContain('token');
+  });
+
+  it('asks the database for the status of the profile, in the same query', async () => {
+    await loginProvider();
+
+    expect(findUnique).toHaveBeenCalledTimes(1);
+    expect(findUnique.mock.calls[0][0].select.providerProfile).toEqual({
+      select: { status: true },
+    });
+  });
+
+  it.each(['APPROVED', 'PENDING'])(
+    'lets a %s provider in (a pending one finishes their profile)',
+    async (status) => {
+      rows[1].providerProfile = { status };
+
+      const response = await loginProvider();
+      const body = await response.json();
+
+      expect(response.status).toBe(200);
+      expect(body.user.role).toBe('PROVIDER');
+      expect(await verifyToken(body.token)).toEqual({ userId: 'user-2', role: 'PROVIDER' });
+    },
+  );
+
+  it('does not put the provider profile in the answer', async () => {
+    rows[1].providerProfile = { status: 'APPROVED' };
+
+    const body = await (await loginProvider()).json();
+
+    expect(Object.keys(body.user).sort()).toEqual([
+      'createdAt',
+      'email',
+      'id',
+      'name',
+      'phone',
+      'role',
+    ]);
+  });
+
+  it('keeps the same 401 for a WRONG password: only someone who knows the password learns it', async () => {
+    rows[1].providerProfile = { status: 'SUSPENDED' };
+
+    const wrong = await loginProvider('Wrong1234');
+    const unknown = await login({ email: 'nobody@proxiservice.tn', password: 'Wrong1234' });
+
+    expect(wrong.status).toBe(401);
+    expect(await wrong.json()).toEqual(WRONG_ANSWER);
+    expect(unknown.status).toBe(401);
+  });
+
+  it('compares the password before it looks at the status (same work, same time)', async () => {
+    rows[1].providerProfile = { status: 'SUSPENDED' };
+
+    await loginProvider();
+
+    expect(verifyPassword).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not touch clients and admins', async () => {
+    for (const email of ['client@proxiservice.tn', 'admin@proxiservice.tn']) {
+      expect((await login({ email, password: PASSWORD })).status).toBe(200);
+    }
+  });
+
+  it('lets the provider in again once the admin approves them again', async () => {
+    rows[1].providerProfile = { status: 'SUSPENDED' };
+    expect((await loginProvider()).status).toBe(403);
+
+    rows[1].providerProfile = { status: 'APPROVED' };
+    expect((await loginProvider()).status).toBe(200);
   });
 });
 

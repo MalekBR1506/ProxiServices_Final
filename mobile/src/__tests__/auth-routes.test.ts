@@ -10,6 +10,13 @@ const client: User = {
   createdAt: '2026-12-01T10:00:00.000Z',
 };
 const provider: User = { ...client, id: 'user-2', name: 'Sami Trabelsi', role: 'PROVIDER' };
+const admin: User = {
+  ...client,
+  id: 'user-3',
+  name: 'Admin ProxiService',
+  email: 'admin@proxiservice.tn',
+  role: 'ADMIN',
+};
 
 function opened(user: User | null): RouteGroup[] {
   return ROUTE_GROUPS.filter((group) => canOpenGroup(user, group));
@@ -28,10 +35,19 @@ describe('homeHref: the first screen', () => {
     expect(homeHref(provider)).toBe('/requests');
   });
 
-  it('is always in a group that the user may open (no redirect loop)', () => {
-    const groupOf = { '/login': 'auth', '/home': 'client', '/requests': 'provider' } as const;
+  it('is the overview tab for an admin', () => {
+    expect(homeHref(admin)).toBe('/overview');
+  });
 
-    for (const user of [null, client, provider]) {
+  it('is always in a group that the user may open (no redirect loop)', () => {
+    const groupOf = {
+      '/login': 'auth',
+      '/home': 'client',
+      '/requests': 'provider',
+      '/overview': 'admin',
+    } as const;
+
+    for (const user of [null, client, provider, admin]) {
       expect(canOpenGroup(user, groupOf[homeHref(user)])).toBe(true);
     }
   });
@@ -50,25 +66,37 @@ describe('canOpenGroup: who may open what', () => {
     expect(opened(provider)).toEqual(['provider', 'app']);
   });
 
+  it('admin: the admin tabs and the shared screens, nothing else', () => {
+    expect(opened(admin)).toEqual(['admin', 'app']);
+  });
+
   it('a client can not open the provider tabs, and a provider can not open the client tabs', () => {
     expect(canOpenGroup(client, 'provider')).toBe(false);
     expect(canOpenGroup(provider, 'client')).toBe(false);
   });
 
-  it('nobody can open the admin tabs until the ADMIN role exists (M15)', () => {
+  it('only an admin can open the admin tabs', () => {
+    expect(canOpenGroup(admin, 'admin')).toBe(true);
     for (const user of [null, client, provider]) {
       expect(canOpenGroup(user, 'admin')).toBe(false);
     }
   });
 
+  it('an admin can not open the client tabs or the provider tabs, and nobody else can open them either', () => {
+    expect(canOpenGroup(admin, 'client')).toBe(false);
+    expect(canOpenGroup(admin, 'provider')).toBe(false);
+  });
+
   it('a logged-in user can not open the login screens', () => {
     expect(canOpenGroup(client, 'auth')).toBe(false);
     expect(canOpenGroup(provider, 'auth')).toBe(false);
+    expect(canOpenGroup(admin, 'auth')).toBe(false);
   });
 
   it('the shared screens (provider/[id], booking, chat, review, ui-kit) are for any logged-in user and closed when logged out', () => {
     expect(canOpenGroup(client, 'app')).toBe(true);
     expect(canOpenGroup(provider, 'app')).toBe(true);
+    expect(canOpenGroup(admin, 'app')).toBe(true);
     expect(canOpenGroup(null, 'app')).toBe(false);
   });
 

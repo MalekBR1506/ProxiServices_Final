@@ -43,18 +43,19 @@ Every error has the same shape. `fields` is present only for validation errors.
 }
 ```
 
-| HTTP | `code`                  | When                                                                          |
-| ---- | ----------------------- | ----------------------------------------------------------------------------- |
-| 400  | `VALIDATION_ERROR`      | The body or a query parameter is missing, has the wrong type or breaks a rule |
-| 401  | `UNAUTHENTICATED`       | No token, or the token is invalid or expired                                  |
-| 401  | `INVALID_CREDENTIALS`   | Login with a wrong email or a wrong password                                  |
-| 403  | `FORBIDDEN`             | The user's role is not allowed to do this                                     |
-| 404  | `NOT_FOUND`             | The resource does not exist, or it belongs to someone else                    |
-| 409  | `EMAIL_TAKEN`           | Register with an email that already has an account                            |
-| 409  | `SLOT_TAKEN`            | The provider already has an active booking at that time                       |
-| 409  | `INVALID_TRANSITION`    | The booking cannot go from its current status to the requested one            |
-| 409  | `BOOKING_NOT_COMPLETED` | A review was sent for a booking that is not `COMPLETED`                       |
-| 409  | `REVIEW_ALREADY_EXISTS` | The booking already has a review                                              |
+| HTTP | `code`                  | When                                                                                       |
+| ---- | ----------------------- | ------------------------------------------------------------------------------------------ |
+| 400  | `VALIDATION_ERROR`      | The body or a query parameter is missing, has the wrong type or breaks a rule              |
+| 401  | `UNAUTHENTICATED`       | No token, or the token is invalid or expired                                               |
+| 401  | `INVALID_CREDENTIALS`   | Login with a wrong email or a wrong password                                               |
+| 403  | `FORBIDDEN`             | The user's role is not allowed to do this                                                  |
+| 403  | `ACCOUNT_SUSPENDED`     | Login of a provider that an admin suspended (the password was right)                       |
+| 404  | `NOT_FOUND`             | The resource does not exist, or it belongs to someone else                                 |
+| 409  | `EMAIL_TAKEN`           | Register with an email that already has an account                                         |
+| 409  | `SLOT_TAKEN`            | The provider already has an active booking at that time                                    |
+| 409  | `INVALID_TRANSITION`    | The booking (or the provider, for an admin) cannot go from its status to the requested one |
+| 409  | `BOOKING_NOT_COMPLETED` | A review was sent for a booking that is not `COMPLETED`                                    |
+| 409  | `REVIEW_ALREADY_EXISTS` | The booking already has a review                                                           |
 
 The `message` is in English and meant for developers. The app shows its own translated text, chosen
 from `code`.
@@ -95,7 +96,7 @@ The answers that carry a token, a user or an authentication error are never cach
 | `name`      | string |                                                          |
 | `email`     | string | Always lowercase                                         |
 | `phone`     | string | Always `+216` followed by 8 digits                       |
-| `role`      | string | `CLIENT` or `PROVIDER`                                   |
+| `role`      | string | `CLIENT`, `PROVIDER` or `ADMIN`                          |
 | `createdAt` | string | ISO 8601 date                                            |
 
 ### Register
@@ -108,7 +109,7 @@ The answers that carry a token, a user or an authentication error are never cach
 | `email`    | string | yes      | A valid email, 254 characters at most. It is stored in lowercase                                                                                                        |
 | `phone`    | string | yes      | A Tunisian number: 8 digits starting with 2 to 9, with or without `+216`. Spaces, dots and dashes are allowed (`22 123 456`, `+216 22123456`). Stored as `+216XXXXXXXX` |
 | `password` | string | yes      | At least 8 characters, with at least one letter and one digit, and **at most 72 bytes** (a letter with an accent or an Arabic letter counts for 2 bytes)                |
-| `role`     | string | yes      | `CLIENT` or `PROVIDER`                                                                                                                                                  |
+| `role`     | string | yes      | `CLIENT` or `PROVIDER` (nobody can register as `ADMIN`: admin accounts are made by the seed)                                                                            |
 
 ```json
 {
@@ -159,6 +160,11 @@ The password is compared exactly: spaces and capital letters count. The email is
 | ------------------------- | ------------------------------------------------------------------------------ |
 | 400 `VALIDATION_ERROR`    | A field is missing or malformed; or the body is not valid JSON (`fields.body`) |
 | 401 `INVALID_CREDENTIALS` | Wrong email or wrong password                                                  |
+| 403 `ACCOUNT_SUSPENDED`   | The password is right, but an admin suspended this provider                    |
+
+A provider whose profile is `PENDING` (waiting for an admin) can log in, to complete the profile. A
+`SUSPENDED` one can not: the 403 is only sent after the password was checked, so a wrong password is
+still the same 401 for everybody. The app shows its own text for `ACCOUNT_SUSPENDED`.
 
 ### Current user
 
@@ -170,6 +176,9 @@ No body. Success: `200` with `{ "user": <user object> }`. The user is read from 
 | Error                 | When                                                           |
 | --------------------- | -------------------------------------------------------------- |
 | 401 `UNAUTHENTICATED` | No token, an invalid or expired token, or the user was deleted |
+
+A provider that an admin suspended also gets this 401 on every route, with the token they already
+hold: the app then signs them out, and the login answers 403 `ACCOUNT_SUSPENDED`.
 
 The 401 is always the same, whatever is wrong with the token: message `Not logged in.` and header
 `WWW-Authenticate: Bearer`. A server without `JWT_SECRET` answers a
@@ -195,6 +204,159 @@ The 403 is `{ "error": { "code": "FORBIDDEN", "message": "You don't have access 
 with `Cache-Control: no-store`. A user who is not logged in always gets the 401, never the 403. The
 role is read from the database at each request, so a role that was changed applies at once, even to
 a token that was signed before.
+
+## Admin
+
+Every route under `/api/admin/` is for admins only. The rules are the same for all of them:
+
+- The caller must be logged in (`Authorization: Bearer <token>`) **and have the role `ADMIN`**. There
+  is no middleware: each route starts with `requireRole(request, 'ADMIN')` (see "Protecting a
+  route"), before it reads the body or the database. A test (`server/tests/admin/guard.test.ts`)
+  fails when a route in that folder does not.
+- Not logged in: 401 `UNAUTHENTICATED`. Logged in with another role (a client, a provider): 403
+  `FORBIDDEN`. An admin is the only role that passes, and an admin is not allowed on the routes of
+  clients or providers.
+- Every answer is `Cache-Control: no-store`.
+- Admin accounts can not be created through the API (register refuses `ADMIN`): the seed creates the
+  demo admin `admin@proxiservice.tn`.
+- The routes of the reports (list, handle) are built by Imen (I18) and documented with them.
+
+| Method  | Path                        | What it does                       |
+| ------- | --------------------------- | ---------------------------------- |
+| `GET`   | `/api/admin/stats`          | The numbers of the overview screen |
+| `GET`   | `/api/admin/providers`      | The providers, with their status   |
+| `PATCH` | `/api/admin/providers/[id]` | Approve or suspend a provider      |
+
+### Stats
+
+`GET /api/admin/stats` (admin only). No parameters. Success: `200` with `{ "stats": { ... } }`.
+Everything is counted by the database. Every key is always present: a value with nothing to count is
+`0` (or `null` for the average of no review).
+
+```json
+{
+  "stats": {
+    "users": { "total": 23, "clients": 1, "providers": 21, "admins": 1 },
+    "providers": { "pending": 0, "approved": 21, "suspended": 0 },
+    "reviews": { "count": 7, "average": 4.3 },
+    "bookings": {
+      "thisWeek": 3,
+      "byStatus": {
+        "PENDING": 1,
+        "ACCEPTED": 1,
+        "DECLINED": 1,
+        "IN_PROGRESS": 1,
+        "COMPLETED": 7,
+        "CANCELLED": 1
+      }
+    },
+    "bookingsPerWeek": [
+      { "weekStart": "2026-10-19", "count": 0 },
+      { "weekStart": "2026-10-26", "count": 0 },
+      { "weekStart": "2026-11-02", "count": 0 },
+      { "weekStart": "2026-11-09", "count": 2 },
+      { "weekStart": "2026-11-16", "count": 4 },
+      { "weekStart": "2026-11-23", "count": 1 },
+      { "weekStart": "2026-11-30", "count": 5 },
+      { "weekStart": "2026-12-07", "count": 3 }
+    ]
+  }
+}
+```
+
+| Field                         | Meaning                                                                                    |
+| ----------------------------- | ------------------------------------------------------------------------------------------ |
+| `users`                       | Accounts by role (`total` is the sum)                                                      |
+| `providers`                   | Provider profiles by validation status                                                     |
+| `reviews`                     | Number of reviews, and the average rating rounded to 1 decimal (`null` when there is none) |
+| `bookings.byStatus`           | Bookings by status, the six values of `BookingStatus`                                      |
+| `bookings.thisWeek`           | Bookings **made** this week (`createdAt`); it is the last item of `bookingsPerWeek`        |
+| `bookingsPerWeek`             | The last 8 weeks, **oldest first**, with `0` for a week without a booking                  |
+| `bookingsPerWeek[].weekStart` | The Monday of the week, `YYYY-MM-DD`                                                       |
+
+A week starts on **Monday at 00:00 in Tunis time (Africa/Tunis)**, not in UTC: a booking made on
+Sunday at 23:59 in Tunis is in the old week, one made on Monday at 00:00 is in the new one.
+
+Not in the answer yet:
+
+- `reports.open`: the reports are built by Imen (I18), who adds this number when the `Report` model
+  exists.
+- The bookings by trade ("Par métier" of the overview screen) and a choice of period (7 days,
+  30 days, 12 months): on request, when the overview screen needs them.
+
+### Providers
+
+A provider profile has a `status`: `PENDING` (a new provider, waiting for an admin), `APPROVED` or
+`SUSPENDED`. Only an `APPROVED` provider is listed by the public search.
+
+**List:** `GET /api/admin/providers` (admin only), newest account first.
+
+| Parameter | Type    | Default | Rule                                                                           |
+| --------- | ------- | ------- | ------------------------------------------------------------------------------ |
+| `status`  | string  | all     | `PENDING`, `APPROVED` or `SUSPENDED` (capitals); no value lists every provider |
+| `page`    | integer | `1`     | 1 or more                                                                      |
+| `limit`   | integer | `20`    | from 1 to 50                                                                   |
+
+Success: `200` with `{ "items": [...], "page": 1, "limit": 20, "total": 21 }`. An empty page is not an
+error. A bad parameter is a `400 VALIDATION_ERROR` with the problem under its name in `fields`.
+
+```json
+{
+  "items": [
+    {
+      "id": "cmx8xpjt400007ger3clxqtdg",
+      "name": "Sami Trabelsi",
+      "email": "provider@proxiservice.tn",
+      "phone": "+21698765432",
+      "delegation": "Ben Arous",
+      "bio": "Plombier et électricien avec 10 ans d’expérience.",
+      "categories": [
+        { "slug": "plumbing", "nameFr": "Plomberie", "nameAr": "سباكة", "nameEn": "Plumbing" }
+      ],
+      "servicesCount": 3,
+      "ratingAvg": 4.5,
+      "ratingCount": 12,
+      "status": "PENDING",
+      "registeredAt": "2026-12-04T09:30:00.000Z"
+    }
+  ],
+  "page": 1,
+  "limit": 20,
+  "total": 1
+}
+```
+
+`id` is the id of the provider **profile** (the one the `PATCH` below takes), and `registeredAt` is when
+the account was created. The email and the phone are shown because the route is for admins only.
+Nothing secret is in the answer.
+
+**Approve or suspend:** `PATCH /api/admin/providers/{id}` (admin only), with the body
+`{ "action": "approve" }` or `{ "action": "suspend" }`. Success: `200` with `{ "provider": { ... } }`, the
+same object as an item of the list, with its new `status`.
+
+| Action    | From                   | To          |
+| --------- | ---------------------- | ----------- |
+| `approve` | `PENDING`, `SUSPENDED` | `APPROVED`  |
+| `suspend` | `PENDING`, `APPROVED`  | `SUSPENDED` |
+
+Approving a `SUSPENDED` provider reinstates it, and suspending a `PENDING` one rejects it. The change is
+made in one step, so two admins who click at the same moment can not both win.
+
+| Error                    | When                                                                                   |
+| ------------------------ | -------------------------------------------------------------------------------------- |
+| 400 `VALIDATION_ERROR`   | `action` is missing or is not `approve` or `suspend`; or the body is not a JSON object |
+| 404 `NOT_FOUND`          | There is no provider profile with this id                                              |
+| 409 `INVALID_TRANSITION` | The status does not allow the action (for example approving an `APPROVED` provider)    |
+
+What a status means for the provider:
+
+- `PENDING`: can log in and complete the profile, but is not listed by the search.
+- `APPROVED`: listed by the search and can receive bookings.
+- `SUSPENDED`: **can not log in** (403 `ACCOUNT_SUSPENDED`, see "Log in"), the token they hold stops
+  working at once (401 on every route), and they are not listed.
+
+No notification is sent to the provider when the status changes. Imen's I11 can add
+`PROVIDER_APPROVED` and `PROVIDER_SUSPENDED` notifications later.
 
 ## Bookings
 

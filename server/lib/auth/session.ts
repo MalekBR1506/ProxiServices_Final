@@ -10,7 +10,7 @@ const MIN_SECRET_LENGTH = 32;
 
 // Roles a token may carry. Typed with the Prisma enum, so a role that does not exist is a type error.
 // A role that is not in this list (for example a new one added later) is refused until it is added here.
-const ROLES: readonly Role[] = ['CLIENT', 'PROVIDER'];
+const ROLES: readonly Role[] = ['CLIENT', 'PROVIDER', 'ADMIN'];
 
 export type Session = { userId: string; role: Role };
 

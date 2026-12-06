@@ -7,7 +7,7 @@ import type { User } from './session';
 //   (auth)      the screens for someone who is logged out: login, register
 //   (client)    the tabs of a client
 //   (provider)  the tabs of a provider
-//   (admin)     the tabs of an admin: closed for everybody until the ADMIN role exists (M15)
+//   (admin)     the tabs of an admin (the role ADMIN, M15)
 //   (app)       every other screen: provider/[id], booking/new, chat, review/[bookingId], ui-kit...
 //               open to any logged-in user, whatever the role, closed when logged out
 //
@@ -25,15 +25,21 @@ export function canOpenGroup(user: User | null, group: RouteGroup): boolean {
     case 'provider':
       return user?.role === 'PROVIDER';
     case 'admin':
-      // There is no ADMIN role yet (AGENTS.md): the admin tabs are placeholders, not reachable.
-      return false;
+      return user?.role === 'ADMIN';
     case 'app':
       return user !== null;
   }
 }
 
 // The first screen after the app opens, and after a login or a logout.
-export function homeHref(user: User | null): '/login' | '/home' | '/requests' {
+export function homeHref(user: User | null): '/login' | '/home' | '/requests' | '/overview' {
   if (user === null) return '/login';
-  return user.role === 'PROVIDER' ? '/requests' : '/home';
+  switch (user.role) {
+    case 'ADMIN':
+      return '/overview';
+    case 'PROVIDER':
+      return '/requests';
+    case 'CLIENT':
+      return '/home';
+  }
 }

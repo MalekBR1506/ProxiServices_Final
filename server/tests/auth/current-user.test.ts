@@ -23,15 +23,16 @@ const row = {
 };
 
 // Behaves like Prisma: returns only the selected fields of the row it finds for `where.id`.
-function fakeFindUnique(rows: (typeof row)[]) {
+function fakeFindUnique(rows: Record<string, unknown>[]) {
   findUnique.mockImplementation(
-    async ({ where, select }: { where: { id: string }; select: Record<string, boolean> }) => {
+    async ({ where, select }: { where: { id: string }; select: Record<string, unknown> }) => {
       const found = rows.find((candidate) => candidate.id === where.id);
       if (!found) return null;
       return Object.fromEntries(
         Object.entries(select)
           .filter(([, picked]) => picked)
-          .map(([key]) => [key, found[key as keyof typeof found]]),
+          // A user without a provider profile has `providerProfile: null`, like in Prisma.
+          .map(([key]) => [key, found[key] ?? null]),
       );
     },
   );
@@ -78,9 +79,10 @@ describe('getCurrentUser', () => {
 
     expect(findUnique).toHaveBeenCalledTimes(1);
     const { where, select } = findUnique.mock.calls[0][0];
+    const { providerProfile, ...userFields } = select;
     expect(where).toEqual({ id: 'user-123' });
     expect(select).not.toHaveProperty('passwordHash');
-    expect(Object.keys(select).sort()).toEqual([
+    expect(Object.keys(userFields).sort()).toEqual([
       'createdAt',
       'email',
       'id',
@@ -88,7 +90,9 @@ describe('getCurrentUser', () => {
       'phone',
       'role',
     ]);
-    expect(Object.values(select).every((picked) => picked === true)).toBe(true);
+    expect(Object.values(userFields).every((picked) => picked === true)).toBe(true);
+    // Besides the user, only the status of the provider profile is read, to refuse suspended providers.
+    expect(providerProfile).toEqual({ select: { status: true } });
   });
 
   it('gives the role from the database, not the one written in the token', async () => {
@@ -156,5 +160,68 @@ describe('getCurrentUser', () => {
 
     expect(await getCurrentUser(requestWith(`Bearer ${token}`))).toBeNull();
     expect(findUnique).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('getCurrentUser: providers and their status', () => {
+  const provider = {
+    ...row,
+    id: 'provider-1',
+    email: 'provider@proxiservice.tn',
+    role: 'PROVIDER',
+  };
+
+  async function userWithStatus(status: string | null) {
+    fakeFindUnique([{ ...provider, providerProfile: status ? { status } : null }]);
+    const token = await signToken({ userId: 'provider-1', role: 'PROVIDER' });
+    return getCurrentUser(requestWith(`Bearer ${token}`));
+  }
+
+  it.each(['APPROVED', 'PENDING'])(
+    'returns a %s provider (a pending one can finish their profile)',
+    async (status) => {
+      const user = await userWithStatus(status);
+
+      expect(user?.id).toBe('provider-1');
+      expect(user?.role).toBe('PROVIDER');
+    },
+  );
+
+  it('returns null for a SUSPENDED provider: the token they hold stops working at once', async () => {
+    expect(await userWithStatus('SUSPENDED')).toBeNull();
+  });
+
+  it('returns a provider without a profile, and a client, whatever their (absent) status', async () => {
+    expect((await userWithStatus(null))?.id).toBe('provider-1');
+    fakeFindUnique([row]);
+    const token = await signToken({ userId: 'user-123', role: 'CLIENT' });
+    expect((await getCurrentUser(requestWith(`Bearer ${token}`)))?.id).toBe('user-123');
+  });
+
+  it('never returns the provider profile: only the six safe fields, even for a provider', async () => {
+    const user = await userWithStatus('APPROVED');
+
+    expect(Object.keys(user ?? {}).sort()).toEqual([
+      'createdAt',
+      'email',
+      'id',
+      'name',
+      'phone',
+      'role',
+    ]);
+    expect(user).not.toHaveProperty('providerProfile');
+  });
+
+  it('refuses the token again when the admin suspends the provider after the first request', async () => {
+    const token = await signToken({ userId: 'provider-1', role: 'PROVIDER' });
+    const request = () => getCurrentUser(requestWith(`Bearer ${token}`));
+    fakeFindUnique([{ ...provider, providerProfile: { status: 'APPROVED' } }]);
+    expect(await request()).not.toBeNull();
+
+    fakeFindUnique([{ ...provider, providerProfile: { status: 'SUSPENDED' } }]);
+    expect(await request()).toBeNull();
+
+    fakeFindUnique([{ ...provider, providerProfile: { status: 'APPROVED' } }]); // reinstated
+    expect(await request()).not.toBeNull();
   });
 });

@@ -22,7 +22,7 @@ makes every commit. Do not use the Copilot coding agent or any cloud agent.
   Arabic (RTL) and English, and light and dark themes.
 - Server: validate every input with Zod, answer errors in the shape of `docs/api-contract.md` when it
   exists, use Prisma through `server/lib/prisma.ts`, never write raw SQL with string concatenation.
-  A schema change needs a migration that Rania reviews. Roles are `CLIENT` and `PROVIDER` only.
+  A schema change needs a migration that Rania reviews. Roles are `CLIENT`, `PROVIDER` and `ADMIN` (nobody can register as `ADMIN`).
 - Never write secrets in code, comments or tests. Never commit `.env`.
 - Commit messages: Conventional Commits (`feat(api): add health route`). **No AI attribution:** no
   `Co-authored-by` line for an AI, no "Generated with ..." or "Made-with" line.
