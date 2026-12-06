@@ -39,7 +39,7 @@ describe('askAssistant', () => {
   it('returns the answer of Gemini and does not call Groq', async () => {
     providers.gemini.mockResolvedValue(FROM_GEMINI);
 
-    expect(await askAssistant(contents)).toBe(FROM_GEMINI);
+    expect(await askAssistant(contents, 'bonjour')).toBe(FROM_GEMINI);
     expect(providers.groq).not.toHaveBeenCalled();
   });
 
@@ -47,7 +47,7 @@ describe('askAssistant', () => {
     providers.gemini.mockRejectedValue(new LlmError('timeout'));
     providers.groq.mockResolvedValue(FROM_GROQ);
 
-    await askAssistant(contents);
+    await askAssistant(contents, 'bonjour');
 
     expect(providers.gemini).toHaveBeenCalledWith(contents);
     expect(providers.groq).toHaveBeenCalledWith(contents);
@@ -57,22 +57,37 @@ describe('askAssistant', () => {
     providers.gemini.mockRejectedValue(new LlmError('request_failed', 503));
     providers.groq.mockResolvedValue(FROM_GROQ);
 
-    expect(await askAssistant(contents)).toBe(FROM_GROQ);
+    expect(await askAssistant(contents, 'bonjour')).toBe(FROM_GROQ);
   });
 
-  it('throws the error of Groq, the last one, when both fail', async () => {
-    const fromGroq = new LlmError('invalid_reply');
+  it('returns the keyword fallback when both fail, and logs provider fallback', async () => {
     providers.gemini.mockRejectedValue(new LlmError('timeout'));
-    providers.groq.mockRejectedValue(fromGroq);
+    providers.groq.mockRejectedValue(new LlmError('invalid_reply'));
 
-    await expect(askAssistant(contents)).rejects.toBe(fromGroq);
+    const answer = await askAssistant(contents, 'ri7et gaz fel cuisine');
+
+    expect(answer).toMatchObject({ urgency: 'urgent', category: null, action: 'answer' });
+    expect(answer.safety).toBe('ok');
+    expect(console.info).toHaveBeenCalledWith('chat: the assistant answered', {
+      provider: 'fallback',
+    });
+  });
+
+  it('asks more when the fallback finds no category', async () => {
+    providers.gemini.mockRejectedValue(new LlmError('not_configured'));
+    providers.groq.mockRejectedValue(new LlmError('not_configured'));
+
+    expect(await askAssistant(contents, 'bonjour')).toMatchObject({
+      action: 'ask_more',
+      category: null,
+    });
   });
 
   it('does not hide a bug: an error that is not an LlmError is thrown at once, Groq is not asked', async () => {
     const bug = new TypeError('a bug in our code');
     providers.gemini.mockRejectedValue(bug);
 
-    await expect(askAssistant(contents)).rejects.toBe(bug);
+    await expect(askAssistant(contents, 'bonjour')).rejects.toBe(bug);
     expect(providers.groq).not.toHaveBeenCalled();
   });
 });

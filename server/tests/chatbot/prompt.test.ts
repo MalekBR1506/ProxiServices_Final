@@ -70,9 +70,9 @@ describe('SYSTEM_PROMPT', () => {
 });
 
 describe('FEW_SHOT_EXAMPLES', () => {
-  it('has between 4 and 8 examples', () => {
+  it('has between 4 and 9 examples', () => {
     expect(FEW_SHOT_EXAMPLES.length).toBeGreaterThanOrEqual(4);
-    expect(FEW_SHOT_EXAMPLES.length).toBeLessThanOrEqual(8);
+    expect(FEW_SHOT_EXAMPLES.length).toBeLessThanOrEqual(9);
   });
 
   it('has an example of every safety value, and a refusal always has no category and the action answer', () => {
@@ -100,6 +100,19 @@ describe('FEW_SHOT_EXAMPLES', () => {
       expect(chatReplySchema.parse(reply)).toEqual(reply);
     },
   );
+
+  it('has an example of derja mixed with French, answered in derja', () => {
+    const mixed = FEW_SHOT_EXAMPLES.find(
+      ({ user }) => /fuite|évier/.test(user) && /3andi/.test(user),
+    );
+
+    expect(mixed?.reply.language).toBe('derja');
+    expect(mixed?.reply.reply).toMatch(/9rab|3andek/);
+  });
+
+  it('tells the model that derja mixed with French is answered in derja', () => {
+    expect(SYSTEM_PROMPT).toMatch(/Derja mixed with French or English words is still derja/);
+  });
 
   it('covers derja in both scripts, French and English', () => {
     const arabicScript = (text: string) => /[؀-ۿ]/.test(text);

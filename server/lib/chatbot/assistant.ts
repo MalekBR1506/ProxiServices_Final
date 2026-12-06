@@ -1,16 +1,17 @@
+import { keywordFallback } from './fallback';
 import { callGroq } from './groq';
 import { LlmError, callModel } from './llm';
 import type { GeminiContent } from './prompt';
 import type { ChatReply } from './types';
 
-// Which model answers the client (docs/chatbot.md, "Method"): Gemini first, then Groq when Gemini fails
-// for any reason (not set up, too slow, refused, quota, invalid answer). When both fail the last error
-// is thrown, and the route answers 503. TODO(M9 step 7): the keyword fallback comes after Groq.
+// Who answers the client (docs/chatbot.md, "Method" and "Fallback"): Gemini first, then Groq when Gemini
+// fails for any reason (not set up, too slow, refused, quota, invalid answer), then the keyword fallback
+// when Groq fails too. So the client always gets an answer: this function never throws an LlmError.
 //
 // The logs only say which provider answered or failed, and why (the kind and the HTTP status). They
 // never hold the message of the client, the answer, a key or a model name.
 
-type Provider = 'gemini' | 'groq';
+type Provider = 'gemini' | 'groq' | 'fallback';
 
 async function attempt(
   provider: Provider,
@@ -32,12 +33,20 @@ async function attempt(
   }
 }
 
-export async function askAssistant(contents: readonly GeminiContent[]): Promise<ChatReply> {
+// `contents` is what the models read (the history and the new message). `message` is the new message
+// alone, already masked: it is all the keyword fallback reads.
+export async function askAssistant(
+  contents: readonly GeminiContent[],
+  message: string,
+): Promise<ChatReply> {
   const fromGemini = await attempt('gemini', callModel, contents);
   if (!(fromGemini instanceof LlmError)) return fromGemini;
 
   const fromGroq = await attempt('groq', callGroq, contents);
   if (!(fromGroq instanceof LlmError)) return fromGroq;
 
-  throw fromGroq;
+  const provider: Provider = 'fallback';
+  const reply = keywordFallback(message);
+  console.info('chat: the assistant answered', { provider });
+  return reply;
 }

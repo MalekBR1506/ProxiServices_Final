@@ -684,11 +684,7 @@ describe('POST /api/chat: 400', () => {
   );
 });
 
-describe('POST /api/chat: 503 when the assistant can not answer', () => {
-  const UNAVAILABLE = {
-    error: { code: 'ASSISTANT_UNAVAILABLE', message: 'The assistant is not available now.' },
-  };
-
+describe('POST /api/chat: when no model can answer, the keyword fallback does', () => {
   it.each([
     ['the key is empty', () => vi.stubEnv('LLM_API_KEY', '')],
     ['the model is empty', () => vi.stubEnv('LLM_MODEL', '')],
@@ -712,37 +708,50 @@ describe('POST /api/chat: 503 when the assistant can not answer', () => {
           text: JSON.stringify({ ...GOOD, category: 'gardening' }),
         }),
     ],
-  ])('answers 503 ASSISTANT_UNAVAILABLE when %s', async (_name, setUp) => {
+  ])('answers 200, never 503, when %s (and Groq is down)', async (_name, setUp) => {
     setUp();
 
     const response = await send({ message: 'bonjour' });
 
-    expect(response.status).toBe(503);
+    expect(response.status).toBe(200);
     expect(response.headers.get('cache-control')).toBe('no-store');
-    expect(await response.json()).toEqual(UNAVAILABLE);
+    expect(await response.json()).toEqual({
+      conversationId: 'conv-1',
+      reply: expect.any(String),
+      category: null,
+      urgency: 'normal',
+      action: 'ask_more',
+      language: 'fr',
+    });
   });
 
-  it('saves the message of the user but no reply, in a new conversation', async () => {
+  it('saves the message of the user and the fixed reply, in a new conversation', async () => {
     sdk.generateContent.mockRejectedValue(new TypeError('fetch failed'));
 
     const response = await send({ message: '3andi fuite fel robinet' });
+    const body = await response.json();
 
-    expect(response.status).toBe(503);
     expect(db.conversations).toHaveLength(1);
-    expect(stored('conv-1')).toEqual([{ role: 'USER', content: '3andi fuite fel robinet' }]);
+    expect(stored('conv-1')).toEqual([
+      { role: 'USER', content: '3andi fuite fel robinet' },
+      { role: 'ASSISTANT', content: body.reply },
+    ]);
   });
 
-  it('saves the message of the user but no reply, in an existing conversation', async () => {
+  it('saves both messages in an existing conversation', async () => {
     seedConversation('conv-seed', 'client-1', 2);
     sdk.generateContent.mockRejectedValue(new TypeError('fetch failed'));
 
     const response = await send({ message: 'nouveau', conversationId: 'conv-seed' });
+    const body = await response.json();
 
-    expect(response.status).toBe(503);
+    expect(response.status).toBe(200);
+    expect(body.conversationId).toBe('conv-seed');
     expect(stored('conv-seed')).toEqual([
       { role: 'USER', content: 'm01' },
       { role: 'ASSISTANT', content: 'm02' },
       { role: 'USER', content: 'nouveau' },
+      { role: 'ASSISTANT', content: body.reply },
     ]);
   });
 
@@ -751,16 +760,7 @@ describe('POST /api/chat: 503 when the assistant can not answer', () => {
 
     await send({ message: 'tel 22 123 456' });
 
-    expect(stored('conv-1')).toEqual([{ role: 'USER', content: 'tel [phone]' }]);
-  });
-
-  it('does not give a conversationId in the 503', async () => {
-    sdk.generateContent.mockRejectedValue(new TypeError('fetch failed'));
-
-    const text = await (await send({ message: 'bonjour' })).text();
-
-    expect(text).not.toContain('conv-1');
-    expect(text).not.toContain('conversationId');
+    expect(stored('conv-1')[0]).toEqual({ role: 'USER', content: 'tel [phone]' });
   });
 
   it('says nothing about the key, the model or the message in the answer', async () => {
@@ -770,11 +770,11 @@ describe('POST /api/chat: 503 when the assistant can not answer', () => {
 
     expect(text).not.toContain(KEY);
     expect(text).not.toContain(MODEL);
-    expect(text).not.toContain('fuite');
+    expect(text).not.toContain('secrete');
     expect(text).not.toContain('22 123 456');
   });
 
-  it('logs which provider failed, the kind and the status, and never the message, a key or a model', async () => {
+  it('logs which provider failed, then that the fallback answered, and never the message, a key or a model', async () => {
     sdk.generateContent.mockRejectedValue(Object.assign(new Error(`key ${KEY}`), { status: 429 }));
     groq.fetch.mockRejectedValue(new TypeError(`fetch failed for ${GROQ_KEY}`));
 
@@ -787,6 +787,9 @@ describe('POST /api/chat: 503 when the assistant can not answer', () => {
       status: 429,
     });
     expect(errorLog.mock.calls[1][1]).toEqual({ provider: 'groq', kind: 'request_failed' });
+    expect(infoLog.mock.calls.map((call: unknown[]) => call[1])).toEqual([
+      { provider: 'fallback' },
+    ]);
     const logged = JSON.stringify([...errorLog.mock.calls, ...infoLog.mock.calls]);
     for (const secret of [KEY, MODEL, GROQ_KEY, GROQ_MODEL]) expect(logged).not.toContain(secret);
     expect(logged).not.toMatch(/fuite|secrete|22 123 456|amine@/);
@@ -899,60 +902,93 @@ describe('POST /api/chat: Gemini first, Groq as the backup', () => {
     expect(errorLog.mock.calls[0][1]).toEqual({ provider: 'gemini', kind: 'not_configured' });
   });
 
-  it('answers 503 when Gemini and Groq both fail, and saves the message of the user', async () => {
+  it('answers 200 with the keyword fallback when Gemini and Groq both fail, and saves both messages', async () => {
     sdk.generateContent.mockRejectedValue(Object.assign(new Error('quota'), { status: 429 }));
     groq.fetch.mockImplementation(async () => new Response('{}', { status: 500 }));
 
     const response = await send({ message: '3andi fuite fel robinet' });
+    const body = await response.json();
 
-    expect(response.status).toBe(503);
+    expect(response.status).toBe(200);
     expect(response.headers.get('cache-control')).toBe('no-store');
-    expect(await response.json()).toEqual({
-      error: { code: 'ASSISTANT_UNAVAILABLE', message: 'The assistant is not available now.' },
+    expect(body).toEqual({
+      conversationId: 'conv-1',
+      reply: expect.any(String),
+      category: 'plumbing',
+      urgency: 'normal',
+      action: 'suggest_providers',
+      language: 'derja',
     });
-    expect(stored('conv-1')).toEqual([{ role: 'USER', content: '3andi fuite fel robinet' }]);
+    expect(stored('conv-1')).toEqual([
+      { role: 'USER', content: '3andi fuite fel robinet' },
+      { role: 'ASSISTANT', content: body.reply },
+    ]);
     expect(errorLog.mock.calls.map((call: unknown[]) => call[1])).toEqual([
       { provider: 'gemini', kind: 'request_failed', status: 429 },
       { provider: 'groq', kind: 'request_failed', status: 500 },
     ]);
-    expect(infoLog).not.toHaveBeenCalled();
+    expect(infoLog).toHaveBeenCalledTimes(1);
+    expect(infoLog.mock.calls[0][1]).toEqual({ provider: 'fallback' });
   });
 
-  it('answers 503 when Gemini fails and Groq answers with garbage twice', async () => {
+  it('answers a danger first when no model can answer: urgent, no category, 198', async () => {
+    sdk.generateContent.mockRejectedValue(new TypeError('fetch failed'));
+
+    const response = await send({ message: 'ri7et gaz fel cuisine' });
+    const body = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(body).toMatchObject({ category: null, urgency: 'urgent', action: 'answer' });
+    expect(body.reply).toContain('198');
+    expect(flagsOf('conv-1').every((message) => message.flag === null)).toBe(true);
+  });
+
+  it('asks more when no model answers and no category is found', async () => {
+    sdk.generateContent.mockRejectedValue(new TypeError('fetch failed'));
+
+    const response = await send({ message: 'bonjour' });
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ category: null, action: 'ask_more' });
+  });
+
+  it('uses the fallback when Gemini fails and Groq answers with garbage twice', async () => {
     sdk.generateContent.mockRejectedValue(new TypeError('fetch failed'));
     groq.fetch.mockImplementation(async () => groqAnswer({ ...GROQ_GOOD, category: 'gardening' }));
 
     const response = await send({ message: 'bonjour' });
 
-    expect(response.status).toBe(503);
+    expect(response.status).toBe(200);
     expect(groq.fetch).toHaveBeenCalledTimes(2);
     expect(errorLog.mock.calls[1][1]).toEqual({ provider: 'groq', kind: 'invalid_reply' });
+    expect(infoLog.mock.calls[0][1]).toEqual({ provider: 'fallback' });
   });
 
   it.each([
     ['GROQ_API_KEY', ''],
     ['GROQ_MODEL', ''],
   ])(
-    'skips Groq when %s is empty: no request is made, and the answer is 503',
+    'skips Groq when %s is empty: no request is made, and the fallback answers',
     async (name, value) => {
       vi.stubEnv(name, value);
       sdk.generateContent.mockRejectedValue(new TypeError('fetch failed'));
 
       const response = await send({ message: 'bonjour' });
 
-      expect(response.status).toBe(503);
+      expect(response.status).toBe(200);
       expect(groq.fetch).not.toHaveBeenCalled();
       expect(errorLog.mock.calls[1][1]).toEqual({ provider: 'groq', kind: 'not_configured' });
+      expect(infoLog.mock.calls[0][1]).toEqual({ provider: 'fallback' });
     },
   );
 
-  it('answers 503 when neither provider is set up, and calls nobody', async () => {
+  it('answers with the fallback when neither provider is set up, and calls nobody', async () => {
     vi.stubEnv('LLM_API_KEY', '');
     vi.stubEnv('GROQ_API_KEY', '');
 
     const response = await send({ message: 'bonjour' });
 
-    expect(response.status).toBe(503);
+    expect(response.status).toBe(200);
     expect(sdk.generateContent).not.toHaveBeenCalled();
     expect(groq.fetch).not.toHaveBeenCalled();
   });
@@ -1086,24 +1122,28 @@ describe('POST /api/chat: the safety of the message', () => {
     expect(flagsOf('conv-1')[0].flag).toBe('harmful');
   });
 
-  it('flags nothing when no model answers (503): there is no judgment', async () => {
+  it('flags nothing when no model answers (keyword fallback): there is no judgment', async () => {
     sdk.generateContent.mockRejectedValue(new TypeError('fetch failed'));
 
     const response = await send({ message: 'un message' });
 
-    expect(response.status).toBe(503);
+    expect(response.status).toBe(200);
     expect(prismaMock.chatMessage.update).not.toHaveBeenCalled();
-    expect(flagsOf('conv-1')).toEqual([{ role: 'USER', content: 'un message', flag: null }]);
+    expect(flagsOf('conv-1').map(({ role, flag }) => ({ role, flag }))).toEqual([
+      { role: 'USER', flag: null },
+      { role: 'ASSISTANT', flag: null },
+    ]);
   });
 
-  it('treats an answer without safety as invalid: it asks again, then Groq, then 503', async () => {
+  it('treats an answer without safety as invalid: it asks again, then Groq, then the fallback', async () => {
     const withoutSafety = forTheApp(GOOD);
     sdk.generateContent.mockResolvedValue({ text: JSON.stringify(withoutSafety) });
 
     const response = await send({ message: 'bonjour' });
 
-    expect(response.status).toBe(503);
+    expect(response.status).toBe(200);
     expect(sdk.generateContent).toHaveBeenCalledTimes(2);
+    expect(infoLog.mock.calls[0][1]).toEqual({ provider: 'fallback' });
     expect(prismaMock.chatMessage.update).not.toHaveBeenCalled();
   });
 

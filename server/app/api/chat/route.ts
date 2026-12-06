@@ -11,16 +11,15 @@ import {
   startConversation,
 } from '@/lib/chatbot/conversations';
 import { askAssistant } from '@/lib/chatbot/assistant';
-import { LlmError } from '@/lib/chatbot/llm';
 import { maskPersonalData } from '@/lib/chatbot/privacy';
 import { buildContents, type ChatHistoryMessage } from '@/lib/chatbot/prompt';
-import { assistantUnavailable, conversationNotFound } from '@/lib/chatbot/responses';
+import { conversationNotFound } from '@/lib/chatbot/responses';
 import { chatRequestSchema } from '@/lib/validation/chat';
 
 // The chatbot: a message of a logged in user, answered by the model. Body { message, conversationId?,
 // lat?, lng? }. Without conversationId a new conversation starts; with one, the message continues it
 // (the model reads the last messages of it). Answers 200 { conversationId, reply, category, urgency,
-// action, language }, 400, 401, 404 or 503. See docs/api-contract.md, "Chat".
+// action, language }, 400, 401 or 404. See docs/api-contract.md, "Chat".
 export async function POST(request: Request) {
   const auth = await requireUser(request);
   if (auth instanceof Response) return auth;
@@ -55,19 +54,17 @@ export async function POST(request: Request) {
     messageId = await addMessage(conversationId, 'USER', text);
   }
 
-  // The message of the client is saved even when no model answers: only the answer is missing.
-  try {
-    // Gemini, then Groq (lib/chatbot/assistant.ts, which also logs which one answered or failed).
-    const { reply, category, urgency, action, language, safety } = await askAssistant(
-      buildContents(history, text),
-    );
-    await addMessage(conversationId, 'ASSISTANT', reply);
-    // The model judged the message of the client: anything but ok is flagged for the admin. The app does
-    // not get `safety`: it is for the server and the admin, not for the screen of the client.
-    if (safety !== 'ok') await flagMessage(messageId, safety);
-    return authJson({ conversationId, reply, category, urgency, action, language }, 200);
-  } catch (error) {
-    if (!(error instanceof LlmError)) throw error;
-    return assistantUnavailable();
-  }
+  // The message of the client is saved before anybody answers, so it is kept whatever happens next.
+  // Gemini, then Groq, then the keyword fallback (lib/chatbot/assistant.ts, which also logs which one
+  // answered or failed): there is always an answer, so this route never answers 503.
+  const { reply, category, urgency, action, language, safety } = await askAssistant(
+    buildContents(history, text),
+    text,
+  );
+  await addMessage(conversationId, 'ASSISTANT', reply);
+  // A model judged the message of the client: anything but ok is flagged for the admin. The keyword
+  // fallback judges nothing (its safety is always ok), so it never flags. The app does not get `safety`:
+  // it is for the server and the admin, not for the screen of the client.
+  if (safety !== 'ok') await flagMessage(messageId, safety);
+  return authJson({ conversationId, reply, category, urgency, action, language }, 200);
 }

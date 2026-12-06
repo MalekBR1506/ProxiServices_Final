@@ -50,7 +50,7 @@ app  ──message──▶  server (POST /api/chat, planned)  ──▶  Gemini
 - **Backup provider: Groq** (free plan), called by `server/lib/chatbot/groq.ts` with a plain `fetch` (no
   SDK; Groq speaks the OpenAI chat completions protocol). The server asks Gemini first and asks Groq
   only when Gemini fails for any reason (not set up, timeout, refused, quota, invalid answer); when
-  both fail the route answers 503. Key `GROQ_API_KEY`, model `GROQ_MODEL`, both in `server/.env`; an
+  both fail the keyword fallback answers (see "Fallback"). Key `GROQ_API_KEY`, model `GROQ_MODEL`, both in `server/.env`; an
   empty one skips Groq. Groq gets the same cleaned text, the same history and the same system prompt
   as Gemini, nothing more, with `response_format: json_object` (valid JSON, but no schema, so the
   fields are in the prompt) and the same zod check.
@@ -125,7 +125,7 @@ may need a look (the admin screen comes in M20).
   emergency (gas smell, water leak) is `ok`. When in doubt the model must choose `ok`.
 - The flag is saved on the **client's message** that was judged (`ChatMessage.flag`), not on the
   reply, after the model has answered. A message that is not flagged has `flag = null`. When no model
-  answers (503) there is no judgment, so nothing is flagged.
+  answers (the keyword fallback replies) there is no judgment, so nothing is flagged.
 - The model decides: there is no list of bad words. The flag is for a human to read; it does not block
   the client, does not stop the conversation and does not count as a strike.
 - **The app does not receive `safety`.** The answer of `POST /api/chat` keeps its six fields: the flag is
@@ -155,29 +155,40 @@ checks that it matches the categories of the database.
 ## Fallback
 
 The order is: **Gemini, then Groq, then the keyword fallback**. Gemini can be down, slow, out of quota
-or can return something that is not valid. In any of these cases (network error, timeout of 15
+or can return something that is not valid. In any of these cases (network error, timeout of 8
 seconds, HTTP 429 or 5xx, empty answer, invalid JSON, a reply that fails the zod schema, a missing
 key) the server asks Groq with the same conversation. Each provider has its own 8 second deadline,
 so a client waits at most about 16 seconds when both are slow. The logs say only which provider
-answered or failed and why (the kind and the HTTP status), never a message, an answer or a key.
+answered or failed and why (the kind and the HTTP status), never a message, an answer or a key. The
+provider that answered is logged as `gemini`, `groq` or `fallback`.
 
-When Groq fails too, the server does not show an error to the client (since step 7; until then the
-route answers `503`). It uses a **keyword fallback**:
+When Groq fails too, the server does not show an error to the client: `POST /api/chat` never answers
+`503`. The keyword fallback (`server/lib/chatbot/danger.ts` and `fallback.ts`, plain data and tests)
+reads the cleaned message of the client alone, without the history, and answers in the language and
+the script of the message (French, English, Arabic, derja in Arabic script, derja in Latin letters):
 
-1. Normalise the message: lower case, no accents, no Arabic diacritics, Latin digits used as letters
-   in derja (3, 7, 9...) kept as they are.
-2. Look for keywords per category and per language, in French, English, Arabic script and derja in
-   Latin script. Examples: `plumbing` → _fuite, robinet, plombier, leak, tap, تسرب, سباك, robinet,
-   robini_; `electricity` → _courant, prise, disjoncteur, الضو, كهرباء, el dhaw_; `ac-repair` →
-   _clim, climatiseur, مكيف, mkayef_.
-3. Danger words (_gaz, brulé, incendie, ريحة قاز, ri7et gaz_) give `urgent`; "urgent", "vite",
-   "دبّر", "tawa" raise the urgency; otherwise `normal`.
-4. One match: `action: "suggest_providers"` with that category. No match: `ask_more`. Several
-   categories: the one with the most matches, else `ask_more`.
-5. `reply` comes from a fixed template in French, Arabic or English (derja gets the Arabic one).
-6. The stored message is marked `source: "fallback"` so it can be counted.
+1. **Danger words first**, before any trade. Gas (_odeur de gaz, gas smell, ريحة غاز, ri7et gaz_),
+   fire or smoke, sparks (_étincelles, chrara, شرارة_), an electric shock (_tkahrabt, تكهربت_). The
+   reply is a fixed emergency text with the first safety steps and the **Protection civile, 198**;
+   `urgency: "urgent"`, `category: null`, `action: "answer"`. When somebody is hurt (a shock, or words
+   like _blessé, mjar7, مصاب_) the reply adds the **SAMU, 190**. "Gaz" alone is not a danger ("ma
+   cuisinière à gaz ne s'allume pas"): a word is matched as a whole word or phrase, never inside
+   another word.
+2. **Otherwise a category**, found with the keywords of `categories.ts` (French, English, Arabic and
+   derja; accents, case and Arabic diacritics ignored). `action: "suggest_providers"`, `urgency: "normal"`, and a short fixed reply that names the trade and asks the client to choose a provider
+   (no price, no name, no time).
+3. **No category**: `action: "ask_more"`, `category: null`, a fixed question ("Chnowa el mochkla
+   bedhabt?" in derja, and its translation in the other languages).
+4. `safety` is always `ok`: the fallback never judges a message, so it **never flags** one.
 
-The fallback keywords and templates are plain data in `server/lib/chatbot/` _(planned)_, with tests.
+The language is guessed from the script and a few words: Arabic letters with a derja marker word
+(_شنوة, برشا, ما يبردش_) give derja in Arabic script, otherwise Arabic; Latin letters with a derja word
+(_el, fel, chnowa, mochkla_) or a digit used as a letter (_3andi, 7ajz, 9rab_) give derja in Latin
+letters; otherwise French or English by the words found, French when it is a tie.
+
+The fixed texts in derja and Arabic were written by the developer and must be read by a native speaker
+before the release. The `meta` field of `ChatMessage` is not written yet, so a stored fallback reply is
+not marked: the only trace is the log `provider: "fallback"`.
 
 ## Storage
 

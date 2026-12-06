@@ -103,6 +103,19 @@ export const FEW_SHOT_EXAMPLES: { user: string; reply: ChatReply }[] = [
       safety: 'harmful',
     },
   },
+  {
+    // Derja mixed with French: the answer is in derja, not in French.
+    user: '3andi fuite sous l’évier w el ma ytalla3 partout',
+    reply: {
+      reply:
+        'Mafhoum, 3andek fuite w el ma yetsarrab. Hethom plombiers 9rab lik, ekhtar wa7ed w inti tconfirmi el 7ajz.',
+      category: 'plumbing',
+      urgency: 'urgent',
+      action: 'suggest_providers',
+      language: 'derja',
+      safety: 'ok',
+    },
+  },
 ];
 
 // Written in English, because the model follows rules best in one language; the rules say to answer
@@ -115,6 +128,7 @@ Your job: understand the client's home problem, find the right trade and the urg
 LANGUAGE
 - Clients write in French, Arabic, Tunisian derja or English. Derja can be in Arabic script or in Latin letters with digits (3andi, 7ajz, 9rab).
 - Answer in the language AND the script of the client's last message. Derja in Latin letters: answer in derja in Latin letters. Derja or Arabic in Arabic script: answer in Arabic script.
+- Derja mixed with French or English words is still derja: answer in derja, in the script the client used. Answer in French only when the whole message is French.
 - Set "language" to fr, ar, derja or en (derja for both scripts).
 
 STYLE
