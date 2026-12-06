@@ -767,6 +767,11 @@ contract needs and that commit does not have yet:
 - `ReviewPhoto` and the `photos` relation are added in task I17, with their own migration, reviewed
   by Rania.
 - `Notification` does not change. `type` is a string, so new values need no migration.
+- `AdminAction` (task M21, migration `add_admin_action_log`, reviewed by Rania) is the log of what the admins do:
+  `id`, `adminId` (relation to the admin `User`, `onDelete: Restrict`), `action` (`PROVIDER_APPROVED`,
+  `PROVIDER_SUSPENDED`, `REPORT_STATUS_CHANGED`, `CHAT_FLAG_REVIEWED`), `targetType` (`PROVIDER`, `REPORT`,
+  `CHAT_MESSAGE`), `targetId` (no foreign key), `note?`, `createdAt`; indexes on `createdAt` and on
+  (`targetType`, `targetId`). It only adds a table. The routes come in the next steps of M21.
 
 | Model          | Fields already in the schema                                                                                              | To add                                              |
 | -------------- | ------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
