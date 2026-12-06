@@ -217,9 +217,9 @@ a `userId` is only reachable with its id.
   position of the client. The position is used on our server, for the provider search only.
 - **Why:** the free tier may use the data to improve Google's products. A client can still type
   personal data in a message, so the server removes phone numbers and email addresses from the text
-  before it is sent (the stored message keeps the original). The prompt also tells the bot not to
+  before it is sent (the stored message is this same masked text, never the original). The prompt also tells the bot not to
   ask for personal data.
-- **Message length:** at most 500 characters; longer is refused with 400 `VALIDATION_ERROR`.
+- **Message length:** at most 1000 characters; longer is refused with 400 `VALIDATION_ERROR`.
 - **History:** the last 10 messages of the conversation are sent, older ones are dropped.
 - **Rate limit:** our own, in front of the models: 20 messages per 10 minutes for each logged in user,
   then 429 `RATE_LIMITED` with a `Retry-After` header (seconds). It is checked before the message is saved
@@ -254,4 +254,4 @@ What the bot should answer for these messages (this table also becomes test data
 - The route, its request and response format and its error codes: the task that builds the route
   adds them to `docs/api-contract.md`.
 - The chat screen in the app.
-- The final values of the limits (500 characters, 10 messages, 20 per minute) and of the timeout.
+- The final values of the limits (1000 characters, 10 messages, 20 per 10 minutes) and of the timeout.

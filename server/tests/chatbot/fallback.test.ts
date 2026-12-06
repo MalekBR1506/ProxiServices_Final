@@ -101,6 +101,45 @@ describe('keywordFallback: an emergency comes first', () => {
     expect(electric).toMatch(/disjoncteur/);
   });
 
+  it('uses the corrected derja texts in Arabic script, word for word', () => {
+    const reply = (message: string) => keywordFallback(message).reply;
+    const hurt = ' كان فمّا شكون مجروح، كلّم زادة السامو على 190.';
+
+    expect(reply('فما ريحة غاز في الكوزينة')).toBe(
+      'حلّ الشبابك، ما تشعّل شي وما تمسّ حتى بريزة. سكّر روبيني الغاز كان تنجّم، اخرج من الدار وكلّم الحماية المدنية على 198.',
+    );
+    expect(reply('فما نار في الدار توا')).toBe(
+      'اخرج من الدار توّا وابعد على النار. كلّم الحماية المدنية على 198 وما ترجعش للدار قبل ما يجيو.',
+    );
+    expect(reply('فما شرارة من الفيشة، ضو شرر')).toBe(
+      'وقّف الضو من الديزونكتور وما تمسّ حتى شي. كان فمّا نار ولا دخان، اخرج وكلّم الحماية المدنية على 198.',
+    );
+    expect(reply('تكهربت وأنا نبدل الضو')).toBe(
+      'ما تمسّوش كان الضو مازال. وقّف الضو من الديزونكتور وكلّم السامو على 190 توّا.',
+    );
+    expect(reply('فما ريحة غاز وواحد مصاب').endsWith(hurt)).toBe(true);
+    expect(reply('فما واحد مصاب في العمارة')).toBe(
+      'كلّم السامو على 190 توّا واقعد مع الشخص. كان الخطر مازال (غاز، نار، ضو)، ابعد وكلّم زادة الحماية المدنية على 198.',
+    );
+    expect(reply('الضو يقطع كل شوية في الدار')).toBe(
+      'فهمتك، عندك مشكل في الضو. هاو الصنايعية القراب ليك، اختار واحد واعمل الحجز.',
+    );
+    expect(reply('شنوة المشكل')).toBe(
+      'شنوّة المشكل بالضبط؟ مثلاً: فويت ماء، ضو مقصوص، كليماتيزور، سرّورة…',
+    );
+  });
+
+  it('names the trades as the native speaker wrote them', () => {
+    expect(keywordFallback('el clim ma tkhdemch').reply).toContain('fel clim.');
+    expect(keywordFallback('n7eb sebagha lel dar').reply).toContain('fel sbigha');
+    expect(keywordFallback('el ghassala ma tkhdemch').reply).toContain('fel électroménager');
+    expect(keywordFallback('الكليماتيزور ما يبردش').reply).toContain('في الكليماتيزور');
+    expect(keywordFallback('ri7et gaz w wa7ed mjar7').reply).toMatch(
+      /Ken famma wa7ed mjar7, kallem zeda l SAMU 3al 190.$/,
+    );
+    expect(keywordFallback('wa7ed mjar7 fel dar').reply).toContain('w o93ed m3a l chakhs');
+  });
+
   it('uses the corrected derja texts, word for word', () => {
     expect(keywordFallback('ri7et gaz fel cuisine').reply).toBe(
       '7ell chbebek, ma tcha3el chay w matmess 7atta interrupteur. Sakker robinet l gaz ken tnajjem, okhrej mel dar w kallem l Protection Civile 3al 198.',

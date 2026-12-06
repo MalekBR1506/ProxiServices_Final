@@ -220,7 +220,7 @@ const EMERGENCY: Record<Exclude<DangerKind, 'hurt'>, Record<Script, string>> = {
     en: 'Open the windows, do not light anything and do not touch any switch. Close the gas valve if you can, leave the home and call the Civil Protection on 198.',
     ar: 'افتح النوافذ ولا تشعل أي شيء ولا تلمس أي مفتاح كهربائي. أغلق صنبور الغاز إن استطعت، واخرج من المنزل واتصل بالحماية المدنية على 198.',
     derjaAr:
-      'حل شبابيكك، ما تشعل شي وما تمسّش حتى انتيروبتور. سكر روبيني الغاز كان تنجم، اخرج من الدار وكلم الحماية المدنية على 198.',
+      'حلّ الشبابك، ما تشعّل شي وما تمسّ حتى بريزة. سكّر روبيني الغاز كان تنجّم، اخرج من الدار وكلّم الحماية المدنية على 198.',
     derjaLatin:
       '7ell chbebek, ma tcha3el chay w matmess 7atta interrupteur. Sakker robinet l gaz ken tnajjem, okhrej mel dar w kallem l Protection Civile 3al 198.',
   },
@@ -229,7 +229,7 @@ const EMERGENCY: Record<Exclude<DangerKind, 'hurt'>, Record<Script, string>> = {
     en: 'Get out of the home right away, close the door behind you and do not use the lift. Once outside, call the Civil Protection on 198.',
     ar: 'اخرج من المنزل فورا، وأغلق الباب خلفك ولا تستعمل المصعد. بعد الخروج اتصل بالحماية المدنية على 198.',
     derjaAr:
-      'اخرج من الدار توا وبعّد على النار. كلم الحماية المدنية على 198 وما ترجعش للدار قبل ما يجيو.',
+      'اخرج من الدار توّا وابعد على النار. كلّم الحماية المدنية على 198 وما ترجعش للدار قبل ما يجيو.',
     derjaLatin:
       'Okhrej mel dar tawa w eb3ed 3al nar. Kallem l Protection Civile 3al 198 w matarja3ch lel dar 9bal ma yjiw.',
   },
@@ -238,7 +238,7 @@ const EMERGENCY: Record<Exclude<DangerKind, 'hurt'>, Record<Script, string>> = {
     en: 'Cut the power at the breaker only if you can do it safely, do not touch anything wet or the device, and move away. Call the Civil Protection on 198.',
     ar: 'اقطع التيار من القاطع فقط إن كان ذلك آمنا، ولا تلمس أي شيء مبلل ولا الجهاز، وابتعد. اتصل بالحماية المدنية على 198.',
     derjaAr:
-      'وقف الكهرباء من الديزونكتور وما تمسّش حتى شي. كان فما نار ولا دخان، اخرج وكلم الحماية المدنية على 198.',
+      'وقّف الضو من الديزونكتور وما تمسّ حتى شي. كان فمّا نار ولا دخان، اخرج وكلّم الحماية المدنية على 198.',
     derjaLatin:
       'Wa9ef l kahraba mel disjoncteur w matmess 7atta chay. Ken famma nar wala d5an, okhrej w kallem l Protection Civile 3al 198.',
   },
@@ -247,7 +247,7 @@ const EMERGENCY: Record<Exclude<DangerKind, 'hurt'>, Record<Script, string>> = {
 // An electric shock (the electric danger with somebody hurt), in derja: it already gives the SAMU (190),
 // so AMBULANCE is not added to it.
 const SHOCK_DERJA: Record<'derjaAr' | 'derjaLatin', string> = {
-  derjaAr: 'ما تمسّوش كان الكهرباء مازالت. وقف الكهرباء من الديزونكتور وكلم السامو على 190 توا.',
+  derjaAr: 'ما تمسّوش كان الضو مازال. وقّف الضو من الديزونكتور وكلّم السامو على 190 توّا.',
   derjaLatin:
     'Matmessouch ken l kahraba mazelet. Wa9ef l kahraba mel disjoncteur w kallem l SAMU 3al 190 tawa.',
 };
@@ -257,7 +257,7 @@ const AMBULANCE: Record<Script, string> = {
   fr: ' Si quelqu’un est blessé, appelez aussi le SAMU au 190.',
   en: ' If someone is hurt, also call the SAMU (ambulance) on 190.',
   ar: ' إذا كان هناك مصاب، اتصل أيضا بالإسعاف (السامو) على 190.',
-  derjaAr: ' كان فما واحد مصاب، كلم زادة السامو على 190.',
+  derjaAr: ' كان فمّا شكون مجروح، كلّم زادة السامو على 190.',
   derjaLatin: ' Ken famma wa7ed mjar7, kallem zeda l SAMU 3al 190.',
 };
 
@@ -267,9 +267,9 @@ const HURT_ONLY: Record<Script, string> = {
   en: 'Call the SAMU (ambulance) on 190 right now and stay with the person. If a danger is still there (gas, fire, electric current), move away and also call the Civil Protection on 198.',
   ar: 'اتصل بالإسعاف (السامو) على 190 فورا وابق مع المصاب. إذا كان الخطر ما زال موجودا (غاز، حريق، تيار كهربائي) فابتعد واتصل أيضا بالحماية المدنية على 198.',
   derjaAr:
-    'كلم السامو على 190 توا وخليك مع الشخص. كان الخطر مازال (غاز، نار، كهرباء)، بعّد وكلم زادة الحماية المدنية على 198.',
+    'كلّم السامو على 190 توّا واقعد مع الشخص. كان الخطر مازال (غاز، نار، ضو)، ابعد وكلّم زادة الحماية المدنية على 198.',
   derjaLatin:
-    'Kallem l SAMU 3al 190 tawa w khalli m3a l chakhs. Ken l khatar mazel (gaz, nar, kahraba), eb3ed w kallem zeda l Protection Civile 3al 198.',
+    'Kallem l SAMU 3al 190 tawa w o93ed m3a l chakhs. Ken l khatar mazel (gaz, nar, kahraba), eb3ed w kallem zeda l Protection Civile 3al 198.',
 };
 
 // How the trade is called, in each script. Typed on the categories of the seed: a new category is a
@@ -279,21 +279,21 @@ const TRADE_NAMES: Record<CategorySlug, Record<Script, string>> = {
     fr: 'plomberie',
     en: 'plumbing',
     ar: 'السباكة',
-    derjaAr: 'السباكة',
+    derjaAr: 'البلومبري',
     derjaLatin: 'plomberie',
   },
   electricity: {
     fr: 'électricité',
     en: 'electricity',
     ar: 'الكهرباء',
-    derjaAr: 'الكهرباء',
+    derjaAr: 'الضو',
     derjaLatin: 'kahraba',
   },
   'ac-repair': {
     fr: 'climatisation',
     en: 'air conditioning',
     ar: 'إصلاح المكيفات',
-    derjaAr: 'الكليم',
+    derjaAr: 'الكليماتيزور',
     derjaLatin: 'clim',
   },
   carpentry: {
@@ -308,7 +308,7 @@ const TRADE_NAMES: Record<CategorySlug, Record<Script, string>> = {
     en: 'painting',
     ar: 'الدهان',
     derjaAr: 'الصباغة',
-    derjaLatin: 'sebagha',
+    derjaLatin: 'sbigha',
   },
   cleaning: {
     fr: 'nettoyage',
@@ -321,15 +321,15 @@ const TRADE_NAMES: Record<CategorySlug, Record<Script, string>> = {
     fr: 'serrurerie',
     en: 'locksmith work',
     ar: 'الأقفال',
-    derjaAr: 'الأقفال',
+    derjaAr: 'السرّورات',
     derjaLatin: 'serrurerie',
   },
   appliances: {
     fr: 'électroménager',
     en: 'appliance repair',
     ar: 'الأجهزة المنزلية',
-    derjaAr: 'الأجهزة المنزلية',
-    derjaLatin: 'electromenager',
+    derjaAr: 'الإلكترومينجي',
+    derjaLatin: 'électroménager',
   },
 };
 
@@ -353,7 +353,7 @@ const SUGGEST: Record<Script, (trade: string, providers: string) => string> = {
   ar: (trade) =>
     `فهمت، الأمر يتعلق بـ${trade}. سأعرض لك المختصين القريبين منك، اختر واحدا وأكد طلبك.`,
   derjaAr: (trade) =>
-    `فهمتك، عندك مشكل في ${trade}. هاو المختصين القريبين منك، اختار واحد وأعمل الحجز.`,
+    `فهمتك، عندك مشكل في ${trade}. هاو الصنايعية القراب ليك، اختار واحد واعمل الحجز.`,
   derjaLatin: (trade, providers) =>
     `Fhemtek, 3andek mochkla fel ${trade}. Hethom ${providers} 9rab lik, ekhtar wa7ed w a3mel l 7ajz.`,
 };
@@ -362,7 +362,7 @@ const ASK_MORE: Record<Script, string> = {
   fr: 'Pouvez-vous me dire quel est le problème exactement ? Par exemple : une fuite d’eau, une panne d’électricité, un climatiseur, une serrure...',
   en: 'Can you tell me exactly what the problem is? For example: a water leak, a power cut, an air conditioner, a lock...',
   ar: 'ما هي المشكلة بالضبط؟ مثلا: تسرب ماء، انقطاع الكهرباء، مكيف، قفل...',
-  derjaAr: 'شنوة المشكل بالضبط؟ مثلا: تسرب ماء، كهرباء مخدومة، كليم، قفل…',
+  derjaAr: 'شنوّة المشكل بالضبط؟ مثلاً: فويت ماء، ضو مقصوص، كليماتيزور، سرّورة…',
   derjaLatin: 'Chnowa l mochkla bedhabt? Mathalan: fuite mta3 ma, kahraba ma5douma, clim, serrure…',
 };
 
