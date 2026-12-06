@@ -227,6 +227,7 @@ Every route under `/api/admin/` is for admins only. The rules are the same for a
 | `GET`   | `/api/admin/stats`          | The numbers of the overview screen |
 | `GET`   | `/api/admin/providers`      | The providers, with their status   |
 | `PATCH` | `/api/admin/providers/[id]` | Approve or suspend a provider      |
+| `GET`   | `/api/admin/log`            | The log of what the admins did     |
 
 ### Stats
 
@@ -349,8 +350,8 @@ server writes one row of the admin log (`AdminAction`): `action` `PROVIDER_APPRO
 who called. The status and its log row succeed or fail together: if the row can not be written, the
 status does not change and the answer is `500`. A `404` or a `409` changes nothing, so it writes no row.
 The other admin routes (the reports of I18, the chat flags of M20) call the same helper
-`logAdminAction` (`server/lib/admin/log.ts`) with the transaction client. The route that reads the log
-comes in the next step of M21.
+`logAdminAction` (`server/lib/admin/log.ts`) with the transaction client. The log is read with
+`GET /api/admin/log` (see "Admin log" below).
 
 | Error                    | When                                                                                   |
 | ------------------------ | -------------------------------------------------------------------------------------- |
@@ -368,6 +369,63 @@ What a status means for the provider:
 
 No notification is sent to the provider when the status changes. Imen's I11 can add
 `PROVIDER_APPROVED` and `PROVIDER_SUSPENDED` notifications later.
+
+### Admin log
+
+`GET /api/admin/log` (admin only): what the admins did, **newest first** (the id breaks a tie on the
+date, so a page never repeats or skips a row). It is **read only**.
+
+| Parameter    | Type    | Default | Rule                                                                                                              |
+| ------------ | ------- | ------- | ----------------------------------------------------------------------------------------------------------------- |
+| `page`       | integer | `1`     | 1 or more                                                                                                         |
+| `limit`      | integer | `20`    | from 1 to 50                                                                                                      |
+| `targetType` | string  | all     | `PROVIDER`, `REPORT` or `CHAT_MESSAGE` (capitals); no value lists them all                                        |
+| `targetId`   | string  | all     | 1 to 64 characters: only the rows about this one target (a provider profile id, a report id or a chat message id) |
+
+The page, the filters and the `total` are done by the database. Success: `200` with
+`{ "items": [...], "page": 1, "limit": 20, "total": 2 }` and `Cache-Control: no-store`. An empty page is
+not an error. A bad parameter (a page below 1, a `limit` over 50, an unknown `targetType`, an empty
+`targetId`) is a `400 VALIDATION_ERROR` with the problem under its name in `fields`.
+
+```json
+{
+  "items": [
+    {
+      "id": "cmxa1b2c30001abcd",
+      "action": "PROVIDER_SUSPENDED",
+      "targetType": "PROVIDER",
+      "targetId": "cmx8xpjt400007ger3clxqtdg",
+      "note": null,
+      "createdAt": "2026-12-06T18:20:11.000Z",
+      "admin": { "id": "cmx7admin0000abcd", "name": "Admin ProxiService" },
+      "targetName": "Sami Trabelsi"
+    }
+  ],
+  "page": 1,
+  "limit": 20,
+  "total": 1
+}
+```
+
+- `action`: `PROVIDER_APPROVED`, `PROVIDER_SUSPENDED`, `REPORT_STATUS_CHANGED` or `CHAT_FLAG_REVIEWED`.
+- `targetId` is the id of the provider **profile**, the report or the chat message. It has no foreign
+  key: the row stays readable when its target is deleted.
+- `note` is the free text the admin left, or `null`.
+- `admin` is only `{ id, name }`: the email, the phone and the password hash of the admin are never in
+  the answer.
+- `targetName` is the name of the provider for a `PROVIDER` target (read with one more query for the
+  whole page, not one per row). It is `null` for the other targets and for a provider that does not
+  exist any more.
+
+**The log can not be changed through the API.** `GET` is the only method of the route: `POST`, `PUT`,
+`PATCH` and `DELETE` answer `405 Method Not Allowed`. The rows are written only by the admin routes,
+in the same transaction as the action they record.
+
+| Error                  | When                                     |
+| ---------------------- | ---------------------------------------- |
+| 400 `VALIDATION_ERROR` | A parameter is not valid (see above)     |
+| 401 `UNAUTHENTICATED`  | No token, or an invalid or expired token |
+| 403 `FORBIDDEN`        | The caller is not an admin               |
 
 ## Bookings
 
