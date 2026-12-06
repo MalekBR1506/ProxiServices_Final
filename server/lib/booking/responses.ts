@@ -20,6 +20,12 @@ export function providerNotFound(): Response {
   return authJson({ error: { code: 'NOT_FOUND', message: 'Provider not found.' } }, 404);
 }
 
+// 404: the booking does not exist, or it is not the caller's. The same answer for both, so nobody
+// can find out that a booking of somebody else exists.
+export function bookingNotFound(): Response {
+  return authJson({ error: { code: 'NOT_FOUND', message: 'Booking not found.' } }, 404);
+}
+
 // 400: the service is not one of the provider's services (or does not exist).
 export function serviceNotOfProvider(): Response {
   return withNoStore(validationErrorResponse({ serviceId: 'Must be a service of this provider' }));

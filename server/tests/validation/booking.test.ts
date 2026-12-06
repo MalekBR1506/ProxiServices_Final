@@ -5,6 +5,7 @@ import {
   ADDRESS_MAX,
   ADDRESS_MIN,
   BOOKING_STATUSES,
+  bookingIdSchema,
   createBookingSchema,
   DESCRIPTION_MAX,
   DESCRIPTION_MIN,
@@ -311,5 +312,17 @@ describe('listBookingsQuerySchema', () => {
   it('accepts a limit up to 50 and refuses 51', () => {
     expect(listBookingsQuerySchema.safeParse({ limit: '50' }).success).toBe(true);
     expect(listBookingsQuerySchema.safeParse({ limit: '51' }).success).toBe(false);
+  });
+});
+
+describe('bookingIdSchema', () => {
+  it('accepts an id of 1 to 64 characters', () => {
+    expect(bookingIdSchema.safeParse('a').success).toBe(true);
+    expect(bookingIdSchema.safeParse('a'.repeat(64)).success).toBe(true);
+  });
+
+  it('refuses an empty id and a longer one: it can not exist', () => {
+    expect(bookingIdSchema.safeParse('').success).toBe(false);
+    expect(bookingIdSchema.safeParse('a'.repeat(65)).success).toBe(false);
   });
 });

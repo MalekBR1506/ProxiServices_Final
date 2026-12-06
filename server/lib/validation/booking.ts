@@ -76,3 +76,7 @@ export const listBookingsQuerySchema = z.object({
 });
 
 export type ListBookingsQuery = z.infer<typeof listBookingsQuerySchema>;
+
+// The id of a booking in the URL. An id that is empty or absurdly long can not exist: the route
+// answers 404 for it, like for any unknown id.
+export const bookingIdSchema = z.string().min(1).max(MAX_ID_LENGTH);
