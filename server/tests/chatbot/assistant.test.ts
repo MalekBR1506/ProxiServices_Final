@@ -19,6 +19,7 @@ const FROM_GEMINI: ChatReply = {
   urgency: 'low',
   action: 'answer',
   language: 'fr',
+  safety: 'ok',
 };
 const FROM_GROQ: ChatReply = { ...FROM_GEMINI, reply: 'De Groq' };
 const contents = buildContents([], 'bonjour');

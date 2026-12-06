@@ -17,6 +17,7 @@ const GOOD: ChatReply = {
   urgency: 'normal',
   action: 'suggest_providers',
   language: 'derja',
+  safety: 'ok',
 };
 
 // A chat completion of Groq whose message is `value` (a string is sent as it is, anything else as JSON).

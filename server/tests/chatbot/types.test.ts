@@ -9,6 +9,7 @@ import {
   chatReplySchema,
   LANGUAGES,
   MAX_REPLY_LENGTH,
+  SAFETIES,
   URGENCIES,
 } from '../../lib/chatbot/types';
 
@@ -18,6 +19,7 @@ const valid = {
   urgency: 'urgent',
   action: 'suggest_providers',
   language: 'fr',
+  safety: 'ok',
 };
 
 describe('category slugs', () => {
@@ -40,12 +42,16 @@ describe('chatReplySchema: accepted answers', () => {
     expect([...URGENCIES]).toEqual(['low', 'normal', 'urgent']);
     expect([...ACTIONS]).toEqual(['ask_more', 'suggest_providers', 'open_booking', 'answer']);
     expect([...LANGUAGES]).toEqual(['fr', 'ar', 'derja', 'en']);
+    expect([...SAFETIES]).toEqual(['ok', 'off_topic', 'abusive', 'harmful']);
 
     for (const urgency of URGENCIES) {
       expect(chatReplySchema.safeParse({ ...valid, urgency }).success).toBe(true);
     }
     for (const language of LANGUAGES) {
       expect(chatReplySchema.safeParse({ ...valid, language }).success).toBe(true);
+    }
+    for (const safety of SAFETIES) {
+      expect(chatReplySchema.safeParse({ ...valid, safety }).success).toBe(true);
     }
   });
 
@@ -79,6 +85,9 @@ describe('chatReplySchema: refused answers', () => {
     ['an unknown urgency', { urgency: 'critical' }],
     ['an unknown action', { action: 'book_now' }],
     ['an unknown language', { language: 'es' }],
+    ['an unknown safety', { safety: 'dangerous' }],
+    ['a safety in capitals', { safety: 'OK' }],
+    ['a safety that is not a text', { safety: true }],
     ['an empty reply', { reply: '' }],
     ['a reply of only spaces', { reply: '   ' }],
     ['a reply that is too long', { reply: 'a'.repeat(MAX_REPLY_LENGTH + 1) }],
@@ -87,12 +96,15 @@ describe('chatReplySchema: refused answers', () => {
     expect(chatReplySchema.safeParse({ ...valid, ...change }).success).toBe(false);
   });
 
-  it.each(['reply', 'category', 'urgency', 'action', 'language'])('refuses a missing %s', (key) => {
-    const rest: Record<string, unknown> = { ...valid };
-    delete rest[key];
+  it.each(['reply', 'category', 'urgency', 'action', 'language', 'safety'])(
+    'refuses a missing %s',
+    (key) => {
+      const rest: Record<string, unknown> = { ...valid };
+      delete rest[key];
 
-    expect(chatReplySchema.safeParse(rest).success).toBe(false);
-  });
+      expect(chatReplySchema.safeParse(rest).success).toBe(false);
+    },
+  );
 
   it('accepts a reply of exactly the maximum length', () => {
     const result = chatReplySchema.safeParse({ ...valid, reply: 'a'.repeat(MAX_REPLY_LENGTH) });
@@ -126,13 +138,13 @@ describe('chatReplyJsonSchema (sent to Gemini)', () => {
     properties: Record<string, Record<string, unknown>>;
   };
 
-  it('describes an object with the five fields, all required', () => {
+  it('describes an object with the six fields, all required', () => {
     expect(schema.type).toBe('object');
     expect(Object.keys(schema.properties).sort()).toEqual(
-      ['action', 'category', 'language', 'reply', 'urgency'].sort(),
+      ['action', 'category', 'language', 'reply', 'safety', 'urgency'].sort(),
     );
     expect([...schema.required].sort()).toEqual(
-      ['action', 'category', 'language', 'reply', 'urgency'].sort(),
+      ['action', 'category', 'language', 'reply', 'safety', 'urgency'].sort(),
     );
   });
 
@@ -140,6 +152,7 @@ describe('chatReplyJsonSchema (sent to Gemini)', () => {
     expect(schema.properties.urgency.enum).toEqual([...URGENCIES]);
     expect(schema.properties.action.enum).toEqual([...ACTIONS]);
     expect(schema.properties.language.enum).toEqual([...LANGUAGES]);
+    expect(schema.properties.safety.enum).toEqual([...SAFETIES]);
   });
 
   it('allows a category from the list or null', () => {

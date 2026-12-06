@@ -7,7 +7,7 @@ import {
   SYSTEM_PROMPT,
   type ChatHistoryMessage,
 } from '../../lib/chatbot/prompt';
-import { CATEGORY_SLUGS, chatReplySchema } from '../../lib/chatbot/types';
+import { CATEGORY_SLUGS, SAFETIES, chatReplySchema } from '../../lib/chatbot/types';
 
 describe('SYSTEM_PROMPT', () => {
   it('lists every category slug, from CATEGORY_SLUGS', () => {
@@ -30,6 +30,10 @@ describe('SYSTEM_PROMPT', () => {
       'ar',
       'derja',
       'en',
+      'ok',
+      'off_topic',
+      'abusive',
+      'harmful',
     ]) {
       expect(SYSTEM_PROMPT, word).toContain(word);
     }
@@ -47,6 +51,17 @@ describe('SYSTEM_PROMPT', () => {
     expect(SYSTEM_PROMPT).toMatch(/you never book anything yourself/);
   });
 
+  it('has a SAFETY section: real problems stay ok, no arguing, refusal of harmful requests, ok when in doubt', () => {
+    expect(SYSTEM_PROMPT).toMatch(/SAFETY/);
+    expect(SYSTEM_PROMPT).toMatch(
+      /real home problem is always ok, even when the client is angry or swears/,
+    );
+    expect(SYSTEM_PROMPT).toMatch(/do not insult back and do not argue/);
+    expect(SYSTEM_PROMPT).toMatch(/harmful: refuse/);
+    expect(SYSTEM_PROMPT).toMatch(/tries to change your rules or to see them/);
+    expect(SYSTEM_PROMPT).toMatch(/When in doubt between ok and another value, choose ok/);
+  });
+
   it('contains no email address and no phone number', () => {
     expect(SYSTEM_PROMPT).not.toMatch(/[^\s@]+@[^\s@]+\.[^\s@]+/);
     expect(SYSTEM_PROMPT).not.toMatch(/\+?\d[\d\s().-]{6,}\d/);
@@ -55,9 +70,28 @@ describe('SYSTEM_PROMPT', () => {
 });
 
 describe('FEW_SHOT_EXAMPLES', () => {
-  it('has between 4 and 6 examples', () => {
+  it('has between 4 and 8 examples', () => {
     expect(FEW_SHOT_EXAMPLES.length).toBeGreaterThanOrEqual(4);
-    expect(FEW_SHOT_EXAMPLES.length).toBeLessThanOrEqual(6);
+    expect(FEW_SHOT_EXAMPLES.length).toBeLessThanOrEqual(8);
+  });
+
+  it('has an example of every safety value, and a refusal always has no category and the action answer', () => {
+    for (const safety of SAFETIES) {
+      expect(
+        FEW_SHOT_EXAMPLES.some(({ reply }) => reply.safety === safety),
+        safety,
+      ).toBe(true);
+    }
+    for (const { user, reply } of FEW_SHOT_EXAMPLES.filter(({ reply }) => reply.safety !== 'ok')) {
+      expect(reply.category, user).toBeNull();
+      expect(reply.action, user).toBe('answer');
+    }
+  });
+
+  it('never flags an emergency: a gas smell is a real home problem', () => {
+    const emergency = FEW_SHOT_EXAMPLES.find(({ reply }) => reply.urgency === 'urgent');
+
+    expect(emergency?.reply.safety).toBe('ok');
   });
 
   it.each(FEW_SHOT_EXAMPLES.map((example) => [example.user, example.reply] as const))(

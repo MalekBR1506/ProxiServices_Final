@@ -28,6 +28,7 @@ const GOOD: ChatReply = {
   urgency: 'normal',
   action: 'suggest_providers',
   language: 'derja',
+  safety: 'ok',
 };
 const answer = (value: unknown) => ({
   text: typeof value === 'string' ? value : JSON.stringify(value),

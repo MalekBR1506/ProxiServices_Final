@@ -811,7 +811,9 @@ model is never trusted):
 | `action`         | string         | `ask_more`, `suggest_providers`, `open_booking` or `answer` (what the app does next)                                                                   |
 | `language`       | string         | `fr`, `ar`, `derja` (any script) or `en`                                                                                                               |
 
-The answer is never cached (`Cache-Control: no-store`). The server removes phone numbers and e-mail
+The answer is never cached (`Cache-Control: no-store`). The model also judges the message (`ok`, `off_topic`,
+`abusive` or `harmful`, see [chatbot.md](chatbot.md#safety)); a message that is not `ok` is saved as flagged for
+the admin. That judgment is **not** in the answer: the app only gets the six fields above. The server removes phone numbers and e-mail
 addresses from the message before it goes to the model; names and addresses are not removed. Dates and
 times (`05-12-2026`, `2026-12-05`, `10:30`, `08.30-12.30`) are kept. The text that is **stored** is the
 same cleaned text: the original message is never written in the database. The user message and the

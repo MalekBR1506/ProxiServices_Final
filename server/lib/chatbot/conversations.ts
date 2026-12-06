@@ -1,6 +1,7 @@
 import { prisma } from '@/lib/prisma';
 
 import { MAX_HISTORY_MESSAGES, type ChatHistoryMessage } from './prompt';
+import type { MessageFlag } from './types';
 
 // Conversations and messages of the chatbot in the database (ChatConversation and ChatMessage of
 // schema.prisma). The text stored is the text of the client AFTER the masking of phone numbers and
@@ -31,19 +32,33 @@ export async function loadHistory(conversationId: string): Promise<ChatHistoryMe
   return latest.reverse();
 }
 
-// A new conversation of this user, with their first message, in one write. Returns its id.
-export async function startConversation(userId: string, content: string): Promise<string> {
+// A new conversation of this user, with their first message, in one write. Returns the id of the
+// conversation and the id of that message (the route needs it to flag the message).
+export async function startConversation(
+  userId: string,
+  content: string,
+): Promise<{ conversationId: string; messageId: string }> {
   const conversation = await prisma.chatConversation.create({
     data: { userId, messages: { create: { role: 'USER', content } } },
-    select: { id: true },
+    select: { id: true, messages: { select: { id: true } } },
   });
-  return conversation.id;
+  return { conversationId: conversation.id, messageId: conversation.messages[0].id };
 }
 
 export async function addMessage(
   conversationId: string,
   role: ChatHistoryMessage['role'],
   content: string,
-): Promise<void> {
-  await prisma.chatMessage.create({ data: { conversationId, role, content } });
+): Promise<string> {
+  const message = await prisma.chatMessage.create({
+    data: { conversationId, role, content },
+    select: { id: true },
+  });
+  return message.id;
+}
+
+// Marks a message of the client that the model judged not ok (off_topic, abusive or harmful), so an
+// admin can find it (M20). A normal message keeps flag null: the route does not call this for it.
+export async function flagMessage(messageId: string, flag: MessageFlag): Promise<void> {
+  await prisma.chatMessage.update({ where: { id: messageId }, data: { flag } });
 }

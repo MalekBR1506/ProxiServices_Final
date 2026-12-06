@@ -5,6 +5,7 @@ import { authJson } from '@/lib/auth/responses';
 import { withNoStore } from '@/lib/admin/responses';
 import {
   addMessage,
+  flagMessage,
   loadHistory,
   ownsConversation,
   startConversation,
@@ -43,23 +44,27 @@ export async function POST(request: Request) {
   // The conversation, and what the model has already read of it. The history is read BEFORE the new
   // message is saved, so the new message is not in it twice.
   let conversationId: string;
+  let messageId: string;
   let history: ChatHistoryMessage[] = [];
   if (requestedId === undefined) {
-    conversationId = await startConversation(auth.user.id, text);
+    ({ conversationId, messageId } = await startConversation(auth.user.id, text));
   } else {
     if (!(await ownsConversation(auth.user.id, requestedId))) return conversationNotFound();
     conversationId = requestedId;
     history = await loadHistory(conversationId);
-    await addMessage(conversationId, 'USER', text);
+    messageId = await addMessage(conversationId, 'USER', text);
   }
 
   // The message of the client is saved even when no model answers: only the answer is missing.
   try {
     // Gemini, then Groq (lib/chatbot/assistant.ts, which also logs which one answered or failed).
-    const { reply, category, urgency, action, language } = await askAssistant(
+    const { reply, category, urgency, action, language, safety } = await askAssistant(
       buildContents(history, text),
     );
     await addMessage(conversationId, 'ASSISTANT', reply);
+    // The model judged the message of the client: anything but ok is flagged for the admin. The app does
+    // not get `safety`: it is for the server and the admin, not for the screen of the client.
+    if (safety !== 'ok') await flagMessage(messageId, safety);
     return authJson({ conversationId, reply, category, urgency, action, language }, 200);
   } catch (error) {
     if (!(error instanceof LlmError)) throw error;

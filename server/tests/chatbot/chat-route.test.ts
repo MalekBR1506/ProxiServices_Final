@@ -13,6 +13,7 @@ type Message = {
   conversationId: string;
   role: 'USER' | 'ASSISTANT';
   content: string;
+  flag: string | null;
   createdAt: Date;
 };
 
@@ -24,21 +25,25 @@ const db = vi.hoisted(() => ({
     conversationId: string;
     role: 'USER' | 'ASSISTANT';
     content: string;
+    flag: string | null;
     createdAt: Date;
   }[],
   clock: 0,
   counter: 0,
   // One second after the one before, so the order of the messages is the order they were saved in.
-  add(conversationId: string, role: 'USER' | 'ASSISTANT', content: string) {
+  add(conversationId: string, role: 'USER' | 'ASSISTANT', content: string): string {
     db.clock += 1;
     db.counter += 1;
+    const id = `msg-${String(db.counter).padStart(4, '0')}`;
     db.messages.push({
-      id: `msg-${String(db.counter).padStart(4, '0')}`,
+      id,
       conversationId,
       role,
       content,
+      flag: null,
       createdAt: new Date(Date.UTC(2026, 11, 5, 10, 0, 0) + db.clock * 1000),
     });
+    return id;
   },
 }));
 
@@ -66,8 +71,8 @@ const prismaMock = vi.hoisted(() => ({
       }) => {
         const id = `conv-${db.conversations.length + 1}`;
         db.conversations.push({ id, userId: data.userId });
-        db.add(id, data.messages.create.role, data.messages.create.content);
-        return { id };
+        const messageId = db.add(id, data.messages.create.role, data.messages.create.content);
+        return { id, messages: [{ id: messageId }] };
       },
     ),
   },
@@ -107,10 +112,15 @@ const prismaMock = vi.hoisted(() => ({
       }: {
         data: { conversationId: string; role: 'USER' | 'ASSISTANT'; content: string };
       }) => {
-        db.add(data.conversationId, data.role, data.content);
-        return {};
+        return { id: db.add(data.conversationId, data.role, data.content) };
       },
     ),
+    update: vi.fn(async ({ where, data }: { where: { id: string }; data: { flag: string } }) => {
+      const message = db.messages.find((candidate) => candidate.id === where.id);
+      if (!message) throw new Error('no such message');
+      message.flag = data.flag;
+      return { id: message.id };
+    }),
   },
 }));
 vi.mock('@/lib/prisma', () => ({ prisma: prismaMock }));
@@ -137,9 +147,13 @@ const GOOD = {
   urgency: 'normal',
   action: 'suggest_providers',
   language: 'derja',
+  safety: 'ok',
 };
-// What the route answers: the same, with the id of the conversation.
-const ANSWER = { ...GOOD, conversationId: expect.any(String) };
+// What the route answers: the same without `safety` (it is for the server and the admin), with the id of
+// the conversation.
+const forTheApp = (reply: Record<string, unknown>) =>
+  Object.fromEntries(Object.entries(reply).filter(([key]) => key !== 'safety'));
+const ANSWER = { ...forTheApp(GOOD), conversationId: expect.any(String) };
 
 function person(id: string, role: string) {
   return {
@@ -179,6 +193,7 @@ beforeEach(() => {
     prismaMock.chatConversation.create,
     prismaMock.chatMessage.findMany,
     prismaMock.chatMessage.create,
+    prismaMock.chatMessage.update,
   ]) {
     mock.mockClear();
   }
@@ -794,6 +809,7 @@ const GROQ_GOOD = {
   urgency: 'normal',
   action: 'suggest_providers',
   language: 'derja',
+  safety: 'ok',
 };
 
 describe('POST /api/chat: Gemini first, Groq as the backup', () => {
@@ -814,7 +830,7 @@ describe('POST /api/chat: Gemini first, Groq as the backup', () => {
     const response = await send({ message: '3andi fuite fel robinet' });
 
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ ...GROQ_GOOD, conversationId: 'conv-1' });
+    expect(await response.json()).toEqual({ ...forTheApp(GROQ_GOOD), conversationId: 'conv-1' });
     expect(sdk.generateContent).toHaveBeenCalledTimes(1);
     expect(groq.fetch).toHaveBeenCalledTimes(1);
   });
@@ -979,5 +995,126 @@ describe('POST /api/chat: Gemini first, Groq as the backup', () => {
     for (const secret of [KEY, MODEL, GROQ_KEY, GROQ_MODEL])
       expect(everything).not.toContain(secret);
     expect(everything).not.toMatch(/fuite|secrete|22 123 456/);
+  });
+});
+
+// What the model says about the message of the client (docs/chatbot.md, "Safety").
+const refusal = (safety: string) => ({
+  reply: 'Je peux seulement aider pour les services à domicile.',
+  category: null,
+  urgency: 'low',
+  action: 'answer',
+  language: 'fr',
+  safety,
+});
+
+const flagsOf = (conversationId: string) =>
+  db.messages
+    .filter((message) => message.conversationId === conversationId)
+    .map(({ role, content, flag }) => ({ role, content, flag }));
+
+describe('POST /api/chat: the safety of the message', () => {
+  it('does not flag a message that is ok', async () => {
+    await send({ message: 'bonjour' });
+
+    expect(prismaMock.chatMessage.update).not.toHaveBeenCalled();
+    expect(db.messages.every((message) => message.flag === null)).toBe(true);
+  });
+
+  it.each(['off_topic', 'abusive', 'harmful'])(
+    'flags the message of the client as %s, and not the reply',
+    async (safety) => {
+      sdk.generateContent.mockResolvedValue({ text: JSON.stringify(refusal(safety)) });
+
+      const response = await send({ message: 'un message' });
+
+      expect(response.status).toBe(200);
+      expect(flagsOf('conv-1')).toEqual([
+        { role: 'USER', content: 'un message', flag: safety },
+        { role: 'ASSISTANT', content: refusal(safety).reply, flag: null },
+      ]);
+      expect(prismaMock.chatMessage.update).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it('does not give safety to the app: the answer keeps its six fields', async () => {
+    sdk.generateContent.mockResolvedValue({ text: JSON.stringify(refusal('abusive')) });
+
+    const body = await (await send({ message: 'un message' })).json();
+
+    expect(Object.keys(body).sort()).toEqual(
+      ['action', 'category', 'conversationId', 'language', 'reply', 'urgency'].sort(),
+    );
+    expect(JSON.stringify(body)).not.toMatch(/safety|abusive|flag/);
+  });
+
+  it('flags the NEW message of a conversation, not an earlier one', async () => {
+    seedConversation('conv-seed', 'client-1', 4);
+    sdk.generateContent.mockResolvedValue({ text: JSON.stringify(refusal('abusive')) });
+
+    await send({ message: 'insulte', conversationId: 'conv-seed' });
+
+    expect(flagsOf('conv-seed')).toEqual([
+      { role: 'USER', content: 'm01', flag: null },
+      { role: 'ASSISTANT', content: 'm02', flag: null },
+      { role: 'USER', content: 'm03', flag: null },
+      { role: 'ASSISTANT', content: 'm04', flag: null },
+      { role: 'USER', content: 'insulte', flag: 'abusive' },
+      { role: 'ASSISTANT', content: refusal('abusive').reply, flag: null },
+    ]);
+  });
+
+  it('flags the stored MASKED text, never the original', async () => {
+    sdk.generateContent.mockResolvedValue({ text: JSON.stringify(refusal('off_topic')) });
+
+    await send({ message: 'appelle le 22 123 456 pour le match' });
+
+    expect(flagsOf('conv-1')[0]).toEqual({
+      role: 'USER',
+      content: 'appelle le [phone] pour le match',
+      flag: 'off_topic',
+    });
+  });
+
+  it('flags the message when the backup provider (Groq) judged it', async () => {
+    sdk.generateContent.mockRejectedValue(new TypeError('fetch failed'));
+    groq.fetch.mockResolvedValue(groqAnswer(refusal('harmful')));
+
+    const response = await send({ message: 'un message' });
+
+    expect(response.status).toBe(200);
+    expect(flagsOf('conv-1')[0].flag).toBe('harmful');
+  });
+
+  it('flags nothing when no model answers (503): there is no judgment', async () => {
+    sdk.generateContent.mockRejectedValue(new TypeError('fetch failed'));
+
+    const response = await send({ message: 'un message' });
+
+    expect(response.status).toBe(503);
+    expect(prismaMock.chatMessage.update).not.toHaveBeenCalled();
+    expect(flagsOf('conv-1')).toEqual([{ role: 'USER', content: 'un message', flag: null }]);
+  });
+
+  it('treats an answer without safety as invalid: it asks again, then Groq, then 503', async () => {
+    const withoutSafety = forTheApp(GOOD);
+    sdk.generateContent.mockResolvedValue({ text: JSON.stringify(withoutSafety) });
+
+    const response = await send({ message: 'bonjour' });
+
+    expect(response.status).toBe(503);
+    expect(sdk.generateContent).toHaveBeenCalledTimes(2);
+    expect(prismaMock.chatMessage.update).not.toHaveBeenCalled();
+  });
+
+  it('flags only the id of the message of THIS request, and only with the value of the model', async () => {
+    sdk.generateContent.mockResolvedValue({ text: JSON.stringify(refusal('abusive')) });
+
+    await send({ message: 'un message' });
+
+    expect(prismaMock.chatMessage.update).toHaveBeenCalledWith({
+      where: { id: 'msg-0001' },
+      data: { flag: 'abusive' },
+    });
   });
 });

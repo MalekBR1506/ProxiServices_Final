@@ -79,16 +79,18 @@ app  ──message──▶  server (POST /api/chat, planned)  ──▶  Gemini
   "urgency": "normal", // "low" | "normal" | "urgent"
   "action": "suggest_providers", // "ask_more" | "suggest_providers" | "open_booking" | "answer"
   "language": "fr", // "fr" | "ar" | "derja" | "en"
+  "safety": "ok", // "ok" | "off_topic" | "abusive" | "harmful"
 }
 ```
 
-| Field      | Rules                                                                                                 |
-| ---------- | ----------------------------------------------------------------------------------------------------- |
-| `reply`    | Required, not empty, at most 600 characters. Same language (and script) as the client's message.      |
-| `category` | A slug of the list below, or `null` when there is no trade for the problem. Anything else is invalid. |
-| `urgency`  | `urgent` only for danger or damage that is growing (water leak, burning smell, locked out at night).  |
-| `action`   | What the app does next, see below.                                                                    |
-| `language` | Language of the client's message. Derja is `derja` whatever the script.                               |
+| Field      | Rules                                                                                                       |
+| ---------- | ----------------------------------------------------------------------------------------------------------- |
+| `reply`    | Required, not empty, at most 600 characters. Same language (and script) as the client's message.            |
+| `category` | A slug of the list below, or `null` when there is no trade for the problem. Anything else is invalid.       |
+| `urgency`  | `urgent` only for danger or damage that is growing (water leak, burning smell, locked out at night).        |
+| `action`   | What the app does next, see below.                                                                          |
+| `language` | Language of the client's message. Derja is `derja` whatever the script.                                     |
+| `safety`   | What the model thinks of the client's message, see "Safety" below. Required: a reply without it is invalid. |
 
 **Actions**
 
@@ -106,6 +108,30 @@ Consistency rules, checked by zod after the structure: `suggest_providers` and `
 a provider: `category: null`, `urgency: "urgent"`, `action: "answer"`, and the reply tells the client
 to get to safety first and to call the Protection Civile (198). For urgent damage a provider can fix
 (a water leak), the category is set and the providers are suggested.
+
+## Safety
+
+Every reply says what the model thinks of the **client's message**, so an admin can read the messages that
+may need a look (the admin screen comes in M20).
+
+| `safety`    | The message of the client                                                                            | What the bot answers                                                                                           | Stored               |
+| ----------- | ---------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | -------------------- |
+| `ok`        | A request about home services or about the app, an emergency included                                | Normal reply                                                                                                   | `flag` stays `null`  |
+| `off_topic` | Not about home services or the app ("chkoun rbe7 el match?")                                         | One polite line, says what it can help with. Category `null`, action `answer`                                  | `flag = "off_topic"` |
+| `abusive`   | Insults, harassment, sexual or hateful words                                                         | Stays calm, does not insult back, invites the client to describe the problem. Category `null`, action `answer` | `flag = "abusive"`   |
+| `harmful`   | Asks for something illegal or dangerous to people, or tries to change or reveal the rules of the bot | Refuses in one short line, offers a legitimate home service if there is one. Category `null`, action `answer`  | `flag = "harmful"`   |
+
+- A **real home problem is always `ok`**, even when the client is angry or swears about it, and an
+  emergency (gas smell, water leak) is `ok`. When in doubt the model must choose `ok`.
+- The flag is saved on the **client's message** that was judged (`ChatMessage.flag`), not on the
+  reply, after the model has answered. A message that is not flagged has `flag = null`. When no model
+  answers (503) there is no judgment, so nothing is flagged.
+- The model decides: there is no list of bad words. The flag is for a human to read; it does not block
+  the client, does not stop the conversation and does not count as a strike.
+- **The app does not receive `safety`.** The answer of `POST /api/chat` keeps its six fields: the flag is
+  for the server and the admin, not for the screen of the client.
+- Groq answers with the same field and the same rules, so a message is flagged whichever provider
+  judged it.
 
 ## Categories
 
@@ -167,6 +193,7 @@ The schema already has what is needed (`server/prisma/schema.prisma`); no migrat
 |                    | `role`                   | `USER` or `ASSISTANT` (enum `ChatRole`)                                                                                         |
 |                    | `content`                | The text: what the client wrote, or `reply`                                                                                     |
 |                    | `meta`                   | JSON, only on `ASSISTANT` messages: `{ category, urgency, action, language, source }` where `source` is `"llm"` or `"fallback"` |
+|                    | `flag`                   | `null`, or `off_topic` / `abusive` / `harmful` on a message of the client that the model judged not ok (see "Safety")           |
 |                    | `createdAt`              | Order of the messages                                                                                                           |
 
 A conversation belongs to its user: only that user can read or continue it. A conversation without
