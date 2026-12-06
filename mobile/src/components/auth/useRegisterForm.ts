@@ -1,5 +1,5 @@
 import { useRef, useState, type ComponentRef } from 'react';
-import type { TextInput } from 'react-native';
+import { Keyboard, type TextInput } from 'react-native';
 
 import { useToast } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
@@ -28,13 +28,16 @@ const NO_TOUCH: Record<Field, boolean> = {
 // State of the register screen: the values, the role, the error under each field and the keyboard
 // order (Next moves to the following field, Done on the last one sends the form).
 // An error shows once the field has been left, or once the user tried to send the form. After a good
-// answer, signIn stores the session and the root layout opens the tabs of the role.
+// answer, signIn stores the session and the root layout opens the tabs of the role. A failure of the
+// whole form (no network, an unknown error) is shown by the screen as one message above the button
+// (formError); a refused field is shown under its field. Only the success message is a toast.
 export function useRegisterForm() {
   const toast = useToast();
   const { signIn } = useAuth();
   const [busy, setBusy] = useState(false);
   // What the server refused, under the field; it goes away when the user edits that field.
   const [serverError, setServerError] = useState<Partial<Record<AuthField, string>>>({});
+  const [formError, setFormError] = useState<string | undefined>(undefined);
   const [values, setValues] = useState<RegisterValues>({
     name: '',
     email: '',
@@ -76,8 +79,10 @@ export function useRegisterForm() {
 
   const submit = async () => {
     if (busy) return;
+    Keyboard.dismiss();
     setSubmitted(true);
     setServerError({});
+    setFormError(undefined);
     const firstInvalid = FIELDS.find((field) => codes[field] !== null);
     if (firstInvalid) {
       refs[firstInvalid].current?.focus();
@@ -90,11 +95,11 @@ export function useRegisterForm() {
       await signIn(answer.token, answer.user);
       toast.show(authStrings.registerWelcome, 'success');
     } catch (error) {
-      const failure = describeFailure(error);
+      const failure = describeFailure(error, 'register');
       setServerError(failure.fields);
       const firstServer = FIELDS.find((field) => failure.fields[field]);
       if (firstServer) refs[firstServer].current?.focus();
-      if (failure.general) toast.show(failure.general, 'error');
+      setFormError(failure.general);
       setBusy(false);
     }
   };
@@ -105,6 +110,7 @@ export function useRegisterForm() {
     onChangeText: (text: string) => {
       setValues((current) => ({ ...current, [field]: text }));
       setServerError((current) => ({ ...current, [field]: undefined }));
+      setFormError(undefined);
     },
     onBlur: () => setTouched((current) => ({ ...current, [field]: true })),
     error: errorText(field),
@@ -118,5 +124,5 @@ export function useRegisterForm() {
   const strength = password.length > 0 ? passwordStrength(password) : undefined;
   const strengthLabel = strength ? authStrings.strength[strength as 1 | 2 | 3 | 4] : undefined;
 
-  return { role, setRole, fieldProps, submit, busy, strength, strengthLabel };
+  return { role, setRole, fieldProps, submit, busy, formError, strength, strengthLabel };
 }

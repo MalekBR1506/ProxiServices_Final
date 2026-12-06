@@ -2,6 +2,7 @@ import Feather from '@expo/vector-icons/Feather';
 import { useRouter } from 'expo-router';
 import { I18nManager, Pressable, Text, View } from 'react-native';
 
+import { FormError } from '@/components/auth/FormError';
 import { RoleCard } from '@/components/auth/RoleCard';
 import { authStrings } from '@/components/auth/strings';
 import { useRegisterForm } from '@/components/auth/useRegisterForm';
@@ -114,6 +115,7 @@ export default function RegisterScreen() {
           strengthLabel={form.strengthLabel}
           {...form.fieldProps('password')}
         />
+        <FormError message={form.formError} />
         <Button
           label={authStrings.registerSubmit}
           onPress={form.submit}

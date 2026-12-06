@@ -19,6 +19,9 @@ export type TextFieldProps = Readonly<
     label: string;
     // Error message shown under the field, with an alert icon. Also turns the border red.
     error?: string;
+    // Red border without a message under the field: the message is shown elsewhere (for example
+    // above the submit button of a form).
+    invalid?: boolean;
     // Fixed text before the value, for example '+216'.
     prefix?: string;
     // Feather icon on the left, for example 'mail' or 'lock'.
@@ -38,6 +41,7 @@ export type TextFieldProps = Readonly<
 export function TextField({
   label,
   error,
+  invalid = false,
   prefix,
   leftIcon,
   secure = false,
@@ -58,9 +62,10 @@ export function TextField({
   const [revealed, setRevealed] = useState(false);
 
   const hasError = Boolean(error);
+  const showsError = hasError || invalid;
   const idleBorder = focused ? colors.primary : colors.line;
-  const borderColor = hasError ? colors.error : idleBorder;
-  const ring = focused && !hasError;
+  const borderColor = showsError ? colors.error : idleBorder;
+  const ring = focused && !showsError;
 
   return (
     <View style={[{ gap: textField.labelGap }, containerStyle]}>

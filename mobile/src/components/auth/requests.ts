@@ -9,13 +9,21 @@ export type AuthField = keyof RegisterValues;
 // The answer of POST /api/auth/login and /api/auth/register (docs/api-contract.md).
 export type AuthAnswer = Readonly<{ token: string; user: User }>;
 
-// What to show after a failed request: one message for the whole form and/or one under each field.
+// What to show after a failed request:
+//  - general: one message for the whole form, shown above the submit button;
+//  - fields: a message under a field (register only: a taken email, a refused field);
+//  - invalid: fields that only get the red border, because the message is the general one.
 export type RequestFailure = Readonly<{
   general?: string;
   fields: Partial<Record<AuthField, string>>;
+  invalid: readonly AuthField[];
 }>;
 
+// The screen the request comes from: a login has no field rules to show, a register has.
+export type AuthForm = 'login' | 'register';
+
 const FIELD_NAMES = ['name', 'email', 'phone', 'password'] as const;
+const LOGIN_FIELDS: readonly AuthField[] = ['email', 'password'];
 
 async function send(path: string, body: Record<string, unknown>): Promise<AuthAnswer> {
   const answer = await api.post<{ token?: unknown; user?: unknown }>(path, body);
@@ -46,27 +54,41 @@ export function registerRequest(values: RegisterValues, role: Role): Promise<Aut
 
 // Chooses our own French text from the error code. The message of the API is English and for
 // developers, so it is never shown.
-export function describeFailure(error: unknown): RequestFailure {
-  if (!(error instanceof ApiError)) return { general: authRequestErrors.generic, fields: {} };
+export function describeFailure(error: unknown, form: AuthForm): RequestFailure {
+  const general = (message: string, invalid: readonly AuthField[] = []): RequestFailure => ({
+    general: message,
+    fields: {},
+    invalid,
+  });
+  if (!(error instanceof ApiError)) return general(authRequestErrors.generic);
 
   switch (error.code) {
     case 'INVALID_CREDENTIALS':
-      return { general: authRequestErrors.invalidCredentials, fields: {} };
+      return general(authRequestErrors.invalidCredentials, LOGIN_FIELDS);
+    case 'ACCOUNT_SUSPENDED':
+      return general(authRequestErrors.suspended);
     case 'EMAIL_TAKEN':
-      return { fields: { email: authRequestErrors.emailTaken } };
+      return { fields: { email: authRequestErrors.emailTaken }, invalid: [] };
     case 'VALIDATION_ERROR': {
-      const fields: Partial<Record<AuthField, string>> = {};
-      for (const name of FIELD_NAMES) {
-        if (error.fields && name in error.fields) fields[name] = authRequestErrors.field[name];
+      const named = FIELD_NAMES.filter((name) => error.fields && name in error.fields);
+      if (form === 'login') {
+        // The login does not repeat the register rules: a generic text, and a red border on the
+        // fields the server named.
+        return general(
+          authRequestErrors.generic,
+          named.filter((name) => LOGIN_FIELDS.includes(name)),
+        );
       }
-      return Object.keys(fields).length > 0
-        ? { fields }
-        : { general: authRequestErrors.generic, fields: {} };
+      if (named.length === 0) return general(authRequestErrors.generic);
+      return {
+        fields: Object.fromEntries(named.map((name) => [name, authRequestErrors.field[name]])),
+        invalid: [],
+      };
     }
     case 'NETWORK_ERROR':
     case 'NO_API_URL':
-      return { general: authRequestErrors.network, fields: {} };
+      return general(authRequestErrors.network);
     default:
-      return { general: authRequestErrors.generic, fields: {} };
+      return general(authRequestErrors.generic);
   }
 }

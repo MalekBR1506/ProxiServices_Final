@@ -47,9 +47,10 @@ export const authStrings = {
 // Texts for what the server or the network answers (chosen from the error code, never from the
 // English message of the API).
 export const authRequestErrors = {
-  invalidCredentials: 'Email ou mot de passe incorrect',
+  invalidCredentials: 'E-mail ou mot de passe incorrect.',
   emailTaken: 'Un compte existe déjà avec cet e-mail',
   network: 'Impossible de joindre le serveur. Vérifiez votre connexion.',
+  suspended: 'Votre compte est suspendu. Contactez le support.',
   generic: 'Une erreur est survenue. Réessayez dans un instant.',
   // A field the server refused (VALIDATION_ERROR) although the screen's own checks accepted it.
   field: {

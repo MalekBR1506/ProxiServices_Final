@@ -1,6 +1,7 @@
 import { Link } from 'expo-router';
 import { Text, View } from 'react-native';
 
+import { FormError } from '@/components/auth/FormError';
 import { LoginHero } from '@/components/auth/LoginHero';
 import { authStrings } from '@/components/auth/strings';
 import { useLoginForm } from '@/components/auth/useLoginForm';
@@ -45,6 +46,7 @@ export default function LoginScreen() {
           textContentType="password"
           {...form.fieldProps('password')}
         />
+        <FormError message={form.formError} />
         <Button
           label={authStrings.loginSubmit}
           onPress={form.submit}

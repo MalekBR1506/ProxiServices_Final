@@ -18,35 +18,62 @@ function apiError(code: string, status: number, fields?: Record<string, string>)
 }
 
 describe('describeFailure', () => {
-  it('gives one general message for a wrong email or password', () => {
-    expect(describeFailure(apiError('INVALID_CREDENTIALS', 401))).toEqual({
-      general: 'Email ou mot de passe incorrect',
+  it('gives one general message for a wrong email or password, with a red border on both fields', () => {
+    expect(describeFailure(apiError('INVALID_CREDENTIALS', 401), 'login')).toEqual({
+      general: 'E-mail ou mot de passe incorrect.',
       fields: {},
+      invalid: ['email', 'password'],
+    });
+  });
+
+  it('explains a suspended account', () => {
+    expect(describeFailure(apiError('ACCOUNT_SUSPENDED', 403), 'login')).toEqual({
+      general: 'Votre compte est suspendu. Contactez le support.',
+      fields: {},
+      invalid: [],
     });
   });
 
   it('puts EMAIL_TAKEN under the email field', () => {
-    expect(describeFailure(apiError('EMAIL_TAKEN', 409))).toEqual({
+    expect(describeFailure(apiError('EMAIL_TAKEN', 409), 'register')).toEqual({
       fields: { email: authRequestErrors.emailTaken },
+      invalid: [],
     });
   });
 
-  it('puts VALIDATION_ERROR fields under their inputs, in French', () => {
+  it('register: puts VALIDATION_ERROR fields under their inputs, in French', () => {
     const failure = describeFailure(
       apiError('VALIDATION_ERROR', 400, { phone: 'Must be a Tunisian phone number', extra: 'x' }),
+      'register',
     );
-    expect(failure).toEqual({ fields: { phone: authRequestErrors.field.phone } });
+    expect(failure).toEqual({ fields: { phone: authRequestErrors.field.phone }, invalid: [] });
   });
 
-  it('falls back to a general message when no known field is named', () => {
-    expect(describeFailure(apiError('VALIDATION_ERROR', 400, { other: 'x' })).general).toBe(
-      authRequestErrors.generic,
+  it('register: falls back to a general message when no known field is named', () => {
+    const failure = describeFailure(apiError('VALIDATION_ERROR', 400, { other: 'x' }), 'register');
+    expect(failure.general).toBe(authRequestErrors.generic);
+    expect(failure.fields).toEqual({});
+  });
+
+  it('login: a VALIDATION_ERROR is a generic text, not the register rules', () => {
+    const failure = describeFailure(
+      apiError('VALIDATION_ERROR', 400, { email: 'Must be a valid email address', name: 'x' }),
+      'login',
     );
+    expect(failure).toEqual({
+      general: authRequestErrors.generic,
+      fields: {},
+      invalid: ['email'],
+    });
   });
 
   it('explains a network failure', () => {
-    expect(describeFailure(apiError('NETWORK_ERROR', 0)).general).toBe(authRequestErrors.network);
-    expect(describeFailure(apiError('NO_API_URL', 0)).general).toBe(authRequestErrors.network);
+    for (const code of ['NETWORK_ERROR', 'NO_API_URL']) {
+      expect(describeFailure(apiError(code, 0), 'login').general).toBe(authRequestErrors.network);
+    }
+    expect(describeFailure(apiError('NETWORK_ERROR', 0), 'register').general).toBe(
+      'Impossible de joindre le serveur. Vérifiez votre connexion.',
+    );
   });
 
   it('never shows the English message of the API', () => {
@@ -54,7 +81,7 @@ describe('describeFailure', () => {
       apiError('SERVER_ERROR', 500),
       apiError('INVALID_RESPONSE', 502),
       new Error('boom'),
-    ].map((error) => describeFailure(error).general);
+    ].map((error) => describeFailure(error, 'login').general);
     expect(texts).toEqual([
       authRequestErrors.generic,
       authRequestErrors.generic,
