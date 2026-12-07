@@ -8,12 +8,21 @@ import type { User } from './session';
 //   (client)    the tabs of a client
 //   (provider)  the tabs of a provider
 //   (admin)     the tabs of an admin (the role ADMIN, M15)
+//   (admin-screens)  the screens that open on top of the admin tabs (history of the actions...):
+//               the role ADMIN only, like the admin tabs
 //   (app)       every other screen: provider/[id], booking/new, chat, review/[bookingId], ui-kit...
 //               open to any logged-in user, whatever the role, closed when logged out
 //
 // Rule for new screens: a screen that is not a tab goes in (app)/. A screen file directly in
 // src/app/ would be open to everybody, so tests/auth-routes.test.ts fails if there is one.
-export const ROUTE_GROUPS = ['auth', 'client', 'provider', 'admin', 'app'] as const;
+export const ROUTE_GROUPS = [
+  'auth',
+  'client',
+  'provider',
+  'admin',
+  'admin-screens',
+  'app',
+] as const;
 export type RouteGroup = (typeof ROUTE_GROUPS)[number];
 
 export function canOpenGroup(user: User | null, group: RouteGroup): boolean {
@@ -25,6 +34,7 @@ export function canOpenGroup(user: User | null, group: RouteGroup): boolean {
     case 'provider':
       return user?.role === 'PROVIDER';
     case 'admin':
+    case 'admin-screens':
       return user?.role === 'ADMIN';
     case 'app':
       return user !== null;
