@@ -28,3 +28,6 @@ export function errorMessage(code: string | undefined): string {
 export function isNetworkError(code: string | undefined): boolean {
   return code === 'NETWORK_ERROR';
 }
+
+// Shown by the offline banner (components/ui/OfflineBanner.tsx) while the phone has no internet.
+export const OFFLINE_MESSAGE = 'Pas de connexion internet';

@@ -15,7 +15,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
-import { ToastProvider } from '@/components/ui';
+import { OfflineBanner, ToastProvider } from '@/components/ui';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { canOpenGroup } from '@/lib/auth-routes';
 import { fontFamilies, useTheme } from '@/lib/theme';
@@ -43,6 +43,7 @@ export default function RootLayout() {
       <AuthProvider>
         <StatusBar style="auto" />
         <RootNavigator />
+        <OfflineBanner />
       </AuthProvider>
     </ToastProvider>
   );
