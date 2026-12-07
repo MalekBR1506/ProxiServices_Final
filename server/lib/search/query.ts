@@ -102,7 +102,7 @@ export async function searchProviders(query: ProvidersQuery) {
       : null;
   const radiusKm = query.radius ?? DEFAULT_RADIUS_KM;
 
-  // Only providers with at least one service, then the filters.
+  // Only approved providers with at least one service (listedProvider), then the filters.
   const where: Prisma.ProviderProfileWhereInput = {
     ...listedProvider,
     ...(query.category ? { categories: { some: { slug: query.category } } } : {}),
