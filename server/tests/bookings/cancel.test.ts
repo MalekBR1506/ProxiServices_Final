@@ -223,7 +223,11 @@ describe('a client can not cancel once the booking is past ACCEPTED, or over', (
       const response = await cancelAsClient();
 
       expect(response.status).toBe(409);
-      expect((await response.json()).error.code).toBe('INVALID_TRANSITION');
+      expect((await response.json()).error).toMatchObject({
+        code: 'INVALID_TRANSITION',
+        from: status,
+        to: 'CANCELLED',
+      });
       expect(db.bookings[0].status).toBe(status);
       expect(updateMany).not.toHaveBeenCalled();
     },

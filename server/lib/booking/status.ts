@@ -1,4 +1,4 @@
-import type { Prisma, Role } from '@/app/generated/prisma/client';
+import type { BookingStatus, Prisma, Role } from '@/app/generated/prisma/client';
 import { prisma } from '@/lib/prisma';
 import type { RequestableStatus } from '@/lib/validation/booking';
 
@@ -12,7 +12,7 @@ import { canTransition } from './transitions';
 export type ChangeStatusResult =
   | { kind: 'updated'; booking: BookingObject }
   | { kind: 'not-found' }
-  | { kind: 'invalid-transition' };
+  | { kind: 'invalid-transition'; from: BookingStatus; to: BookingStatus };
 
 // Everything happens in ONE transaction:
 //  1. read the booking with the ownership filter (a booking that is not the caller's is "not found");
@@ -33,7 +33,9 @@ export function changeBookingStatus(
     });
     if (!current) return { kind: 'not-found' };
 
-    if (!canTransition(current.status, to, user.role)) return { kind: 'invalid-transition' };
+    if (!canTransition(current.status, to, user.role)) {
+      return { kind: 'invalid-transition', from: current.status, to };
+    }
 
     // The date of the moment, for the three changes that have one (the table of the contract).
     const data: Prisma.BookingUpdateManyMutationInput = { status: to };
@@ -46,7 +48,13 @@ export function changeBookingStatus(
       where: { id, status: current.status },
       data,
     });
-    if (changed.count === 0) return { kind: 'invalid-transition' };
+    if (changed.count === 0) {
+      // Somebody changed the booking after it was read. A plain read would still show the old status
+      // (REPEATABLE READ), so the current one is read with a locking read, and `from` tells the truth.
+      const now = await tx.$queryRaw<{ status: BookingStatus }[]>`
+        SELECT status FROM bookings WHERE id = ${id} FOR UPDATE`;
+      return { kind: 'invalid-transition', from: now[0]?.status ?? current.status, to };
+    }
 
     const row = await tx.booking.findUniqueOrThrow({ where: { id }, select: bookingSelect });
     return { kind: 'updated', booking: serializeBooking(row) };

@@ -20,11 +20,12 @@ type Row = {
 };
 type Where = { id?: string; status?: string; clientId?: string; provider?: { userId?: string } };
 
-const { findUnique, findFirst, updateMany, findUniqueOrThrow, db } = vi.hoisted(() => ({
+const { findUnique, findFirst, updateMany, findUniqueOrThrow, queryRaw, db } = vi.hoisted(() => ({
   findUnique: vi.fn(),
   findFirst: vi.fn(),
   updateMany: vi.fn(),
   findUniqueOrThrow: vi.fn(),
+  queryRaw: vi.fn(),
   db: {
     users: [] as UserRow[],
     bookings: [] as Row[],
@@ -33,7 +34,7 @@ const { findUnique, findFirst, updateMany, findUniqueOrThrow, db } = vi.hoisted(
   },
 }));
 vi.mock('@/lib/prisma', () => {
-  const tx = { booking: { findFirst, updateMany, findUniqueOrThrow } };
+  const tx = { booking: { findFirst, updateMany, findUniqueOrThrow }, $queryRaw: queryRaw };
   return {
     prisma: {
       user: { findUnique },
@@ -116,6 +117,12 @@ beforeEach(() => {
     Object.assign(row, data, { updatedAt: new Date() });
     return { count: 1 };
   });
+  // The locking read of the current status, used when the booking changed during the request. The
+  // only value of the template is the id of the booking.
+  queryRaw.mockReset().mockImplementation(async (_strings: unknown, id: string) => {
+    const row = db.bookings.find((candidate) => candidate.id === id);
+    return row ? [{ status: row.status }] : [];
+  });
   findUniqueOrThrow.mockReset().mockImplementation(async ({ where }) => {
     const row = db.bookings.find((candidate) => candidate.id === where.id);
     if (!row) throw new Error('not found');
@@ -147,12 +154,16 @@ const asClient = (status: unknown) => as('client-1', 'CLIENT', status);
 const asProvider = (status: unknown) => as('provider-user-1', 'PROVIDER', status);
 
 const NOT_FOUND = { error: { code: 'NOT_FOUND', message: 'Booking not found.' } };
-const INVALID_TRANSITION = {
+// The 409 answer: the contract shape, and `from` (the status of the booking now) and `to` (the status
+// that was asked for).
+const invalidTransition = (from: string, to: string) => ({
   error: {
     code: 'INVALID_TRANSITION',
     message: 'The booking cannot change to this status from its current status.',
+    from,
+    to,
   },
-};
+});
 
 describe('PATCH /api/bookings/[id]/status: the allowed changes', () => {
   it.each([
@@ -338,7 +349,7 @@ describe('PATCH /api/bookings/[id]/status: 409, the lifecycle refuses the change
     const response = role === 'PROVIDER' ? await asProvider(to) : await asClient(to);
 
     expect(response.status).toBe(409);
-    expect(await response.json()).toEqual(INVALID_TRANSITION);
+    expect(await response.json()).toEqual(invalidTransition(from, to));
     expect(db.bookings[0].status).toBe(from);
     expect(updateMany).not.toHaveBeenCalled();
   });
@@ -352,9 +363,43 @@ describe('PATCH /api/bookings/[id]/status: 409, the lifecycle refuses the change
     const response = await asProvider('ACCEPTED');
 
     expect(response.status).toBe(409);
-    expect(await response.json()).toEqual(INVALID_TRANSITION);
+    // `from` is the status of the booking NOW (CANCELLED), not the PENDING that was read first.
+    expect(await response.json()).toEqual(invalidTransition('CANCELLED', 'ACCEPTED'));
     expect(db.bookings[0].status).toBe('CANCELLED');
     expect(db.bookings[0].acceptedAt).toBeNull();
+    expect(queryRaw).toHaveBeenCalledTimes(1);
+  });
+
+  it('never reads the status again when the change is simply not allowed: no extra query', async () => {
+    db.bookings = [booking('COMPLETED')];
+
+    await asClient('CANCELLED');
+
+    expect(queryRaw).not.toHaveBeenCalled();
+  });
+
+  it('says what the booking is now, and what was asked, in the answer', async () => {
+    db.bookings = [booking('COMPLETED')];
+
+    const body = await (await asClient('CANCELLED')).json();
+
+    expect(body.error).toMatchObject({
+      code: 'INVALID_TRANSITION',
+      from: 'COMPLETED',
+      to: 'CANCELLED',
+    });
+  });
+
+  it('gives a 404, never a 409, to somebody who is not part of the booking', async () => {
+    db.bookings = [booking('COMPLETED')];
+
+    for (const response of [
+      await as('client-2', 'CLIENT', 'CANCELLED'),
+      await as('provider-user-2', 'PROVIDER', 'IN_PROGRESS'),
+    ]) {
+      expect(response.status).toBe(404);
+      expect(JSON.stringify(await response.json())).not.toMatch(/COMPLETED|from/);
+    }
   });
 });
 

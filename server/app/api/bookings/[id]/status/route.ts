@@ -12,7 +12,7 @@ import { bookingIdSchema, updateBookingStatusSchema } from '@/lib/validation/boo
 //  - 403: this role can never ask for that status (a client sends ACCEPTED, a provider sends CANCELLED).
 //    The answer does not depend on the booking, so it tells nothing about it.
 //  - 404: the booking does not exist or is not the caller's (the same answer for both).
-//  - 409 INVALID_TRANSITION: the current status does not allow the change.
+//  - 409 INVALID_TRANSITION: the current status does not allow the change; the answer says `from` and `to`.
 // See docs/api-contract.md, "Change the status".
 export async function PATCH(request: Request, context: { params: Promise<{ id: string }> }) {
   const auth = await requireRole(request, 'CLIENT', 'PROVIDER');
@@ -37,6 +37,6 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     case 'not-found':
       return bookingNotFound();
     case 'invalid-transition':
-      return invalidTransition();
+      return invalidTransition(result.from, result.to);
   }
 }
