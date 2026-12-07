@@ -135,7 +135,7 @@ describe('POST /api/auth/register: success', () => {
     expect(create.mock.calls[0][0].data).not.toHaveProperty('providerProfile');
   });
 
-  it('creates a provider with an empty provider profile, in the same create', async () => {
+  it('creates a provider with an empty provider profile that is PENDING, in the same create', async () => {
     const response = await register({ ...clientBody, email: 'p1@test.tn', role: 'PROVIDER' });
     const body = await response.json();
 
@@ -143,7 +143,7 @@ describe('POST /api/auth/register: success', () => {
     expect(body.user.role).toBe('PROVIDER');
     expect(await verifyToken(body.token)).toEqual({ userId: 'user-new', role: 'PROVIDER' });
     expect(create.mock.calls[0][0].data.providerProfile).toEqual({
-      create: { phone: '+21622123456', bio: '', delegation: '' },
+      create: { phone: '+21622123456', bio: '', delegation: '', status: 'PENDING' },
     });
   });
 

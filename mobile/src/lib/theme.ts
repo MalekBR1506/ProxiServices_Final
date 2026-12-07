@@ -283,7 +283,17 @@ export const textField = {
   strengthHeight: 4,
   strengthGap: 4,
   strengthRadius: 2,
+  // Colour of the bar and of its label by level: weak is red, medium is orange, good is green.
+  strengthStatus: { 1: 'critical', 2: 'warning', 3: 'good', 4: 'good' },
 } as const;
+
+// Colour of the password strength bar and of its label for a level from 1 to 4 (the status colours).
+// The status foregrounds are dark: on the light background they read at 6:1 or more, on the dark
+// background they do not (about 2:1), so there the light status backgrounds are used (12:1 or more).
+export function strengthColor(level: 1 | 2 | 3 | 4, colors: Colors, isDark: boolean): string {
+  const status = colors.status[textField.strengthStatus[level]];
+  return isDark ? status.background : status.foreground;
+}
 
 // Card, badge, avatar and stat metrics, from the prototype CSS (`.card`, `.badge`, `.stat`, `.av`,
 // `.av2`, `.stats`, `.kpis`, `.tile`) and the screens 04-provider.png and 18-admin-overview.png.
@@ -567,6 +577,43 @@ export const search = {
   },
 } as const;
 
+// Register and login screens, from the prototype CSS (`.role`, `.circ`) and the screens
+// 10-login.png and 11-register.png.
+export const auth = {
+  // White text on the dark gradient over the role photos, in both modes.
+  onDark: lightColors.onPrimary,
+  // Round back button at the top.
+  backSize: 44,
+  backIconSize: 22,
+  headerGap: 8,
+  titleGap: 6,
+  // The two photo cards that choose the role.
+  role: {
+    height: 190,
+    radius: 22,
+    gap: 10,
+    borderWidth: 2,
+    tickSize: 28,
+    tickInset: 10,
+    tickIconSize: 16,
+    captionPaddingTop: 40,
+    captionPadding: 12,
+    captionFontSize: 16,
+    captionLineHeight: 18,
+    // Transparent at the top, ink at 85% at the bottom (the caption stays readable on any photo).
+    scrim: 'linear-gradient(180deg, rgba(36,28,23,0) 0%, rgba(36,28,23,0.85) 100%)',
+  },
+  // Space between the title block, the role cards, the fields and the button.
+  sectionGap: 22,
+  fieldGap: 16,
+  // Photo at the top of the login screen (10-login.png), with the logo over a dark band.
+  hero: {
+    height: 330,
+    scrim: 'linear-gradient(180deg, rgba(36,28,23,0.55) 0%, rgba(36,28,23,0) 45%)',
+    logoTop: 64,
+  },
+} as const;
+
 // '#RRGGBB' + 0..1 opacity -> 'rgba(r,g,b,a)'.
 export function withAlpha(hex: string, opacity: number): string {
   const value = hex.replace('#', '');
@@ -600,6 +647,7 @@ export type Theme = {
   screen: typeof screen;
   home: typeof home;
   search: typeof search;
+  auth: typeof auth;
   // The tab bar colours for the current mode: tabBar.light or tabBar.dark.
   tabBarColors: TabBarPalette;
 };
@@ -628,6 +676,7 @@ const lightTheme: Theme = {
   screen,
   home,
   search,
+  auth,
   tabBarColors: tabBar.light,
 };
 

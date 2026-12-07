@@ -4,7 +4,7 @@ import { validationError } from '@/lib/api-error';
 import { hashPassword, signToken, verifyPassword } from '@/lib/auth';
 import { currentUserSelect } from '@/lib/auth/current-user';
 import { readJsonObject } from '@/lib/auth/request';
-import { authJson, invalidCredentials } from '@/lib/auth/responses';
+import { accountSuspended, authJson, invalidCredentials } from '@/lib/auth/responses';
 import { prisma } from '@/lib/prisma';
 import { loginSchema } from '@/lib/validation/auth';
 
@@ -16,9 +16,9 @@ import { loginSchema } from '@/lib/validation/auth';
 // account. So the password is always compared, with this hash when there is no user.
 const dummyHash = hashPassword(randomUUID());
 
-// Public route: log in with an email and a password. Answers 200 { token, user }, or 401
-// INVALID_CREDENTIALS with the same message for an unknown email and for a wrong password
-// (see docs/api-contract.md, "Log in").
+// Public route: log in with an email and a password. Answers 200 { token, user }, 401
+// INVALID_CREDENTIALS with the same message for an unknown email and for a wrong password, or 403
+// ACCOUNT_SUSPENDED for a suspended provider (see docs/api-contract.md, "Log in").
 export async function POST(request: Request) {
   const read = await readJsonObject(request);
   if (!read.ok) {
@@ -33,12 +33,23 @@ export async function POST(request: Request) {
 
   const found = await prisma.user.findUnique({
     where: { email },
-    select: { ...currentUserSelect, passwordHash: true },
+    select: {
+      ...currentUserSelect,
+      passwordHash: true,
+      providerProfile: { select: { status: true } },
+    },
   });
 
   const passwordMatches = await verifyPassword(password, found?.passwordHash ?? (await dummyHash));
   if (!found || !passwordMatches) {
     return invalidCredentials();
+  }
+
+  // A suspended provider can not log in (403). Only someone who knows the password learns it: a wrong
+  // password is still the same 401 as for an unknown email. A PENDING provider can log in, to complete
+  // their profile while waiting for the admin.
+  if (found.providerProfile?.status === 'SUSPENDED') {
+    return accountSuspended();
   }
 
   // The user is built field by field: passwordHash can not be copied into the answer by accident.

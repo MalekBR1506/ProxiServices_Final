@@ -4,7 +4,7 @@ import { PrismaMariaDb } from '@prisma/adapter-mariadb';
 
 import bcrypt from 'bcryptjs';
 
-import { PrismaClient, Role } from '../app/generated/prisma/client';
+import { PrismaClient, ProviderStatus, Role } from '../app/generated/prisma/client';
 import { delegations } from './data/delegations';
 import { createSampleBookings } from './data/sample-bookings';
 import { createSampleProviders, serviceTemplates } from './data/sample-providers';
@@ -111,6 +111,19 @@ async function seedDemoAccounts(passwordHash: string, categoryIds: Map<string, s
     },
   });
 
+  // The demo admin: validates the providers (M15). It has no provider profile.
+  await prisma.user.upsert({
+    where: { email: 'admin@proxiservice.tn' },
+    update: { name: 'Admin ProxiService', phone: '+21620123456', role: Role.ADMIN },
+    create: {
+      name: 'Admin ProxiService',
+      email: 'admin@proxiservice.tn',
+      phone: '+21620123456',
+      passwordHash,
+      role: Role.ADMIN,
+    },
+  });
+
   const provider = await prisma.user.upsert({
     where: { email: 'provider@proxiservice.tn' },
     update: { name: 'Sami Trabelsi', phone: '+21698765432', role: Role.PROVIDER },
@@ -129,6 +142,8 @@ async function seedDemoAccounts(passwordHash: string, categoryIds: Map<string, s
     delegation: benArous.name,
     latitude: benArous.latitude,
     longitude: benArous.longitude,
+    // The demo data is already validated: a new provider would start PENDING and not be listed.
+    status: ProviderStatus.APPROVED,
   };
   const demoCategories = [
     { slug: 'plumbing', templates: [0, 1] },
@@ -160,7 +175,9 @@ async function seedDemoAccounts(passwordHash: string, categoryIds: Map<string, s
     }
   }
 
-  console.log('Seeded demo accounts: client@proxiservice.tn, provider@proxiservice.tn');
+  console.log(
+    'Seeded demo accounts: client@proxiservice.tn, provider@proxiservice.tn, admin@proxiservice.tn',
+  );
 }
 
 async function seedSampleProviders(passwordHash: string, categoryIds: Map<string, string>) {
@@ -187,6 +204,7 @@ async function seedSampleProviders(passwordHash: string, categoryIds: Map<string
       delegation: sample.delegation,
       latitude: sample.latitude,
       longitude: sample.longitude,
+      status: ProviderStatus.APPROVED,
     };
     const sampleCategoryIds = sample.categorySlugs.map((slug) => ({
       id: categoryId(categoryIds, slug),

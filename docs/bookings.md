@@ -58,6 +58,9 @@ sent to.
 5. The provider cannot cancel a booking. Before accepting, they can decline it.
 6. Nobody can cancel a booking once it is `IN_PROGRESS`.
 7. A review is allowed only after the booking is `COMPLETED`.
+8. A time slot is taken only by the exact same `scheduledAt`: a booking has no duration. For one
+   provider, a booking at 09:30 and another at 09:45 are both allowed, even if the first job would
+   last longer than 15 minutes.
 
 ## Tracking screen
 

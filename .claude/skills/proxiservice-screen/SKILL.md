@@ -29,6 +29,8 @@ mobile/src/components/ui/                     ← shared UI kit only
   hero uses `<Screen hero={...}>`: the sand content panel overlaps the hero by 28.
 - Data: one hook per resource (`useBookings`) using the shared API client (`mobile/src/lib/api.ts`, planned:
   ask before writing your own fetch), returning `{ data, error, loading, refresh }`.
+- **Hooks:** React Compiler is on: call every hook on its own line at the top level; never inside an object,
+  array, callback, `if`, loop or after an early return; lint doesn't catch it (`{ a: useRef(null) }` crashes).
 - Navigation: `router.push` / `router.replace` from `expo-router`; typed params; no magic strings for routes.
 - Text: every visible string through i18n (`t('bookings.empty.title')`), never hard-coded French. See
   `proxiservice-a11y-i18n`.
