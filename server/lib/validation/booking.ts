@@ -80,3 +80,25 @@ export type ListBookingsQuery = z.infer<typeof listBookingsQuerySchema>;
 // The id of a booking in the URL. An id that is empty or absurdly long can not exist: the route
 // answers 404 for it, like for any unknown id.
 export const bookingIdSchema = z.string().min(1).max(MAX_ID_LENGTH);
+
+// The statuses a caller can ask for with PATCH /api/bookings/{id}/status. PENDING is not one of them:
+// a booking starts as PENDING when it is created and never goes back to it.
+export const REQUESTABLE_STATUSES = [
+  'ACCEPTED',
+  'DECLINED',
+  'IN_PROGRESS',
+  'COMPLETED',
+  'CANCELLED',
+] as const satisfies readonly BookingStatus[];
+
+export type RequestableStatus = (typeof REQUESTABLE_STATUSES)[number];
+
+// PATCH /api/bookings/{id}/status (docs/api-contract.md, "Change the status").
+export const updateBookingStatusSchema = z.object({
+  status: z.enum(REQUESTABLE_STATUSES, {
+    error: (issue) =>
+      issue.input === undefined
+        ? 'Required'
+        : 'Must be one of ACCEPTED, DECLINED, IN_PROGRESS, COMPLETED or CANCELLED',
+  }),
+});
