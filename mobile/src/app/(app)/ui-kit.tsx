@@ -9,6 +9,8 @@ import {
   Button,
   Card,
   Chip,
+  ErrorState,
+  LoadingState,
   Screen,
   SegmentedControl,
   Select,
@@ -367,6 +369,32 @@ function UiKit() {
             label="Toast info"
             variant="ghost"
             onPress={() => toast.show('Nour a reçu votre demande', 'info')}
+          />
+        </Section>
+
+        <Section title="LoadingState">
+          <LoadingState />
+          <LoadingState label="Chargement des artisans" />
+          <LoadingState variant="skeleton" rows={2} label="Chargement de la liste" />
+        </Section>
+
+        <Section title="ErrorState">
+          <ErrorState
+            code="NETWORK_ERROR"
+            onRetry={() => toast.show('Nouvelle tentative', 'info')}
+          />
+          <ErrorState
+            code="RATE_LIMITED"
+            onRetry={() => toast.show('Nouvelle tentative', 'info')}
+          />
+          <ErrorState
+            code="INTERNAL_ERROR"
+            onRetry={() => toast.show('Nouvelle tentative', 'info')}
+          />
+          <ErrorState
+            code="NETWORK_ERROR"
+            compact
+            onRetry={() => toast.show('Nouvelle tentative', 'info')}
           />
         </Section>
 
