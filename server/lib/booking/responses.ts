@@ -38,3 +38,16 @@ export function slotTaken(): Response {
     409,
   );
 }
+
+// 409: the current status of the booking does not allow this change (docs/bookings.md).
+export function invalidTransition(): Response {
+  return authJson(
+    {
+      error: {
+        code: 'INVALID_TRANSITION',
+        message: 'The booking cannot change to this status from its current status.',
+      },
+    },
+    409,
+  );
+}

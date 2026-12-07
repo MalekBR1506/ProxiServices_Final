@@ -10,6 +10,8 @@ import {
   DESCRIPTION_MAX,
   DESCRIPTION_MIN,
   listBookingsQuerySchema,
+  REQUESTABLE_STATUSES,
+  updateBookingStatusSchema,
 } from '../../lib/validation/booking';
 
 // The clock is frozen, so "in the future" does not depend on the day the tests run.
@@ -324,5 +326,42 @@ describe('bookingIdSchema', () => {
   it('refuses an empty id and a longer one: it can not exist', () => {
     expect(bookingIdSchema.safeParse('').success).toBe(false);
     expect(bookingIdSchema.safeParse('a'.repeat(65)).success).toBe(false);
+  });
+});
+
+describe('updateBookingStatusSchema', () => {
+  it.each(['ACCEPTED', 'DECLINED', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED'])(
+    'accepts %s',
+    (status) => {
+      expect(updateBookingStatusSchema.parse({ status })).toEqual({ status });
+    },
+  );
+
+  it('knows the five statuses that can be asked for, and not PENDING', () => {
+    expect([...REQUESTABLE_STATUSES]).toEqual([
+      'ACCEPTED',
+      'DECLINED',
+      'IN_PROGRESS',
+      'COMPLETED',
+      'CANCELLED',
+    ]);
+  });
+
+  it('says "Required" for a missing status, and lists the statuses for a wrong one', () => {
+    const message = (input: unknown) => {
+      const result = updateBookingStatusSchema.safeParse(input);
+      if (result.success) throw new Error('must be refused');
+      return result.error.issues[0].message;
+    };
+
+    expect(message({})).toBe('Required');
+    expect(message({ status: 'PENDING' })).toMatch(/Must be one of ACCEPTED/);
+    expect(message({ status: 'accepted' })).toMatch(/Must be one of ACCEPTED/);
+  });
+
+  it('ignores other fields', () => {
+    expect(updateBookingStatusSchema.parse({ status: 'CANCELLED', clientId: 'x' })).toEqual({
+      status: 'CANCELLED',
+    });
   });
 });

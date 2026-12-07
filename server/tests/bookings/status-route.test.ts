@@ -1,0 +1,391 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { PATCH } from '@/app/api/bookings/[id]/status/route';
+import { signToken } from '@/lib/auth/session';
+
+// No database: Prisma is replaced by a small fake with an in-memory table of bookings. The fake
+// really applies the `where` it receives (the id, the owner and, for the update, the status that was
+// read), so the tests check what the route asks the database for and what comes back.
+type Role = 'CLIENT' | 'PROVIDER' | 'ADMIN';
+type UserRow = Record<string, unknown>;
+type Row = {
+  id: string;
+  status: string;
+  clientId: string;
+  acceptedAt: Date | null;
+  startedAt: Date | null;
+  completedAt: Date | null;
+  provider: { id: string; userId: string; [key: string]: unknown };
+  [key: string]: unknown;
+};
+type Where = { id?: string; status?: string; clientId?: string; provider?: { userId?: string } };
+
+const { findUnique, findFirst, updateMany, findUniqueOrThrow, db } = vi.hoisted(() => ({
+  findUnique: vi.fn(),
+  findFirst: vi.fn(),
+  updateMany: vi.fn(),
+  findUniqueOrThrow: vi.fn(),
+  db: {
+    users: [] as UserRow[],
+    bookings: [] as Row[],
+    // Runs inside the transaction, just before the update: simulates somebody else's change.
+    beforeUpdate: undefined as undefined | (() => void),
+  },
+}));
+vi.mock('@/lib/prisma', () => {
+  const tx = { booking: { findFirst, updateMany, findUniqueOrThrow } };
+  return {
+    prisma: {
+      user: { findUnique },
+      $transaction: (callback: (client: typeof tx) => unknown) => callback(tx),
+    },
+  };
+});
+
+const SECRET = 'test-secret-for-booking-status-tests-0123456789abcdef';
+const NOW = new Date('2026-12-07T10:00:00.000Z');
+
+function matches(row: Row, where: Where): boolean {
+  if (where.id !== undefined && row.id !== where.id) return false;
+  if (where.status !== undefined && row.status !== where.status) return false;
+  if (where.clientId !== undefined && row.clientId !== where.clientId) return false;
+  if (where.provider?.userId !== undefined && row.provider.userId !== where.provider.userId) {
+    return false;
+  }
+  return true;
+}
+
+function booking(status: string, over: Partial<Row> = {}): Row {
+  return {
+    id: 'booking-1',
+    status,
+    clientId: 'client-1',
+    scheduledAt: new Date('2026-12-08T09:30:00.000Z'),
+    address: 'Rue de la République, Ben Arous',
+    description: 'Fuite chauffe-eau. Vanne déjà fermée.',
+    createdAt: new Date('2026-12-01T08:00:00.000Z'),
+    updatedAt: new Date('2026-12-02T08:00:00.000Z'),
+    acceptedAt: null,
+    startedAt: null,
+    completedAt: null,
+    client: { id: 'client-1', name: 'Leila Karoui', phone: '+21620000001' },
+    provider: {
+      id: 'profile-1',
+      userId: 'provider-user-1',
+      phone: '+21620000009',
+      ratingAvg: 4.9,
+      ratingCount: 32,
+      user: { name: 'Sami Trabelsi' },
+    },
+    service: null,
+    ...over,
+  };
+}
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(NOW);
+  vi.stubEnv('JWT_SECRET', SECRET);
+  db.beforeUpdate = undefined;
+  db.users = [
+    { id: 'client-1', name: 'Leila Karoui', phone: '+21620000001', role: 'CLIENT' },
+    { id: 'client-2', name: 'Amine Gharbi', phone: '+21620000003', role: 'CLIENT' },
+    { id: 'provider-user-1', name: 'Sami Trabelsi', phone: '+21620000002', role: 'PROVIDER' },
+    { id: 'provider-user-2', name: 'Nadia Ben Ali', phone: '+21620000004', role: 'PROVIDER' },
+    { id: 'admin-1', name: 'Admin', phone: '+21620000005', role: 'ADMIN' },
+  ];
+  db.bookings = [booking('PENDING')];
+
+  findUnique.mockReset().mockImplementation(async ({ where, select }) => {
+    const row = db.users.find((user) => user.id === where.id);
+    if (!row) return null;
+    return Object.fromEntries(
+      Object.entries(select as Record<string, boolean>)
+        .filter(([, picked]) => picked)
+        .map(([key]) => [key, row[key]]),
+    );
+  });
+  findFirst.mockReset().mockImplementation(async ({ where }) => {
+    const row = db.bookings.find((candidate) => matches(candidate, where));
+    return row ? { status: row.status } : null;
+  });
+  updateMany.mockReset().mockImplementation(async ({ where, data }) => {
+    db.beforeUpdate?.();
+    const row = db.bookings.find((candidate) => matches(candidate, where));
+    if (!row) return { count: 0 };
+    Object.assign(row, data, { updatedAt: new Date() });
+    return { count: 1 };
+  });
+  findUniqueOrThrow.mockReset().mockImplementation(async ({ where }) => {
+    const row = db.bookings.find((candidate) => candidate.id === where.id);
+    if (!row) throw new Error('not found');
+    return row;
+  });
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllEnvs();
+});
+
+function patch(token: string | undefined, id: string, body: unknown): Promise<Response> {
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (token !== undefined) headers.Authorization = `Bearer ${token}`;
+  return PATCH(
+    new Request(`http://localhost/api/bookings/${id}/status`, {
+      method: 'PATCH',
+      headers,
+      body: typeof body === 'string' ? body : JSON.stringify(body),
+    }),
+    { params: Promise.resolve({ id }) },
+  );
+}
+
+const as = async (userId: string, role: Role, status: unknown, id = 'booking-1') =>
+  patch(await signToken({ userId, role }), id, { status });
+const asClient = (status: unknown) => as('client-1', 'CLIENT', status);
+const asProvider = (status: unknown) => as('provider-user-1', 'PROVIDER', status);
+
+const NOT_FOUND = { error: { code: 'NOT_FOUND', message: 'Booking not found.' } };
+const INVALID_TRANSITION = {
+  error: {
+    code: 'INVALID_TRANSITION',
+    message: 'The booking cannot change to this status from its current status.',
+  },
+};
+
+describe('PATCH /api/bookings/[id]/status: the allowed changes', () => {
+  it.each([
+    ['PENDING', 'ACCEPTED', 'PROVIDER', 'acceptedAt'],
+    ['PENDING', 'DECLINED', 'PROVIDER', undefined],
+    ['PENDING', 'CANCELLED', 'CLIENT', undefined],
+    ['ACCEPTED', 'IN_PROGRESS', 'PROVIDER', 'startedAt'],
+    ['ACCEPTED', 'CANCELLED', 'CLIENT', undefined],
+    ['IN_PROGRESS', 'COMPLETED', 'PROVIDER', 'completedAt'],
+  ] as const)('%s to %s by the %s: 200, with the date %s', async (from, to, role, dateField) => {
+    db.bookings = [booking(from)];
+
+    const response = role === 'PROVIDER' ? await asProvider(to) : await asClient(to);
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get('Cache-Control')).toBe('no-store');
+    const { booking: body } = await response.json();
+    expect(body.id).toBe('booking-1');
+    expect(body.status).toBe(to);
+    expect(db.bookings[0].status).toBe(to);
+    for (const field of ['acceptedAt', 'startedAt', 'completedAt'] as const) {
+      expect(body[field]).toBe(field === dateField ? NOW.toISOString() : null);
+    }
+  });
+
+  it('answers with the full booking object, in the shape of the contract', async () => {
+    const response = await asProvider('ACCEPTED');
+
+    expect(await response.json()).toEqual({
+      booking: {
+        id: 'booking-1',
+        status: 'ACCEPTED',
+        scheduledAt: '2026-12-08T09:30:00.000Z',
+        address: 'Rue de la République, Ben Arous',
+        description: 'Fuite chauffe-eau. Vanne déjà fermée.',
+        createdAt: '2026-12-01T08:00:00.000Z',
+        updatedAt: NOW.toISOString(),
+        acceptedAt: NOW.toISOString(),
+        startedAt: null,
+        completedAt: null,
+        client: { id: 'client-1', name: 'Leila Karoui', phone: '+21620000001' },
+        provider: {
+          id: 'profile-1',
+          name: 'Sami Trabelsi',
+          phone: '+21620000009',
+          ratingAvg: 4.9,
+          ratingCount: 32,
+        },
+        service: null,
+        review: null,
+      },
+    });
+  });
+
+  it('writes only if the status is still the one that was read, and only the status and its date', async () => {
+    await asProvider('ACCEPTED');
+
+    expect(updateMany).toHaveBeenCalledTimes(1);
+    expect(updateMany.mock.calls[0][0]).toEqual({
+      where: { id: 'booking-1', status: 'PENDING' },
+      data: { status: 'ACCEPTED', acceptedAt: NOW },
+    });
+  });
+
+  it('looks the booking up with the caller as owner, never with a value of the body', async () => {
+    await asProvider('ACCEPTED');
+
+    expect(findFirst.mock.calls[0][0].where).toEqual({
+      id: 'booking-1',
+      provider: { userId: 'provider-user-1' },
+    });
+  });
+
+  it('ignores other fields of the body', async () => {
+    const token = await signToken({ userId: 'provider-user-1', role: 'PROVIDER' });
+
+    const response = await patch(token, 'booking-1', {
+      status: 'ACCEPTED',
+      clientId: 'client-2',
+      address: 'elsewhere',
+    });
+
+    expect(response.status).toBe(200);
+    expect(updateMany.mock.calls[0][0].data).toEqual({ status: 'ACCEPTED', acceptedAt: NOW });
+  });
+});
+
+describe('PATCH /api/bookings/[id]/status: 401 and 403', () => {
+  it('answers 401 without a token, and does not touch the database', async () => {
+    const response = await patch(undefined, 'booking-1', { status: 'ACCEPTED' });
+
+    expect(response.status).toBe(401);
+    expect(updateMany).not.toHaveBeenCalled();
+  });
+
+  it('answers 403 to an admin, for every status', async () => {
+    for (const status of ['ACCEPTED', 'CANCELLED']) {
+      const response = await as('admin-1', 'ADMIN', status);
+
+      expect(response.status).toBe(403);
+    }
+    expect(updateMany).not.toHaveBeenCalled();
+  });
+
+  it.each(['ACCEPTED', 'DECLINED', 'IN_PROGRESS', 'COMPLETED'])(
+    'answers 403 to a client who asks for %s, even on their own booking',
+    async (status) => {
+      const response = await asClient(status);
+
+      expect(response.status).toBe(403);
+      expect((await response.json()).error.code).toBe('FORBIDDEN');
+      expect(db.bookings[0].status).toBe('PENDING');
+      expect(updateMany).not.toHaveBeenCalled();
+    },
+  );
+
+  it('answers 403 to a provider who asks for CANCELLED: only the client cancels', async () => {
+    const response = await asProvider('CANCELLED');
+
+    expect(response.status).toBe(403);
+    expect(db.bookings[0].status).toBe('PENDING');
+    expect(updateMany).not.toHaveBeenCalled();
+  });
+
+  it('tells nothing about the booking: a client asking for ACCEPTED gets the same 403 for an unknown id', async () => {
+    const known = await asClient('ACCEPTED');
+    const unknown = await as('client-1', 'CLIENT', 'ACCEPTED', 'nope');
+
+    expect(unknown.status).toBe(403);
+    expect(await unknown.json()).toEqual(await known.json());
+  });
+});
+
+describe('PATCH /api/bookings/[id]/status: 404, the booking is not the caller', () => {
+  it('answers 404 to the provider of another booking', async () => {
+    const response = await as('provider-user-2', 'PROVIDER', 'ACCEPTED');
+
+    expect(response.status).toBe(404);
+    expect(await response.json()).toEqual(NOT_FOUND);
+    expect(db.bookings[0].status).toBe('PENDING');
+    expect(updateMany).not.toHaveBeenCalled();
+  });
+
+  it('answers 404 to another client who tries to cancel', async () => {
+    const response = await as('client-2', 'CLIENT', 'CANCELLED');
+
+    expect(response.status).toBe(404);
+    expect(await response.json()).toEqual(NOT_FOUND);
+    expect(db.bookings[0].status).toBe('PENDING');
+  });
+
+  it('gives the same answer for an unknown id, an empty one and a too long one', async () => {
+    const token = await signToken({ userId: 'provider-user-1', role: 'PROVIDER' });
+    const stranger = await as('provider-user-2', 'PROVIDER', 'ACCEPTED');
+
+    for (const id of ['nope', 'a'.repeat(65), ' ']) {
+      const response = await patch(token, id, { status: 'ACCEPTED' });
+
+      expect(response.status).toBe(404);
+      expect(await response.json()).toEqual(await stranger.clone().json());
+    }
+  });
+});
+
+describe('PATCH /api/bookings/[id]/status: 409, the lifecycle refuses the change', () => {
+  it.each([
+    ['PENDING', 'COMPLETED', 'PROVIDER'],
+    ['PENDING', 'IN_PROGRESS', 'PROVIDER'],
+    ['ACCEPTED', 'ACCEPTED', 'PROVIDER'],
+    ['ACCEPTED', 'DECLINED', 'PROVIDER'],
+    ['ACCEPTED', 'COMPLETED', 'PROVIDER'],
+    ['IN_PROGRESS', 'ACCEPTED', 'PROVIDER'],
+    ['IN_PROGRESS', 'CANCELLED', 'CLIENT'],
+    ['DECLINED', 'ACCEPTED', 'PROVIDER'],
+    ['DECLINED', 'CANCELLED', 'CLIENT'],
+    ['CANCELLED', 'CANCELLED', 'CLIENT'],
+    ['CANCELLED', 'ACCEPTED', 'PROVIDER'],
+    ['COMPLETED', 'CANCELLED', 'CLIENT'],
+    ['COMPLETED', 'COMPLETED', 'PROVIDER'],
+  ] as const)('%s to %s by the %s: INVALID_TRANSITION, nothing changes', async (from, to, role) => {
+    db.bookings = [booking(from)];
+
+    const response = role === 'PROVIDER' ? await asProvider(to) : await asClient(to);
+
+    expect(response.status).toBe(409);
+    expect(await response.json()).toEqual(INVALID_TRANSITION);
+    expect(db.bookings[0].status).toBe(from);
+    expect(updateMany).not.toHaveBeenCalled();
+  });
+
+  it('answers 409 and changes nothing when the booking changed between the read and the write', async () => {
+    // The provider asks to accept a PENDING booking; just before the write, the client cancels it.
+    db.beforeUpdate = () => {
+      db.bookings[0].status = 'CANCELLED';
+    };
+
+    const response = await asProvider('ACCEPTED');
+
+    expect(response.status).toBe(409);
+    expect(await response.json()).toEqual(INVALID_TRANSITION);
+    expect(db.bookings[0].status).toBe('CANCELLED');
+    expect(db.bookings[0].acceptedAt).toBeNull();
+  });
+});
+
+describe('PATCH /api/bookings/[id]/status: 400, the body', () => {
+  async function fieldsOf(response: Response) {
+    expect(response.status).toBe(400);
+    expect(response.headers.get('Cache-Control')).toBe('no-store');
+    const body = await response.json();
+    expect(body.error.code).toBe('VALIDATION_ERROR');
+    return body.error.fields as Record<string, string>;
+  }
+
+  it('refuses a missing status', async () => {
+    expect(await fieldsOf(await asProvider(undefined))).toEqual({ status: 'Required' });
+  });
+
+  it.each(['PENDING', 'accepted', 'DONE', '', 42, null, ['ACCEPTED']])(
+    'refuses the status %j',
+    async (status) => {
+      const fields = await fieldsOf(await asProvider(status));
+
+      expect(Object.keys(fields)).toEqual(['status']);
+    },
+  );
+
+  it('refuses a body that is not JSON, or not an object', async () => {
+    const token = await signToken({ userId: 'provider-user-1', role: 'PROVIDER' });
+
+    for (const body of ['not json', '', '[]', '"ACCEPTED"']) {
+      expect((await patch(token, 'booking-1', body)).status).toBe(400);
+    }
+    expect(updateMany).not.toHaveBeenCalled();
+  });
+});
