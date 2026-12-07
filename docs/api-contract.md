@@ -414,13 +414,13 @@ Every booking route returns this object.
 
 `POST /api/bookings` (client)
 
-| Field         | Type   | Required | Rule                              |
-| ------------- | ------ | -------- | --------------------------------- |
-| `providerId`  | string | yes      | An existing provider profile      |
-| `serviceId`   | string | no       | A service of that provider        |
-| `scheduledAt` | string | yes      | ISO 8601 date, in the future      |
-| `address`     | string | yes      | 1 to 191 characters               |
-| `description` | string | yes      | The problem, 1 to 1000 characters |
+| Field         | Type   | Required | Rule                               |
+| ------------- | ------ | -------- | ---------------------------------- |
+| `providerId`  | string | yes      | An existing provider profile       |
+| `serviceId`   | string | no       | A service of that provider         |
+| `scheduledAt` | string | yes      | ISO 8601 date, in the future       |
+| `address`     | string | yes      | 5 to 191 characters                |
+| `description` | string | yes      | The problem, 10 to 1000 characters |
 
 ```json
 {
@@ -443,7 +443,7 @@ clients cannot take one slot at the same moment.
 | 400 `VALIDATION_ERROR` | Invalid field, or `serviceId` is not one of this provider's services |
 | 401 `UNAUTHENTICATED`  | Not logged in                                                        |
 | 403 `FORBIDDEN`        | The user is not a client                                             |
-| 404 `NOT_FOUND`        | The provider does not exist                                          |
+| 404 `NOT_FOUND`        | The provider does not exist or is not `APPROVED`                     |
 | 409 `SLOT_TAKEN`       | The slot is taken                                                    |
 
 ### List my bookings
@@ -492,11 +492,11 @@ No request body. Success: `200`.
 }
 ```
 
-| Error                  | When                                   |
-| ---------------------- | -------------------------------------- |
-| 400 `VALIDATION_ERROR` | Invalid query parameter                |
-| 401 `UNAUTHENTICATED`  | Not logged in                          |
-| 403 `FORBIDDEN`        | The user is not a client or a provider |
+| Error                  | When                                                         |
+| ---------------------- | ------------------------------------------------------------ |
+| 400 `VALIDATION_ERROR` | Invalid query parameter                                      |
+| 401 `UNAUTHENTICATED`  | Not logged in                                                |
+| 403 `FORBIDDEN`        | The user is not a client or a provider (an `ADMIN` gets 403) |
 
 ### Get one booking
 
@@ -504,11 +504,11 @@ No request body. Success: `200`.
 
 No request body. Success: `200` with `{ "booking": <booking object> }`.
 
-| Error                 | When                                              |
-| --------------------- | ------------------------------------------------- |
-| 401 `UNAUTHENTICATED` | Not logged in                                     |
-| 403 `FORBIDDEN`       | The user is not a client or a provider            |
-| 404 `NOT_FOUND`       | The booking does not exist or is not the caller's |
+| Error                 | When                                                         |
+| --------------------- | ------------------------------------------------------------ |
+| 401 `UNAUTHENTICATED` | Not logged in                                                |
+| 403 `FORBIDDEN`       | The user is not a client or a provider (an `ADMIN` gets 403) |
+| 404 `NOT_FOUND`       | The booking does not exist or is not the caller's            |
 
 ### Change the status
 
