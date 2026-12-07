@@ -10,7 +10,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 
-import { minTouchTarget, useTheme, withAlpha } from '@/lib/theme';
+import { minTouchTarget, strengthColor, useTheme, withAlpha } from '@/lib/theme';
 
 // Atelier text field (docs/design/screens/10-login.png and 11-register.png):
 // label above, 56 high cream field, olive focus border + soft ring, error line with an alert icon.
@@ -19,6 +19,9 @@ export type TextFieldProps = Readonly<
     label: string;
     // Error message shown under the field, with an alert icon. Also turns the border red.
     error?: string;
+    // Red border without a message under the field: the message is shown elsewhere (for example
+    // above the submit button of a form).
+    invalid?: boolean;
     // Fixed text before the value, for example '+216'.
     prefix?: string;
     // Feather icon on the left, for example 'mail' or 'lock'.
@@ -38,6 +41,7 @@ export type TextFieldProps = Readonly<
 export function TextField({
   label,
   error,
+  invalid = false,
   prefix,
   leftIcon,
   secure = false,
@@ -53,14 +57,17 @@ export function TextField({
   accessibilityLabel,
   ...inputProps
 }: TextFieldProps) {
-  const { colors, typography, radius, spacing, textField } = useTheme();
+  const { colors, typography, radius, spacing, textField, isDark } = useTheme();
   const [focused, setFocused] = useState(false);
   const [revealed, setRevealed] = useState(false);
 
   const hasError = Boolean(error);
+  const showsError = hasError || invalid;
   const idleBorder = focused ? colors.primary : colors.line;
-  const borderColor = hasError ? colors.error : idleBorder;
-  const ring = focused && !hasError;
+  const borderColor = showsError ? colors.error : idleBorder;
+  const ring = focused && !showsError;
+  // Colour of the strength bar and of its label (none while nothing is typed).
+  const strengthTone = strength ? strengthColor(strength, colors, isDark) : undefined;
 
   return (
     <View style={[{ gap: textField.labelGap }, containerStyle]}>
@@ -194,13 +201,15 @@ export function TextField({
                   flex: 1,
                   height: textField.strengthHeight,
                   borderRadius: textField.strengthRadius,
-                  backgroundColor: index < strength ? colors.primary : colors.line,
+                  backgroundColor: index < strength ? strengthTone : colors.line,
                 }}
               />
             ))}
           </View>
           {strengthLabel ? (
-            <Text style={[typography.small, { color: colors.textMuted }]}>{strengthLabel}</Text>
+            <Text style={[typography.small, { color: strengthTone ?? colors.textMuted }]}>
+              {strengthLabel}
+            </Text>
           ) : null}
         </View>
       ) : null}
