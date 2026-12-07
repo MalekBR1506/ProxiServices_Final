@@ -540,6 +540,23 @@ Success: `200` with `{ "booking": <booking object> }`.
 | 404 `NOT_FOUND`          | The booking does not exist or is not the caller's                          |
 | 409 `INVALID_TRANSITION` | The current status does not allow this change                              |
 
+The 409 error of this route also says the status of the booking now (`from`) and the status that was
+asked for (`to`), so the app can tell the user why:
+
+```json
+{
+  "error": {
+    "code": "INVALID_TRANSITION",
+    "message": "The booking cannot change to this status from its current status.",
+    "from": "COMPLETED",
+    "to": "CANCELLED"
+  }
+}
+```
+
+A person who is not the client or the provider of the booking always gets `404`, never `409`, so the
+answer does not reveal that the booking exists.
+
 ## Reviews
 
 | Method | Path                          | Who can call it      |
