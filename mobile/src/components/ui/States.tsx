@@ -153,7 +153,7 @@ export type ErrorStateProps = Readonly<{
   // "Réessayer" calls it. Without it the state has no button.
   onRetry?: () => void;
   retryLabel?: string;
-  // One line under a list (a next page that failed) instead of a card in the middle of the screen.
+  // One row under a list (a next page that failed): the message, and a small button on the right.
   compact?: boolean;
   style?: StyleProp<ViewStyle>;
   testID?: string;
@@ -179,14 +179,24 @@ export function ErrorState({
   }, [compact, title, text]);
 
   if (compact) {
+    // One row: the problem on the left, a small "Réessayer" on the right.
     return (
       <View
         accessibilityRole="alert"
         accessibilityLiveRegion="polite"
         testID={testID}
-        style={[{ alignItems: 'center', gap: spacing.sm, paddingTop: spacing.md }, style]}
+        style={[
+          {
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: spacing.md,
+            paddingTop: spacing.md,
+          },
+          style,
+        ]}
       >
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+        <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
           <Feather name={icon} size={18} color={colors.error} />
           <Text style={[typography.small, { color: colors.error, flexShrink: 1 }]}>{text}</Text>
         </View>
