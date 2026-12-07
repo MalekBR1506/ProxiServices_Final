@@ -16,6 +16,7 @@ export { Select } from './Select';
 export type { SelectOption, SelectProps } from './Select';
 export { Sheet } from './Sheet';
 export type { SheetProps } from './Sheet';
+export { RouteErrorBoundary } from './RouteErrorBoundary';
 export { OfflineBanner } from './OfflineBanner';
 export { EmptyState, ErrorState, LoadingState } from './States';
 export type { EmptyStateProps, ErrorStateProps, LoadingStateProps } from './States';

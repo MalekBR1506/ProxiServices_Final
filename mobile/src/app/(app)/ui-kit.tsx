@@ -26,6 +26,11 @@ import { lightColors, minTouchTarget, useTheme } from '@/lib/theme';
 // Developer-only preview of the whole UI kit (M4). It is not reachable in production builds.
 // Open it from the Profile tab. Every component is shown with its variants and states; the
 // Auto / Clair / Sombre selector switches between light and dark without leaving the screen.
+// Throws while it renders, on purpose: the error boundary of the (app) group must catch it.
+function Crash(): never {
+  throw new Error('Erreur volontaire du UI kit');
+}
+
 export default function UiKitRoute() {
   if (!__DEV__) return <Redirect href="/home" />;
   return <UiKit />;
@@ -81,6 +86,7 @@ function UiKit() {
 
   const [mode, setMode] = useState<Mode>('auto');
   const [loading, setLoading] = useState(false);
+  const [crash, setCrash] = useState(false);
   const [phone, setPhone] = useState('22 12 34');
   const [password, setPassword] = useState('motdepasse');
   const [service, setService] = useState<string | null>('meuble');
@@ -412,6 +418,15 @@ function UiKit() {
             title="Aucun résultat"
             message="Essayez un autre mot ou élargissez la zone de recherche."
           />
+        </Section>
+
+        <Section title="Error boundary (dev)">
+          <Text style={[typography.body, { color: colors.textMuted }]}>
+            Lance une erreur volontaire : l&apos;écran est remplacé par ErrorState. « Réessayer »
+            revient ici.
+          </Text>
+          <Button label="Provoquer une erreur" variant="secondary" onPress={() => setCrash(true)} />
+          {crash ? <Crash /> : null}
         </Section>
 
         <Section title="Screen">

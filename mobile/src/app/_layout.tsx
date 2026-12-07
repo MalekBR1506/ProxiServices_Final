@@ -20,6 +20,9 @@ import { AuthProvider, useAuth } from '@/lib/auth';
 import { canOpenGroup } from '@/lib/auth-routes';
 import { fontFamilies, useTheme } from '@/lib/theme';
 
+// A crash in the root layout or a screen outside the groups shows ErrorState instead of a white screen.
+export { RouteErrorBoundary as ErrorBoundary } from '@/components/ui';
+
 // Keep the splash screen until the fonts are loaded and the phone has read the saved login.
 SplashScreen.preventAutoHideAsync();
 
