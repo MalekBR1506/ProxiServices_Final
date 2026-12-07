@@ -9,6 +9,7 @@ import {
   Button,
   Card,
   Chip,
+  EmptyState,
   ErrorState,
   LoadingState,
   Screen,
@@ -395,6 +396,21 @@ function UiKit() {
             code="NETWORK_ERROR"
             compact
             onRetry={() => toast.show('Nouvelle tentative', 'info')}
+          />
+        </Section>
+
+        <Section title="EmptyState">
+          <EmptyState
+            icon="calendar"
+            title="Aucune réservation"
+            message="Vos prochaines réservations apparaîtront ici."
+            actionLabel="Chercher un artisan"
+            onAction={() => toast.show('Ouverture de la recherche', 'info')}
+          />
+          <EmptyState
+            icon="search"
+            title="Aucun résultat"
+            message="Essayez un autre mot ou élargissez la zone de recherche."
           />
         </Section>
 

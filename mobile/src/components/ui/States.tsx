@@ -1,5 +1,5 @@
 import Feather from '@expo/vector-icons/Feather';
-import { useEffect } from 'react';
+import { useEffect, type ComponentProps } from 'react';
 import {
   AccessibilityInfo,
   ActivityIndicator,
@@ -16,6 +16,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
+import { emptyStateLabel, hasEmptyAction } from '@/lib/empty-state';
 import { ERROR_TITLE, errorMessage, isNetworkError } from '@/lib/error-messages';
 import { dur, ease, useReduceMotion } from '@/lib/motion';
 import { useTheme } from '@/lib/theme';
@@ -27,7 +28,8 @@ import { Card } from './Card';
 //  - LoadingState: while the first load runs. A spinner with a label, or a skeleton that has the
 //    layout of the rows that are coming.
 //  - ErrorState: when a load failed. What went wrong, in French, and a "Réessayer" button.
-// The empty state is not here: it depends on the screen (what to do when there is nothing).
+//  - EmptyState: when the load worked but there is nothing to show. A short title, an optional
+//    sentence and the action that fixes it ("Aucune réservation" -> "Trouver un artisan").
 
 const MAX_SKELETON_ROWS = 6;
 
@@ -213,5 +215,61 @@ export function ErrorState({
         {onRetry ? <Button label={retryLabel} variant="primary" onPress={onRetry} /> : null}
       </View>
     </Card>
+  );
+}
+
+// ---------- EmptyState ----------
+
+export type EmptyStateProps = Readonly<{
+  // A Feather icon name. Default: an empty tray.
+  icon?: ComponentProps<typeof Feather>['name'];
+  title: string;
+  message?: string;
+  // The action that fixes the emptiness. The button shows only when both are given.
+  actionLabel?: string;
+  onAction?: () => void;
+  style?: StyleProp<ViewStyle>;
+  testID?: string;
+}>;
+
+export function EmptyState({
+  icon = 'inbox',
+  title,
+  message,
+  actionLabel,
+  onAction,
+  style,
+  testID,
+}: EmptyStateProps) {
+  const { colors, typography, spacing } = useTheme();
+
+  return (
+    <View
+      testID={testID}
+      style={[{ alignItems: 'center', gap: spacing.md, paddingVertical: spacing.xxl }, style]}
+    >
+      {/* One reading for the text; the button stays a separate stop of its own. */}
+      <View
+        accessible
+        accessibilityLabel={emptyStateLabel(title, message)}
+        style={{ alignItems: 'center', gap: spacing.md }}
+      >
+        <Feather name={icon} size={28} color={colors.textMuted} />
+        <Text
+          accessibilityRole="header"
+          style={[typography.heading, { color: colors.text, textAlign: 'center' }]}
+        >
+          {title}
+        </Text>
+        {message ? (
+          <Text style={[typography.body, { color: colors.textMuted, textAlign: 'center' }]}>
+            {message}
+          </Text>
+        ) : null}
+      </View>
+      {hasEmptyAction(actionLabel, onAction) && actionLabel !== undefined ? (
+        <Button label={actionLabel} variant="secondary" onPress={onAction} />
+      ) : null}
+    </View>
   );
 }
