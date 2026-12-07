@@ -211,7 +211,7 @@ describe('a forged token never opens a session', () => {
       'unsigned (alg none)': `${noneHeader}.${payload}.`,
       'HS512 with the right secret': await sign({ sub: userId, role: 'CLIENT' }, { alg: 'HS512' }),
       'without a role': await sign({ sub: userId }),
-      'with an unknown role': await sign({ sub: userId, role: 'ADMIN' }),
+      'with an unknown role': await sign({ sub: userId, role: 'SUPERUSER' }),
       'without a subject': await sign({ role: 'CLIENT' }),
       'plain text': 'abc',
       'three dots of nothing': '..',
