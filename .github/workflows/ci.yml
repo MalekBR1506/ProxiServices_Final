@@ -61,6 +61,8 @@ jobs:
           --health-retries=10
     env:
       DATABASE_URL: mysql://root:root@127.0.0.1:3306/proxiservice_test
+      # Made-up secret for the tests only (at least 32 characters).
+      JWT_SECRET: ci-only-test-secret-0123456789abcdef0123456789
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -75,6 +77,8 @@ jobs:
         if: ${{ hashFiles('server/prisma/**') != '' }}
         run: npx prisma migrate deploy
       - run: npm test
+      - name: Integration tests (real test database)
+        run: npm run test:integration
       - run: npm run build
 
   mobile:

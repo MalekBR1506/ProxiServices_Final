@@ -51,6 +51,14 @@ Always an icon and a word, never the colour alone.
 | warning | `#7A4E0B` | `#F6E7CC` |
 | critical | `#8C1D18` | `#F6DEDB` |
 
+### Password strength bar
+
+The strength bar and its label use the status colours by level: 1 critical, 2 warning, 3 and 4 good. The label always says the level in words. In light mode the bar uses the status text colour (6:1 or more on the page). In dark mode the status text colours reach only about 2:1, so the bar uses the status **background** colour instead (12:1 or more): `#F6DEDB`, `#F6E7CC`, `#DFEBD3`. The code is `strengthColor` in `mobile/src/lib/theme.ts`.
+
+### Login and register
+
+The two role cards are 190 high with a 22 radius and a 2 border when selected, with a 28 tick. The text over the role photos and the login hero is always white (`auth.onDark`), on a dark gradient, in both modes. The login hero photo is 330 high. The exact values are in `components.auth` of `tokens.json`.
+
 ### Glass and overlays
 
 - Glass (floating search card, scrolled top bar): `rgba(251,248,243,.9)` + blur 20 (`expo-blur`).

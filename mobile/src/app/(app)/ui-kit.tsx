@@ -36,6 +36,14 @@ const MODES = [
   { value: 'dark', label: 'Sombre' },
 ] as const;
 
+// The four levels of the password strength bar: weak (red), medium (orange), good and excellent (green).
+const STRENGTH_LEVELS = [
+  [1, 'Mot de passe trop faible'],
+  [2, 'Mot de passe correct'],
+  [3, 'Bon mot de passe'],
+  [4, 'Excellent mot de passe'],
+] as const;
+
 const SERVICES = [
   { value: 'porte', label: 'Porte', description: 'Pose et réparation' },
   { value: 'placard', label: 'Placard', description: 'Sur mesure' },
@@ -228,6 +236,17 @@ function UiKit() {
             strengthLabel={strength >= 3 ? 'Bon mot de passe' : 'Mot de passe trop court'}
             returnKeyType="done"
           />
+          {STRENGTH_LEVELS.map(([level, label]) => (
+            <TextField
+              key={level}
+              label={`Niveau ${level} de robustesse`}
+              secure
+              editable={false}
+              value="motdepasse"
+              strength={level}
+              strengthLabel={label}
+            />
+          ))}
         </Section>
 
         <Section title="Select">
