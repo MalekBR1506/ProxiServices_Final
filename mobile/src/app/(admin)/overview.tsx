@@ -1,13 +1,14 @@
 import { HistoryLink } from '@/components/admin/HistoryLink';
-import { DevAuthPanel } from '@/components/auth/DevAuthPanel';
-import { PlaceholderScreen } from '@/components/navigation/PlaceholderScreen';
+import { AccountSection } from '@/components/auth/AccountSection';
+import { Screen } from '@/components/ui';
 
+// Résumé tab of an admin: for now only who is logged in and the logout. The statistics are built in
+// their own task.
 export default function OverviewScreen() {
   return (
-    <PlaceholderScreen title="Résumé">
+    <Screen tabBar>
+      <AccountSection title="Résumé" />
       <HistoryLink />
-      {/* Developer shortcuts (sign out...): not in production builds. */}
-      <DevAuthPanel />
-    </PlaceholderScreen>
+    </Screen>
   );
 }

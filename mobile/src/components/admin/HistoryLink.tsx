@@ -14,6 +14,7 @@ export function HistoryLink() {
   return (
     <Card
       size="sm"
+      style={{ marginTop: spacing.lg }}
       onPress={() => router.push('/history')}
       accessibilityLabel="Historique des actions"
       testID="history-link"
