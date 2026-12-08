@@ -71,4 +71,21 @@ describe('resetDb', () => {
     expect(await prisma.providerProfile.count()).toBe(0);
     expect(await prisma.user.count()).toBe(0);
   });
+
+  it('also removes the admin log and its admin, which the foreign key would otherwise keep', async () => {
+    const { user } = await createUser({ role: 'ADMIN' });
+    await prisma.adminAction.create({
+      data: {
+        adminId: user.id,
+        action: 'PROVIDER_APPROVED',
+        targetType: 'PROVIDER',
+        targetId: 'some-profile',
+      },
+    });
+
+    await resetDb();
+
+    expect(await prisma.adminAction.count()).toBe(0);
+    expect(await prisma.user.count()).toBe(0);
+  });
 });

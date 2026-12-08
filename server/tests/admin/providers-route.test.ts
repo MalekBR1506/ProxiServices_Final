@@ -21,6 +21,12 @@ type Profile = {
 const db = vi.hoisted(() => ({
   users: [] as Record<string, unknown>[],
   profiles: [] as unknown[],
+  // The rows of the admin log that were written (and not rolled back).
+  log: [] as Record<string, unknown>[],
+  // A test sets it to make the insert of the log row fail.
+  failLog: false,
+  // True while a write goes through the client of the transaction.
+  viaTransaction: false,
 }));
 
 // A fake of `select`: keeps only the fields asked for, also inside relations.
@@ -95,11 +101,50 @@ const prismaMock = vi.hoisted(() => ({
       },
     ),
     updateMany: vi.fn(async ({ where, data }: { where: Where; data: { status: string } }) => {
+      if (!db.viaTransaction) throw new Error('the status was changed outside the transaction');
       const found = profiles().filter((p) => matches(p, where));
       for (const profile of found) profile.status = data.status;
       return { count: found.length };
     }),
   },
+  adminAction: {
+    create: vi.fn(async ({ data }: { data: Record<string, unknown> }) => {
+      if (!db.viaTransaction) throw new Error('the log row was written outside the transaction');
+      if (db.failLog) throw new Error('the log insert failed');
+      db.log.push({ id: `log-${db.log.length + 1}`, createdAt: new Date(), ...data });
+      return { id: `log-${db.log.length}` };
+    }),
+  },
+  // Like a real transaction: what the callback changed is undone when it throws.
+  $transaction: vi.fn(async (run: (tx: unknown) => Promise<unknown>) => {
+    const statuses = profiles().map((profile) => profile.status);
+    const logged = db.log.length;
+    // The client of the transaction: a write only works when it goes through it.
+    const through =
+      <A, R>(call: (args: A) => Promise<R>) =>
+      async (args: A) => {
+        db.viaTransaction = true;
+        try {
+          return await call(args);
+        } finally {
+          db.viaTransaction = false;
+        }
+      };
+    const tx = {
+      providerProfile: {
+        updateMany: through(prismaMock.providerProfile.updateMany),
+        findUnique: prismaMock.providerProfile.findUnique,
+      },
+      adminAction: { create: through(prismaMock.adminAction.create) },
+    };
+    try {
+      return await run(tx);
+    } catch (error) {
+      profiles().forEach((profile, index) => (profile.status = statuses[index]));
+      db.log.length = logged;
+      throw error;
+    }
+  }),
 }));
 vi.mock('@/lib/prisma', () => ({ prisma: prismaMock }));
 
@@ -144,7 +189,12 @@ beforeEach(() => {
     person('provider-1', 'PROVIDER'),
   ];
   db.profiles = [];
+  db.log = [];
+  db.failLog = false;
+  db.viaTransaction = false;
   for (const mock of [
+    prismaMock.adminAction.create,
+    prismaMock.$transaction,
     prismaMock.providerProfile.count,
     prismaMock.providerProfile.findMany,
     prismaMock.providerProfile.findUnique,
@@ -656,5 +706,129 @@ describe('the two admin provider routes', () => {
   it('export only the handler they need', async () => {
     expect(Object.keys(await import('@/app/api/admin/providers/route'))).toEqual(['GET']);
     expect(Object.keys(await import('@/app/api/admin/providers/[id]/route'))).toEqual(['PATCH']);
+  });
+});
+
+// The admin log (docs/api-contract.md, "Admin"): every approve and suspend writes ONE row, in the same
+// transaction as the change of status.
+describe('PATCH /api/admin/providers/[id]: the admin log', () => {
+  it.each([
+    ['approve', 'PENDING', 'PROVIDER_APPROVED'],
+    ['approve', 'SUSPENDED', 'PROVIDER_APPROVED'],
+    ['suspend', 'APPROVED', 'PROVIDER_SUSPENDED'],
+    ['suspend', 'PENDING', 'PROVIDER_SUSPENDED'],
+  ])('%s a %s provider writes exactly one row: %s', async (action, from, logged) => {
+    db.profiles = [makeProfile(1, from)];
+
+    const response = await change('profile-001', { action });
+
+    expect(response.status).toBe(200);
+    expect(db.log).toHaveLength(1);
+    expect(db.log[0]).toMatchObject({
+      adminId: 'admin-1',
+      action: logged,
+      targetType: 'PROVIDER',
+      targetId: 'profile-001',
+      note: null,
+    });
+    expect(prismaMock.adminAction.create).toHaveBeenCalledTimes(1);
+  });
+
+  it('logs the admin who called, and the provider profile id (not the user id)', async () => {
+    db.users.push(person('admin-2', 'ADMIN'));
+    db.profiles = [makeProfile(7, 'PENDING')];
+
+    await change('profile-007', { action: 'approve' }, await tokenOf('admin-2', 'ADMIN'));
+
+    expect(db.log).toHaveLength(1);
+    expect(db.log[0]).toMatchObject({ adminId: 'admin-2', targetId: 'profile-007' });
+  });
+
+  it('writes the status change and the log row in ONE transaction, with the same client', async () => {
+    db.profiles = [makeProfile(1, 'PENDING')];
+
+    await change('profile-001', { action: 'approve' });
+
+    expect(prismaMock.$transaction).toHaveBeenCalledTimes(1);
+    expect(prismaMock.providerProfile.updateMany).toHaveBeenCalledTimes(1);
+    expect(prismaMock.adminAction.create).toHaveBeenCalledTimes(1);
+  });
+
+  it('writes the log row after the status change, once per call (two actions, two rows)', async () => {
+    db.profiles = [makeProfile(1, 'PENDING')];
+
+    await change('profile-001', { action: 'approve' });
+    await change('profile-001', { action: 'suspend' });
+
+    expect(db.log.map((row) => row.action)).toEqual(['PROVIDER_APPROVED', 'PROVIDER_SUSPENDED']);
+    expect(profiles()[0].status).toBe('SUSPENDED');
+  });
+
+  it('writes no row for a 404', async () => {
+    db.profiles = [makeProfile(1, 'PENDING')];
+
+    const response = await change('profile-999', { action: 'approve' });
+
+    expect(response.status).toBe(404);
+    expect(db.log).toEqual([]);
+    expect(prismaMock.adminAction.create).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['approve', 'APPROVED'],
+    ['suspend', 'SUSPENDED'],
+  ])('writes no row for a 409 (%s a provider that is already %s)', async (action, status) => {
+    db.profiles = [makeProfile(1, status)];
+
+    const response = await change('profile-001', { action });
+
+    expect(response.status).toBe(409);
+    expect(db.log).toEqual([]);
+    expect(prismaMock.adminAction.create).not.toHaveBeenCalled();
+  });
+
+  it('writes no row for a bad body, a bad id or a refused caller', async () => {
+    db.profiles = [makeProfile(1, 'PENDING')];
+
+    expect((await change('profile-001', { action: 'delete' })).status).toBe(400);
+    expect((await change('x'.repeat(200), { action: 'approve' })).status).toBe(404);
+    expect((await change('profile-001', { action: 'approve' }, '')).status).toBe(401);
+    expect(
+      (await change('profile-001', { action: 'approve' }, await tokenOf('client-1', 'CLIENT')))
+        .status,
+    ).toBe(403);
+
+    expect(db.log).toEqual([]);
+    expect(prismaMock.$transaction).not.toHaveBeenCalled();
+  });
+
+  it('rolls the status change back when the log insert fails: 500, and nothing changed', async () => {
+    db.profiles = [makeProfile(1, 'PENDING')];
+    db.failLog = true;
+    const errorLog = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    const response = await change('profile-001', { action: 'approve' });
+
+    expect(response.status).toBe(500);
+    expect(response.headers.get('cache-control')).toBe('no-store');
+    expect(await response.json()).toEqual({
+      error: { code: 'INTERNAL_ERROR', message: 'Something went wrong.' },
+    });
+    expect(prismaMock.providerProfile.updateMany).toHaveBeenCalledTimes(1);
+    expect(profiles()[0].status).toBe('PENDING');
+    expect(db.log).toEqual([]);
+    errorLog.mockRestore();
+  });
+
+  it('says nothing about the error in the 500, and logs no message of it', async () => {
+    db.profiles = [makeProfile(1, 'PENDING')];
+    db.failLog = true;
+    const errorLog = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    const text = await (await change('profile-001', { action: 'approve' })).text();
+
+    expect(text).not.toContain('log insert');
+    expect(JSON.stringify(errorLog.mock.calls)).not.toContain('log insert');
+    errorLog.mockRestore();
   });
 });
