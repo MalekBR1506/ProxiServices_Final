@@ -57,6 +57,7 @@ Every error has the same shape. `fields` is present only for validation errors.
 | 409  | `BOOKING_NOT_COMPLETED` | A review was sent for a booking that is not `COMPLETED`                                    |
 | 409  | `REVIEW_ALREADY_EXISTS` | The booking already has a review                                                           |
 | 429  | `RATE_LIMITED`          | Too many requests: wait `Retry-After` seconds (see [Chat](#chat))                          |
+| 500  | `INTERNAL_ERROR`        | A change and its log could not be saved: nothing was changed (see Admin)                   |
 
 The `message` is in English and meant for developers. The app shows its own translated text, chosen
 from `code`.
@@ -227,6 +228,7 @@ Every route under `/api/admin/` is for admins only. The rules are the same for a
 | `GET`   | `/api/admin/stats`          | The numbers of the overview screen |
 | `GET`   | `/api/admin/providers`      | The providers, with their status   |
 | `PATCH` | `/api/admin/providers/[id]` | Approve or suspend a provider      |
+| `GET`   | `/api/admin/log`            | The log of what the admins did     |
 
 ### Stats
 
@@ -343,11 +345,21 @@ same object as an item of the list, with its new `status`.
 Approving a `SUSPENDED` provider reinstates it, and suspending a `PENDING` one rejects it. The change is
 made in one step, so two admins who click at the same moment can not both win.
 
+**Every approve and suspend is logged.** In the same database transaction as the change of status, the
+server writes one row of the admin log (`AdminAction`): `action` `PROVIDER_APPROVED` or
+`PROVIDER_SUSPENDED`, `targetType` `PROVIDER`, `targetId` the provider profile id, `adminId` the admin
+who called. The status and its log row succeed or fail together: if the row can not be written, the
+status does not change and the answer is `500`. A `404` or a `409` changes nothing, so it writes no row.
+The other admin routes (the reports of I18, the chat flags of M20) call the same helper
+`logAdminAction` (`server/lib/admin/log.ts`) with the transaction client. The log is read with
+`GET /api/admin/log` (see "Admin log" below).
+
 | Error                    | When                                                                                   |
 | ------------------------ | -------------------------------------------------------------------------------------- |
 | 400 `VALIDATION_ERROR`   | `action` is missing or is not `approve` or `suspend`; or the body is not a JSON object |
 | 404 `NOT_FOUND`          | There is no provider profile with this id                                              |
 | 409 `INVALID_TRANSITION` | The status does not allow the action (for example approving an `APPROVED` provider)    |
+| 500 `INTERNAL_ERROR`     | The change or its log row failed: nothing was changed                                  |
 
 What a status means for the provider:
 
@@ -358,6 +370,63 @@ What a status means for the provider:
 
 No notification is sent to the provider when the status changes. Imen's I11 can add
 `PROVIDER_APPROVED` and `PROVIDER_SUSPENDED` notifications later.
+
+### Admin log
+
+`GET /api/admin/log` (admin only): what the admins did, **newest first** (the id breaks a tie on the
+date, so a page never repeats or skips a row). It is **read only**.
+
+| Parameter    | Type    | Default | Rule                                                                                                              |
+| ------------ | ------- | ------- | ----------------------------------------------------------------------------------------------------------------- |
+| `page`       | integer | `1`     | 1 or more                                                                                                         |
+| `limit`      | integer | `20`    | from 1 to 50                                                                                                      |
+| `targetType` | string  | all     | `PROVIDER`, `REPORT` or `CHAT_MESSAGE` (capitals); no value lists them all                                        |
+| `targetId`   | string  | all     | 1 to 64 characters: only the rows about this one target (a provider profile id, a report id or a chat message id) |
+
+The page, the filters and the `total` are done by the database. Success: `200` with
+`{ "items": [...], "page": 1, "limit": 20, "total": 2 }` and `Cache-Control: no-store`. An empty page is
+not an error. A bad parameter (a page below 1, a `limit` over 50, an unknown `targetType`, an empty
+`targetId`) is a `400 VALIDATION_ERROR` with the problem under its name in `fields`.
+
+```json
+{
+  "items": [
+    {
+      "id": "cmxa1b2c30001abcd",
+      "action": "PROVIDER_SUSPENDED",
+      "targetType": "PROVIDER",
+      "targetId": "cmx8xpjt400007ger3clxqtdg",
+      "note": null,
+      "createdAt": "2026-12-06T18:20:11.000Z",
+      "admin": { "id": "cmx7admin0000abcd", "name": "Admin ProxiService" },
+      "targetName": "Sami Trabelsi"
+    }
+  ],
+  "page": 1,
+  "limit": 20,
+  "total": 1
+}
+```
+
+- `action`: `PROVIDER_APPROVED`, `PROVIDER_SUSPENDED`, `REPORT_STATUS_CHANGED` or `CHAT_FLAG_REVIEWED`.
+- `targetId` is the id of the provider **profile**, the report or the chat message. It has no foreign
+  key: the row stays readable when its target is deleted.
+- `note` is the free text the admin left, or `null`.
+- `admin` is only `{ id, name }`: the email, the phone and the password hash of the admin are never in
+  the answer.
+- `targetName` is the name of the provider for a `PROVIDER` target (read with one more query for the
+  whole page, not one per row). It is `null` for the other targets and for a provider that does not
+  exist any more.
+
+**The log can not be changed through the API.** `GET` is the only method of the route: `POST`, `PUT`,
+`PATCH` and `DELETE` answer `405 Method Not Allowed`. The rows are written only by the admin routes,
+in the same transaction as the action they record.
+
+| Error                  | When                                     |
+| ---------------------- | ---------------------------------------- |
+| 400 `VALIDATION_ERROR` | A parameter is not valid (see above)     |
+| 401 `UNAUTHENTICATED`  | No token, or an invalid or expired token |
+| 403 `FORBIDDEN`        | The caller is not an admin               |
 
 ## Bookings
 
@@ -891,6 +960,11 @@ contract needs and that commit does not have yet:
 - `ReviewPhoto` and the `photos` relation are added in task I17, with their own migration, reviewed
   by Rania.
 - `Notification` does not change. `type` is a string, so new values need no migration.
+- `AdminAction` (task M21, migration `add_admin_action_log`, reviewed by Rania) is the log of what the admins do:
+  `id`, `adminId` (relation to the admin `User`, `onDelete: Restrict`), `action` (`PROVIDER_APPROVED`,
+  `PROVIDER_SUSPENDED`, `REPORT_STATUS_CHANGED`, `CHAT_FLAG_REVIEWED`), `targetType` (`PROVIDER`, `REPORT`,
+  `CHAT_MESSAGE`), `targetId` (no foreign key), `note?`, `createdAt`; indexes on `createdAt` and on
+  (`targetType`, `targetId`). It only adds a table. The routes come in the next steps of M21.
 
 | Model          | Fields already in the schema                                                                                              | To add                                              |
 | -------------- | ------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |

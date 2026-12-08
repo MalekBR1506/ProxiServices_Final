@@ -23,6 +23,8 @@ export async function resetDb(): Promise<void> {
     prisma.service.deleteMany(),
     prisma.providerProfile.deleteMany(),
     prisma.category.deleteMany(),
+    // The admin log keeps its admin (foreign key RESTRICT): its rows go before the users.
+    prisma.adminAction.deleteMany(),
     prisma.user.deleteMany(),
   ]);
 }

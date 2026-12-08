@@ -7,7 +7,8 @@ import { authJson } from '@/lib/auth/responses';
 import { providerActionSchema, providerIdSchema } from '@/lib/validation/admin';
 
 // Admin route: approve or suspend a provider. Body { "action": "approve" | "suspend" }; `id` is the id
-// of the provider profile. Answers 200 { provider }, 404, 409 INVALID_TRANSITION or 400. See
+// of the provider profile. Answers 200 { provider }, 404, 409 INVALID_TRANSITION, 400 or 500 (the change
+// and its row of the admin log are one transaction: if one fails, nothing changed). See
 // docs/api-contract.md, "Admin".
 export async function PATCH(request: Request, context: { params: Promise<{ id: string }> }) {
   const auth = await requireRole(request, 'ADMIN');
@@ -28,7 +29,16 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     return withNoStore(validationError(parsed.error));
   }
 
-  const result = await changeProviderStatus(id.data, parsed.data.action);
+  let result;
+  try {
+    result = await changeProviderStatus(id.data, parsed.data.action, auth.user.id);
+  } catch (error) {
+    // The transaction was rolled back: the status did not change. Nothing of the error goes out.
+    console.error('admin: the provider change failed', {
+      kind: error instanceof Error ? error.name : 'unknown',
+    });
+    return authJson({ error: { code: 'INTERNAL_ERROR', message: 'Something went wrong.' } }, 500);
+  }
   switch (result.kind) {
     case 'ok':
       return authJson({ provider: result.provider }, 200);
