@@ -45,8 +45,9 @@ export default function RootLayout() {
     <ToastProvider>
       <AuthProvider>
         <StatusBar style="auto" />
-        <RootNavigator />
-        <OfflineBanner />
+        <OfflineBanner>
+          <RootNavigator />
+        </OfflineBanner>
       </AuthProvider>
     </ToastProvider>
   );

@@ -31,3 +31,7 @@ export function isNetworkError(code: string | undefined): boolean {
 
 // Shown by the offline banner (components/ui/OfflineBanner.tsx) while the phone has no internet.
 export const OFFLINE_MESSAGE = 'Pas de connexion internet';
+
+// Shown by the error boundary of a route group (components/ui/RouteErrorBoundary.tsx) when a screen crashes.
+export const CRASH_TITLE = 'Un problème est survenu';
+export const CRASH_MESSAGE = "Réessayez, ou revenez à l'accueil.";

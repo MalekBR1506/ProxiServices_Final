@@ -1,4 +1,6 @@
 import {
+  CRASH_MESSAGE,
+  CRASH_TITLE,
   DEFAULT_ERROR_MESSAGE,
   ERROR_MESSAGES,
   ERROR_TITLE,
@@ -66,5 +68,12 @@ describe('isNetworkError', () => {
 describe('the title of an error state', () => {
   it('is short and in French', () => {
     expect(ERROR_TITLE).toBe('Chargement impossible');
+  });
+});
+
+describe('crash screen texts', () => {
+  it('are the texts of the task', () => {
+    expect(CRASH_TITLE).toBe('Un problème est survenu');
+    expect(CRASH_MESSAGE).toBe("Réessayez, ou revenez à l'accueil.");
   });
 });
