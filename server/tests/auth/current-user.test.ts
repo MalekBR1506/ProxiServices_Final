@@ -19,6 +19,7 @@ const row = {
   passwordHash: '$2a$10$' + 'x'.repeat(53),
   role: 'CLIENT',
   createdAt: new Date('2026-12-01T10:00:00Z'),
+  emailVerifiedAt: null,
   updatedAt: new Date('2026-12-01T10:00:00Z'),
 };
 
@@ -67,6 +68,8 @@ describe('getCurrentUser', () => {
       phone: '+21622123456',
       role: 'CLIENT',
       createdAt: new Date('2026-12-01T10:00:00Z'),
+      // The date is read to tell whether the email is verified; toUserObject turns it into a boolean.
+      emailVerifiedAt: null,
     });
     expect(user).not.toHaveProperty('passwordHash');
     expect(user).not.toHaveProperty('updatedAt');
@@ -85,6 +88,7 @@ describe('getCurrentUser', () => {
     expect(Object.keys(userFields).sort()).toEqual([
       'createdAt',
       'email',
+      'emailVerifiedAt',
       'id',
       'name',
       'phone',
@@ -198,12 +202,13 @@ describe('getCurrentUser: providers and their status', () => {
     expect((await getCurrentUser(requestWith(`Bearer ${token}`)))?.id).toBe('user-123');
   });
 
-  it('never returns the provider profile: only the six safe fields, even for a provider', async () => {
+  it('never returns the provider profile: only the safe fields, even for a provider', async () => {
     const user = await userWithStatus('APPROVED');
 
     expect(Object.keys(user ?? {}).sort()).toEqual([
       'createdAt',
       'email',
+      'emailVerifiedAt',
       'id',
       'name',
       'phone',

@@ -449,6 +449,8 @@ describe('POST /api/auth/reset-password: the right code', () => {
       phone: '+21622123456',
       role: 'CLIENT',
       createdAt: '2026-12-01T10:00:00.000Z',
+      // The code reached the inbox of this email: it is verified now, whatever it was before.
+      emailVerified: true,
     });
     expect(JSON.stringify(body)).not.toMatch(/passwordHash|\$2[aby]\$/);
     expect(await verifyToken(body.token)).toEqual({ userId: 'user-1', role: 'CLIENT' });

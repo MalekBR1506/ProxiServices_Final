@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { email, password } from './auth';
+import { email, languageField, password } from './auth';
 
 // Input rules of the forgot password and reset password routes (docs/api-contract.md). The new
 // password follows the same rules as the registration.
@@ -8,12 +8,9 @@ import { email, password } from './auth';
 const text = () =>
   z.string({ error: (issue) => (issue.input === undefined ? 'Required' : 'Must be a string') });
 
-// The language of the email that carries the code. The app sends its own language; French by default.
-export const MAIL_LANGUAGES = ['fr', 'ar', 'en'] as const;
-
 export const forgotPasswordSchema = z.object({
   email,
-  language: z.enum(MAIL_LANGUAGES, { error: 'Must be fr, ar or en' }).optional().default('fr'),
+  language: languageField,
 });
 
 // Only the shape of the code is checked here (a message about the format tells nothing about the

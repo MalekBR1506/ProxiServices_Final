@@ -1,7 +1,7 @@
 import { prisma } from '../prisma';
 import { createRateLimiter } from '../rate-limit';
-import { currentUserSelect, type CurrentUser } from './current-user';
-import { CODE_TTL_MS, generateCode, hashCode, MAX_CODE_ATTEMPTS, verifyCode } from './code';
+import { checkCode, consumeCode, deleteOtherCodes, issueCode } from './code-store';
+import { currentUserSelect, toUserObject, type UserObject } from './current-user';
 import { hashPassword } from './password';
 
 // Forgot password and reset password (docs/api-contract.md): a 6-digit code is sent by email, then
@@ -23,7 +23,6 @@ export const resetLimiters = {
 // Only a provider that an admin suspended is refused (like at login). A PENDING one can reset.
 const userSelect = {
   ...currentUserSelect,
-  emailVerifiedAt: true,
   providerProfile: { select: { status: true } },
 } as const;
 
@@ -42,34 +41,18 @@ export async function issueResetCode(
   });
   if (!user || user.providerProfile?.status === 'SUSPENDED') return null;
 
-  const code = generateCode();
-  await prisma.$transaction([
-    prisma.verificationCode.deleteMany({ where: { userId: user.id, purpose: PURPOSE } }),
-    prisma.verificationCode.create({
-      data: {
-        userId: user.id,
-        purpose: PURPOSE,
-        codeHash: hashCode(user.id, PURPOSE, code),
-        expiresAt: new Date(Date.now() + CODE_TTL_MS),
-      },
-    }),
-  ]);
+  const code = await issueCode(user.id, PURPOSE);
   return { email: user.email, code };
 }
 
-export type ResetResult = { kind: 'reset'; user: CurrentUser } | { kind: 'invalid-code' };
+export type ResetResult = { kind: 'reset'; user: UserObject } | { kind: 'invalid-code' };
 
 // Exchanges the code for a new password. Every way to fail gives the same result (`invalid-code`):
 // no account, a suspended provider, no code, an expired or used code, a dead code (5 tries), a wrong
 // code.
 //
-// The order matters:
-//  1. An attempt is RESERVED first, with one atomic update that only works while the code is unused and
-//     has fewer than 5 attempts. Then the code is compared. If the comparison came first, 50 requests
-//     sent at the same moment would all be compared before the counter reached 5.
-//  2. The code is consumed with another atomic update (`usedAt` must still be empty), in the same
-//     transaction that writes the password. Two requests with the right code at the same moment: only
-//     one of them changes the password.
+// The checking of the code (an attempt is reserved first, then the code is compared) and the use of the
+// code (one atomic update) are in lib/auth/code-store.ts, shared with the email verification.
 export async function resetPassword(input: {
   email: string;
   code: string;
@@ -81,36 +64,17 @@ export async function resetPassword(input: {
   if (!found || found.providerProfile?.status === 'SUSPENDED') return invalid;
 
   const now = new Date();
-  const candidate = await prisma.verificationCode.findFirst({
-    where: {
-      userId: found.id,
-      purpose: PURPOSE,
-      usedAt: null,
-      expiresAt: { gt: now },
-      attempts: { lt: MAX_CODE_ATTEMPTS },
-    },
-    orderBy: { createdAt: 'desc' },
-    select: { id: true, codeHash: true },
-  });
-  if (!candidate) return invalid;
-
-  const reserved = await prisma.verificationCode.updateMany({
-    where: { id: candidate.id, usedAt: null, attempts: { lt: MAX_CODE_ATTEMPTS } },
-    data: { attempts: { increment: 1 } },
-  });
-  if (reserved.count === 0) return invalid;
-
-  if (!verifyCode(found.id, PURPOSE, input.code, candidate.codeHash)) return invalid;
+  // The code is checked (an attempt is reserved first, see lib/auth/code-store.ts), but not used up yet.
+  const codeId = await checkCode(found.id, PURPOSE, input.code, now);
+  if (codeId === null) return invalid;
 
   // Slow (bcrypt): done before the transaction, so no lock is held while it runs.
   const passwordHash = await hashPassword(input.newPassword);
 
   const changed = await prisma.$transaction(async (tx) => {
-    const used = await tx.verificationCode.updateMany({
-      where: { id: candidate.id, usedAt: null, expiresAt: { gt: now } },
-      data: { usedAt: now },
-    });
-    if (used.count === 0) return false;
+    // Used up in the same transaction that writes the password: two requests with the right code at the
+    // same moment, only one of them changes the password.
+    if (!(await consumeCode(tx, codeId, now))) return false;
 
     await tx.user.update({
       where: { id: found.id },
@@ -123,14 +87,14 @@ export async function resetPassword(input: {
       },
     });
     // Any other reset code of this user is useless now.
-    await tx.verificationCode.deleteMany({
-      where: { userId: found.id, purpose: PURPOSE, id: { not: candidate.id } },
-    });
+    await deleteOtherCodes(tx, found.id, PURPOSE, codeId);
     return true;
   });
   if (!changed) return invalid;
 
-  // Built field by field: nothing but the safe fields of the user can leave.
-  const { id, name, email, phone, role, createdAt } = found;
-  return { kind: 'reset', user: { id, name, email, phone, role, createdAt } };
+  // The email is verified now, whatever it was before.
+  return {
+    kind: 'reset',
+    user: toUserObject({ ...found, emailVerifiedAt: found.emailVerifiedAt ?? now }),
+  };
 }

@@ -101,7 +101,9 @@ export async function listProviders(query: AdminProvidersQuery) {
 export type ChangeResult =
   | { kind: 'ok'; provider: AdminProvider }
   | { kind: 'not_found' }
-  | { kind: 'conflict'; status: ProviderStatus };
+  | { kind: 'conflict'; status: ProviderStatus }
+  // Approving a provider whose email is not verified (see changeProviderStatus).
+  | { kind: 'email_not_verified' };
 
 // Applies approve or suspend for the admin `adminId`. The change is ONE conditional update ("set the
 // status where the id matches and the current status allows it"), so two admins who click at the same
@@ -118,18 +120,31 @@ export async function changeProviderStatus(
   const { to, from } = TRANSITIONS[action];
 
   return prisma.$transaction(async (tx): Promise<ChangeResult> => {
+    // A provider can only be APPROVED once its email is verified (POST /api/auth/verify-email): the
+    // condition is part of the same update, so it can not change between a check and the write.
+    // Suspending does not need it.
     const { count } = await tx.providerProfile.updateMany({
-      where: { id, status: { in: [...from] } },
+      where: {
+        id,
+        status: { in: [...from] },
+        ...(action === 'approve' ? { user: { emailVerifiedAt: { not: null } } } : {}),
+      },
       data: { status: to },
     });
 
     if (count === 0) {
-      // Nothing was updated: either there is no such provider, or its status does not allow the action.
+      // Nothing was updated: either there is no such provider, or its status does not allow the action,
+      // or (approve) the email is not verified.
       const current = await tx.providerProfile.findUnique({
         where: { id },
-        select: { status: true },
+        select: { status: true, user: { select: { emailVerifiedAt: true } } },
       });
-      return current ? { kind: 'conflict', status: current.status } : { kind: 'not_found' };
+      if (!current) return { kind: 'not_found' };
+      const statusAllows = (from as readonly ProviderStatus[]).includes(current.status);
+      if (action === 'approve' && statusAllows && current.user.emailVerifiedAt === null) {
+        return { kind: 'email_not_verified' };
+      }
+      return { kind: 'conflict', status: current.status };
     }
 
     await logAdminAction(tx, {

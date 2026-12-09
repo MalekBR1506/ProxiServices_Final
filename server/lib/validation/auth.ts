@@ -52,6 +52,14 @@ export const password = text()
     `Must be at most ${MAX_PASSWORD_BYTES} bytes (a letter with an accent or an Arabic letter counts for 2)`,
   );
 
+// The language of the email that carries a code (forgot password, email verification). The app sends its
+// own language; French when it does not say.
+export const MAIL_LANGUAGES = ['fr', 'ar', 'en'] as const;
+export const languageField = z
+  .enum(MAIL_LANGUAGES, { error: 'Must be fr, ar or en' })
+  .optional()
+  .default('fr');
+
 export const registerSchema = z.object({
   name: text()
     .trim()
@@ -63,6 +71,7 @@ export const registerSchema = z.object({
   role: z.enum(ROLES, {
     error: (issue) => (issue.input === undefined ? 'Required' : 'Must be CLIENT or PROVIDER'),
   }),
+  language: languageField,
 });
 
 // Login only checks that something was sent: it must not tell what the register rules are. The size
