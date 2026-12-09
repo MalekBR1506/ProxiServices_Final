@@ -5,7 +5,7 @@ import * as SecureStore from 'expo-secure-store';
 //
 // Kept in expo-secure-store (the Keychain on iOS, the Keystore on Android), never in AsyncStorage:
 //  - the token (the proof of login), and
-//  - the safe user ({ id, name, email, phone, role, createdAt }), in a separate key, so the app can
+//  - the safe user ({ id, name, email, phone, role, createdAt, emailVerified }), in a separate key, so the app can
 //    show who is logged in at once, even without network. It never contains a password.
 // There is no logout route on the server (stateless JWT): logging out only deletes both from here.
 
@@ -19,6 +19,10 @@ export type User = {
   phone: string;
   role: Role;
   createdAt: string;
+  // true once the user typed the code that was sent to their email (verify-email). A user that was
+  // saved on the phone before this field existed does not have it: the banner that asks for the code
+  // is only shown for `false`, and the next refresh from the server (GET /api/auth/me) fills it in.
+  emailVerified?: boolean;
 };
 
 // `user` is null when only the token is known (the cached user is missing or damaged).
@@ -36,14 +40,17 @@ export function isUser(value: unknown): value is User {
     typeof user.email === 'string' &&
     typeof user.phone === 'string' &&
     (user.role === 'CLIENT' || user.role === 'PROVIDER' || user.role === 'ADMIN') &&
-    typeof user.createdAt === 'string'
+    typeof user.createdAt === 'string' &&
+    (user.emailVerified === undefined || typeof user.emailVerified === 'boolean')
   );
 }
 
-// The six safe fields only: whatever else is in the object is not written to the phone.
+// The safe fields only: whatever else is in the object is not written to the phone.
 function toSafeUser(user: User): User {
-  const { id, name, email, phone, role, createdAt } = user;
-  return { id, name, email, phone, role, createdAt };
+  const { id, name, email, phone, role, createdAt, emailVerified } = user;
+  return emailVerified === undefined
+    ? { id, name, email, phone, role, createdAt }
+    : { id, name, email, phone, role, createdAt, emailVerified };
 }
 
 export async function saveSession(token: string, user: User): Promise<void> {

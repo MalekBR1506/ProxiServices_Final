@@ -35,13 +35,31 @@ export const authStrings = {
   loginNoAccount: 'Pas encore de compte ?',
   loginCreateAccount: 'Créer un compte',
   logo: 'ProxiService',
-  registerWelcome: 'Compte créé. Bienvenue !',
+  registerWelcome: 'Compte créé. Un code vous a été envoyé par e-mail.',
   profileTitle: 'Profil',
   logout: 'Se déconnecter',
   logoutTitle: 'Se déconnecter ?',
   logoutText: 'Vous devrez saisir à nouveau votre e-mail et votre mot de passe.',
   logoutCancel: 'Annuler',
   close: 'Fermer',
+} as const;
+
+// The banner that asks for the code sent by email (VerifyEmailBanner).
+export const verifyStrings = {
+  title: 'Vérifiez votre e-mail',
+  text: (email: string) =>
+    `Nous avons envoyé un code à 6 chiffres à ${email}. Il est valable 15 minutes.`,
+  providerNote: 'Votre profil artisan pourra être validé une fois votre e-mail vérifié.',
+  codeLabel: 'Code de vérification',
+  codePlaceholder: '6 chiffres',
+  submit: 'Vérifier',
+  resend: 'Renvoyer le code',
+  resendIn: (seconds: number) => `Renvoyer le code dans ${seconds} s`,
+  resent: 'Un nouveau code vous a été envoyé.',
+  verified: 'E-mail vérifié. Merci !',
+  incomplete: 'Entrez les 6 chiffres du code',
+  invalidCode: 'Code incorrect ou expiré. Vérifiez-le ou demandez-en un nouveau.',
+  tooMany: 'Trop d’essais. Réessayez dans quelques minutes.',
 } as const;
 
 // Texts for what the server or the network answers (chosen from the error code, never from the

@@ -24,24 +24,54 @@ enum ProviderStatus {
   SUSPENDED
 }
 
-model User {
-  id           String   @id @default(cuid())
-  name         String
-  email        String   @unique
-  phone        String
-  passwordHash String
-  role         Role
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+// What a 6-digit code sent by email is for.
+enum VerificationPurpose {
+  PASSWORD_RESET
+  EMAIL_VERIFY
+}
 
-  providerProfile ProviderProfile?
-  bookings        Booking[]
-  reviews         Review[]
-  notifications   Notification[]
-  conversations   ChatConversation[]
-  adminActions    AdminAction[]
+model User {
+  id                String    @id @default(cuid())
+  name              String
+  email             String    @unique
+  phone             String
+  passwordHash      String
+  role              Role
+  // When the user proved that the email is theirs (with a code). Null: not verified yet.
+  emailVerifiedAt   DateTime?
+  // When the password was last changed or reset. A login token issued before this date is refused.
+  passwordChangedAt DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  providerProfile   ProviderProfile?
+  bookings          Booking[]
+  reviews           Review[]
+  notifications     Notification[]
+  conversations     ChatConversation[]
+  verificationCodes VerificationCode[]
+  adminActions      AdminAction[]
 
   @@map("users")
+}
+
+// A 6-digit code that was sent by email, to reset a password or to verify an email. Only a hash of
+// the code is stored, never the code itself. A code expires, can be tried a limited number of times
+// (`attempts`) and can be used once (`usedAt`).
+model VerificationCode {
+  id        String              @id @default(cuid())
+  userId    String
+  purpose   VerificationPurpose
+  codeHash  String
+  expiresAt DateTime
+  attempts  Int                 @default(0)
+  usedAt    DateTime?
+  createdAt DateTime            @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, purpose])
+  @@map("verification_codes")
 }
 
 model ProviderProfile {

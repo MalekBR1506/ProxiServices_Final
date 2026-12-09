@@ -13,9 +13,39 @@ export const currentUserSelect = {
   phone: true,
   role: true,
   createdAt: true,
+  // Read to say whether the email was verified (see toUserObject): the date itself never leaves.
+  emailVerifiedAt: true,
 } satisfies Prisma.UserSelect;
 
 export type CurrentUser = Prisma.UserGetPayload<{ select: typeof currentUserSelect }>;
+
+// The user object of the API (docs/api-contract.md, "The user object"), the same in every answer that
+// has a user: login, register, reset password, verify email and /me. Built field by field, so nothing
+// else of the row (the hash of the password...) can leave by mistake. `emailVerified` is a boolean: the
+// date is not shown.
+export type UserObject = {
+  id: string;
+  name: string;
+  email: string;
+  phone: string;
+  role: CurrentUser['role'];
+  createdAt: Date;
+  emailVerified: boolean;
+};
+
+export function toUserObject(user: CurrentUser): UserObject {
+  const { id, name, email, phone, role, createdAt, emailVerifiedAt } = user;
+  return {
+    id,
+    name,
+    email,
+    phone,
+    role,
+    createdAt,
+    // Only a real date counts: anything else (null, or a field that was not read) is "not verified".
+    emailVerified: emailVerifiedAt instanceof Date,
+  };
+}
 
 // The user who sent the request, or null when nobody is logged in: no Bearer token, a token that is
 // invalid or expired, a user that no longer exists, or a provider that an admin suspended (their old

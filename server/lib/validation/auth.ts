@@ -22,7 +22,7 @@ const ROLES = ['CLIENT', 'PROVIDER'] as const satisfies readonly Role[];
 
 // Lowercased so that "Client@ProxiService.tn" and "client@proxiservice.tn" are the same account
 // (the seed stores lowercase emails).
-const email = text()
+export const email = text()
   .trim()
   .toLowerCase()
   .max(254, 'Must be at most 254 characters')
@@ -43,7 +43,7 @@ const phone = text()
   .transform((value) => `+216${value.slice(-8)}`);
 
 // Not trimmed: spaces are part of a password.
-const password = text()
+export const password = text()
   .min(8, 'Must be at least 8 characters')
   .refine((value) => /\p{L}/u.test(value), 'Must contain at least one letter')
   .refine((value) => /\p{Nd}/u.test(value), 'Must contain at least one digit')
@@ -51,6 +51,14 @@ const password = text()
     (value) => byteLength(value) <= MAX_PASSWORD_BYTES,
     `Must be at most ${MAX_PASSWORD_BYTES} bytes (a letter with an accent or an Arabic letter counts for 2)`,
   );
+
+// The language of the email that carries a code (forgot password, email verification). The app sends its
+// own language; French when it does not say.
+export const MAIL_LANGUAGES = ['fr', 'ar', 'en'] as const;
+export const languageField = z
+  .enum(MAIL_LANGUAGES, { error: 'Must be fr, ar or en' })
+  .optional()
+  .default('fr');
 
 export const registerSchema = z.object({
   name: text()
@@ -63,6 +71,7 @@ export const registerSchema = z.object({
   role: z.enum(ROLES, {
     error: (issue) => (issue.input === undefined ? 'Required' : 'Must be CLIENT or PROVIDER'),
   }),
+  language: languageField,
 });
 
 // Login only checks that something was sent: it must not tell what the register rules are. The size
