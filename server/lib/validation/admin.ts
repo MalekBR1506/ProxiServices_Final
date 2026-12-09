@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import type { ProviderStatus } from '../../app/generated/prisma/client';
+import type { AdminTargetType, ProviderStatus } from '../../app/generated/prisma/client';
 
 // Input rules of the admin routes (docs/api-contract.md, "Admin"). Errors are turned into the
 // contract shape ({ error: { code: 'VALIDATION_ERROR', message, fields } }) by validationError in
@@ -34,6 +34,30 @@ export const adminProvidersQuerySchema = z.object({
 });
 
 export type AdminProvidersQuery = z.infer<typeof adminProvidersQuerySchema>;
+
+// Typed against the Prisma enum too.
+export const LOG_TARGET_TYPES = [
+  'PROVIDER',
+  'REPORT',
+  'CHAT_MESSAGE',
+] as const satisfies readonly AdminTargetType[];
+
+// GET /api/admin/log?page=&limit=&targetType=&targetId=
+export const adminLogQuerySchema = z.object({
+  page: wholeNumber.optional(),
+  limit: wholeNumber.pipe(z.number().max(MAX_LIMIT, `Must be at most ${MAX_LIMIT}`)).optional(),
+  targetType: z
+    .enum(LOG_TARGET_TYPES, { error: 'Must be PROVIDER, REPORT or CHAT_MESSAGE' })
+    .optional(),
+  // The id of what the admin acted on; an id that is empty or absurdly long can not exist.
+  targetId: z
+    .string()
+    .min(1, 'Must not be empty')
+    .max(64, 'Must be at most 64 characters')
+    .optional(),
+});
+
+export type AdminLogQuery = z.infer<typeof adminLogQuerySchema>;
 
 // PATCH /api/admin/providers/[id]  { "action": "approve" | "suspend" }
 export const providerActionSchema = z.object({
