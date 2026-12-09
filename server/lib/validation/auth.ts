@@ -22,7 +22,7 @@ const ROLES = ['CLIENT', 'PROVIDER'] as const satisfies readonly Role[];
 
 // Lowercased so that "Client@ProxiService.tn" and "client@proxiservice.tn" are the same account
 // (the seed stores lowercase emails).
-const email = text()
+export const email = text()
   .trim()
   .toLowerCase()
   .max(254, 'Must be at most 254 characters')
@@ -43,7 +43,7 @@ const phone = text()
   .transform((value) => `+216${value.slice(-8)}`);
 
 // Not trimmed: spaces are part of a password.
-const password = text()
+export const password = text()
   .min(8, 'Must be at least 8 characters')
   .refine((value) => /\p{L}/u.test(value), 'Must contain at least one letter')
   .refine((value) => /\p{Nd}/u.test(value), 'Must contain at least one digit')
