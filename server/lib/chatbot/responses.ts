@@ -1,5 +1,6 @@
 import { authJson } from '@/lib/auth/responses';
 
+import type { SuggestedProvider } from './suggestions';
 import type { ChatReply } from './types';
 
 // 404: the conversation does not exist, or it belongs to somebody else. The same answer for both, so
@@ -11,8 +12,13 @@ export function conversationNotFound(): Response {
 // The answer of POST /api/chat: the fields of the reply that the app needs, and the id of the
 // conversation. `safety` is not in it (it is for the server and the admin). `quickReplies` is always a
 // list, and only a question (ask_more) has some; `summary` is always there, and only
-// suggest_providers and open_booking have one: whatever else a model sent is dropped.
-export function chatAnswer(conversationId: string, answer: ChatReply): Response {
+// suggest_providers and open_booking have one: whatever else a model sent is dropped. `providers` is
+// always a list, and only suggest_providers has some (the top 3 of the search).
+export function chatAnswer(
+  conversationId: string,
+  answer: ChatReply,
+  providers: readonly SuggestedProvider[] = [],
+): Response {
   const { reply, category, urgency, action, language } = answer;
   const asksMore = action === 'ask_more';
   const hasProblem = action === 'suggest_providers' || action === 'open_booking';
@@ -26,6 +32,7 @@ export function chatAnswer(conversationId: string, answer: ChatReply): Response 
       language,
       quickReplies: asksMore ? (answer.quickReplies ?? []) : [],
       summary: hasProblem ? (answer.summary ?? null) : null,
+      providers: action === 'suggest_providers' ? providers : [],
     },
     200,
   );

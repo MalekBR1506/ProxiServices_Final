@@ -13,6 +13,7 @@ import { askAssistant } from '@/lib/chatbot/assistant';
 import { maskPersonalData } from '@/lib/chatbot/privacy';
 import { buildContents, type ChatHistoryMessage } from '@/lib/chatbot/prompt';
 import { chatAnswer, conversationNotFound } from '@/lib/chatbot/responses';
+import { suggestProviders } from '@/lib/chatbot/suggestions';
 import { rateLimit, rateLimited } from '@/lib/rate-limit';
 import { chatRequestSchema } from '@/lib/validation/chat';
 
@@ -22,7 +23,7 @@ const CHAT_RATE_LIMIT = { limit: 20, windowMs: 10 * 60 * 1000 };
 // The chatbot: a message of a logged in user, answered by the model. Body { message, conversationId?,
 // lat?, lng? }. Without conversationId a new conversation starts; with one, the message continues it
 // (the model reads the last messages of it). Answers 200 { conversationId, reply, category, urgency,
-// action, language, quickReplies, summary }, 400, 401, 404 or 429 (more than 20 messages in 10 minutes). See docs/api-contract.md, "Chat".
+// action, language, quickReplies, summary, providers }, 400, 401, 404 or 429 (more than 20 messages in 10 minutes). See docs/api-contract.md, "Chat".
 export async function POST(request: Request) {
   const auth = await requireUser(request);
   if (auth instanceof Response) return auth;
@@ -41,8 +42,7 @@ export async function POST(request: Request) {
   const limited = rateLimit(`chat:${auth.user.id}`, CHAT_RATE_LIMIT);
   if (!limited.allowed) return rateLimited(limited.retryAfter);
 
-  // TODO(M9 step 4): `lat` and `lng` are for the search of providers near the client.
-  const { message, conversationId: requestedId } = parsed.data;
+  const { message, conversationId: requestedId, lat, lng } = parsed.data;
 
   // Phone numbers and e-mails are removed BEFORE the text is stored and before it goes to the model:
   // the original text is not kept anywhere.
@@ -72,5 +72,14 @@ export async function POST(request: Request) {
   // fallback judges nothing (its safety is always ok), so it never flags. The app does not get `safety`:
   // it is for the server and the admin, not for the screen of the client.
   if (safety !== 'ok') await flagMessage(messageId, safety);
-  return chatAnswer(conversationId, answer);
+  // The providers of the category, near the client when a position was sent. The position is only used
+  // for this search: it is not stored and not sent to the model. A search that fails gives [].
+  const providers =
+    answer.action === 'suggest_providers' && answer.category !== null
+      ? await suggestProviders(
+          answer.category,
+          lat !== undefined && lng !== undefined ? { lat, lng } : undefined,
+        )
+      : [];
+  return chatAnswer(conversationId, answer, providers);
 }

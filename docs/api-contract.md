@@ -866,7 +866,7 @@ and saves the conversation, with a limit of 20 messages per 10 minutes for each 
 ```
 
 `lat` and `lng` are optional: without them the app can still talk to the bot, but the providers it
-suggests (step 4) can not be sorted by distance. A message with only one of the two is refused, with
+suggests can not be sorted by distance (`distanceKm` is then `null`). A message with only one of the two is refused, with
 the problem under the missing field (`fields.lng` or `fields.lat`), like the search of providers.
 
 A message without `conversationId` starts a new conversation. The answer gives its `id`: the app keeps
@@ -886,7 +886,17 @@ model is never trusted):
   "action": "suggest_providers",
   "language": "derja",
   "quickReplies": [],
-  "summary": "Mochkla fel robinet"
+  "summary": "Mochkla fel robinet",
+  "providers": [
+    {
+      "id": "cmxa6k2ab0003moerx1y2z3w4",
+      "name": "Karim Ben Salah",
+      "rating": 4.8,
+      "reviewCount": 23,
+      "distanceKm": 2.4,
+      "priceMin": 40
+    }
+  ]
 }
 ```
 
@@ -900,10 +910,30 @@ model is never trusted):
 | `language`       | string         | `fr`, `ar`, `derja` (any script) or `en`                                                                                                                                 |
 | `quickReplies`   | string[]       | 0 to 4 short answers (30 characters at most each) to the question of `reply`, in the language and script of the client. Not empty only when `action` is `ask_more`       |
 | `summary`        | string or null | One short line (120 characters at most) that describes the problem, in the language and script of the client. Not `null` only with `suggest_providers` or `open_booking` |
+| `providers`      | object[]       | 0 to 3 providers of `category`, best first. Not empty only when `action` is `suggest_providers` (see below)                                                              |
+
+**`providers`.** With `action: "suggest_providers"` the server calls the search of providers
+(`searchProviders` in `server/lib/search/query.ts`, the one behind `GET /api/providers`) with the `category` and, when
+the request has `lat` and `lng`, the position, and keeps the first 3 results. The usual ranking applies:
+nearest first with a position, best rated first without. The server adds no filter of its own: which
+providers are listed at all is the rule of the search. Each provider has only these fields:
+
+| Field         | Type           | Meaning                                                                           |
+| ------------- | -------------- | --------------------------------------------------------------------------------- |
+| `id`          | string         | The id of the provider profile (the same id as in the search)                     |
+| `name`        | string         | The name of the provider                                                          |
+| `rating`      | number         | The average rating (`ratingAvg` of the search)                                    |
+| `reviewCount` | number         | The number of reviews (`ratingCount` of the search)                               |
+| `distanceKm`  | number or null | Kilometres from `lat`/`lng`, one decimal; `null` when the request has no position |
+| `priceMin`    | number or null | The lowest `priceMin` of the provider's services; `null` when no service has one  |
+
+No e-mail, phone or password hash. If the search fails or finds nothing the answer is still `200` with
+the reply and `providers: []`: the bot never answers an error because of the search. The position is
+only used for the search; it is not stored and not sent to the model.
 
 The answer is never cached (`Cache-Control: no-store`). The model also judges the message (`ok`, `off_topic`,
 `abusive` or `harmful`, see [chatbot.md](chatbot.md#safety)); a message that is not `ok` is saved as flagged for
-the admin. That judgment is **not** in the answer: the app only gets the six fields above. The server removes phone numbers and e-mail
+the admin. That judgment is **not** in the answer: the app only gets the fields above. The server removes phone numbers and e-mail
 addresses from the message before it goes to the model; names and addresses are not removed. Dates and
 times (`05-12-2026`, `2026-12-05`, `10:30`, `08.30-12.30`) are kept. The text that is **stored** is the
 same cleaned text: the original message is never written in the database. The user message and the
@@ -918,8 +948,8 @@ reply are saved as two messages of the conversation.
 
 There is **no `503`** on this route. When Gemini and Groq both fail (not set up on the server, no answer in
 8 seconds, refused, or an answer that is invalid twice), the server answers `200` with a **keyword
-fallback**: a fixed reply in the language of the message, with the same six fields (see
-[chatbot.md](chatbot.md#fallback)). A message about gas, fire, sparks, an electric shock or somebody
+fallback**: a fixed reply in the language of the message, with the same fields (see
+[chatbot.md](chatbot.md#fallback)); it suggests providers like any other `suggest_providers` answer. A message about gas, fire, sparks, an electric shock or somebody
 who is hurt gets an emergency reply first (`urgency: "urgent"`, `category: null`, `action: "answer"`,
 with the Protection Civile 198, and the SAMU 190 when somebody is hurt); a message with a known trade gets
 `suggest_providers`; any other message gets `ask_more`. The app handles these replies like any other.

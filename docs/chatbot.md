@@ -28,7 +28,7 @@ app  ──message──▶  server (POST /api/chat, planned)  ──▶  Gemini
                          │                                   │
                          │◀───── JSON reply ─────────────────┘
                          ├─ validate with zod
-                         ├─ if action = suggest_providers: searchProviders(category, lat, lng)
+                         ├─ if action = suggest_providers: searchProviders(category, lat, lng), top 3
                          └─ store the exchange, answer the app
 ```
 
@@ -113,6 +113,19 @@ a provider: `category: null`, `urgency: "urgent"`, `action: "answer"`, and the r
 to get to safety first and to call the Protection Civile (198). For urgent damage a provider can fix
 (a water leak), the category is set and the providers are suggested.
 
+**Suggested providers** (`server/lib/chatbot/suggestions.ts`). With `action: "suggest_providers"` and a
+category, the route calls `searchProviders` (`server/lib/search/query.ts`, Rania's search) with the
+`category` and, when the client sent `lat` and `lng`, the position, and answers the first 3 results as
+`providers: [{ id, name, rating, reviewCount, distanceKm, priceMin }]`. The bot does not rank them: the
+ranking of the search applies (nearest first with a position, best rated first without), and so does
+every rule of the search about who is listed. The chatbot adds **no status filter of its own**: only
+`APPROVED` providers are suggested once the search itself filters them (`listedProvider`, Rania's #64).
+No e-mail, phone or password hash leaves the server. The position is used for this search only: it is
+not stored and not sent to the model. If the search fails or finds nothing, the answer is still `200`
+with the reply and `providers: []`, and the failure is logged (the kind of error only, never the
+message). Every other action has `providers: []` and no search is made. The keyword fallback also
+suggests providers, like any `suggest_providers` answer.
+
 ## Questions
 
 Before it suggests providers, the bot asks up to **3 short questions**, **one per message**, so that the
@@ -162,7 +175,7 @@ may need a look (the admin screen comes in M20).
   answers (the keyword fallback replies) there is no judgment, so nothing is flagged.
 - The model decides: there is no list of bad words. The flag is for a human to read; it does not block
   the client, does not stop the conversation and does not count as a strike.
-- **The app does not receive `safety`.** The answer of `POST /api/chat` keeps its six fields: the flag is
+- **The app does not receive `safety`.** The answer of `POST /api/chat` keeps its fields without `safety`: the flag is
   for the server and the admin, not for the screen of the client.
 - Groq answers with the same field and the same rules, so a message is flagged whichever provider
   judged it.
