@@ -63,7 +63,7 @@ No all-caps labels anywhere else.
 - Buttons: height 58, fully rounded. **Action (terracotta)** = the one action that moves the user forward on that screen: Commencer, Trouver un artisan, Confirmer la réservation, the assistant button. **Primary (olive)** = every other main button (Réserver, Se connecter, Accepter, Valider), label `onPrimary`. **Secondary** = cream with ink text and a round dark arrow on the right.
 - The orange touch: at most one terracotta button per screen, plus small terracotta accents (prices and links in `accentText`, trade badges on `accentSoft`, the selected slot, the welcome progress bar). Large areas stay sand, cream and olive.
 - Shadows: soft and low, e.g. `0 20 40 -24 rgba(0,0,0,.6)` for floating search, `0 18 34 -16 rgba(0,0,0,.7)` for the floating tab bar.
-- Glass: `rgba(251,248,243,.9)` + blur 20 (expo-blur) for the floating search card and the scrolled top bar.
+- Glass: light `rgba(251,248,243,.9)`, dark `rgba(34,38,26,.92)` + blur 20 (expo-blur) for the floating search card and the scrolled top bar.
 
 ## Layout patterns
 
@@ -122,7 +122,7 @@ All 20 screens are in `screens/` (2x PNG) and in the prototype (`prototype/index
 ## Colour accessibility
 
 - Olive and terracotta look almost the same to people with red-green colour blindness (measured ΔE 1.2). Never use them as the only difference between two things: the selected slot is also scaled and its label changes the button text; statuses always have an icon and a word.
-- Status colours (badges): good `#335220` on `#DFEBD3`, warning `#7A4E0B` on `#F6E7CC`, critical `#8C1D18` on `#F6DEDB`, always with an icon + label.
+- Status colours (badges), always with an icon + label. Light: good `#335220` on `#DFEBD3`, warning `#7A4E0B` on `#F6E7CC`, critical `#8C1D18` on `#F6DEDB`. Dark: good `#9DC26A` on `#26331A`, warning `#E8B95E` on `#3A2F16`, critical `#F28B82` on `#3D2120`.
 - Charts: one series in olive, highlight by dimming the others, never olive vs terracotta (see `proxiservice-charts`).
 
 ## AI skills (in `skills/`)
