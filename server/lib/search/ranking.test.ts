@@ -1,12 +1,18 @@
 import { describe, expect, it } from 'vitest';
 
+import { createSampleBookings } from '../../prisma/data/sample-bookings';
 import {
+  bayesianAverage,
+  DEFAULT_PRIOR_MEAN,
   MAX_DISTANCE_KM,
   RANKING_WEIGHTS,
   rankProviders,
   scoreProvider,
   type RankingInput,
 } from './ranking';
+
+// So many reviews that the Bayesian average is the real average.
+const MANY = 1e9;
 
 const provider = (id: string, extra: Partial<RankingInput> = {}): RankingInput => ({
   id,
@@ -33,6 +39,7 @@ describe('scoreProvider', () => {
     const best = scoreProvider(
       provider('a', {
         ratingAvg: 5,
+        ratingCount: MANY,
         distance: 0,
         responseMinutes: 0,
         availableToday: true,
@@ -42,6 +49,7 @@ describe('scoreProvider', () => {
     const worst = scoreProvider(
       provider('b', {
         ratingAvg: 1,
+        ratingCount: MANY,
         distance: 500,
         responseMinutes: 9999,
         availableToday: false,
@@ -49,7 +57,7 @@ describe('scoreProvider', () => {
       }),
     );
     expect(best.score).toBeCloseTo(1, 10);
-    expect(worst.score).toBe(0);
+    expect(worst.score).toBeCloseTo(0, 6);
   });
 
   it('puts the closer provider first at equal rating', () => {
@@ -74,12 +82,13 @@ describe('scoreProvider', () => {
   describe('missing optional values', () => {
     it('are left out and the other weights are scaled to sum to 1', () => {
       // Rating 5 only: the score is the rating part alone (1), not 0.4.
-      expect(scoreProvider(provider('a', { ratingAvg: 5, distance: null })).score).toBe(1);
+      expect(
+        scoreProvider(provider('a', { ratingAvg: 5, ratingCount: MANY, distance: null })).score,
+      ).toBeCloseTo(1, 6);
       // Distance 0 and rating 1 with nothing else: (0.35 * 1 + 0.4 * 0) / 0.75.
-      expect(scoreProvider(provider('a', { ratingAvg: 1, distance: 0 })).score).toBeCloseTo(
-        0.35 / 0.75,
-        5,
-      );
+      expect(
+        scoreProvider(provider('a', { ratingAvg: 1, ratingCount: MANY, distance: 0 })).score,
+      ).toBeCloseTo(0.35 / 0.75, 5);
     });
 
     it('are not a bonus or a penalty: no data equals the same score from the known parts', () => {
@@ -150,5 +159,85 @@ describe('rankProviders', () => {
     expect(items.map((item) => item.id)).toEqual(['b', 'a']);
     expect(ranked[0]).toMatchObject({ id: 'a', name: 'Alpha' });
     expect(ranked[0]).toHaveProperty('score');
+  });
+});
+
+describe('bayesianAverage', () => {
+  it('one 5-star review (4.17) ranks below 40 reviews at 4.8 (4.71)', () => {
+    expect(bayesianAverage(5, 1)).toBeCloseTo(4.1667, 3);
+    expect(bayesianAverage(4.8, 40)).toBeCloseTo(4.7111, 3);
+    expect(
+      order([
+        provider('one', { ratingAvg: 5, ratingCount: 1 }),
+        provider('many', { ratingAvg: 4.8, ratingCount: 40 }),
+      ]),
+    ).toEqual(['many', 'one']);
+  });
+
+  it('gives the prior mean to a provider with no review', () => {
+    expect(bayesianAverage(0, 0)).toBe(DEFAULT_PRIOR_MEAN);
+    expect(bayesianAverage(0, 0, 3.6)).toBe(3.6);
+    // With no review the stored average (0) is ignored: the rating part is the prior's.
+    const none = scoreProvider(provider('a', { ratingAvg: 0, ratingCount: 0, distance: null }));
+    expect(none.score).toBeCloseTo((DEFAULT_PRIOR_MEAN - 1) / 4, 10);
+  });
+
+  it('stays between 1 and 5 for any rating from 1 to 5 and any number of reviews', () => {
+    for (const avg of [1, 2.5, 4, 5]) {
+      for (const count of [0, 1, 2, 5, 40, 10_000]) {
+        const value = bayesianAverage(avg, count);
+        expect(value).toBeGreaterThanOrEqual(1);
+        expect(value).toBeLessThanOrEqual(5);
+      }
+    }
+  });
+
+  it('moves to the real average as reviews are added', () => {
+    expect(bayesianAverage(5, 1000)).toBeGreaterThan(4.99);
+    expect(bayesianAverage(5, 1)).toBeLessThan(bayesianAverage(5, 10));
+  });
+
+  it('uses the prior mean given as a parameter', () => {
+    const strict = scoreProvider(provider('a', { ratingAvg: 0, ratingCount: 0 }), { priorMean: 2 });
+    const kind = scoreProvider(provider('a', { ratingAvg: 0, ratingCount: 0 }), { priorMean: 4.5 });
+    expect(kind.score).toBeGreaterThan(strict.score);
+  });
+});
+
+describe('with the seed data', () => {
+  // Ratings as the seed computes them: the average and the count of the reviews of each provider.
+  function seedProviders(changes: Record<string, number> = {}): RankingInput[] {
+    const ratings = new Map<string, number[]>();
+    for (const booking of createSampleBookings(new Date('2026-12-01T10:00:00Z'))) {
+      if (!booking.review) continue;
+      const key = `provider-${booking.providerNumber ?? 'demo'}`;
+      const rating = changes[booking.review.id] ?? booking.review.rating;
+      ratings.set(key, [...(ratings.get(key) ?? []), rating]);
+    }
+    const reviewed = [...ratings.entries()].map(([id, list]) => ({
+      id,
+      ratingAvg: list.reduce((a, b) => a + b, 0) / list.length,
+      ratingCount: list.length,
+      distance: null,
+    }));
+    return [...reviewed, { id: 'provider-none', ratingAvg: 0, ratingCount: 0, distance: null }];
+  }
+
+  it('ranks the providers by their rating, and the prior does not drown it', () => {
+    const ranked = order(seedProviders());
+    // demo (5, 4, 5), then provider 2 (5), 14 (5), 5 (4) ... down to provider 9 (3).
+    expect(ranked[0]).toBe('provider-demo');
+    expect(ranked.indexOf('provider-2')).toBeLessThan(ranked.indexOf('provider-5'));
+    expect(ranked.indexOf('provider-5')).toBeLessThan(ranked.indexOf('provider-9'));
+    expect(ranked.indexOf('provider-none')).toBeLessThan(ranked.indexOf('provider-9'));
+  });
+
+  it('changes the ranking when a rating changes', () => {
+    const before = order(seedProviders());
+    // The 3-star review of provider 9 becomes 5 stars: provider 9 goes up.
+    const after = order(seedProviders({ 'seed-review-11': 5 }));
+    expect(after).not.toEqual(before);
+    expect(after.indexOf('provider-9')).toBeLessThan(before.indexOf('provider-9'));
+    expect(after.indexOf('provider-9')).toBeLessThan(after.indexOf('provider-5'));
   });
 });

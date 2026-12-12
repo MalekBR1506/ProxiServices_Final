@@ -23,6 +23,27 @@ export const MAX_DISTANCE_KM = 30;
 /** Slower than this (minutes) to answer a request counts as 0. */
 export const MAX_RESPONSE_MINUTES = 240;
 
+/**
+ * Bayesian average of the ratings: every provider starts with PRIOR_WEIGHT imaginary reviews at the
+ * prior mean, so one 5-star review does not beat forty reviews at 4.8.
+ * With the prior 4.0 and weight 5: 1 review at 5 = 4.17, 40 reviews at 4.8 = 4.71, no review = 4.0.
+ */
+export const PRIOR_WEIGHT = 5;
+/** Average of the platform's ratings. A parameter: pass the real average when it is known. */
+export const DEFAULT_PRIOR_MEAN = 4;
+
+export interface RankingOptions {
+  priorMean?: number;
+}
+
+export function bayesianAverage(
+  ratingAvg: number,
+  ratingCount: number,
+  priorMean: number = DEFAULT_PRIOR_MEAN,
+): number {
+  return (PRIOR_WEIGHT * priorMean + ratingCount * ratingAvg) / (PRIOR_WEIGHT + ratingCount);
+}
+
 /** A provider this close (km) gets the reason "near". */
 export const NEAR_KM = 3;
 
@@ -50,18 +71,18 @@ export interface RankingScore {
 
 const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
 
-// The rating shown to the score: a 1 to 5 value.
-function ratingValue(input: RankingInput): number {
-  return input.ratingAvg;
+// The rating used by the score: the Bayesian average, a value from 1 to 5.
+function ratingValue(input: RankingInput, options: RankingOptions): number {
+  return bayesianAverage(input.ratingAvg, input.ratingCount, options.priorMean);
 }
 
 // Each part as a value between 0 and 1, or null when it is unknown.
-function parts(input: RankingInput): Record<Part, number | null> {
+function parts(input: RankingInput, options: RankingOptions): Record<Part, number | null> {
   const known = <T>(value: T | null | undefined): value is T =>
     value !== null && value !== undefined;
   return {
     distance: known(input.distance) ? clamp01(1 - input.distance / MAX_DISTANCE_KM) : null,
-    rating: clamp01((ratingValue(input) - 1) / 4),
+    rating: clamp01((ratingValue(input, options) - 1) / 4),
     responseTime: known(input.responseMinutes)
       ? clamp01(1 - input.responseMinutes / MAX_RESPONSE_MINUTES)
       : null,
@@ -70,8 +91,8 @@ function parts(input: RankingInput): Record<Part, number | null> {
   };
 }
 
-export function scoreProvider(input: RankingInput): RankingScore {
-  const values = parts(input);
+export function scoreProvider(input: RankingInput, options: RankingOptions = {}): RankingScore {
+  const values = parts(input, options);
   let weighted = 0;
   let weights = 0;
   for (const part of Object.keys(RANKING_WEIGHTS) as Part[]) {
@@ -83,7 +104,7 @@ export function scoreProvider(input: RankingInput): RankingScore {
 
   const reasons: RankingReason[] = [];
   if (input.distance !== null && input.distance <= NEAR_KM) reasons.push('near');
-  if (ratingValue(input) >= 4.5 && input.ratingCount >= 5) reasons.push('top_rated');
+  if (input.ratingAvg >= 4.5 && input.ratingCount >= 5) reasons.push('top_rated');
   if (input.availableToday === true) reasons.push('available_today');
 
   // The rating is always known, so `weights` is never 0.
@@ -91,8 +112,11 @@ export function scoreProvider(input: RankingInput): RankingScore {
 }
 
 // Best first. Equal scores are ordered by id so the order never changes between calls.
-export function rankProviders<T extends RankingInput>(items: readonly T[]): (T & RankingScore)[] {
+export function rankProviders<T extends RankingInput>(
+  items: readonly T[],
+  options: RankingOptions = {},
+): (T & RankingScore)[] {
   return items
-    .map((item) => ({ ...item, ...scoreProvider(item) }))
+    .map((item) => ({ ...item, ...scoreProvider(item, options) }))
     .sort((a, b) => b.score - a.score || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 }
