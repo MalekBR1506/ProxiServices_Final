@@ -1,3 +1,4 @@
+import { ChatMessageFlag } from '@/app/generated/prisma/client';
 import { prisma } from '@/lib/prisma';
 
 import { MAX_HISTORY_MESSAGES, type ChatHistoryMessage } from './prompt';
@@ -57,8 +58,15 @@ export async function addMessage(
   return message.id;
 }
 
+// The model answers with lowercase words; the database column is the enum ChatMessageFlag.
+const FLAG_OF: Record<MessageFlag, ChatMessageFlag> = {
+  off_topic: ChatMessageFlag.OFF_TOPIC,
+  abusive: ChatMessageFlag.ABUSIVE,
+  harmful: ChatMessageFlag.HARMFUL,
+};
+
 // Marks a message of the client that the model judged not ok (off_topic, abusive or harmful), so an
 // admin can find it (M20). A normal message keeps flag null: the route does not call this for it.
 export async function flagMessage(messageId: string, flag: MessageFlag): Promise<void> {
-  await prisma.chatMessage.update({ where: { id: messageId }, data: { flag } });
+  await prisma.chatMessage.update({ where: { id: messageId }, data: { flag: FLAG_OF[flag] } });
 }
