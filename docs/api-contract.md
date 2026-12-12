@@ -127,8 +127,8 @@ Fields that are not listed are ignored.
 Success: `201` with `{ "token": "<jwt>", "user": <user object> }`. The new user is logged in.
 
 A user who registers as `PROVIDER` also gets an empty provider profile (no bio, no delegation, no
-services yet). The provider is not listed by `GET /api/providers` until the profile has at least one
-service.
+services yet). The provider is not listed by `GET /api/providers` until an admin approves it
+(`status` `APPROVED`) and the profile has at least one service.
 
 | Error                  | When                                                                               |
 | ---------------------- | ---------------------------------------------------------------------------------- |
@@ -841,6 +841,38 @@ No request body. Success: `200`. `updated` is the number of notifications that w
 | Error                 | When          |
 | --------------------- | ------------- |
 | 401 `UNAUTHENTICATED` | Not logged in |
+
+## Categories
+
+| Method | Path              | Who can call it   |
+| ------ | ----------------- | ----------------- |
+| `GET`  | `/api/categories` | Anyone (no login) |
+
+### List the categories
+
+`GET /api/categories` (no login)
+
+Ordered by French name. `providerCount` is the number of providers listed for the category: the
+same providers that `GET /api/providers?category={slug}` finds. Only `APPROVED` providers are listed
+and counted: a `PENDING` or `SUSPENDED` provider is not (a provider is listed when it is approved and
+has at least one service). The answer is cached for an hour (`Cache-Control: public, s-maxage=3600`), so a
+count can be up to an hour old. No request body. Success: `200`.
+
+```json
+{
+  "items": [
+    {
+      "id": "cm4ct0001",
+      "slug": "plumbing",
+      "nameFr": "Plomberie",
+      "nameAr": "سباكة",
+      "nameEn": "Plumbing",
+      "icon": "water",
+      "providerCount": 12
+    }
+  ]
+}
+```
 
 ## Database fields
 

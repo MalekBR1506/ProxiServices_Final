@@ -2,6 +2,7 @@
 import { prisma } from '@/lib/prisma';
 
 import { haversineKm, type Point } from './distance';
+import { listedProvider } from './listed';
 import type { ProvidersQuery } from './params';
 import { defaultSort, lowestPriceMin, paginate, type Rankable, sortProviders } from './sort';
 import { escapeLike } from './text';
@@ -101,9 +102,9 @@ export async function searchProviders(query: ProvidersQuery) {
       : null;
   const radiusKm = query.radius ?? DEFAULT_RADIUS_KM;
 
-  // Only providers with at least one service, then the filters.
+  // Only approved providers with at least one service (listedProvider), then the filters.
   const where: Prisma.ProviderProfileWhereInput = {
-    services: { some: {} },
+    ...listedProvider,
     ...(query.category ? { categories: { some: { slug: query.category } } } : {}),
     ...(query.delegation ? { delegation: query.delegation } : {}),
     ...(query.q ? textSearch(query.q) : {}),

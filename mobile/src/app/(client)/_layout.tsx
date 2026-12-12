@@ -1,13 +1,24 @@
 import { RoleTabs, type TabConfig } from '@/components/navigation/RoleTabs';
+import { getAppLocale, type AppLocale } from '@/lib/locale';
 
-// Titles are French for now: they move to i18n when it is added.
-const tabs: readonly TabConfig[] = [
-  { name: 'home', title: 'Accueil', icon: 'home' },
-  { name: 'search', title: 'Chercher', icon: 'search' },
-  { name: 'bookings', title: 'Réservations', icon: 'calendar' },
-  { name: 'profile', title: 'Profil', icon: 'user' },
-];
+// The tab titles in the three languages of the app. They move to i18n when it is added. The Arabic
+// texts should be read by a native speaker before release.
+const tabTitles: Record<AppLocale, Record<'home' | 'search' | 'bookings' | 'profile', string>> = {
+  fr: { home: 'Accueil', search: 'Chercher', bookings: 'Réservations', profile: 'Profil' },
+  en: { home: 'Home', search: 'Search', bookings: 'Bookings', profile: 'Profile' },
+  ar: { home: 'الرئيسية', search: 'بحث', bookings: 'الحجوزات', profile: 'الملف الشخصي' },
+};
+
+function tabsFor(locale: AppLocale): readonly TabConfig[] {
+  const titles = tabTitles[locale];
+  return [
+    { name: 'home', title: titles.home, icon: 'home' },
+    { name: 'search', title: titles.search, icon: 'search' },
+    { name: 'bookings', title: titles.bookings, icon: 'calendar' },
+    { name: 'profile', title: titles.profile, icon: 'user' },
+  ];
+}
 
 export default function ClientLayout() {
-  return <RoleTabs tabs={tabs} />;
+  return <RoleTabs tabs={tabsFor(getAppLocale())} />;
 }
