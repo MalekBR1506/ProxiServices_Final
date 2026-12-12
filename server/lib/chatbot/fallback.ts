@@ -341,7 +341,7 @@ const TRADE_NAMES: Record<CategorySlug, Record<Script, string>> = {
     en: 'locksmith work',
     ar: 'الأقفال',
     derjaAr: 'السرّورات',
-    derjaLatin: 'serrurerie',
+    derjaLatin: 'kouba',
   },
   appliances: {
     fr: 'électroménager',
@@ -360,7 +360,7 @@ const PROVIDER_NAMES: Record<CategorySlug, string> = {
   carpentry: 'menuisiers',
   painting: 'dahhena',
   cleaning: 'agents de nettoyage',
-  locksmith: 'serruriers',
+  locksmith: 'salle7in l kweb',
   appliances: 'techniciens electromenager',
 };
 

@@ -134,6 +134,17 @@ describe('keywordFallback: an emergency comes first', () => {
     expect(keywordFallback('el clim ma tkhdemch').reply).toContain('fel climatiseur.');
     expect(keywordFallback('n7eb sebagha lel dar').reply).toContain('fel dohn');
     expect(keywordFallback('el ghassala ma tkhdemch').reply).toContain('fel electromenager');
+    // The locksmith: "kouba" in the sentence, "salle7in l kweb" in the list of who is shown.
+    for (const message of [
+      '3andi mochkla fl kouba',
+      '3andi mochkla fi kweb',
+      'n7eb salle7 l kouba',
+    ]) {
+      const answer = keywordFallback(message);
+      expect(answer.category, message).toBe('locksmith');
+      expect(answer.reply, message).toContain('fel kouba.');
+      expect(answer.reply, message).toContain('Hethom salle7in l kweb 9rab lik');
+    }
     expect(keywordFallback('الكليماتيزور ما يبردش').reply).toContain('في الكليماتيزور');
     expect(keywordFallback('ri7et gaz w wa7ed mjar7').reply).toMatch(
       /Ken famma wa7ed mjar7, kallem zeda l SAMU 3al 190.$/,
