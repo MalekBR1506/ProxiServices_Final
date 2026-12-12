@@ -170,7 +170,7 @@ describe('keywordFallback: an emergency comes first', () => {
       'Fhemtek, 3andek mochkla fel dhaw. Hethom electriciens 9rab lik, ekhtar wa7ed w a3mel l 7ajz.',
     );
     expect(keywordFallback('3andi mochkla fel dar').reply).toBe(
-      'Chnowa l mochkla bedhabt? Mathalan: fuite mta3 ma, dhaw ma9sous, clim, serrure…',
+      'Chnowa l mochkla bedhabt? Mathalan: fuite mta3 ma, dhaw ma9sous, clim, kouba…',
     );
   });
 
