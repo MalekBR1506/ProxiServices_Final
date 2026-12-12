@@ -56,6 +56,7 @@ Every error has the same shape. `fields` is present only for validation errors.
 | 409  | `INVALID_TRANSITION`    | The booking (or the provider, for an admin) cannot go from its status to the requested one |
 | 409  | `BOOKING_NOT_COMPLETED` | A review was sent for a booking that is not `COMPLETED`                                    |
 | 409  | `REVIEW_ALREADY_EXISTS` | The booking already has a review                                                           |
+| 429  | `RATE_LIMITED`          | Too many requests: wait `Retry-After` seconds (see [Chat](#chat))                          |
 | 500  | `INTERNAL_ERROR`        | A change and its log could not be saved: nothing was changed (see Admin)                   |
 
 The `message` is in English and meant for developers. The app shows its own translated text, chosen
@@ -841,6 +842,142 @@ No request body. Success: `200`. `updated` is the number of notifications that w
 | Error                 | When          |
 | --------------------- | ------------- |
 | 401 `UNAUTHENTICATED` | Not logged in |
+
+## Chat
+
+The chatbot of the app: the user describes a problem, the model finds the trade and the urgency. How it
+works (prompt, languages, privacy) is in [chatbot.md](chatbot.md). Built in M9, step by step: today the
+route answers from Gemini, or from Groq when Gemini fails, or from a keyword fallback when both fail,
+and saves the conversation, with a limit of 20 messages per 10 minutes for each user.
+
+### Send a message
+
+`POST /api/chat` (any logged in user)
+
+| Field            | Type   | Required | Rule                                                                                                     |
+| ---------------- | ------ | -------- | -------------------------------------------------------------------------------------------------------- |
+| `message`        | string | yes      | 1 to 1000 characters, after the spaces around it are removed                                             |
+| `conversationId` | string | no       | The `id` of one of the caller's conversations, 1 to 64 characters. Without it, a new conversation starts |
+| `lat`            | number | no       | Latitude of the user, from -90 to 90. Sent together with `lng`, or not at all                            |
+| `lng`            | number | no       | Longitude of the user, from -180 to 180. Sent together with `lat`, or not at all                         |
+
+```json
+{ "message": "3andi fuite fel robinet", "lat": 36.8065, "lng": 10.1815 }
+```
+
+`lat` and `lng` are optional: without them the app can still talk to the bot, but the providers it
+suggests can not be sorted by distance (`distanceKm` is then `null`). A message with only one of the two is refused, with
+the problem under the missing field (`fields.lng` or `fields.lat`), like the search of providers.
+
+A message without `conversationId` starts a new conversation. The answer gives its `id`: the app keeps
+it and sends it with every next message of the same chat, and the model then reads the last 10
+messages of the conversation (the 10 most recent ones, oldest first) before the new message. A
+conversation belongs to the user who started it: nobody else can continue it, not even an admin.
+
+Success: `200` with the id of the conversation and the answer of the model, checked by the server (the
+model is never trusted):
+
+```json
+{
+  "conversationId": "cmxa7cnlr0000moercod3ldxi",
+  "reply": "Fhemtek, 3andek mochkla fel robinet. Hethom plombiers 9rab lik, ekhtar wa7ed w a3mel l 7ajz.",
+  "category": "plumbing",
+  "urgency": "normal",
+  "action": "suggest_providers",
+  "language": "derja",
+  "quickReplies": [],
+  "summary": "Mochkla fel robinet",
+  "providers": [
+    {
+      "id": "cmxa6k2ab0003moerx1y2z3w4",
+      "name": "Karim Ben Salah",
+      "rating": 4.8,
+      "reviewCount": 23,
+      "distanceKm": 2.4,
+      "priceMin": 40
+    }
+  ]
+}
+```
+
+| Field            | Type           | Values                                                                                                                                                                   |
+| ---------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `conversationId` | string         | The conversation of this message: the one that was sent, or the new one                                                                                                  |
+| `reply`          | string         | The text to show, in the language and the script of the message (1 to 600 characters)                                                                                    |
+| `category`       | string or null | A category slug (`plumbing`, `electricity`, `ac-repair`, `carpentry`, `painting`, `cleaning`, `locksmith`, `appliances`), or `null` when no trade fits                   |
+| `urgency`        | string         | `low`, `normal` or `urgent`                                                                                                                                              |
+| `action`         | string         | `ask_more`, `suggest_providers`, `open_booking` or `answer` (what the app does next)                                                                                     |
+| `language`       | string         | `fr`, `ar`, `derja` (any script) or `en`                                                                                                                                 |
+| `quickReplies`   | string[]       | 0 to 4 short answers (30 characters at most each) to the question of `reply`, in the language and script of the client. Not empty only when `action` is `ask_more`       |
+| `summary`        | string or null | One short line (120 characters at most) that describes the problem, in the language and script of the client. Not `null` only with `suggest_providers` or `open_booking` |
+| `providers`      | object[]       | 0 to 3 providers of `category`, best first. Not empty only when `action` is `suggest_providers` (see below)                                                              |
+
+**`providers`.** With `action: "suggest_providers"` the server calls the search of providers
+(`searchProviders` in `server/lib/search/query.ts`, the one behind `GET /api/providers`) with the `category` and, when
+the request has `lat` and `lng`, the position, and keeps the first 3 results. The usual ranking applies:
+nearest first with a position, best rated first without. The server adds no filter of its own: which
+providers are listed at all is the rule of the search. Each provider has only these fields:
+
+| Field         | Type           | Meaning                                                                           |
+| ------------- | -------------- | --------------------------------------------------------------------------------- |
+| `id`          | string         | The id of the provider profile (the same id as in the search)                     |
+| `name`        | string         | The name of the provider                                                          |
+| `rating`      | number         | The average rating (`ratingAvg` of the search)                                    |
+| `reviewCount` | number         | The number of reviews (`ratingCount` of the search)                               |
+| `distanceKm`  | number or null | Kilometres from `lat`/`lng`, one decimal; `null` when the request has no position |
+| `priceMin`    | number or null | The lowest `priceMin` of the provider's services; `null` when no service has one  |
+
+No e-mail, phone or password hash. If the search fails or finds nothing the answer is still `200` with
+the reply and `providers: []`: the bot never answers an error because of the search. The position is
+only used for the search; it is not stored and not sent to the model.
+
+The answer is never cached (`Cache-Control: no-store`). The model also judges the message (`ok`, `off_topic`,
+`abusive` or `harmful`, see [chatbot.md](chatbot.md#safety)); a message that is not `ok` is saved as flagged for
+the admin. That judgment is **not** in the answer: the app only gets the fields above. The server removes phone numbers and e-mail
+addresses from the message before it goes to the model; names and addresses are not removed. Dates and
+times (`05-12-2026`, `2026-12-05`, `10:30`, `08.30-12.30`) are kept. The text that is **stored** is the
+same cleaned text: the original message is never written in the database. The user message and the
+reply are saved as two messages of the conversation.
+
+| Error                  | When                                                                                                                                                                               |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 400 `VALIDATION_ERROR` | `message` is missing, empty or longer than 1000 characters; `lat` or `lng` is out of range, not a number, or sent without the other; the body is not a JSON object (`fields.body`) |
+| 401 `UNAUTHENTICATED`  | Not logged in                                                                                                                                                                      |
+| 404 `NOT_FOUND`        | `conversationId` does not exist, or belongs to somebody else (the same answer for both)                                                                                            |
+| 429 `RATE_LIMITED`     | The user sent more than 20 messages in the last 10 minutes (see below)                                                                                                             |
+
+There is **no `503`** on this route. When Gemini and Groq both fail (not set up on the server, no answer in
+8 seconds, refused, or an answer that is invalid twice), the server answers `200` with a **keyword
+fallback**: a fixed reply in the language of the message, with the same fields (see
+[chatbot.md](chatbot.md#fallback)); it suggests providers like any other `suggest_providers` answer. A message about gas, fire, sparks, an electric shock or somebody
+who is hurt gets an emergency reply first (`urgency: "urgent"`, `category: null`, `action: "answer"`,
+with the Protection Civile 198, and the SAMU 190 when somebody is hurt); a message with a known trade gets
+`suggest_providers`; any other message gets `ask_more`. The app handles these replies like any other.
+The user message and the fallback reply are saved like a normal exchange, and the message is never flagged.
+Only a failure of our own database gives an error (`500`).
+
+**Questions and quick replies.** Before it suggests providers, the bot may ask up to 3 short questions,
+one per message, that anyone can answer by looking or listening ("where is it?", "since when?"). A
+question has `action: "ask_more"` and `category: null`, and its `quickReplies` are the answers the client can
+tap. The app (M10) shows them as chips under the reply; a tap sends the text of the chip as the next
+`message` of the same conversation. When the problem is clear the bot answers `suggest_providers` (or
+`open_booking`) with a `summary`, which the app uses to prefill the description of the booking. An
+emergency is never a question: it has no chip and no summary. Both fields are always in the answer
+(`[]` and `null` when empty), so the app does not test for their presence. `safety` is still not in the
+answer.
+
+**Rate limit.** A user can send 20 messages in any 10 minutes. The 21st gets:
+
+```json
+{ "error": { "code": "RATE_LIMITED", "message": "Too many requests. Try again later." } }
+```
+
+with `429` and a `Retry-After` header: the number of **seconds** to wait before the next message will be
+accepted (at least 1). The app shows its own text ("Please wait a moment"), and can disable the send
+button for that time. The limit is checked after the login and the validation, and **before** anything
+is saved or any model is called: a refused message is not stored and costs nothing. A message that is
+refused with `400` does not count. The counter is per user; it is kept in the memory of the server (see
+[chatbot.md](chatbot.md#privacy-and-limits)).
 
 ## Database fields
 

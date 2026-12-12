@@ -8,7 +8,11 @@ import {
   chatReplyJsonSchema,
   chatReplySchema,
   LANGUAGES,
+  MAX_QUICK_REPLIES,
+  MAX_QUICK_REPLY_LENGTH,
   MAX_REPLY_LENGTH,
+  MAX_SUMMARY_LENGTH,
+  SAFETIES,
   URGENCIES,
 } from '../../lib/chatbot/types';
 
@@ -18,6 +22,7 @@ const valid = {
   urgency: 'urgent',
   action: 'suggest_providers',
   language: 'fr',
+  safety: 'ok',
 };
 
 describe('category slugs', () => {
@@ -40,12 +45,16 @@ describe('chatReplySchema: accepted answers', () => {
     expect([...URGENCIES]).toEqual(['low', 'normal', 'urgent']);
     expect([...ACTIONS]).toEqual(['ask_more', 'suggest_providers', 'open_booking', 'answer']);
     expect([...LANGUAGES]).toEqual(['fr', 'ar', 'derja', 'en']);
+    expect([...SAFETIES]).toEqual(['ok', 'off_topic', 'abusive', 'harmful']);
 
     for (const urgency of URGENCIES) {
       expect(chatReplySchema.safeParse({ ...valid, urgency }).success).toBe(true);
     }
     for (const language of LANGUAGES) {
       expect(chatReplySchema.safeParse({ ...valid, language }).success).toBe(true);
+    }
+    for (const safety of SAFETIES) {
+      expect(chatReplySchema.safeParse({ ...valid, safety }).success).toBe(true);
     }
   });
 
@@ -79,6 +88,9 @@ describe('chatReplySchema: refused answers', () => {
     ['an unknown urgency', { urgency: 'critical' }],
     ['an unknown action', { action: 'book_now' }],
     ['an unknown language', { language: 'es' }],
+    ['an unknown safety', { safety: 'dangerous' }],
+    ['a safety in capitals', { safety: 'OK' }],
+    ['a safety that is not a text', { safety: true }],
     ['an empty reply', { reply: '' }],
     ['a reply of only spaces', { reply: '   ' }],
     ['a reply that is too long', { reply: 'a'.repeat(MAX_REPLY_LENGTH + 1) }],
@@ -87,12 +99,15 @@ describe('chatReplySchema: refused answers', () => {
     expect(chatReplySchema.safeParse({ ...valid, ...change }).success).toBe(false);
   });
 
-  it.each(['reply', 'category', 'urgency', 'action', 'language'])('refuses a missing %s', (key) => {
-    const rest: Record<string, unknown> = { ...valid };
-    delete rest[key];
+  it.each(['reply', 'category', 'urgency', 'action', 'language', 'safety'])(
+    'refuses a missing %s',
+    (key) => {
+      const rest: Record<string, unknown> = { ...valid };
+      delete rest[key];
 
-    expect(chatReplySchema.safeParse(rest).success).toBe(false);
-  });
+      expect(chatReplySchema.safeParse(rest).success).toBe(false);
+    },
+  );
 
   it('accepts a reply of exactly the maximum length', () => {
     const result = chatReplySchema.safeParse({ ...valid, reply: 'a'.repeat(MAX_REPLY_LENGTH) });
@@ -126,13 +141,22 @@ describe('chatReplyJsonSchema (sent to Gemini)', () => {
     properties: Record<string, Record<string, unknown>>;
   };
 
-  it('describes an object with the five fields, all required', () => {
+  it('describes an object with the six required fields and the two optional ones', () => {
     expect(schema.type).toBe('object');
     expect(Object.keys(schema.properties).sort()).toEqual(
-      ['action', 'category', 'language', 'reply', 'urgency'].sort(),
+      [
+        'action',
+        'category',
+        'language',
+        'quickReplies',
+        'reply',
+        'safety',
+        'summary',
+        'urgency',
+      ].sort(),
     );
     expect([...schema.required].sort()).toEqual(
-      ['action', 'category', 'language', 'reply', 'urgency'].sort(),
+      ['action', 'category', 'language', 'reply', 'safety', 'urgency'].sort(),
     );
   });
 
@@ -140,6 +164,7 @@ describe('chatReplyJsonSchema (sent to Gemini)', () => {
     expect(schema.properties.urgency.enum).toEqual([...URGENCIES]);
     expect(schema.properties.action.enum).toEqual([...ACTIONS]);
     expect(schema.properties.language.enum).toEqual([...LANGUAGES]);
+    expect(schema.properties.safety.enum).toEqual([...SAFETIES]);
   });
 
   it('allows a category from the list or null', () => {
@@ -152,5 +177,56 @@ describe('chatReplyJsonSchema (sent to Gemini)', () => {
   it('has no $schema keyword and is plain JSON', () => {
     expect('$schema' in schema).toBe(false);
     expect(JSON.parse(JSON.stringify(schema))).toEqual(schema);
+  });
+});
+
+describe('chatReplySchema: quickReplies and summary', () => {
+  it('accepts an answer without them, with them, and with null or empty ones', () => {
+    expect(chatReplySchema.safeParse(valid).success).toBe(true);
+    expect(chatReplySchema.safeParse({ ...valid, quickReplies: [], summary: null }).success).toBe(
+      true,
+    );
+    expect(
+      chatReplySchema.safeParse({
+        ...valid,
+        category: null,
+        action: 'ask_more',
+        quickReplies: ['Fel matbakh', 'Fel 7amam'],
+        summary: null,
+      }).success,
+    ).toBe(true);
+    expect(chatReplySchema.safeParse({ ...valid, summary: 'Fuite au robinet' }).success).toBe(true);
+  });
+
+  it('accepts 4 quick replies of 30 characters, and trims them', () => {
+    const thirty = 'a'.repeat(30);
+    const parsed = chatReplySchema.parse({ ...valid, quickReplies: [thirty, ' b ', 'c', 'd'] });
+
+    expect(parsed.quickReplies).toEqual([thirty, 'b', 'c', 'd']);
+    expect(MAX_QUICK_REPLIES).toBe(4);
+    expect(MAX_QUICK_REPLY_LENGTH).toBe(30);
+  });
+
+  it.each([
+    ['5 quick replies', { quickReplies: ['a', 'b', 'c', 'd', 'e'] }],
+    ['a quick reply of 31 characters', { quickReplies: ['a'.repeat(31)] }],
+    ['an empty quick reply', { quickReplies: ['a', '  '] }],
+    ['a quick reply that is not a string', { quickReplies: [1] }],
+    ['quick replies that are not a list', { quickReplies: 'a' }],
+    ['an empty summary', { summary: '  ' }],
+    ['a summary of more than 120 characters', { summary: 'a'.repeat(MAX_SUMMARY_LENGTH + 1) }],
+    ['a summary that is not a string', { summary: 3 }],
+  ])('refuses %s', (_name, extra) => {
+    expect(chatReplySchema.safeParse({ ...valid, ...extra }).success).toBe(false);
+  });
+
+  it('is described to Gemini with its limits, and they are not required', () => {
+    const properties = chatReplyJsonSchema.properties as Record<string, Record<string, unknown>>;
+    const required = chatReplyJsonSchema.required as string[];
+
+    expect(properties.quickReplies.maxItems).toBe(4);
+    expect((properties.quickReplies.items as Record<string, unknown>).maxLength).toBe(30);
+    expect(required).not.toContain('quickReplies');
+    expect(required).not.toContain('summary');
   });
 });

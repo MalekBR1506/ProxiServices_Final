@@ -188,6 +188,9 @@ model ChatMessage {
   role           ChatRole
   content        String   @db.Text
   meta           Json?
+  // Set on a message of the CLIENT that the model judged not ok: off_topic, abusive or harmful (see
+  // docs/chatbot.md, "Safety"). null for a normal message. The admin sees flagged messages (M20).
+  flag           String?
   createdAt      DateTime @default(now())
 
   conversation ChatConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
