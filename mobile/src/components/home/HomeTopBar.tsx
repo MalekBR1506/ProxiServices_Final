@@ -11,8 +11,8 @@ import { useTheme } from '@/lib/theme';
 
 import { getHomeStrings } from './strings';
 
-// Logo and location in one colour. The bar draws this twice (white over the hero, ink over the
-// glass) and cross-fades the two, because an icon colour cannot be animated.
+// Logo and location in one colour. The bar draws this twice (white over the hero, the text colour of
+// the theme over the glass) and cross-fades the two, because an icon colour cannot be animated.
 function BarLabels({ color, city }: Readonly<{ color: string; city: string }>) {
   const strings = getHomeStrings();
   const { typography, home } = useTheme();
@@ -42,13 +42,13 @@ function BarLabels({ color, city }: Readonly<{ color: string; city: string }>) {
 }
 
 // Top bar of the home screen: logo, location and the user's avatar. It floats over the hero in
-// white and turns into glass (cream, blurred, with a hairline) once the hero has scrolled away.
+// white and turns into glass (the surface colour of the theme, blurred, with a hairline) once the hero has scrolled away.
 export function HomeTopBar({
   solid,
   city,
   userName,
 }: Readonly<{ solid: boolean; city: string; userName: string }>) {
-  const { colors, spacing, home } = useTheme();
+  const { colors, spacing, home, isDark } = useTheme();
   const insets = useSafeAreaInsets();
   const reduceMotion = useReduceMotion();
   const progress = useSharedValue(0);
@@ -74,14 +74,23 @@ export function HomeTopBar({
       <Animated.View
         style={[
           StyleSheet.absoluteFill,
-          { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: topBar.border },
+          { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line },
           glassStyle,
         ]}
       >
         {blurs ? (
-          <BlurView intensity={topBar.blurIntensity} tint="light" style={StyleSheet.absoluteFill} />
+          <BlurView
+            intensity={topBar.blurIntensity}
+            tint={isDark ? 'dark' : 'light'}
+            style={StyleSheet.absoluteFill}
+          />
         ) : null}
-        <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.glass }]} />
+        <View
+          style={[
+            StyleSheet.absoluteFill,
+            { backgroundColor: colors.surface, opacity: topBar.glassOpacity },
+          ]}
+        />
       </Animated.View>
       <View
         style={{
@@ -103,7 +112,7 @@ export function HomeTopBar({
             importantForAccessibility="no-hide-descendants"
             style={[StyleSheet.absoluteFill, overGlassStyle]}
           >
-            <BarLabels color={topBar.ink} city={city} />
+            <BarLabels color={colors.text} city={city} />
           </Animated.View>
         </View>
         <Avatar name={userName} size="md" />

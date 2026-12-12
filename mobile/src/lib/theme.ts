@@ -456,9 +456,9 @@ export const home = {
     gap: 12,
     iconSize: 22,
     blurIntensity: 20,
-    // The glass is cream in both modes (colors.glass), so its ink does not flip with the mode.
-    ink: lightColors.text,
-    border: lightColors.line,
+    // The glass of the scrolled bar is the surface colour of the mode at this opacity (0.9 is the
+    // light glass of the design). Its ink and hairline are the text and line colours of the mode.
+    glassOpacity: 0.9,
   },
   assistant: {
     ink: lightColors.text,

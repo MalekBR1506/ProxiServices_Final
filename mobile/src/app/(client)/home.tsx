@@ -22,7 +22,7 @@ import { useTheme } from '@/lib/theme';
 // Client home (docs/design/screens/02-home.png and 03-home-scrolled.png): hero, assistant card and
 // the "Métiers" rail and the "Vérifiés un par un" section.
 export default function HomeScreen() {
-  const { colors, home } = useTheme();
+  const { colors, home, isDark } = useTheme();
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const toast = useToast();
@@ -50,8 +50,8 @@ export default function HomeScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
-      {/* White clock over the dark hero, dark clock over the cream glass bar. */}
-      {focused ? <StatusBar style={barSolid ? 'dark' : 'light'} /> : null}
+      {/* White clock over the dark hero; over the glass bar it follows the theme (dark on light, light on dark). */}
+      {focused ? <StatusBar style={barSolid && !isDark ? 'dark' : 'light'} /> : null}
       <Animated.ScrollView
         ref={scrollRef}
         onScroll={handleScroll}
