@@ -171,7 +171,8 @@ may need a look (the admin screen comes in M20).
 - A **real home problem is always `ok`**, even when the client is angry or swears about it, and an
   emergency (gas smell, water leak) is `ok`. When in doubt the model must choose `ok`.
 - The flag is saved on the **client's message** that was judged (`ChatMessage.flag`), not on the
-  reply, after the model has answered. A message that is not flagged has `flag = null`. When no model
+  reply, after the model has answered. `flag` is the enum `ChatMessageFlag` (`OFF_TOPIC`, `ABUSIVE`,
+  `HARMFUL`; the database stores `off_topic`, `abusive`, `harmful`). A message that is not flagged has `flag = null`. When no model
   answers (the keyword fallback replies) there is no judgment, so nothing is flagged.
 - The model decides: there is no list of bad words. The flag is for a human to read; it does not block
   the client, does not stop the conversation and does not count as a strike.
@@ -241,18 +242,18 @@ not marked: the only trace is the log `provider: "fallback"`.
 
 The schema already has what is needed (`server/prisma/schema.prisma`); no migration.
 
-| Model              | Field                    | Use                                                                                                                             |
-| ------------------ | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
-| `ChatConversation` | `id`                     | Id of the conversation, sent back to the app                                                                                    |
-|                    | `userId`                 | The logged-in user, or `null` (a guest can chat)                                                                                |
-|                    | `createdAt`, `updatedAt` | Dates                                                                                                                           |
-| `ChatMessage`      | `id`                     |                                                                                                                                 |
-|                    | `conversationId`         | Relation to the conversation (deleted with it)                                                                                  |
-|                    | `role`                   | `USER` or `ASSISTANT` (enum `ChatRole`)                                                                                         |
-|                    | `content`                | The text: what the client wrote, or `reply`                                                                                     |
-|                    | `meta`                   | JSON, only on `ASSISTANT` messages: `{ category, urgency, action, language, source }` where `source` is `"llm"` or `"fallback"` |
-|                    | `flag`                   | `null`, or `off_topic` / `abusive` / `harmful` on a message of the client that the model judged not ok (see "Safety")           |
-|                    | `createdAt`              | Order of the messages                                                                                                           |
+| Model              | Field                    | Use                                                                                                                                                                  |
+| ------------------ | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ChatConversation` | `id`                     | Id of the conversation, sent back to the app                                                                                                                         |
+|                    | `userId`                 | The logged-in user, or `null` (a guest can chat)                                                                                                                     |
+|                    | `createdAt`, `updatedAt` | Dates                                                                                                                                                                |
+| `ChatMessage`      | `id`                     |                                                                                                                                                                      |
+|                    | `conversationId`         | Relation to the conversation (deleted with it)                                                                                                                       |
+|                    | `role`                   | `USER` or `ASSISTANT` (enum `ChatRole`)                                                                                                                              |
+|                    | `content`                | The text: what the client wrote, or `reply`                                                                                                                          |
+|                    | `meta`                   | JSON, only on `ASSISTANT` messages: `{ category, urgency, action, language, source }` where `source` is `"llm"` or `"fallback"`                                      |
+|                    | `flag`                   | `null`, or the enum `ChatMessageFlag` (`OFF_TOPIC` / `ABUSIVE` / `HARMFUL`, stored lowercase) on a message of the client that the model judged not ok (see "Safety") |
+|                    | `createdAt`              | Order of the messages                                                                                                                                                |
 
 A conversation belongs to its user: only that user can read or continue it. A conversation without
 a `userId` is only reachable with its id.

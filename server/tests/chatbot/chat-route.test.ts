@@ -1224,16 +1224,20 @@ describe('POST /api/chat: the safety of the message', () => {
     expect(db.messages.every((message) => message.flag === null)).toBe(true);
   });
 
-  it.each(['off_topic', 'abusive', 'harmful'])(
-    'flags the message of the client as %s, and not the reply',
-    async (safety) => {
+  it.each([
+    ['off_topic', 'OFF_TOPIC'],
+    ['abusive', 'ABUSIVE'],
+    ['harmful', 'HARMFUL'],
+  ])(
+    'flags the message of the client as %s (stored as %s), and not the reply',
+    async (safety, flag) => {
       sdk.generateContent.mockResolvedValue({ text: JSON.stringify(refusal(safety)) });
 
       const response = await send({ message: 'un message' });
 
       expect(response.status).toBe(200);
       expect(flagsOf('conv-1')).toEqual([
-        { role: 'USER', content: 'un message', flag: safety },
+        { role: 'USER', content: 'un message', flag },
         { role: 'ASSISTANT', content: refusal(safety).reply, flag: null },
       ]);
       expect(prismaMock.chatMessage.update).toHaveBeenCalledTimes(1);
@@ -1272,7 +1276,7 @@ describe('POST /api/chat: the safety of the message', () => {
       { role: 'ASSISTANT', content: 'm02', flag: null },
       { role: 'USER', content: 'm03', flag: null },
       { role: 'ASSISTANT', content: 'm04', flag: null },
-      { role: 'USER', content: 'insulte', flag: 'abusive' },
+      { role: 'USER', content: 'insulte', flag: 'ABUSIVE' },
       { role: 'ASSISTANT', content: refusal('abusive').reply, flag: null },
     ]);
   });
@@ -1285,7 +1289,7 @@ describe('POST /api/chat: the safety of the message', () => {
     expect(flagsOf('conv-1')[0]).toEqual({
       role: 'USER',
       content: 'appelle le [phone] pour le match',
-      flag: 'off_topic',
+      flag: 'OFF_TOPIC',
     });
   });
 
@@ -1296,7 +1300,7 @@ describe('POST /api/chat: the safety of the message', () => {
     const response = await send({ message: 'un message' });
 
     expect(response.status).toBe(200);
-    expect(flagsOf('conv-1')[0].flag).toBe('harmful');
+    expect(flagsOf('conv-1')[0].flag).toBe('HARMFUL');
   });
 
   it('flags nothing when no model answers (keyword fallback): there is no judgment', async () => {
@@ -1331,7 +1335,7 @@ describe('POST /api/chat: the safety of the message', () => {
 
     expect(prismaMock.chatMessage.update).toHaveBeenCalledWith({
       where: { id: 'msg-0001' },
-      data: { flag: 'abusive' },
+      data: { flag: 'ABUSIVE' },
     });
   });
 });
