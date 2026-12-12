@@ -112,10 +112,10 @@ describe('keywordFallback: an emergency comes first', () => {
       'اخرج من الدار توّا وابعد على النار. كلّم الحماية المدنية على 198 وما ترجعش للدار قبل ما يجيو.',
     );
     expect(reply('فما شرارة من الفيشة، ضو شرر')).toBe(
-      'وقّف الضو من الديزونكتور وما تمسّ حتى شي. كان فمّا نار ولا دخان، اخرج وكلّم الحماية المدنية على 198.',
+      'وقّف الضو من الديزجونكتور وما تمسّ حتى شي. كان فمّا نار ولا دخان، اخرج وكلّم الحماية المدنية على 198.',
     );
     expect(reply('تكهربت وأنا نبدل الضو')).toBe(
-      'ما تمسّوش كان الضو مازال. وقّف الضو من الديزونكتور وكلّم السامو على 190 توّا.',
+      'ما تمسّوش كان الضو مازال. وقّف الضو من الديزجونكتور وكلّم السامو على 190 توّا.',
     );
     expect(reply('فما ريحة غاز وواحد مصاب').endsWith(hurt)).toBe(true);
     expect(reply('فما واحد مصاب في العمارة')).toBe(
@@ -132,7 +132,7 @@ describe('keywordFallback: an emergency comes first', () => {
   it('names the trades as the native speaker wrote them', () => {
     expect(keywordFallback('لدي مشكلة في الكهرباء').reply).toMatch(/^فهمت، الأمر يتعلق بالكهرباء./);
     expect(keywordFallback('el clim ma tkhdemch').reply).toContain('fel clim.');
-    expect(keywordFallback('n7eb sebagha lel dar').reply).toContain('fel sbigha');
+    expect(keywordFallback('n7eb sebagha lel dar').reply).toContain('fel dohn');
     expect(keywordFallback('el ghassala ma tkhdemch').reply).toContain('fel électroménager');
     expect(keywordFallback('الكليماتيزور ما يبردش').reply).toContain('في الكليماتيزور');
     expect(keywordFallback('ri7et gaz w wa7ed mjar7').reply).toMatch(
@@ -150,16 +150,16 @@ describe('keywordFallback: an emergency comes first', () => {
     );
     expect(keywordFallback('3andi d5an fel dar').reply).toMatch(/^Okhrej mel dar tawa/);
     expect(keywordFallback('el prise 3andha chrara').reply).toBe(
-      'Wa9ef l kahraba mel disjoncteur w matmess 7atta chay. Ken famma nar wala d5an, okhrej w kallem l Protection Civile 3al 198.',
+      'Wa9ef l dhaw mel disjoncteur w matmess 7atta chay. Ken famma nar wala d5an, okhrej w kallem l Protection Civile 3al 198.',
     );
     expect(keywordFallback('tkahrabt fel 7amam').reply).toBe(
-      'Matmessouch ken l kahraba mazelet. Wa9ef l kahraba mel disjoncteur w kallem l SAMU 3al 190 tawa.',
+      'Matmessouch ken l dhaw mazel. Wa9ef l dhaw mel disjoncteur w kallem l SAMU 3al 190 tawa.',
     );
     expect(keywordFallback('3andi mochkla fel kahraba').reply).toBe(
-      'Fhemtek, 3andek mochkla fel kahraba. Hethom electriciens 9rab lik, ekhtar wa7ed w a3mel l 7ajz.',
+      'Fhemtek, 3andek mochkla fel dhaw. Hethom electriciens 9rab lik, ekhtar wa7ed w a3mel l 7ajz.',
     );
     expect(keywordFallback('3andi mochkla fel dar').reply).toBe(
-      'Chnowa l mochkla bedhabt? Mathalan: fuite mta3 ma, kahraba ma5douma, clim, serrure…',
+      'Chnowa l mochkla bedhabt? Mathalan: fuite mta3 ma, dhaw ma9sous, clim, serrure…',
     );
   });
 
@@ -231,7 +231,7 @@ describe('keywordFallback: the category of the message, in every language', () =
   it('names the trade of the category in the reply', () => {
     expect(keywordFallback('fuite sous l’évier').reply).toContain('plomberie');
     expect(keywordFallback('my tap is leaking').reply).toContain('plumbing');
-    expect(keywordFallback('3andi mochkla fel kahraba').reply).toContain('kahraba');
+    expect(keywordFallback('3andi mochkla fel kahraba').reply).toContain('fel dhaw');
     expect(keywordFallback('المكيف لا يعمل').reply).toContain('المكيفات');
   });
 
