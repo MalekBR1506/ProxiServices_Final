@@ -1,4 +1,4 @@
-import { api, ApiError, configureApi } from '@/lib/api';
+import { api, API_TIMEOUT_MS, ApiError, configureApi } from '@/lib/api';
 
 const API = 'http://192.168.1.20:3000';
 const fetchMock = jest.fn();
@@ -87,7 +87,7 @@ describe('the request', () => {
     expect(fetchMock.mock.calls[0][1].method).toBe('GET');
   });
 
-  it('passes the abort signal to fetch, and lets a cancelled call throw its own error', async () => {
+  it('lets a cancelled call throw its own error, and aborts the fetch', async () => {
     const controller = new AbortController();
     const abortError = Object.assign(new Error('Aborted'), { name: 'AbortError' });
     fetchMock.mockImplementation(async () => {
@@ -96,7 +96,7 @@ describe('the request', () => {
     });
 
     await expect(api.get('/api/health', { signal: controller.signal })).rejects.toBe(abortError);
-    expect(fetchMock.mock.calls[0][1].signal).toBe(controller.signal);
+    expect((fetchMock.mock.calls[0][1].signal as AbortSignal).aborted).toBe(true);
   });
 });
 
@@ -359,5 +359,112 @@ describe('a 401 and the login', () => {
     answer(401, unauthenticated);
 
     expect((await failure(api.get('/api/auth/me'))).code).toBe('UNAUTHENTICATED');
+  });
+});
+
+// A fetch that never answers: it only ends when its signal is aborted (or already is).
+function hangingFetch() {
+  fetchMock.mockImplementation(
+    (_url: string, init: { signal: AbortSignal }) =>
+      new Promise((_resolve, reject) => {
+        const fail = () => reject(Object.assign(new Error('Aborted'), { name: 'AbortError' }));
+        // Like the real fetch: a signal that is already aborted fails at once.
+        if (init.signal.aborted) fail();
+        init.signal.addEventListener('abort', fail);
+      }),
+  );
+}
+
+describe('the 15 second timeout', () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  it('waits 15 seconds', () => {
+    expect(API_TIMEOUT_MS).toBe(15_000);
+  });
+
+  it('aborts a call that gets no answer and throws NETWORK_ERROR with a timeout message', async () => {
+    hangingFetch();
+
+    const pending = failure(api.get('/api/health'));
+    await jest.advanceTimersByTimeAsync(API_TIMEOUT_MS);
+    const error = await pending;
+
+    expect(error.code).toBe('NETWORK_ERROR');
+    expect(error.status).toBe(0);
+    expect(error.message).toMatch(/timed out/i);
+    expect((fetchMock.mock.calls[0][1].signal as AbortSignal).aborted).toBe(true);
+  });
+
+  it('does not abort before 15 seconds', async () => {
+    hangingFetch();
+
+    const pending = api.get('/api/health').catch((error: unknown) => error);
+    await jest.advanceTimersByTimeAsync(API_TIMEOUT_MS - 1);
+
+    expect((fetchMock.mock.calls[0][1].signal as AbortSignal).aborted).toBe(false);
+    await jest.advanceTimersByTimeAsync(1);
+    await pending;
+  });
+
+  it('keeps the caller signal working: cancelling gives the AbortError, not a timeout', async () => {
+    hangingFetch();
+    const controller = new AbortController();
+
+    const pending = api.get('/api/health', { signal: controller.signal });
+    const settled = pending.catch((error: unknown) => error);
+    controller.abort();
+    const error = await settled;
+
+    expect(error).not.toBeInstanceOf(ApiError);
+    expect((error as Error).name).toBe('AbortError');
+  });
+
+  it('throws the AbortError for a signal that was already aborted', async () => {
+    hangingFetch();
+    const controller = new AbortController();
+    controller.abort();
+
+    const error = await api
+      .get('/api/health', { signal: controller.signal })
+      .catch((e: unknown) => e);
+
+    expect((error as Error).name).toBe('AbortError');
+  });
+
+  it('is not a timeout when the server answers in time, and leaves no timer running', async () => {
+    answer(200, { ok: true });
+
+    await expect(api.get('/api/health')).resolves.toEqual({ ok: true });
+    expect(jest.getTimerCount()).toBe(0);
+  });
+
+  it('a slow body also times out (the answer started but never finishes)', async () => {
+    fetchMock.mockImplementation((_url: string, init: { signal: AbortSignal }) =>
+      Promise.resolve({
+        status: 200,
+        ok: true,
+        text: () =>
+          new Promise((_resolve, reject) => {
+            init.signal.addEventListener('abort', () => reject(new Error('Aborted')));
+          }),
+      }),
+    );
+
+    const pending = failure(api.get('/api/health'));
+    await jest.advanceTimersByTimeAsync(API_TIMEOUT_MS);
+
+    expect((await pending).message).toMatch(/timed out/i);
+  });
+
+  it('does not sign out on a timeout', async () => {
+    currentToken = 'token-a';
+    hangingFetch();
+
+    const pending = failure(api.get('/api/me'));
+    await jest.advanceTimersByTimeAsync(API_TIMEOUT_MS);
+    await pending;
+
+    expect(onUnauthorized).not.toHaveBeenCalled();
   });
 });
