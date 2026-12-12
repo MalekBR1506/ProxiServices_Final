@@ -1,0 +1,154 @@
+import { describe, expect, it } from 'vitest';
+
+import {
+  MAX_DISTANCE_KM,
+  RANKING_WEIGHTS,
+  rankProviders,
+  scoreProvider,
+  type RankingInput,
+} from './ranking';
+
+const provider = (id: string, extra: Partial<RankingInput> = {}): RankingInput => ({
+  id,
+  ratingAvg: 4,
+  ratingCount: 10,
+  distance: 5,
+  ...extra,
+});
+
+const order = (items: RankingInput[]) => rankProviders(items).map((item) => item.id);
+
+describe('RANKING_WEIGHTS', () => {
+  it('sum to 1, with distance 0.35, rating 0.40 and the rest 0.25', () => {
+    const { distance, rating, ...rest } = RANKING_WEIGHTS;
+    expect(distance).toBe(0.35);
+    expect(rating).toBe(0.4);
+    expect(Object.values(rest).reduce((a, b) => a + b, 0)).toBeCloseTo(0.25, 10);
+    expect(distance + rating + Object.values(rest).reduce((a, b) => a + b, 0)).toBeCloseTo(1, 10);
+  });
+});
+
+describe('scoreProvider', () => {
+  it('is between 0 and 1', () => {
+    const best = scoreProvider(
+      provider('a', {
+        ratingAvg: 5,
+        distance: 0,
+        responseMinutes: 0,
+        availableToday: true,
+        completionRate: 1,
+      }),
+    );
+    const worst = scoreProvider(
+      provider('b', {
+        ratingAvg: 1,
+        distance: 500,
+        responseMinutes: 9999,
+        availableToday: false,
+        completionRate: 0,
+      }),
+    );
+    expect(best.score).toBeCloseTo(1, 10);
+    expect(worst.score).toBe(0);
+  });
+
+  it('puts the closer provider first at equal rating', () => {
+    expect(order([provider('far', { distance: 12 }), provider('near', { distance: 2 })])).toEqual([
+      'near',
+      'far',
+    ]);
+  });
+
+  it('puts the better rated provider first at equal distance', () => {
+    expect(
+      order([provider('low', { ratingAvg: 3.5 }), provider('high', { ratingAvg: 4.8 })]),
+    ).toEqual(['high', 'low']);
+  });
+
+  it('counts a distance of MAX_DISTANCE_KM or more as 0', () => {
+    expect(scoreProvider(provider('a', { distance: MAX_DISTANCE_KM })).score).toBe(
+      scoreProvider(provider('a', { distance: 400 })).score,
+    );
+  });
+
+  describe('missing optional values', () => {
+    it('are left out and the other weights are scaled to sum to 1', () => {
+      // Rating 5 only: the score is the rating part alone (1), not 0.4.
+      expect(scoreProvider(provider('a', { ratingAvg: 5, distance: null })).score).toBe(1);
+      // Distance 0 and rating 1 with nothing else: (0.35 * 1 + 0.4 * 0) / 0.75.
+      expect(scoreProvider(provider('a', { ratingAvg: 1, distance: 0 })).score).toBeCloseTo(
+        0.35 / 0.75,
+        5,
+      );
+    });
+
+    it('are not a bonus or a penalty: no data equals the same score from the known parts', () => {
+      const without = scoreProvider(provider('a', { responseMinutes: null, availableToday: null }));
+      const omitted = scoreProvider(provider('a'));
+      expect(without.score).toBe(omitted.score);
+    });
+
+    it('do not hide a real signal: a known good signal beats a missing one', () => {
+      const known = scoreProvider(provider('a', { completionRate: 1 }));
+      const missing = scoreProvider(provider('a'));
+      expect(known.score).toBeGreaterThan(missing.score);
+    });
+  });
+
+  describe('reasons', () => {
+    it('near: within 3 km', () => {
+      expect(scoreProvider(provider('a', { distance: 3 })).reasons).toContain('near');
+      expect(scoreProvider(provider('a', { distance: 3.1 })).reasons).not.toContain('near');
+      expect(scoreProvider(provider('a', { distance: null })).reasons).not.toContain('near');
+    });
+
+    it('top_rated: 4.5 or more with at least 5 reviews', () => {
+      expect(scoreProvider(provider('a', { ratingAvg: 4.5, ratingCount: 5 })).reasons).toContain(
+        'top_rated',
+      );
+      expect(
+        scoreProvider(provider('a', { ratingAvg: 4.9, ratingCount: 4 })).reasons,
+      ).not.toContain('top_rated');
+      expect(
+        scoreProvider(provider('a', { ratingAvg: 4.4, ratingCount: 50 })).reasons,
+      ).not.toContain('top_rated');
+    });
+
+    it('available_today: only when true', () => {
+      expect(scoreProvider(provider('a', { availableToday: true })).reasons).toContain(
+        'available_today',
+      );
+      expect(scoreProvider(provider('a', { availableToday: false })).reasons).toEqual([]);
+      expect(scoreProvider(provider('a')).reasons).toEqual([]);
+    });
+  });
+});
+
+describe('rankProviders', () => {
+  it('breaks ties by id', () => {
+    expect(order([provider('c'), provider('a'), provider('b')])).toEqual(['a', 'b', 'c']);
+  });
+
+  it('gives the same order for any input order', () => {
+    const items = [
+      provider('a', { distance: 1, ratingAvg: 3 }),
+      provider('b', { distance: 8, ratingAvg: 5 }),
+      provider('c', { distance: 3, ratingAvg: 4 }),
+      provider('d', { distance: 3, ratingAvg: 4 }),
+    ];
+    const expected = order(items);
+    expect(order([...items].reverse())).toEqual(expected);
+    expect(order([items[2], items[0], items[3], items[1]])).toEqual(expected);
+  });
+
+  it('does not change the list it is given, and keeps the extra fields', () => {
+    const items = [
+      { ...provider('b'), name: 'Beta' },
+      { ...provider('a'), name: 'Alpha' },
+    ];
+    const ranked = rankProviders(items);
+    expect(items.map((item) => item.id)).toEqual(['b', 'a']);
+    expect(ranked[0]).toMatchObject({ id: 'a', name: 'Alpha' });
+    expect(ranked[0]).toHaveProperty('score');
+  });
+});
