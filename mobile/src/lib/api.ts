@@ -11,8 +11,14 @@ import { getApiUrl } from './session';
 //    { error: { code, message, fields? } } (docs/api-contract.md, "Errors"). The `message` is in
 //    English and for developers: the app shows its own French, Arabic or English text, chosen from
 //    `code`.
+//  - A call that has no answer after 15 seconds is aborted and throws ApiError NETWORK_ERROR (status 0,
+//    message 'The request timed out after 15 seconds'), so a button never loads forever. The caller's
+//    own signal still works: cancelling it throws the AbortError, as before.
 //  - A 401 UNAUTHENTICATED on a request that carried the current token logs the user out (the token
 //    expired or the account was deleted). The ApiError is still thrown to the caller.
+
+// How long a call may wait for the server (the answer and its body) before it is aborted.
+export const API_TIMEOUT_MS = 15_000;
 
 // The codes of the contract come from the server. These three are made by the client, so that a
 // failure that never reached the server (or that the server did not explain) has a code too.
@@ -102,6 +108,17 @@ async function request<T = unknown>(path: string, options: ApiOptions = {}): Pro
   if (token) headers.Authorization = `Bearer ${token}`;
   if (options.body !== undefined) headers['Content-Type'] = 'application/json';
 
+  // One controller for this call: the timer and the caller's signal both abort it.
+  const controller = new AbortController();
+  let timedOut = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, API_TIMEOUT_MS);
+  const abortFromCaller = () => controller.abort();
+  if (options.signal?.aborted) abortFromCaller();
+  options.signal?.addEventListener('abort', abortFromCaller);
+
   let response: Response;
   let text: string;
   try {
@@ -109,16 +126,23 @@ async function request<T = unknown>(path: string, options: ApiOptions = {}): Pro
       method: options.method ?? 'GET',
       headers,
       body: options.body === undefined ? undefined : JSON.stringify(options.body),
-      signal: options.signal,
+      signal: controller.signal,
     });
     text = await response.text();
   } catch (error) {
+    // The caller cancelled: give back the AbortError. Anything else is a network error, and a call
+    // that took too long says so.
     if (options.signal?.aborted) throw error;
     throw new ApiError({
       status: 0,
       code: 'NETWORK_ERROR',
-      message: 'The server could not be reached',
+      message: timedOut
+        ? 'The request timed out after 15 seconds'
+        : 'The server could not be reached',
     });
+  } finally {
+    clearTimeout(timer);
+    options.signal?.removeEventListener('abort', abortFromCaller);
   }
 
   let data: unknown;
