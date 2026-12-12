@@ -167,6 +167,7 @@ export const CATEGORY_KEYWORDS: Record<CategorySlug, Record<KeywordGroup, string
       'serourou',
       'serrouri',
       '9fal',
+      'kouba',
       '9fel',
       'mfatih',
       'meftah',

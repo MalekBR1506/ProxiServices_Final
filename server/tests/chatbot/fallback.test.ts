@@ -131,9 +131,9 @@ describe('keywordFallback: an emergency comes first', () => {
 
   it('names the trades as the native speaker wrote them', () => {
     expect(keywordFallback('لدي مشكلة في الكهرباء').reply).toMatch(/^فهمت، الأمر يتعلق بالكهرباء./);
-    expect(keywordFallback('el clim ma tkhdemch').reply).toContain('fel clim.');
+    expect(keywordFallback('el clim ma tkhdemch').reply).toContain('fel climatiseur.');
     expect(keywordFallback('n7eb sebagha lel dar').reply).toContain('fel dohn');
-    expect(keywordFallback('el ghassala ma tkhdemch').reply).toContain('fel électroménager');
+    expect(keywordFallback('el ghassala ma tkhdemch').reply).toContain('fel electromenager');
     expect(keywordFallback('الكليماتيزور ما يبردش').reply).toContain('في الكليماتيزور');
     expect(keywordFallback('ri7et gaz w wa7ed mjar7').reply).toMatch(
       /Ken famma wa7ed mjar7, kallem zeda l SAMU 3al 190.$/,

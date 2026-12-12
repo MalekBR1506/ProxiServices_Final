@@ -313,7 +313,7 @@ const TRADE_NAMES: Record<CategorySlug, Record<Script, string>> = {
     en: 'air conditioning',
     ar: 'إصلاح المكيفات',
     derjaAr: 'الكليماتيزور',
-    derjaLatin: 'clim',
+    derjaLatin: 'climatiseur',
   },
   carpentry: {
     fr: 'menuiserie',
@@ -348,7 +348,7 @@ const TRADE_NAMES: Record<CategorySlug, Record<Script, string>> = {
     en: 'appliance repair',
     ar: 'الأجهزة المنزلية',
     derjaAr: 'الإلكترومينجي',
-    derjaLatin: 'électroménager',
+    derjaLatin: 'electromenager',
   },
 };
 
