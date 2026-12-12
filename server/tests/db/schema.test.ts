@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import {
   AdminActionType,
   AdminTargetType,
+  ChatMessageFlag,
   ProviderStatus,
   Role,
 } from '../../app/generated/prisma/client';
@@ -29,6 +30,10 @@ describe('the enums of the schema', () => {
       'REPORT_STATUS_CHANGED',
       'CHAT_FLAG_REVIEWED',
     ]);
+  });
+
+  it('ChatMessageFlag has the three reasons to flag a message (no value for a normal one)', () => {
+    expect(Object.values(ChatMessageFlag)).toEqual(['OFF_TOPIC', 'ABUSIVE', 'HARMFUL']);
   });
 
   it('AdminTargetType has the three things an admin can act on', () => {
@@ -182,5 +187,31 @@ describe('the seed', () => {
     expect(block.match(/role: Role\.ADMIN/g)).toHaveLength(2); // in the update and in the create
     expect(block).toContain('passwordHash,'); // the same demo hash as the other accounts
     expect(block).not.toContain('providerProfile');
+  });
+});
+
+describe('the migration make_chat_message_flag_enum', () => {
+  const folder = readdirSync(new URL('../../prisma/migrations/', import.meta.url)).find((name) =>
+    name.endsWith('_make_chat_message_flag_enum'),
+  );
+  const sql = folder
+    ? readFileSync(
+        new URL(`../../prisma/migrations/${folder}/migration.sql`, import.meta.url),
+        'utf8',
+      )
+    : '';
+
+  it('exists', () => {
+    expect(folder).toBeDefined();
+  });
+
+  it('only changes the type of the column, with the lowercase values the code already wrote', () => {
+    const statements = sql
+      .split('\n')
+      .filter((line) => !line.trim().startsWith('--'))
+      .join('\n');
+    expect(statements.trim()).toBe(
+      "ALTER TABLE `chat_messages` MODIFY `flag` ENUM('off_topic', 'abusive', 'harmful') NULL;",
+    );
   });
 });
