@@ -49,11 +49,18 @@ export default function RootLayout() {
   return (
     <ToastProvider>
       <AuthProvider>
-        <StatusBar style="auto" />
+        <ThemedStatusBar />
         <RootNavigator />
       </AuthProvider>
     </ToastProvider>
   );
+}
+
+// Light icons on the dark theme, dark icons on the light theme. It follows the theme itself, which
+// follows the Système / Clair / Sombre choice (lib/appearance.ts), not only the phone setting.
+function ThemedStatusBar() {
+  const { isDark } = useTheme();
+  return <StatusBar style={isDark ? 'light' : 'dark'} />;
 }
 
 // Who may open what (lib/auth-routes.ts). Expo Router only opens a screen when its guard is true,
