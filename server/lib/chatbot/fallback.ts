@@ -382,7 +382,7 @@ const ASK_MORE: Record<Script, string> = {
   en: 'Can you tell me exactly what the problem is? For example: a water leak, a power cut, an air conditioner, a lock...',
   ar: 'ما هي المشكلة بالضبط؟ مثلا: تسرب ماء، انقطاع الكهرباء، مكيف، قفل...',
   derjaAr: 'شنوّة المشكل بالضبط؟ مثلاً: فويت ماء، ضو مقصوص، كليماتيزور، سرّورة…',
-  derjaLatin: 'Chnowa l mochkla bedhabt? Mathalan: fuite mta3 ma, dhaw ma9sous, clim, serrure…',
+  derjaLatin: 'Chnowa l mochkla bedhabt? Mathalan: fuite mta3 ma, dhaw ma9sous, clim, kouba…',
 };
 
 // The quick replies of the question: the main trades, in the words of the client. Each one contains a keyword of
