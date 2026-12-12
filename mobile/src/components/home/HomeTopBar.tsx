@@ -9,21 +9,22 @@ import { Avatar } from '@/components/ui';
 import { dur, ease, useReduceMotion } from '@/lib/motion';
 import { useTheme } from '@/lib/theme';
 
-import { homeStrings } from './strings';
+import { getHomeStrings } from './strings';
 
 // Logo and location in one colour. The bar draws this twice (white over the hero, ink over the
 // glass) and cross-fades the two, because an icon colour cannot be animated.
 function BarLabels({ color, city }: Readonly<{ color: string; city: string }>) {
+  const strings = getHomeStrings();
   const { typography, home } = useTheme();
 
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: home.topBar.gap }}>
       <Text numberOfLines={1} style={[typography.logo, { color, flexShrink: 1 }]}>
-        {homeStrings.logo}
+        {strings.logo}
       </Text>
       <View
         accessible
-        accessibilityLabel={`${homeStrings.locationLabel} : ${city}`}
+        accessibilityLabel={`${strings.locationLabel} : ${city}`}
         style={{
           marginStart: 'auto',
           flexDirection: 'row',

@@ -12,13 +12,14 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { Button } from '@/components/ui';
+import { getAppLocale } from '@/lib/locale';
 import { dur, ease, useReduceMotion } from '@/lib/motion';
 import { useTheme } from '@/lib/theme';
 
 import { greetingFor } from './format';
 import { HeadlineReveal } from './HeadlineReveal';
 import { Reveal } from './Reveal';
-import { homeStrings } from './strings';
+import { getHomeStrings } from './strings';
 
 // Bundled craft clip (618 KB, 7 s, no audio) and its poster. Credits: docs/design/media-credits.md.
 const heroVideo = require('../../../assets/videos/home-hero.mp4');
@@ -35,6 +36,7 @@ type HomeHeroProps = Readonly<{
 // gradient, the greeting, the headline and the one terracotta action. The video moves at 0.35x the
 // scroll speed. With reduce motion on there is no parallax, no video (the poster only) and no reveal.
 export function HomeHero({ scrollY, firstName, onFind }: HomeHeroProps) {
+  const strings = getHomeStrings();
   const { colors, typography, spacing, home } = useTheme();
   const reduceMotion = useReduceMotion();
   const focused = useIsFocused();
@@ -129,16 +131,16 @@ export function HomeHero({ scrollY, firstName, onFind }: HomeHeroProps) {
               },
             ]}
           >
-            {`${greetingFor(new Date().getHours())} ${firstName}`}
+            {`${greetingFor(new Date().getHours(), getAppLocale())} ${firstName}`}
           </Text>
         </Reveal>
-        <HeadlineReveal lines={homeStrings.headlineLines} delay={headlineDelay} />
+        <HeadlineReveal lines={strings.headlineLines} delay={headlineDelay} />
         <Reveal delay={buttonDelay} style={{ alignSelf: 'flex-start' }}>
           <Button
             variant="action"
             arrow
-            label={homeStrings.findCraftsman}
-            accessibilityHint={homeStrings.findCraftsmanHint}
+            label={strings.findCraftsman}
+            accessibilityHint={strings.findCraftsmanHint}
             onPress={onFind}
             style={{ marginTop: home.hero.buttonMarginTop }}
           />

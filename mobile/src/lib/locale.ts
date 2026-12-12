@@ -2,7 +2,7 @@
 // the reference language). There is no language picker and no i18n library yet (mobile/src/i18n/ is
 // planned): until then, screens keep their texts per language in a strings file and use this.
 
-import { I18nManager } from 'react-native';
+import { I18nManager, NativeModules, Platform } from 'react-native';
 
 export type AppLocale = 'fr' | 'ar' | 'en';
 
@@ -21,7 +21,37 @@ export function getDevLocaleOverride(): AppLocale | null {
   return value === 'ar' || value === 'en' || value === 'fr' ? value : null;
 }
 
+function firstText(value: unknown): string | null {
+  if (typeof value === 'string' && value !== '') return value;
+  if (Array.isArray(value) && typeof value[0] === 'string' && value[0] !== '') return value[0];
+  return null;
+}
+
+// The language tag of the phone, read from its native settings. In Expo Go and Hermes, `Intl` can
+// answer "en-US" on a French phone, so the native settings come first:
+//  - iOS: the first of AppleLanguages (the preferred language, "fr-FR"), else AppleLocale ("fr_FR").
+//  - Android: I18nManager.localeIdentifier ("fr_FR").
+// Returns null when the phone does not tell.
+export function readNativeLocaleTag(): string | null {
+  try {
+    if (Platform.OS === 'ios') {
+      const settings: unknown = NativeModules.SettingsManager?.settings;
+      if (typeof settings !== 'object' || settings === null) return null;
+      const values = settings as { AppleLanguages?: unknown; AppleLocale?: unknown };
+      return firstText(values.AppleLanguages) ?? firstText(values.AppleLocale);
+    }
+    if (Platform.OS === 'android') {
+      return firstText(NativeModules.I18nManager?.localeIdentifier);
+    }
+  } catch {
+    // Fall through to null: the caller falls back to Intl.
+  }
+  return null;
+}
+
 function getPhoneLocale(): AppLocale {
+  const native = readNativeLocaleTag();
+  if (native !== null) return pickLocale(native);
   try {
     return pickLocale(Intl.DateTimeFormat().resolvedOptions().locale);
   } catch {

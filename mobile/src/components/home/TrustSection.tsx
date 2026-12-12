@@ -8,12 +8,18 @@ import {
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
+import { getAppLocale } from '@/lib/locale';
 import { ease, useReduceMotion } from '@/lib/motion';
 import { useTheme } from '@/lib/theme';
 
 import { formatCount } from './format';
 import { PLACEHOLDER_TRUST_STATS } from './placeholders';
-import { homeStrings } from './strings';
+import { getHomeStrings, HOME_NUMBER_LOCALES } from './strings';
+
+// The way the phone language writes numbers (1240 -> "1 240" in French, "1,240" in English).
+function numberLocale(): string {
+  return HOME_NUMBER_LOCALES[getAppLocale()];
+}
 
 // A number that counts from 0 to `value` while `progress` goes from 0 to 1.
 function CountUp({
@@ -27,9 +33,9 @@ function CountUp({
   decimals: number;
   style: TextStyle;
 }>) {
-  const [text, setText] = useState(() => formatCount(0, decimals));
+  const [text, setText] = useState(() => formatCount(0, decimals, numberLocale()));
   const show = useCallback(
-    (current: number) => setText(formatCount(current * value, decimals)),
+    (current: number) => setText(formatCount(current * value, decimals, numberLocale())),
     [value, decimals],
   );
 
@@ -58,6 +64,7 @@ type TrustSectionProps = Readonly<{
 // (docs/design/screens/03-home-scrolled.png). It must be a direct child of the page ScrollView:
 // its y position is read from the layout to know when it is on screen.
 export function TrustSection({ scrollY, bottomInset }: TrustSectionProps) {
+  const strings = getHomeStrings();
   const { colors, typography, spacing, statRow, home } = useTheme();
   const reduceMotion = useReduceMotion();
   const { height: windowHeight } = useWindowDimensions();
@@ -98,13 +105,13 @@ export function TrustSection({ scrollY, bottomInset }: TrustSectionProps) {
     {
       value: PLACEHOLDER_TRUST_STATS.verifiedCraftsmen,
       decimals: 0,
-      label: homeStrings.trustVerified,
+      label: strings.trustVerified,
     },
-    { value: PLACEHOLDER_TRUST_STATS.averageRating, decimals: 1, label: homeStrings.trustRating },
+    { value: PLACEHOLDER_TRUST_STATS.averageRating, decimals: 1, label: strings.trustRating },
     {
       value: PLACEHOLDER_TRUST_STATS.responseMinutes,
       decimals: 0,
-      label: homeStrings.trustResponse,
+      label: strings.trustResponse,
     },
   ] as const;
 
@@ -122,10 +129,10 @@ export function TrustSection({ scrollY, bottomInset }: TrustSectionProps) {
     >
       <View style={{ paddingHorizontal: spacing.page }}>
         <Text accessibilityRole="header" style={[typography.title, { color: home.onDark }]}>
-          {homeStrings.trustTitle}
+          {strings.trustTitle}
         </Text>
         <Text style={[typography.body, { color: colors.onDarkMuted, marginTop: trust.leadGap }]}>
-          {homeStrings.trustLead}
+          {strings.trustLead}
         </Text>
       </View>
       <View
@@ -142,7 +149,7 @@ export function TrustSection({ scrollY, bottomInset }: TrustSectionProps) {
           <View
             key={stat.label}
             accessible
-            accessibilityLabel={`${formatCount(stat.value, stat.decimals)} ${stat.label}`}
+            accessibilityLabel={`${formatCount(stat.value, stat.decimals, numberLocale())} ${stat.label}`}
             style={{ flex: 1 }}
           >
             <CountUp

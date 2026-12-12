@@ -7,7 +7,7 @@ import { useReduceMotion, spring } from '@/lib/motion';
 import { useTheme } from '@/lib/theme';
 
 import { Reveal } from './Reveal';
-import { homeStrings } from './strings';
+import { getHomeStrings } from './strings';
 
 // The glass card that overlaps the bottom of the hero and opens the AI assistant
 // (docs/design/screens/02-home.png). Its button is terracotta, as in the design.
@@ -15,6 +15,7 @@ export function AssistantCard({
   onPress,
   delay,
 }: Readonly<{ onPress: () => void; delay: number }>) {
+  const strings = getHomeStrings();
   const { colors, typography, shadows, button, home } = useTheme();
   const reduceMotion = useReduceMotion();
   const press = useSharedValue(1);
@@ -51,8 +52,8 @@ export function AssistantCard({
           ) : null}
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`${homeStrings.assistantTitle} ${homeStrings.assistantSubtitle}`}
-            accessibilityHint={homeStrings.assistantHint}
+            accessibilityLabel={`${strings.assistantTitle} ${strings.assistantSubtitle}`}
+            accessibilityHint={strings.assistantHint}
             onPress={onPress}
             onPressIn={() => setPressed(true)}
             onPressOut={() => setPressed(false)}
@@ -71,7 +72,7 @@ export function AssistantCard({
                   { fontSize: assistant.titleFontSize, color: assistant.ink },
                 ]}
               >
-                {homeStrings.assistantTitle}
+                {strings.assistantTitle}
               </Text>
               <Text
                 style={[
@@ -79,7 +80,7 @@ export function AssistantCard({
                   { fontSize: assistant.subtitleFontSize, color: assistant.inkMuted },
                 ]}
               >
-                {homeStrings.assistantSubtitle}
+                {strings.assistantSubtitle}
               </Text>
             </View>
             <View

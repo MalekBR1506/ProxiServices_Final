@@ -10,7 +10,7 @@ import { EditorialRail } from '@/components/home/EditorialRail';
 import { HomeHero } from '@/components/home/HomeHero';
 import { HomeTopBar } from '@/components/home/HomeTopBar';
 import { PLACEHOLDER_CITY, PLACEHOLDER_FIRST_NAME } from '@/components/home/placeholders';
-import { homeStrings } from '@/components/home/strings';
+import { getHomeStrings } from '@/components/home/strings';
 import { TradesRail } from '@/components/home/TradesRail';
 import { TrustSection } from '@/components/home/TrustSection';
 import { useTabBarClearance } from '@/components/navigation/FloatingTabBar';
@@ -67,7 +67,7 @@ export default function HomeScreen() {
         <AssistantCard
           delay={assistantDelay}
           // Placeholder until the assistant screen exists (Malek's M10).
-          onPress={() => toast.show(homeStrings.assistantSoon, 'info')}
+          onPress={() => toast.show(getHomeStrings(locale).assistantSoon, 'info')}
         />
         <TradesRail
           locale={locale}
