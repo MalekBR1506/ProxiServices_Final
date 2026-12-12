@@ -55,7 +55,7 @@ export default function RootLayout() {
 // Who may open what (lib/auth-routes.ts). Expo Router only opens a screen when its guard is true,
 // including from a deep link or by typing a path: a client can not open the provider tabs. When the
 // user logs in or out, or their role changes, the app leaves the groups that are now closed.
-//  - (auth): logged out.   - (client) / (provider) / (admin): that role only.
+//  - (auth): logged out.   - (client) / (provider) / (admin) / (admin-screens): that role only.
 //  - (app): every other screen, any logged-in user. A new screen goes in (app)/, never at the root.
 function RootNavigator() {
   const { colors } = useTheme();
@@ -83,6 +83,9 @@ function RootNavigator() {
       </Stack.Protected>
       <Stack.Protected guard={canOpenGroup(user, 'admin')}>
         <Stack.Screen name="(admin)" />
+      </Stack.Protected>
+      <Stack.Protected guard={canOpenGroup(user, 'admin-screens')}>
+        <Stack.Screen name="(admin-screens)" />
       </Stack.Protected>
       <Stack.Protected guard={canOpenGroup(user, 'app')}>
         <Stack.Screen name="(app)" />

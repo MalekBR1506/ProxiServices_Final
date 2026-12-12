@@ -2,7 +2,12 @@ import { readdirSync, readFileSync } from 'node:fs';
 
 import { describe, expect, it } from 'vitest';
 
-import { ProviderStatus, Role } from '../../app/generated/prisma/client';
+import {
+  AdminActionType,
+  AdminTargetType,
+  ProviderStatus,
+  Role,
+} from '../../app/generated/prisma/client';
 import { registerSchema } from '../../lib/validation/auth';
 
 // The things of the database that the code relies on and that a migration must not break by accident.
@@ -15,6 +20,19 @@ describe('the enums of the schema', () => {
 
   it('ProviderStatus has the three states of the validation of a provider', () => {
     expect(Object.values(ProviderStatus)).toEqual(['PENDING', 'APPROVED', 'SUSPENDED']);
+  });
+
+  it('AdminActionType has the four actions of the admin log', () => {
+    expect(Object.values(AdminActionType)).toEqual([
+      'PROVIDER_APPROVED',
+      'PROVIDER_SUSPENDED',
+      'REPORT_STATUS_CHANGED',
+      'CHAT_FLAG_REVIEWED',
+    ]);
+  });
+
+  it('AdminTargetType has the three things an admin can act on', () => {
+    expect(Object.values(AdminTargetType)).toEqual(['PROVIDER', 'REPORT', 'CHAT_MESSAGE']);
   });
 });
 
@@ -74,6 +92,75 @@ describe('the migration admin_role_provider_status', () => {
     const updates = sql.match(/UPDATE `provider_profiles`[^;]*;/g) ?? [];
 
     expect(updates).toEqual(["UPDATE `provider_profiles` SET `status` = 'APPROVED';"]);
+  });
+});
+
+describe('the migration add_admin_action_log', () => {
+  const folder = readdirSync(new URL('../../prisma/migrations/', import.meta.url)).find((name) =>
+    name.endsWith('_add_admin_action_log'),
+  );
+  const sql = folder
+    ? readFileSync(
+        new URL(`../../prisma/migrations/${folder}/migration.sql`, import.meta.url),
+        'utf8',
+      )
+    : '';
+  const schema = readFileSync(new URL('../../prisma/schema.prisma', import.meta.url), 'utf8');
+
+  it('exists', () => {
+    expect(folder).toBeDefined();
+  });
+
+  it('creates the table admin_actions with the fields of the log', () => {
+    expect(sql).toMatch(/CREATE TABLE `admin_actions`/);
+    for (const column of [
+      'id',
+      'adminId',
+      'action',
+      'targetType',
+      'targetId',
+      'note',
+      'createdAt',
+    ]) {
+      expect(sql, column).toContain('`' + column + '`');
+    }
+    expect(sql).toMatch(
+      /`action` ENUM\('PROVIDER_APPROVED', 'PROVIDER_SUSPENDED', 'REPORT_STATUS_CHANGED', 'CHAT_FLAG_REVIEWED'\) NOT NULL/,
+    );
+    expect(sql).toMatch(/`targetType` ENUM\('PROVIDER', 'REPORT', 'CHAT_MESSAGE'\) NOT NULL/);
+    expect(sql).toMatch(/`note` TEXT NULL/);
+  });
+
+  it('has an index on createdAt and one on (targetType, targetId)', () => {
+    expect(sql).toMatch(/INDEX `admin_actions_createdAt_idx`\(`createdAt`\)/);
+    expect(sql).toMatch(
+      /INDEX `admin_actions_targetType_targetId_idx`\(`targetType`, `targetId`\)/,
+    );
+  });
+
+  it('keeps the admin: the foreign key is RESTRICT, so an admin with a log can not be deleted', () => {
+    expect(sql).toMatch(/FOREIGN KEY \(`adminId`\) REFERENCES `users`\(`id`\) ON DELETE RESTRICT/);
+    expect(schema).toMatch(
+      /admin\s+User\s+@relation\(fields: \[adminId\], references: \[id\], onDelete: Restrict\)/,
+    );
+  });
+
+  it('has no foreign key on targetId: the log stays readable when its target is deleted', () => {
+    expect(sql.match(/FOREIGN KEY/g)).toHaveLength(1);
+  });
+
+  it('changes no existing data and no existing table', () => {
+    // Two statements, both on the new table: the CREATE TABLE and the foreign key to users.
+    const statements = sql
+      .replace(/^--.*$/gm, '')
+      .split(';')
+      .map((statement) => statement.trim())
+      .filter((statement) => statement !== '');
+
+    expect(statements).toHaveLength(2);
+    expect(statements[0]).toMatch(/^CREATE TABLE `admin_actions`/);
+    expect(statements[1]).toMatch(/^ALTER TABLE `admin_actions` ADD CONSTRAINT/);
+    expect(sql).not.toMatch(/\b(INSERT|TRUNCATE|DROP|RENAME)\b|^UPDATE |^DELETE /im);
   });
 });
 

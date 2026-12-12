@@ -39,6 +39,7 @@ model User {
   reviews         Review[]
   notifications   Notification[]
   conversations   ChatConversation[]
+  adminActions    AdminAction[]
 
   @@map("users")
 }
@@ -192,4 +193,38 @@ model ChatMessage {
   conversation ChatConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
 
   @@map("chat_messages")
+}
+
+// The log of what the admins do (M21): one row for each action, written in the same transaction as the
+// action itself. Read only for the admin screens; a row is never updated or deleted.
+enum AdminActionType {
+  PROVIDER_APPROVED
+  PROVIDER_SUSPENDED
+  REPORT_STATUS_CHANGED
+  CHAT_FLAG_REVIEWED
+}
+
+// What the action was done to. `targetId` is the id of a ProviderProfile, a report or a ChatMessage,
+// with no foreign key: the log must stay readable if the target is deleted later.
+enum AdminTargetType {
+  PROVIDER
+  REPORT
+  CHAT_MESSAGE
+}
+
+model AdminAction {
+  id         String          @id @default(cuid())
+  adminId    String
+  action     AdminActionType
+  targetType AdminTargetType
+  targetId   String
+  note       String?         @db.Text
+  createdAt  DateTime        @default(now())
+
+  // Restrict: an admin who has a log can not be deleted, so the log never loses its author.
+  admin User @relation(fields: [adminId], references: [id], onDelete: Restrict)
+
+  @@index([createdAt])
+  @@index([targetType, targetId])
+  @@map("admin_actions")
 }

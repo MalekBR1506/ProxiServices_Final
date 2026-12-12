@@ -1,3 +1,4 @@
+import type { BookingStatus } from '@/app/generated/prisma/client';
 import { validationErrorResponse } from '@/lib/api-error';
 import { authJson } from '@/lib/auth/responses';
 
@@ -35,6 +36,22 @@ export function serviceNotOfProvider(): Response {
 export function slotTaken(): Response {
   return authJson(
     { error: { code: 'SLOT_TAKEN', message: 'The provider is already booked at that time.' } },
+    409,
+  );
+}
+
+// 409: the current status of the booking does not allow this change (docs/bookings.md). `from` is the
+// status of the booking now, `to` the status that was asked for, so the app can tell the user why.
+export function invalidTransition(from: BookingStatus, to: BookingStatus): Response {
+  return authJson(
+    {
+      error: {
+        code: 'INVALID_TRANSITION',
+        message: 'The booking cannot change to this status from its current status.',
+        from,
+        to,
+      },
+    },
     409,
   );
 }

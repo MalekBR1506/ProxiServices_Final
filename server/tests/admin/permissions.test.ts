@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { SignJWT } from 'jose';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { GET as logGET } from '@/app/api/admin/log/route';
 import { GET as providersGET } from '@/app/api/admin/providers/route';
 import { PATCH as providerPATCH } from '@/app/api/admin/providers/[id]/route';
 import { GET as statsGET } from '@/app/api/admin/stats/route';
@@ -66,6 +67,13 @@ const prismaMock = vi.hoisted(() => ({
     findUnique: vi.fn(async () => PROFILE),
     updateMany: vi.fn(async () => ({ count: 1 })),
   },
+  adminAction: {
+    create: vi.fn(async () => ({ id: 'log-1' })),
+    count: vi.fn(async () => 0),
+    findMany: vi.fn(async () => []),
+  },
+  // The change of a provider and its log row are one transaction: the fake just runs it.
+  $transaction: vi.fn(async (run: (tx: unknown) => unknown) => run(prismaMock)),
   booking: { groupBy: vi.fn(async () => []), count: vi.fn(async () => 0) },
   review: { aggregate: vi.fn(async () => ({ _count: { _all: 0 }, _avg: { rating: null } })) },
 }));
@@ -78,6 +86,10 @@ const dataMocks = [
   prismaMock.providerProfile.findMany,
   prismaMock.providerProfile.findUnique,
   prismaMock.providerProfile.updateMany,
+  prismaMock.adminAction.create,
+  prismaMock.adminAction.count,
+  prismaMock.adminAction.findMany,
+  prismaMock.$transaction,
   prismaMock.booking.groupBy,
   prismaMock.booking.count,
   prismaMock.review.aggregate,
@@ -139,6 +151,7 @@ function get(handler: (request: Request) => Promise<Response>, url: string): Rou
 // ONE LINE PER ADMIN ROUTE AND METHOD. A route of app/api/admin/ without a line here fails the test.
 const ROUTES: Record<string, Route> = {
   'GET /api/admin/stats': { call: get(statsGET, '/api/admin/stats'), admin: 200 },
+  'GET /api/admin/log': { call: get(logGET, '/api/admin/log'), admin: 200 },
   'GET /api/admin/providers': { call: get(providersGET, '/api/admin/providers'), admin: 200 },
   'PATCH /api/admin/providers/[id]': {
     call: (token) =>

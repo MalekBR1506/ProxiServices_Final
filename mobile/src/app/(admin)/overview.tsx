@@ -1,3 +1,4 @@
+import { HistoryLink } from '@/components/admin/HistoryLink';
 import { AccountSection } from '@/components/auth/AccountSection';
 import { Screen } from '@/components/ui';
 
@@ -7,6 +8,7 @@ export default function OverviewScreen() {
   return (
     <Screen tabBar>
       <AccountSection title="Résumé" />
+      <HistoryLink />
     </Screen>
   );
 }

@@ -66,8 +66,8 @@ describe('canOpenGroup: who may open what', () => {
     expect(opened(provider)).toEqual(['provider', 'app']);
   });
 
-  it('admin: the admin tabs and the shared screens, nothing else', () => {
-    expect(opened(admin)).toEqual(['admin', 'app']);
+  it('admin: the admin tabs, the admin screens and the shared screens, nothing else', () => {
+    expect(opened(admin)).toEqual(['admin', 'admin-screens', 'app']);
   });
 
   it('a client can not open the provider tabs, and a provider can not open the client tabs', () => {
@@ -87,6 +87,19 @@ describe('canOpenGroup: who may open what', () => {
     expect(canOpenGroup(admin, 'provider')).toBe(false);
   });
 
+  it('the admin screens (history of the actions) open for an admin only: a client, a provider or nobody is redirected', () => {
+    expect(canOpenGroup(admin, 'admin-screens')).toBe(true);
+    for (const user of [null, client, provider]) {
+      expect(canOpenGroup(user, 'admin-screens')).toBe(false);
+    }
+  });
+
+  it('the admin screens follow the admin tabs exactly: nobody opens one without the other', () => {
+    for (const user of [null, client, provider, admin]) {
+      expect(canOpenGroup(user, 'admin-screens')).toBe(canOpenGroup(user, 'admin'));
+    }
+  });
+
   it('a logged-in user can not open the login screens', () => {
     expect(canOpenGroup(client, 'auth')).toBe(false);
     expect(canOpenGroup(provider, 'auth')).toBe(false);
@@ -101,7 +114,14 @@ describe('canOpenGroup: who may open what', () => {
   });
 
   it('lists every group of the app', () => {
-    expect([...ROUTE_GROUPS]).toEqual(['auth', 'client', 'provider', 'admin', 'app']);
+    expect([...ROUTE_GROUPS]).toEqual([
+      'auth',
+      'client',
+      'provider',
+      'admin',
+      'admin-screens',
+      'app',
+    ]);
   });
 });
 
@@ -116,6 +136,7 @@ describe('the folder src/app', () => {
       options: { withFileTypes: true },
     ): { name: string; isDirectory(): boolean }[];
     existsSync(path: string): boolean;
+    readFileSync(path: string, encoding: 'utf8'): string;
   }>('fs');
   const entries = fs.readdirSync('src/app', { withFileTypes: true });
 
@@ -144,6 +165,20 @@ describe('the folder src/app', () => {
     for (const group of ROUTE_GROUPS) {
       expect(fs.existsSync(`src/app/(${group})/_layout.tsx`)).toBe(true);
     }
+  });
+
+  it('keeps the history of the admin actions in (admin-screens): admin only, never in a shared group', () => {
+    expect(fs.existsSync('src/app/(admin-screens)/history.tsx')).toBe(true);
+    for (const wrong of ['(app)', '(admin)', '(client)', '(provider)', '(auth)']) {
+      expect(fs.existsSync(`src/app/${wrong}/history.tsx`)).toBe(false);
+    }
+    expect(fs.existsSync('src/app/history.tsx')).toBe(false);
+  });
+
+  it('keeps the history screen out of the tab bar: no hidden tab in the admin layout', () => {
+    const layout = fs.readFileSync('src/app/(admin)/_layout.tsx', 'utf8');
+
+    expect(layout).not.toMatch(/history|hidden|href/);
   });
 
   it('keeps the UI kit preview in (app): closed when logged out', () => {
