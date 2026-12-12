@@ -1,22 +1,7 @@
-import { formatCount, greetingFor } from '@/components/home/format';
+import { formatCount } from '@/components/home/format';
 
 // Intl writes the thousands separator as a narrow no-break space: compare with a plain space.
 const plain = (text: string) => text.replaceAll(/\s/g, ' ');
-
-describe('greetingFor', () => {
-  it('says Bonjour in the morning and the afternoon', () => {
-    expect(greetingFor(5)).toBe('Bonjour');
-    expect(greetingFor(12)).toBe('Bonjour');
-    expect(greetingFor(17)).toBe('Bonjour');
-  });
-
-  it('says Bonsoir from 18:00 and during the night', () => {
-    expect(greetingFor(18)).toBe('Bonsoir');
-    expect(greetingFor(23)).toBe('Bonsoir');
-    expect(greetingFor(0)).toBe('Bonsoir');
-    expect(greetingFor(4)).toBe('Bonsoir');
-  });
-});
 
 describe('formatCount', () => {
   it('writes thousands with a space, like the design (1 240)', () => {

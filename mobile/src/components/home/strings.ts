@@ -14,8 +14,7 @@ export const HOME_NUMBER_LOCALES: Record<AppLocale, string> = {
 };
 
 export type HomeStrings = {
-  greetingMorning: string;
-  greetingEvening: string;
+  greeting: string;
   headlineLines: readonly [string, string];
   findCraftsman: string;
   findCraftsmanHint: string;
@@ -34,8 +33,7 @@ export type HomeStrings = {
 
 export const homeStringsByLocale: Record<AppLocale, HomeStrings> = {
   fr: {
-    greetingMorning: 'Bonjour',
-    greetingEvening: 'Bonsoir',
+    greeting: 'Bonjour',
     headlineLines: ['Des mains sûres', 'pour votre maison.'],
     findCraftsman: 'Trouver un artisan',
     findCraftsmanHint: "Ouvre l'onglet Chercher",
@@ -54,8 +52,7 @@ export const homeStringsByLocale: Record<AppLocale, HomeStrings> = {
     trustResponse: 'min pour répondre',
   },
   en: {
-    greetingMorning: 'Good morning',
-    greetingEvening: 'Good evening',
+    greeting: 'Hello',
     headlineLines: ['Safe hands', 'for your home.'],
     findCraftsman: 'Find an artisan',
     findCraftsmanHint: 'Opens the Search tab',
@@ -73,8 +70,7 @@ export const homeStringsByLocale: Record<AppLocale, HomeStrings> = {
     trustResponse: 'min to reply',
   },
   ar: {
-    greetingMorning: 'صباح الخير',
-    greetingEvening: 'مساء الخير',
+    greeting: 'مرحبًا',
     headlineLines: ['أيادٍ أمينة', 'لمنزلك.'],
     findCraftsman: 'ابحث عن حرفي',
     findCraftsmanHint: 'يفتح تبويب البحث',

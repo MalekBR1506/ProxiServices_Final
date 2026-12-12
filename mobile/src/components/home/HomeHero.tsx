@@ -12,11 +12,9 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { Button } from '@/components/ui';
-import { getAppLocale } from '@/lib/locale';
 import { dur, ease, useReduceMotion } from '@/lib/motion';
 import { useTheme } from '@/lib/theme';
 
-import { greetingFor } from './format';
 import { HeadlineReveal } from './HeadlineReveal';
 import { Reveal } from './Reveal';
 import { getHomeStrings } from './strings';
@@ -131,7 +129,7 @@ export function HomeHero({ scrollY, firstName, onFind }: HomeHeroProps) {
               },
             ]}
           >
-            {`${greetingFor(new Date().getHours(), getAppLocale())} ${firstName}`}
+            {`${strings.greeting} ${firstName}`}
           </Text>
         </Reveal>
         <HeadlineReveal lines={strings.headlineLines} delay={headlineDelay} />

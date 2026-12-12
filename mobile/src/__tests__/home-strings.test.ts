@@ -1,4 +1,3 @@
-import { greetingFor } from '@/components/home/format';
 import { getHomeStrings, homeStringsByLocale, tradesStrings } from '@/components/home/strings';
 import { searchScreenStrings } from '@/components/search/screen-strings';
 import { searchStrings } from '@/components/search/strings';
@@ -45,9 +44,9 @@ describe.each([
 
 describe('the home texts', () => {
   it('Arabic texts are written in Arabic letters', () => {
-    const { greetingMorning, greetingEvening, trustTitle } = homeStringsByLocale.ar;
-    for (const text of [greetingMorning, greetingEvening, trustTitle]) {
-      expect(text).toMatch(/[؀-ۿ]/);
+    const { greeting, trustTitle } = homeStringsByLocale.ar;
+    for (const text of [greeting, trustTitle]) {
+      expect(text).toMatch(/[\u0600-\u06FF]/);
     }
   });
 
@@ -56,11 +55,9 @@ describe('the home texts', () => {
     expect(getHomeStrings('fr').findCraftsman).toBe('Trouver un artisan');
   });
 
-  it('the greeting follows the language, and is French by default', () => {
-    expect(greetingFor(9)).toBe('Bonjour');
-    expect(greetingFor(9, 'en')).toBe('Good morning');
-    expect(greetingFor(20, 'en')).toBe('Good evening');
-    expect(greetingFor(9, 'ar')).toBe('صباح الخير');
-    expect(greetingFor(20, 'ar')).toBe('مساء الخير');
+  it('the greeting is neutral: not tied to a time of day', () => {
+    expect(homeStringsByLocale.fr.greeting).toBe('Bonjour');
+    expect(homeStringsByLocale.en.greeting).toBe('Hello');
+    expect(homeStringsByLocale.ar.greeting).toBe('مرحبًا');
   });
 });
