@@ -1,0 +1,5 @@
+{
+  "ios": {
+    "NSLocationWhenInUseUsageDescription": "يستخدم ProxiService موقعك للعثور على الحرفيين القريبين منك."
+  }
+}
