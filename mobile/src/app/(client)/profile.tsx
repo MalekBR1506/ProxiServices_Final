@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router';
 
 import { AccountSection } from '@/components/auth/AccountSection';
+import { AppearanceSection } from '@/components/settings/AppearanceSection';
 import { Button, Screen } from '@/components/ui';
 import { useTheme } from '@/lib/theme';
 
@@ -13,6 +14,7 @@ export default function ProfileScreen() {
   return (
     <Screen tabBar contentStyle={{ gap: spacing.lg }}>
       <AccountSection />
+      <AppearanceSection />
       {/* Developer shortcut: not in production builds. */}
       {__DEV__ ? (
         <Button label="UI kit (dev)" variant="secondary" onPress={() => router.push('/ui-kit')} />

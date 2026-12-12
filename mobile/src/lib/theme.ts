@@ -36,11 +36,17 @@ export type Colors = {
   glass: string;
 };
 
-// The design gives one set of status colours (light pills); they are used in both modes.
-const status: Colors['status'] = {
+// Status colours (badges, strength bar). Light mode: dark text on a pale pill. Dark mode: a light text
+// on a dark tint of the same colour (the dark success and error of the palette, plus an amber).
+const lightStatus: Colors['status'] = {
   good: { foreground: '#335220', background: '#DFEBD3' },
   warning: { foreground: '#7A4E0B', background: '#F6E7CC' },
   critical: { foreground: '#8C1D18', background: '#F6DEDB' },
+};
+const darkStatus: Colors['status'] = {
+  good: { foreground: '#9DC26A', background: '#26331A' },
+  warning: { foreground: '#E8B95E', background: '#3A2F16' },
+  critical: { foreground: '#F28B82', background: '#3D2120' },
 };
 
 export const lightColors: Colors = {
@@ -63,7 +69,7 @@ export const lightColors: Colors = {
   success: '#9DC26A',
   disabled: '#B7AF9F',
   error: '#B3261E',
-  status,
+  status: lightStatus,
   glass: 'rgba(251,248,243,0.9)',
 };
 
@@ -87,8 +93,8 @@ export const darkColors: Colors = {
   success: '#9DC26A',
   disabled: '#4A4A3C',
   error: '#F28B82',
-  status,
-  glass: 'rgba(251,248,243,0.9)',
+  status: darkStatus,
+  glass: 'rgba(34,38,26,0.92)',
 };
 
 // Font family names exported by @expo-google-fonts/bricolage-grotesque and @expo-google-fonts/manrope.
@@ -287,12 +293,10 @@ export const textField = {
   strengthStatus: { 1: 'critical', 2: 'warning', 3: 'good', 4: 'good' },
 } as const;
 
-// Colour of the password strength bar and of its label for a level from 1 to 4 (the status colours).
-// The status foregrounds are dark: on the light background they read at 6:1 or more, on the dark
-// background they do not (about 2:1), so there the light status backgrounds are used (12:1 or more).
-export function strengthColor(level: 1 | 2 | 3 | 4, colors: Colors, isDark: boolean): string {
-  const status = colors.status[textField.strengthStatus[level]];
-  return isDark ? status.background : status.foreground;
+// Colour of the password strength bar and of its label for a level from 1 to 4: the status text colour
+// (6:1 or more on the page background in both modes).
+export function strengthColor(level: 1 | 2 | 3 | 4, colors: Colors): string {
+  return colors.status[textField.strengthStatus[level]].foreground;
 }
 
 // Card, badge, avatar and stat metrics, from the prototype CSS (`.card`, `.badge`, `.stat`, `.av`,

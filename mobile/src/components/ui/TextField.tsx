@@ -57,7 +57,7 @@ export function TextField({
   accessibilityLabel,
   ...inputProps
 }: TextFieldProps) {
-  const { colors, typography, radius, spacing, textField, isDark } = useTheme();
+  const { colors, typography, radius, spacing, textField } = useTheme();
   const [focused, setFocused] = useState(false);
   const [revealed, setRevealed] = useState(false);
 
@@ -67,7 +67,7 @@ export function TextField({
   const borderColor = showsError ? colors.error : idleBorder;
   const ring = focused && !showsError;
   // Colour of the strength bar and of its label (none while nothing is typed).
-  const strengthTone = strength ? strengthColor(strength, colors, isDark) : undefined;
+  const strengthTone = strength ? strengthColor(strength, colors) : undefined;
 
   return (
     <View style={[{ gap: textField.labelGap }, containerStyle]}>

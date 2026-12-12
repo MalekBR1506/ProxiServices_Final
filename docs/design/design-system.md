@@ -45,15 +45,17 @@ Rules:
 
 Always an icon and a word, never the colour alone.
 
-| Status | Text | Background |
-|---|---|---|
-| good | `#335220` | `#DFEBD3` |
-| warning | `#7A4E0B` | `#F6E7CC` |
-| critical | `#8C1D18` | `#F6DEDB` |
+| Status | Text (light) | Background (light) | Text (dark) | Background (dark) |
+|---|---|---|---|---|
+| good | `#335220` | `#DFEBD3` | `#9DC26A` | `#26331A` |
+| warning | `#7A4E0B` | `#F6E7CC` | `#E8B95E` | `#3A2F16` |
+| critical | `#8C1D18` | `#F6DEDB` | `#F28B82` | `#3D2120` |
+
+In dark mode the pills are a dark tint of the status colour with a light text: the text is the dark `success` (`#9DC26A`) and `error` (`#F28B82`) already in the palette, plus one amber (`#E8B95E`) for warning.
 
 ### Password strength bar
 
-The strength bar and its label use the status colours by level: 1 critical, 2 warning, 3 and 4 good. The label always says the level in words. In light mode the bar uses the status text colour (6:1 or more on the page). In dark mode the status text colours reach only about 2:1, so the bar uses the status **background** colour instead (12:1 or more): `#F6DEDB`, `#F6E7CC`, `#DFEBD3`. The code is `strengthColor` in `mobile/src/lib/theme.ts`.
+The strength bar and its label use the status text colour by level: 1 critical, 2 warning, 3 and 4 good. The label always says the level in words. The text colours reach 6:1 or more on the page in both modes. The code is `strengthColor` in `mobile/src/lib/theme.ts`.
 
 ### Login and register
 
@@ -61,7 +63,7 @@ The two role cards are 190 high with a 22 radius and a 2 border when selected, w
 
 ### Glass and overlays
 
-- Glass (floating search card, scrolled top bar): `rgba(251,248,243,.9)` + blur 20 (`expo-blur`).
+- Glass (floating search card, scrolled top bar): light `rgba(251,248,243,.9)`, dark `rgba(34,38,26,.92)` (the dark `surface`), + blur 20 (`expo-blur`). The dark one is at 92% so `textMuted` and `accentText` stay at 4.5:1 or more even over a bright photo.
 - Floating tab bar: `rgba(36,28,23,.86)` + blur.
 
 ## 2. Typography
@@ -190,9 +192,10 @@ The exact timings of the other moments are in the CSS of [prototype/index.html](
 | `onDarkMuted` on `primaryDeep` | 6.5 | 8.3 |
 | `primary` on `background` (olive text or icon) | 4.9 | 5.8 |
 | `primary` on `surface` | 5.4 | 5.1 |
-| status good `#335220` on `#DFEBD3` | 7.2 | n/a |
-| status warning `#7A4E0B` on `#F6E7CC` | 5.9 | n/a |
-| status critical `#8C1D18` on `#F6DEDB` | 7.1 | n/a |
+| status good (text on its background) | 7.2 | 6.6 |
+| status warning (text on its background) | 5.9 | 7.2 |
+| status critical (text on its background) | 7.1 | 6.1 |
+| status text on the page (strength label) | 6 or more | 6.5 or more |
 
 Every pair above passes AA. Three things to respect so it stays true:
 
