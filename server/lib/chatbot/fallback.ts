@@ -74,6 +74,11 @@ const DERJA_LATIN_WORDS = new Set([
   'sabbak',
   'kahrabji',
   'klimatizour',
+  'dhaw',
+  'dohn',
+  'dahhen',
+  'dahhena',
+  'najjar',
   'chnoua',
   'chnia',
   'mochkla',
@@ -252,18 +257,18 @@ const EMERGENCY: Record<Exclude<DangerKind, 'hurt'>, Record<Script, string>> = {
     en: 'Cut the power at the breaker only if you can do it safely, do not touch anything wet or the device, and move away. Call the Civil Protection on 198.',
     ar: 'اقطع التيار من القاطع فقط إن كان ذلك آمنا، ولا تلمس أي شيء مبلل ولا الجهاز، وابتعد. اتصل بالحماية المدنية على 198.',
     derjaAr:
-      'وقّف الضو من الديزونكتور وما تمسّ حتى شي. كان فمّا نار ولا دخان، اخرج وكلّم الحماية المدنية على 198.',
+      'وقّف الضو من الديزجونكتور وما تمسّ حتى شي. كان فمّا نار ولا دخان، اخرج وكلّم الحماية المدنية على 198.',
     derjaLatin:
-      'Wa9ef l kahraba mel disjoncteur w matmess 7atta chay. Ken famma nar wala d5an, okhrej w kallem l Protection Civile 3al 198.',
+      'Wa9ef l dhaw mel disjoncteur w matmess 7atta chay. Ken famma nar wala d5an, okhrej w kallem l Protection Civile 3al 198.',
   },
 };
 
 // An electric shock (the electric danger with somebody hurt), in derja: it already gives the SAMU (190),
 // so AMBULANCE is not added to it.
 const SHOCK_DERJA: Record<'derjaAr' | 'derjaLatin', string> = {
-  derjaAr: 'ما تمسّوش كان الضو مازال. وقّف الضو من الديزونكتور وكلّم السامو على 190 توّا.',
+  derjaAr: 'ما تمسّوش كان الضو مازال. وقّف الضو من الديزجونكتور وكلّم السامو على 190 توّا.',
   derjaLatin:
-    'Matmessouch ken l kahraba mazelet. Wa9ef l kahraba mel disjoncteur w kallem l SAMU 3al 190 tawa.',
+    'Matmessouch ken l dhaw mazel. Wa9ef l dhaw mel disjoncteur w kallem l SAMU 3al 190 tawa.',
 };
 
 // Added to an emergency when somebody is hurt.
@@ -283,7 +288,7 @@ const HURT_ONLY: Record<Script, string> = {
   derjaAr:
     'كلّم السامو على 190 توّا واقعد مع الشخص. كان الخطر مازال (غاز، نار، ضو)، ابعد وكلّم زادة الحماية المدنية على 198.',
   derjaLatin:
-    'Kallem l SAMU 3al 190 tawa w o93ed m3a l chakhs. Ken l khatar mazel (gaz, nar, kahraba), eb3ed w kallem zeda l Protection Civile 3al 198.',
+    'Kallem l SAMU 3al 190 tawa w o93ed m3a l chakhs. Ken l khatar mazel (gaz, nar, dhaw), eb3ed w kallem zeda l Protection Civile 3al 198.',
 };
 
 // How the trade is called, in each script. Typed on the categories of the seed: a new category is a
@@ -294,14 +299,14 @@ const TRADE_NAMES: Record<CategorySlug, Record<Script, string>> = {
     en: 'plumbing',
     ar: 'السباكة',
     derjaAr: 'البلومبري',
-    derjaLatin: 'plomberie',
+    derjaLatin: 'plombier',
   },
   electricity: {
     fr: 'électricité',
     en: 'electricity',
     ar: 'الكهرباء',
     derjaAr: 'الضو',
-    derjaLatin: 'kahraba',
+    derjaLatin: 'dhaw',
   },
   'ac-repair': {
     fr: 'climatisation',
@@ -315,21 +320,21 @@ const TRADE_NAMES: Record<CategorySlug, Record<Script, string>> = {
     en: 'carpentry',
     ar: 'النجارة',
     derjaAr: 'النجارة',
-    derjaLatin: 'menuiserie',
+    derjaLatin: 'najjar',
   },
   painting: {
     fr: 'peinture',
     en: 'painting',
     ar: 'الدهان',
     derjaAr: 'الصباغة',
-    derjaLatin: 'sbigha',
+    derjaLatin: 'dohn',
   },
   cleaning: {
     fr: 'nettoyage',
     en: 'cleaning',
     ar: 'التنظيف',
     derjaAr: 'التنظيف',
-    derjaLatin: 'tandhif',
+    derjaLatin: 'femme de menage',
   },
   locksmith: {
     fr: 'serrurerie',
@@ -353,7 +358,7 @@ const PROVIDER_NAMES: Record<CategorySlug, string> = {
   electricity: 'electriciens',
   'ac-repair': 'techniciens clim',
   carpentry: 'menuisiers',
-  painting: 'peintres',
+  painting: 'dahhena',
   cleaning: 'agents de nettoyage',
   locksmith: 'serruriers',
   appliances: 'techniciens electromenager',
@@ -377,10 +382,10 @@ const ASK_MORE: Record<Script, string> = {
   en: 'Can you tell me exactly what the problem is? For example: a water leak, a power cut, an air conditioner, a lock...',
   ar: 'ما هي المشكلة بالضبط؟ مثلا: تسرب ماء، انقطاع الكهرباء، مكيف، قفل...',
   derjaAr: 'شنوّة المشكل بالضبط؟ مثلاً: فويت ماء، ضو مقصوص، كليماتيزور، سرّورة…',
-  derjaLatin: 'Chnowa l mochkla bedhabt? Mathalan: fuite mta3 ma, kahraba ma5douma, clim, serrure…',
+  derjaLatin: 'Chnowa l mochkla bedhabt? Mathalan: fuite mta3 ma, dhaw ma9sous, clim, serrure…',
 };
 
-// The quick replies of the question: the main trades, in the words of the client. Each one is a keyword of
+// The quick replies of the question: the main trades, in the words of the client. Each one contains a keyword of
 // the trade (tests/chatbot/fallback.test.ts checks it), so tapping it sends a message that finds the
 // category. At most 30 characters each.
 const QUICK_REPLIES: Record<Script, string[]> = {
@@ -388,7 +393,12 @@ const QUICK_REPLIES: Record<Script, string[]> = {
   en: ['Plumbing', 'Electricity', 'Air conditioning', 'Locksmith'],
   ar: ['سباكة', 'كهرباء', 'تكييف', 'أقفال'],
   derjaAr: ['البلومبري', 'الضو', 'الكليماتيزور', 'السرّورة'],
-  derjaLatin: ['Sabbak', 'Kahrabji', 'Klimatizour', '9fal'],
+  derjaLatin: [
+    '3andi mochkla fl sabbela',
+    '3andi mochkla fl dhaw',
+    '3andi mochkla fl climatiseur',
+    '3andi mochkla fl 9fal',
+  ],
 };
 
 // ---------------------------------------------------------------------------------------------
