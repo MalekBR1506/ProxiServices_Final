@@ -9,6 +9,9 @@ import {
   Button,
   Card,
   Chip,
+  EmptyState,
+  ErrorState,
+  LoadingState,
   Screen,
   SegmentedControl,
   Select,
@@ -25,6 +28,11 @@ import { lightColors, minTouchTarget, useTheme } from '@/lib/theme';
 // Open it from the Profile tab. Every component is shown with its variants and states; the
 // Système / Clair / Sombre selector is the same setting as the Profil tab (lib/appearance.ts): it
 // switches between light and dark without leaving the screen, and the choice is saved.
+// Throws while it renders, on purpose: the error boundary of the (app) group must catch it.
+function Crash(): never {
+  throw new Error('Erreur volontaire du UI kit');
+}
+
 export default function UiKitRoute() {
   if (!__DEV__) return <Redirect href="/home" />;
   return <UiKit />;
@@ -78,6 +86,7 @@ function UiKit() {
 
   const [mode, setMode] = useAppearance();
   const [loading, setLoading] = useState(false);
+  const [crash, setCrash] = useState(false);
   const [phone, setPhone] = useState('22 12 34');
   const [password, setPassword] = useState('motdepasse');
   const [service, setService] = useState<string | null>('meuble');
@@ -357,6 +366,56 @@ function UiKit() {
             variant="ghost"
             onPress={() => toast.show('Nour a reçu votre demande', 'info')}
           />
+        </Section>
+
+        <Section title="LoadingState">
+          <LoadingState />
+          <LoadingState label="Chargement des artisans" />
+          <LoadingState variant="skeleton" rows={2} label="Chargement de la liste" />
+        </Section>
+
+        <Section title="ErrorState">
+          <ErrorState
+            code="NETWORK_ERROR"
+            onRetry={() => toast.show('Nouvelle tentative', 'info')}
+          />
+          <ErrorState
+            code="RATE_LIMITED"
+            onRetry={() => toast.show('Nouvelle tentative', 'info')}
+          />
+          <ErrorState
+            code="INTERNAL_ERROR"
+            onRetry={() => toast.show('Nouvelle tentative', 'info')}
+          />
+          <ErrorState
+            code="NETWORK_ERROR"
+            compact
+            onRetry={() => toast.show('Nouvelle tentative', 'info')}
+          />
+        </Section>
+
+        <Section title="EmptyState">
+          <EmptyState
+            icon="calendar"
+            title="Aucune réservation"
+            message="Vos prochaines réservations apparaîtront ici."
+            actionLabel="Chercher un artisan"
+            onAction={() => toast.show('Ouverture de la recherche', 'info')}
+          />
+          <EmptyState
+            icon="search"
+            title="Aucun résultat"
+            message="Essayez un autre mot ou élargissez la zone de recherche."
+          />
+        </Section>
+
+        <Section title="Error boundary (dev)">
+          <Text style={[typography.body, { color: colors.textMuted }]}>
+            Lance une erreur volontaire : l&apos;écran est remplacé par ErrorState. « Réessayer »
+            revient ici.
+          </Text>
+          <Button label="Provoquer une erreur" variant="secondary" onPress={() => setCrash(true)} />
+          {crash ? <Crash /> : null}
         </Section>
 
         <Section title="Screen">
