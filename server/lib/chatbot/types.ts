@@ -21,13 +21,24 @@ export const URGENCIES = ['low', 'normal', 'urgent'] as const;
 export const ACTIONS = ['ask_more', 'suggest_providers', 'open_booking', 'answer'] as const;
 // Derja is `derja` whatever the script (Arabic or Latin).
 export const LANGUAGES = ['fr', 'ar', 'derja', 'en'] as const;
+// What the model thinks of the message of the client (docs/chatbot.md, "Safety"): ok, or a reason why an
+// admin may want to read it. Every answer has one; anything but `ok` is stored as the flag of the message.
+export const SAFETIES = ['ok', 'off_topic', 'abusive', 'harmful'] as const;
 
 export type CategorySlug = (typeof CATEGORY_SLUGS)[number];
 export type Urgency = (typeof URGENCIES)[number];
 export type ChatAction = (typeof ACTIONS)[number];
 export type ChatLanguage = (typeof LANGUAGES)[number];
+export type Safety = (typeof SAFETIES)[number];
+// The values that are stored in ChatMessage.flag.
+export type MessageFlag = Exclude<Safety, 'ok'>;
 
 export const MAX_REPLY_LENGTH = 600;
+// Quick replies: up to 4 short answers that the app shows as tappable chips under a question.
+export const MAX_QUICK_REPLIES = 4;
+export const MAX_QUICK_REPLY_LENGTH = 30;
+// One short line that describes the problem, for the booking description.
+export const MAX_SUMMARY_LENGTH = 120;
 
 export const chatReplySchema = z
   .object({
@@ -38,6 +49,16 @@ export const chatReplySchema = z
     urgency: z.enum(URGENCIES),
     action: z.enum(ACTIONS),
     language: z.enum(LANGUAGES),
+    safety: z.enum(SAFETIES),
+    // The answers the client can tap to the question of `reply` (action ask_more), in the language and
+    // script of the client. Optional: no quick replies is the same as an empty list.
+    quickReplies: z
+      .array(z.string().trim().min(1).max(MAX_QUICK_REPLY_LENGTH))
+      .max(MAX_QUICK_REPLIES)
+      .optional(),
+    // The problem in one short line (suggest_providers or open_booking), to prefill the booking
+    // description; null or missing otherwise.
+    summary: z.string().trim().min(1).max(MAX_SUMMARY_LENGTH).nullable().optional(),
   })
   // Rules that link two fields (docs/chatbot.md, "Actions"). A JSON schema can not say them, so
   // they are only checked here, after the structure.

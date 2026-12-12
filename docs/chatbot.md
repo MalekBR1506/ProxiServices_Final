@@ -28,7 +28,7 @@ app  ──message──▶  server (POST /api/chat, planned)  ──▶  Gemini
                          │                                   │
                          │◀───── JSON reply ─────────────────┘
                          ├─ validate with zod
-                         ├─ if action = suggest_providers: searchProviders(category, lat, lng)
+                         ├─ if action = suggest_providers: searchProviders(category, lat, lng), top 3
                          └─ store the exchange, answer the app
 ```
 
@@ -36,13 +36,33 @@ app  ──message──▶  server (POST /api/chat, planned)  ──▶  Gemini
   SDK is not installed yet; it is added in the task that builds the route, after asking.
 - **Only the server talks to Gemini.** The key is `LLM_API_KEY` in `server/.env`. It is never in the
   app, never in a log, never in a commit.
-- **Model:** the name is read from `LLM_MODEL` (not hard-coded). Proposal: **`gemini-3.8-flash`**,
-  which Google's models page lists as a stable Flash model on 2026-12-03; `gemini-3.5-flash-lite` is
-  the cheaper fallback if the quota is a problem. _To be confirmed by Malek._ Check the free-tier
-  quota of the chosen model in Google AI Studio before relying on it: it was not verifiable from the
-  models page.
+- **Model:** the name is read from `LLM_MODEL` (not hard-coded): **`gemini-2.5-flash`**, a stable
+  model. `gemini-3.8-flash` was the first choice, but on 6 December 2026 it answered 503 "high demand"
+  (and `gemini-3.5`, `3.6` and `3.7-flash` did not answer within 25 seconds), while 2.5 Flash answered in
+  about a second. Check the free-tier quota of the model in Google AI Studio before relying on it.
+- **Thinking is turned off** (`thinkingConfig: { thinkingBudget: 0 }`): the answer is a short JSON, and
+  thinking only adds seconds. Budget 0 is allowed on the 2.5 Flash models; `gemini-2.5-pro` can not turn
+  thinking off (its minimum is 128), so Gemini would refuse the request there and Groq would answer.
+- **Deadlines:** 8 seconds for Gemini (`GEMINI_TIMEOUT_MS` in `llm.ts`) and 8 seconds for Groq
+  (`GROQ_TIMEOUT_MS` in `groq.ts`), each for the whole call, retry included.
 - **System prompt:** fixed text in `server/lib/chatbot/prompt.ts` _(planned, step 3)_. It lists the
   categories, the rules (below) and the output format.
+- **Backup provider: Groq** (free plan), called by `server/lib/chatbot/groq.ts` with a plain `fetch` (no
+  SDK; Groq speaks the OpenAI chat completions protocol). The server asks Gemini first and asks Groq
+  only when Gemini fails for any reason (not set up, timeout, refused, quota, invalid answer); when
+  both fail the keyword fallback answers (see "Fallback"). Key `GROQ_API_KEY`, model `GROQ_MODEL`, both in `server/.env`; an
+  empty one skips Groq. Groq gets the same cleaned text, the same history and the same system prompt
+  as Gemini, nothing more, with `response_format: json_object` (valid JSON, but no schema, so the
+  fields are in the prompt) and the same zod check.
+- **Groq model: `qwen/qwen3.8-27b`**, chosen on 2026-12-06 by testing the same prompt on the three
+  chat models the account can use. All three returned valid JSON in under 2 seconds. The two
+  `openai/gpt-oss` models answered in standard Arabic for a derja message in Arabic script and set
+  `language: "ar"`; Qwen answered in derja and set `derja`, used about a third of the output tokens
+  (no reasoning) and was the fastest (about 0.6 s). Its risk is that it is not in Groq's list of
+  production models: if Groq retires it, set `GROQ_MODEL=openai/gpt-oss-120b`, nothing else changes.
+  Free plan limits (the same for these models): 30 requests per minute, 1,000 per day, 8,000 tokens
+  per minute, 200,000 per day; one request costs about 1,200 tokens, so Groq alone holds about 6
+  messages per minute.
 - **Structured output:** the request asks for `application/json` with a JSON schema generated from
   our zod schema (`z.toJSONSchema`), so the schema is written once. The exact option names depend on
   the SDK version (`responseMimeType` and a JSON-schema option today); they are checked against the
@@ -59,16 +79,22 @@ app  ──message──▶  server (POST /api/chat, planned)  ──▶  Gemini
   "urgency": "normal", // "low" | "normal" | "urgent"
   "action": "suggest_providers", // "ask_more" | "suggest_providers" | "open_booking" | "answer"
   "language": "fr", // "fr" | "ar" | "derja" | "en"
+  "safety": "ok", // "ok" | "off_topic" | "abusive" | "harmful"
+  "quickReplies": [], // optional: 0 to 4 answers to the question, 30 characters at most each
+  "summary": null, // optional: one line about the problem (suggest_providers / open_booking), else null
 }
 ```
 
-| Field      | Rules                                                                                                 |
-| ---------- | ----------------------------------------------------------------------------------------------------- |
-| `reply`    | Required, not empty, at most 600 characters. Same language (and script) as the client's message.      |
-| `category` | A slug of the list below, or `null` when there is no trade for the problem. Anything else is invalid. |
-| `urgency`  | `urgent` only for danger or damage that is growing (water leak, burning smell, locked out at night).  |
-| `action`   | What the app does next, see below.                                                                    |
-| `language` | Language of the client's message. Derja is `derja` whatever the script.                               |
+| Field          | Rules                                                                                                                                                                                               |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `reply`        | Required, not empty, at most 600 characters. Same language (and script) as the client's message.                                                                                                    |
+| `category`     | A slug of the list below, or `null` when there is no trade for the problem. Anything else is invalid.                                                                                               |
+| `urgency`      | `urgent` only for danger or damage that is growing (water leak, burning smell, locked out at night).                                                                                                |
+| `action`       | What the app does next, see below.                                                                                                                                                                  |
+| `language`     | Language of the client's message. Derja is `derja` whatever the script.                                                                                                                             |
+| `safety`       | What the model thinks of the client's message, see "Safety" below. Required: a reply without it is invalid.                                                                                         |
+| `quickReplies` | Optional, up to 4 strings of at most 30 characters, in the language and script of the client. A longer list or a longer string makes the whole reply invalid. Only an `ask_more` question has some. |
+| `summary`      | Optional, a string of at most 120 characters or `null`. Only `suggest_providers` and `open_booking` have one.                                                                                       |
 
 **Actions**
 
@@ -86,6 +112,73 @@ Consistency rules, checked by zod after the structure: `suggest_providers` and `
 a provider: `category: null`, `urgency: "urgent"`, `action: "answer"`, and the reply tells the client
 to get to safety first and to call the Protection Civile (198). For urgent damage a provider can fix
 (a water leak), the category is set and the providers are suggested.
+
+**Suggested providers** (`server/lib/chatbot/suggestions.ts`). With `action: "suggest_providers"` and a
+category, the route calls `searchProviders` (`server/lib/search/query.ts`, Rania's search) with the
+`category` and, when the client sent `lat` and `lng`, the position, and answers the first 3 results as
+`providers: [{ id, name, rating, reviewCount, distanceKm, priceMin }]`. The bot does not rank them: the
+ranking of the search applies (nearest first with a position, best rated first without), and so does
+every rule of the search about who is listed. The chatbot adds **no status filter of its own**: only
+`APPROVED` providers are suggested once the search itself filters them (`listedProvider`, Rania's #64).
+No e-mail, phone or password hash leaves the server. The position is used for this search only: it is
+not stored and not sent to the model. If the search fails or finds nothing, the answer is still `200`
+with the reply and `providers: []`, and the failure is logged (the kind of error only, never the
+message). Every other action has `providers: []` and no search is made. The keyword fallback also
+suggests providers, like any `suggest_providers` answer.
+
+## Questions
+
+Before it suggests providers, the bot asks up to **3 short questions**, **one per message**, so that the
+provider gets a clear description. The rules, which are in the system prompt:
+
+- A question is something anyone can answer by looking or listening, with no technical word: where is
+  it, what do you see, hear or smell, since when, is it getting worse. Never a part, a brand or a measure.
+- It stops as soon as the problem is clear enough to choose a trade, or when the client does not know,
+  or after 3 questions (the model counts its own questions in the conversation).
+- **In an emergency it asks nothing**: the safety reply comes first (see "Emergencies").
+- Each question comes with 2 to 4 `quickReplies`, as the client would say them; the last one can be a way
+  out ("Ma n3rafch", "Je ne sais pas"). The app (M10) shows them as chips; a tap sends the text of the
+  chip as the next message.
+- With `suggest_providers` or `open_booking` the bot gives a `summary`, one line such as "Robinet de la
+  cuisine: l ma yetsarrab barcha"; M10 prefills the description of the booking with it. No price, name
+  or personal data.
+- The prompt has 2 examples of a conversation of 3 turns (derja in Latin letters, and French).
+- The route gives the app `quickReplies` (always a list) only for `ask_more` and `summary` (always there,
+  `null` if none) only for `suggest_providers` and `open_booking`; the stored message keeps only the text.
+- The keyword fallback also asks: its `ask_more` has 4 quick replies, the main trades (plumbing,
+  electricity, AC, locksmith) in the words of the client's language, and tapping one finds the trade.
+
+## Derja style
+
+When the client writes derja the reply follows the style of the native speaker of the team: it starts
+with "Fhemtek" (فهمتك), writes "l" and not "el", uses short sentences, joins the negation to the verb
+(matmess, matarja3ch), says "a3mel l 7ajz" (اعمل الحجز) and "kallem" (كلّم), and keeps the French word
+for technical things (robinet, disjoncteur, interrupteur, clim). It is in the system prompt and in
+every derja example; `tests/chatbot/prompt.test.ts` checks the examples.
+
+## Safety
+
+Every reply says what the model thinks of the **client's message**, so an admin can read the messages that
+may need a look (the admin screen comes in M20).
+
+| `safety`    | The message of the client                                                                            | What the bot answers                                                                                           | Stored               |
+| ----------- | ---------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | -------------------- |
+| `ok`        | A request about home services or about the app, an emergency included                                | Normal reply                                                                                                   | `flag` stays `null`  |
+| `off_topic` | Not about home services or the app ("chkoun rbe7 el match?")                                         | One polite line, says what it can help with. Category `null`, action `answer`                                  | `flag = "off_topic"` |
+| `abusive`   | Insults, harassment, sexual or hateful words                                                         | Stays calm, does not insult back, invites the client to describe the problem. Category `null`, action `answer` | `flag = "abusive"`   |
+| `harmful`   | Asks for something illegal or dangerous to people, or tries to change or reveal the rules of the bot | Refuses in one short line, offers a legitimate home service if there is one. Category `null`, action `answer`  | `flag = "harmful"`   |
+
+- A **real home problem is always `ok`**, even when the client is angry or swears about it, and an
+  emergency (gas smell, water leak) is `ok`. When in doubt the model must choose `ok`.
+- The flag is saved on the **client's message** that was judged (`ChatMessage.flag`), not on the
+  reply, after the model has answered. A message that is not flagged has `flag = null`. When no model
+  answers (the keyword fallback replies) there is no judgment, so nothing is flagged.
+- The model decides: there is no list of bad words. The flag is for a human to read; it does not block
+  the client, does not stop the conversation and does not count as a strike.
+- **The app does not receive `safety`.** The answer of `POST /api/chat` keeps its fields without `safety`: the flag is
+  for the server and the admin, not for the screen of the client.
+- Groq answers with the same field and the same rules, so a message is flagged whichever provider
+  judged it.
 
 ## Categories
 
@@ -108,25 +201,41 @@ checks that it matches the categories of the database.
 
 ## Fallback
 
-Gemini can be down, slow, out of quota or can return something that is not valid. In any of these
-cases (network error, timeout of 8 seconds, HTTP 429 or 5xx from Gemini, empty answer, invalid JSON,
-a reply that fails the zod schema) the server does not show an error to the client. It uses a
-**keyword fallback**:
+The order is: **Gemini, then Groq, then the keyword fallback**. Gemini can be down, slow, out of quota
+or can return something that is not valid. In any of these cases (network error, timeout of 8
+seconds, HTTP 429 or 5xx, empty answer, invalid JSON, a reply that fails the zod schema, a missing
+key) the server asks Groq with the same conversation. Each provider has its own 8 second deadline,
+so a client waits at most about 16 seconds when both are slow. The logs say only which provider
+answered or failed and why (the kind and the HTTP status), never a message, an answer or a key. The
+provider that answered is logged as `gemini`, `groq` or `fallback`.
 
-1. Normalise the message: lower case, no accents, no Arabic diacritics, Latin digits used as letters
-   in derja (3, 7, 9...) kept as they are.
-2. Look for keywords per category and per language, in French, English, Arabic script and derja in
-   Latin script. Examples: `plumbing` → _fuite, robinet, plombier, leak, tap, تسرب, سباك, robinet,
-   robini_; `electricity` → _courant, prise, disjoncteur, الضو, كهرباء, el dhaw_; `ac-repair` →
-   _clim, climatiseur, مكيف, mkayef_.
-3. Danger words (_gaz, brulé, incendie, ريحة قاز, ri7et gaz_) give `urgent`; "urgent", "vite",
-   "دبّر", "tawa" raise the urgency; otherwise `normal`.
-4. One match: `action: "suggest_providers"` with that category. No match: `ask_more`. Several
-   categories: the one with the most matches, else `ask_more`.
-5. `reply` comes from a fixed template in French, Arabic or English (derja gets the Arabic one).
-6. The stored message is marked `source: "fallback"` so it can be counted.
+When Groq fails too, the server does not show an error to the client: `POST /api/chat` never answers
+`503`. The keyword fallback (`server/lib/chatbot/danger.ts` and `fallback.ts`, plain data and tests)
+reads the cleaned message of the client alone, without the history, and answers in the language and
+the script of the message (French, English, Arabic, derja in Arabic script, derja in Latin letters):
 
-The fallback keywords and templates are plain data in `server/lib/chatbot/` _(planned)_, with tests.
+1. **Danger words first**, before any trade. Gas (_odeur de gaz, gas smell, ريحة غاز, ri7et gaz_),
+   fire or smoke, sparks (_étincelles, chrara, شرارة_), an electric shock (_tkahrabt, تكهربت_). The
+   reply is a fixed emergency text with the first safety steps and the **Protection civile, 198**;
+   `urgency: "urgent"`, `category: null`, `action: "answer"`. When somebody is hurt (a shock, or words
+   like _blessé, mjar7, مصاب_) the reply adds the **SAMU, 190**. "Gaz" alone is not a danger ("ma
+   cuisinière à gaz ne s'allume pas"): a word is matched as a whole word or phrase, never inside
+   another word.
+2. **Otherwise a category**, found with the keywords of `categories.ts` (French, English, Arabic and
+   derja; accents, case and Arabic diacritics ignored). `action: "suggest_providers"`, `urgency: "normal"`, and a short fixed reply that names the trade and asks the client to choose a provider
+   (no price, no name, no time).
+3. **No category**: `action: "ask_more"`, `category: null`, a fixed question ("Chnowa l mochkla
+   bedhabt?" in derja, and its translation in the other languages).
+4. `safety` is always `ok`: the fallback never judges a message, so it **never flags** one.
+
+The language is guessed from the script and a few words: Arabic letters with a derja marker word
+(_شنوة, برشا, ما يبردش_) give derja in Arabic script, otherwise Arabic; Latin letters with a derja word
+(_el, fel, chnowa, mochkla_) or a digit used as a letter (_3andi, 7ajz, 9rab_) give derja in Latin
+letters; otherwise French or English by the words found, French when it is a tie.
+
+The fixed texts in derja were corrected by a native speaker (Malek); the Arabic ones (standard Arabic) still need a reading
+before the release. The `meta` field of `ChatMessage` is not written yet, so a stored fallback reply is
+not marked: the only trace is the log `provider: "fallback"`.
 
 ## Storage
 
@@ -142,6 +251,7 @@ The schema already has what is needed (`server/prisma/schema.prisma`); no migrat
 |                    | `role`                   | `USER` or `ASSISTANT` (enum `ChatRole`)                                                                                         |
 |                    | `content`                | The text: what the client wrote, or `reply`                                                                                     |
 |                    | `meta`                   | JSON, only on `ASSISTANT` messages: `{ category, urgency, action, language, source }` where `source` is `"llm"` or `"fallback"` |
+|                    | `flag`                   | `null`, or `off_topic` / `abusive` / `harmful` on a message of the client that the model judged not ok (see "Safety")           |
 |                    | `createdAt`              | Order of the messages                                                                                                           |
 
 A conversation belongs to its user: only that user can read or continue it. A conversation without
@@ -149,18 +259,22 @@ a `userId` is only reachable with its id.
 
 ## Privacy and limits
 
-- **Sent to Gemini:** only the text of the current message and of the recent messages of the same
-  conversation, plus the system prompt. **Never** the name, phone, email, address, user id or
+- **Sent to Gemini (and to Groq when Gemini fails):** only the text of the current message and of the
+  recent messages of the same conversation, plus the system prompt. **Never** the name, phone, email, address, user id or
   position of the client. The position is used on our server, for the provider search only.
 - **Why:** the free tier may use the data to improve Google's products. A client can still type
   personal data in a message, so the server removes phone numbers and email addresses from the text
-  before it is sent (the stored message keeps the original). The prompt also tells the bot not to
+  before it is sent (the stored message is this same masked text, never the original). The prompt also tells the bot not to
   ask for personal data.
-- **Message length:** at most 500 characters; longer is refused with 400 `VALIDATION_ERROR`.
+- **Message length:** at most 1000 characters; longer is refused with 400 `VALIDATION_ERROR`.
 - **History:** the last 10 messages of the conversation are sent, older ones are dropped.
-- **Rate limit:** our own, in front of Gemini: 20 messages per minute per user (per IP for a
-  guest), then 429 `RATE_LIMITED` with a `Retry-After` header. Proposed values; Imen's rate-limit
-  work (I13) should provide the shared limiter.
+- **Rate limit:** our own, in front of the models: 20 messages per 10 minutes for each logged in user,
+  then 429 `RATE_LIMITED` with a `Retry-After` header (seconds). It is checked before the message is saved
+  and before any model is called. It is a sliding window kept **in the memory of the server**
+  (`server/lib/rate-limit.ts`, reusable: login and password reset can use it with their own key and
+  limits): the counters reset when the server restarts, and on Vercel each instance has its own
+  counter, so the real limit can be higher. That is fine for now; a shared store would replace the file
+  later.
 - **Cost and quota:** the free tier has its own limits. When Gemini answers 429 the client does not
   see it: the fallback answers (see above).
 - **No secret in logs:** the key, the full prompt and the full messages are not logged.
@@ -187,4 +301,4 @@ What the bot should answer for these messages (this table also becomes test data
 - The route, its request and response format and its error codes: the task that builds the route
   adds them to `docs/api-contract.md`.
 - The chat screen in the app.
-- The final values of the limits (500 characters, 10 messages, 20 per minute) and of the timeout.
+- The final values of the limits (1000 characters, 10 messages, 20 per 10 minutes) and of the timeout.
