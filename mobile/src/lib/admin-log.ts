@@ -146,15 +146,9 @@ export function hasMore(shown: number, total: number): boolean {
   return shown < total;
 }
 
-// The French message of a failed load, from the code of the ApiError.
-export function loadErrorMessage(code: string): string {
-  switch (code) {
-    case 'NETWORK_ERROR':
-    case 'NO_API_URL':
-      return 'Impossible de joindre le serveur. Vérifiez la connexion.';
-    case 'FORBIDDEN':
-      return "Vous n'avez pas accès à cet historique.";
-    default:
-      return "L'historique n'a pas pu être chargé.";
-  }
+// The message of a failed load when it is NOT the shared one (lib/error-messages.ts). An admin who
+// lost the right to see the history gets its own sentence; every other code (network, server...) has
+// undefined here, so ErrorState uses the shared text of the code.
+export function historyErrorMessage(code: string): string | undefined {
+  return code === 'FORBIDDEN' ? "Vous n'avez pas accès à cet historique." : undefined;
 }
