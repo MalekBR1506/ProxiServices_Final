@@ -61,10 +61,11 @@ function withScriptHint(contents: readonly GeminiContent[], message: string): Ge
   ];
 }
 
-function answerWithFallback(message: string): ChatReply {
+function answerWithFallback(message: string, why: string): ChatReply {
   const provider: Provider = 'fallback';
   const reply = keywordFallback(message);
   console.info('chat: the assistant answered', { provider });
+  warnFallback(why);
   return reply;
 }
 
@@ -76,12 +77,25 @@ export async function askAssistant(
   message: string,
 ): Promise<ChatReply> {
   const first = await askModels(contents);
-  if (!('reply' in first)) return answerWithFallback(message);
+  if (!('reply' in first)) return answerWithFallback(message, reasons(first.gemini, first.groq));
   if (replyMatchesScript(message, first.reply.reply)) return first.reply;
 
   console.warn('chat: the answer is in the wrong script, asking again once');
   const second = await askModels(withScriptHint(contents, message));
   if ('reply' in second && replyMatchesScript(message, second.reply.reply)) return second.reply;
 
-  return answerWithFallback(message);
+  return answerWithFallback(message, 'the AI answered in the wrong script twice');
+}
+
+function reasons(gemini: LlmError, groq: LlmError): string {
+  const reason = ({ kind, status }: LlmError) => (status ? `${kind} (HTTP ${status})` : kind);
+  return `gemini: ${reason(gemini)}; groq: ${reason(groq)}`;
+}
+
+// In development only: a loud line when the saved templates answer instead of an AI, with the reason, so
+// a bad key or a wrong model name is noticed at once and not mistaken for the AI. Nothing about the
+// client or a key is in it.
+function warnFallback(why: string): void {
+  if (process.env.NODE_ENV !== 'development') return;
+  console.warn(`chat: WARNING the keyword fallback answered, no AI did. ${why}`);
 }

@@ -74,6 +74,35 @@ describe('askAssistant', () => {
     });
   });
 
+  it('warns in development, with the reason of each provider, when the fallback answers', async () => {
+    vi.stubEnv('NODE_ENV', 'development');
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    providers.gemini.mockRejectedValue(new LlmError('request_failed', 404));
+    providers.groq.mockRejectedValue(new LlmError('not_configured'));
+
+    await askAssistant(contents, 'fuite d’eau');
+
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn.mock.calls[0][0]).toContain('keyword fallback answered');
+    expect(warn.mock.calls[0][0]).toContain('gemini: request_failed (HTTP 404)');
+    expect(warn.mock.calls[0][0]).toContain('groq: not_configured');
+    vi.unstubAllEnvs();
+  });
+
+  it('does not warn outside development, and not when an AI answered', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    providers.gemini.mockRejectedValue(new LlmError('timeout'));
+    providers.groq.mockRejectedValue(new LlmError('timeout'));
+    await askAssistant(contents, 'fuite d’eau');
+
+    vi.stubEnv('NODE_ENV', 'development');
+    providers.gemini.mockResolvedValue(FROM_GEMINI);
+    await askAssistant(contents, 'fuite d’eau');
+    vi.unstubAllEnvs();
+
+    expect(warn).not.toHaveBeenCalled();
+  });
+
   it('asks more when the fallback finds no category', async () => {
     providers.gemini.mockRejectedValue(new LlmError('not_configured'));
     providers.groq.mockRejectedValue(new LlmError('not_configured'));
