@@ -71,9 +71,9 @@ describe('SYSTEM_PROMPT', () => {
 });
 
 describe('FEW_SHOT_EXAMPLES', () => {
-  it('has between 4 and 11 examples', () => {
+  it('has between 4 and 18 examples', () => {
     expect(FEW_SHOT_EXAMPLES.length).toBeGreaterThanOrEqual(4);
-    expect(FEW_SHOT_EXAMPLES.length).toBeLessThanOrEqual(11);
+    expect(FEW_SHOT_EXAMPLES.length).toBeLessThanOrEqual(18);
   });
 
   it('has an example of every safety value, and a refusal always has no category and the action answer', () => {
@@ -137,7 +137,9 @@ describe('FEW_SHOT_EXAMPLES', () => {
   });
 
   it('asks the model to write derja in this style', () => {
-    expect(SYSTEM_PROMPT).toMatch(/In derja, write like a Tunisian talking, in this style/);
+    expect(SYSTEM_PROMPT).toMatch(
+      /In derja, write like a Tunisian talking, in the script of the client/,
+    );
     for (const word of ['Fhemtek', 'matmess', 'a3mel l 7ajz', 'kallem', 'disjoncteur', 'فهمتك']) {
       expect(SYSTEM_PROMPT).toContain(word);
     }
@@ -314,13 +316,15 @@ describe('the simple diagnostic questions', () => {
     expect(SYSTEM_PROMPT).toMatch(/- summary: one short line about the problem/);
   });
 
-  it('has 2 conversations of 3 turns, in derja in Latin letters and in French', () => {
-    expect(MULTI_TURN_EXAMPLES).toHaveLength(2);
+  it('has 4 conversations: derja in Latin letters, French, derja in Arabic letters, and French then Arabic letters', () => {
+    expect(MULTI_TURN_EXAMPLES).toHaveLength(4);
     expect(MULTI_TURN_EXAMPLES.map(({ turns }) => turns[0].reply.language)).toEqual([
       'derja',
       'fr',
+      'derja',
+      'fr',
     ]);
-    for (const { turns } of MULTI_TURN_EXAMPLES) expect(turns).toHaveLength(3);
+    expect(MULTI_TURN_EXAMPLES.map(({ turns }) => turns.length)).toEqual([3, 3, 3, 2]);
   });
 
   it.each(MULTI_TURN_EXAMPLES.map(({ turns }, index) => [index, turns] as const))(
@@ -329,13 +333,14 @@ describe('the simple diagnostic questions', () => {
       for (const { user, reply } of turns) {
         expect(chatReplySchema.parse(reply), user).toEqual(reply);
       }
-      const [first, second, last] = turns.map(({ reply }) => reply);
-      for (const question of [first, second]) {
+      const replies = turns.map(({ reply }) => reply);
+      const last = replies[replies.length - 1];
+      for (const question of replies.slice(0, -1)) {
         expect(question.action).toBe('ask_more');
         expect(question.category).toBeNull();
         expect(question.summary).toBeNull();
         expect(question.quickReplies?.length).toBeGreaterThanOrEqual(2);
-        expect(question.reply.match(/\?/g)).toHaveLength(1);
+        expect(question.reply.match(/[?؟]/g)).toHaveLength(1);
       }
       expect(last.action).toBe('suggest_providers');
       expect(last.category).not.toBeNull();
@@ -352,6 +357,39 @@ describe('the simple diagnostic questions', () => {
     expect(turns[2].reply.reply).toMatch(/a3mel l 7ajz/);
     expect(text).not.toMatch(/Mafhoum|inti tconfirmi|3ayet/);
     expect(/[؀-ۿ]/.test(text)).toBe(false);
+  });
+
+  it('has a conversation in derja in Arabic letters, all the way, in the corrected style', () => {
+    const arabic = MULTI_TURN_EXAMPLES[2].turns;
+    const text = JSON.stringify(arabic);
+
+    expect(arabic[0].reply.reply).toMatch(/^فهمتك/);
+    expect(arabic[2].reply.reply).toMatch(/اعمل الحجز/);
+    expect(/[A-Za-z]/.test(arabic.map(({ reply }) => reply.reply).join(' '))).toBe(false);
+    expect(text).toContain('الضو');
+  });
+
+  it('has a conversation where the client changes from French to derja in Arabic letters', () => {
+    const [french, arabic] = MULTI_TURN_EXAMPLES[3].turns;
+
+    expect(french.reply.language).toBe('fr');
+    expect(/[؀-ۿ]/.test(french.user + french.reply.reply)).toBe(false);
+    expect(arabic.reply.language).toBe('derja');
+    expect(/[؀-ۿ]/.test(arabic.user)).toBe(true);
+    expect(/[A-Za-z]/.test(arabic.reply.reply)).toBe(false);
+  });
+
+  it('puts the script rule first, and gives examples of derja in Arabic letters', () => {
+    expect(SYSTEM_PROMPT.indexOf('FIRST RULE, ABOVE ALL OTHERS')).toBeGreaterThan(-1);
+    expect(SYSTEM_PROMPT.indexOf('FIRST RULE')).toBeLessThan(SYSTEM_PROMPT.indexOf('Your job:'));
+    expect(SYSTEM_PROMPT).toMatch(/language AND the script of the client's LAST message/);
+    expect(SYSTEM_PROMPT).toMatch(/even when the earlier messages/);
+    for (const user of ['عسلامة', 'لافابو يقطر']) {
+      expect(
+        FEW_SHOT_EXAMPLES.some((example) => example.user === user),
+        user,
+      ).toBe(true);
+    }
   });
 
   it('answers in the script of the client, quick replies included, in every example', () => {

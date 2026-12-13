@@ -203,7 +203,9 @@ describe('keywordFallback: the category of the message, in every language', () =
   it.each([
     ["Il y a une fuite sous l'évier", 'plumbing', 'fr', 'fr'],
     ['My tap is leaking', 'plumbing', 'en', 'en'],
-    ['عندي تسرب في الحنفية', 'plumbing', 'derja', 'derjaAr'],
+    ['عندي مشكل في الحنفية', 'plumbing', 'derja', 'derjaAr'],
+    // "عندي" alone is standard Arabic too: without a derja word the reply is standard Arabic.
+    ['عندي تسرب في الحنفية', 'plumbing', 'ar', 'ar'],
     ['الحنفية فيها تسرب', 'plumbing', 'ar', 'ar'],
     ['3andi mochkla fel kahraba', 'electricity', 'derja', 'derjaLatin'],
     ['الضو يقطع كل شوية في الدار', 'electricity', 'derja', 'derjaAr'],
@@ -382,8 +384,34 @@ describe('detectScript', () => {
     ['شنوة المشكل', 'derjaAr'],
     ['المكيف في غرفتي ما يبردش', 'derjaAr'],
     ['', 'fr'],
+    // The five messages of the language bug on the phone.
+    ["Fuite d'eau sous l'evier", 'fr'],
+    ['عندي مشكل فل لافابو', 'derjaAr'],
+    ['3andi mochkla fel robinet', 'derjaLatin'],
+    ['my sink is leaking', 'en'],
+    ['عندي تسرب ماء تحت الحوض', 'ar'],
   ] as const)('"%s" is %s', (message, script) => {
     expect(detectScript(message)).toBe(script);
+  });
+});
+
+// The same five messages through the whole fallback: the reply has the language, the script and the
+// template of the client's message (derja Arabic only when a derja word is there).
+describe('keywordFallback: the five messages of the language bug', () => {
+  const ARABIC_LETTERS = /[؀-ۿ]/;
+
+  it.each([
+    ["Fuite d'eau sous l'evier", 'fr', false, /^Compris, c’est pour la plomberie/],
+    ['عندي مشكل فل لافابو', 'derja', true, /^شنوّة المشكل بالضبط/],
+    ['3andi mochkla fel robinet', 'derja', false, /^Fhemtek, 3andek mochkla fel plombier/],
+    ['my sink is leaking', 'en', false, /^Got it, this is about plumbing/],
+    ['عندي تسرب ماء تحت الحوض', 'ar', true, /^فهمت، الأمر يتعلق بالسباكة/],
+  ] as const)('"%s" → %s', (message, language, arabic, template) => {
+    const answer = keywordFallback(message);
+
+    expect(answer.language).toBe(language);
+    expect(ARABIC_LETTERS.test(answer.reply)).toBe(arabic);
+    expect(answer.reply).toMatch(template);
   });
 });
 
