@@ -45,7 +45,11 @@ const DERJA_ARABIC_WORDS = new Set(
     'علاش',
     'توا',
     'برشا',
-    'عندي',
+    // "مشكل" (a problem, masculine), "فل" (fel, in the) and "لافابو" (the faucet) are derja. "عندي" is
+    // NOT here: standard Arabic says it too, so it does not make a message derja.
+    'مشكل',
+    'فل',
+    'لافابو',
     'نحب',
     'باش',
     'موش',
