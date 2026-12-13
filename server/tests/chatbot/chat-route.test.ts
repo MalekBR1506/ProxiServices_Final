@@ -1644,3 +1644,94 @@ describe('POST /api/chat: questions with quick replies, then providers with a su
     expect(other).toMatchObject({ action: 'answer', quickReplies: [], summary: null });
   });
 });
+
+// The language and the script of the answer. The model is a fake here: these tests check what the
+// route does with its answer (the prompt itself is checked in prompt.test.ts).
+describe('POST /api/chat: the script of the answer follows the last message', () => {
+  const ARABIC = /[؀-ۿ]/;
+  const LATIN_DERJA = {
+    ...GOOD,
+    reply: 'Marhba bik. Chnowa l mochkla 3andek fel dar ?',
+    category: null,
+    action: 'ask_more',
+    language: 'derja',
+  };
+  const ARABIC_DERJA = {
+    ...GOOD,
+    reply: 'مرحبا بيك، شنوّة المشكل عندك في الدار ؟',
+    category: null,
+    action: 'ask_more',
+    language: 'derja',
+  };
+
+  it.each([
+    ['عسلامة', true],
+    ['لافابو يقطر', true],
+    ['3andi mochkla fel robinet', false],
+    ["Fuite d'eau sous l'evier", false],
+  ])('"%s": an answer in the right script is sent as it is', async (message, arabic) => {
+    sdk.generateContent.mockResolvedValue(
+      asModelAnswer(arabic ? ARABIC_DERJA : { ...LATIN_DERJA, reply: 'Bonjour, quel problème ?' }),
+    );
+
+    const body = await (await send({ message })).json();
+
+    expect(ARABIC.test(body.reply)).toBe(arabic);
+    expect(sdk.generateContent).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks the model again with a correction hint when the answer is in Latin letters for an Arabic message', async () => {
+    sdk.generateContent
+      .mockResolvedValueOnce(asModelAnswer(LATIN_DERJA))
+      .mockResolvedValueOnce(asModelAnswer(ARABIC_DERJA));
+
+    const body = await (await send({ message: 'عسلامة' })).json();
+
+    expect(body.reply).toBe(ARABIC_DERJA.reply);
+    expect(sdk.generateContent).toHaveBeenCalledTimes(2);
+    expect(sentTexts(1).at(-1)).toMatch(/^عسلامة\n\n\[Correction: .*Arabic letters/);
+    expect(sentTexts(0).at(-1)).toBe('عسلامة');
+  });
+
+  it('answers with the template in Arabic letters when the model keeps the wrong script', async () => {
+    sdk.generateContent.mockResolvedValue(asModelAnswer(LATIN_DERJA));
+
+    const response = await send({ message: 'لافابو يقطر' });
+    const body = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(ARABIC.test(body.reply)).toBe(true);
+    expect(body.language).toBe('derja');
+    expect(sdk.generateContent).toHaveBeenCalledTimes(2);
+  });
+
+  it('follows the last message when the client changes from French to Arabic letters in one conversation', async () => {
+    sdk.generateContent
+      .mockResolvedValueOnce(
+        asModelAnswer({ ...LATIN_DERJA, reply: 'Bonjour, quel problème ?', language: 'fr' }),
+      )
+      .mockResolvedValueOnce(asModelAnswer(LATIN_DERJA))
+      .mockResolvedValueOnce(asModelAnswer(ARABIC_DERJA));
+
+    const first = await (await send({ message: 'Bonjour' })).json();
+    const second = await (
+      await send({ message: 'عسلامة', conversationId: first.conversationId })
+    ).json();
+
+    expect(ARABIC.test(first.reply)).toBe(false);
+    expect(ARABIC.test(second.reply)).toBe(true);
+    // The second request carries the French turn as history, and the hint on its last message only.
+    expect(sentTexts(1).at(-1)).toBe('عسلامة');
+    expect(sentTexts(2).at(-1)).toMatch(/\[Correction:/);
+  });
+
+  it('does not save the correction hint in the conversation', async () => {
+    sdk.generateContent
+      .mockResolvedValueOnce(asModelAnswer(LATIN_DERJA))
+      .mockResolvedValueOnce(asModelAnswer(ARABIC_DERJA));
+
+    await send({ message: 'عسلامة' });
+
+    expect(db.messages.map((message) => message.content).join(' ')).not.toContain('Correction');
+  });
+});
