@@ -53,7 +53,8 @@ async function answerOf(response: Response) {
 }
 
 // The model is Gemini on both attempts, then Groq (down by default), then the keyword fallback.
-const MESSAGE = { message: 'عندي مشكل في robinet الماء' };
+// In Latin letters like the replies below: a reply in the wrong script is asked again (assistant.ts).
+const MESSAGE = { message: '3andi mochkla fi robinet el ma' };
 
 describe('bad model replies are never sent to the app', () => {
   const badReplies: [string, unknown][] = [
