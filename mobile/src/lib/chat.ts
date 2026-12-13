@@ -1,0 +1,73 @@
+import { api } from '@/lib/api';
+
+// The chat with the assistant (M10): the types of POST /api/chat (docs/api-contract.md, "Chat") and the
+// small rules of the screen that do not need React, so they are tested alone (__tests__/chat.test.ts).
+
+// A provider suggested by the assistant (only shown from step 4).
+export type ChatProvider = {
+  id: string;
+  name: string;
+  rating: number;
+  reviewCount: number;
+  distanceKm: number | null;
+  priceMin: number | null;
+};
+
+// The answer of the server, as it is in the contract. `summary` can be null (decided in M10): the
+// code never needs it to be there.
+export type ChatAnswer = {
+  conversationId: string;
+  reply: string;
+  category: string | null;
+  urgency: 'low' | 'normal' | 'urgent';
+  action: 'ask_more' | 'suggest_providers' | 'open_booking' | 'answer';
+  language: 'fr' | 'ar' | 'derja' | 'en';
+  quickReplies: string[];
+  summary: string | null;
+  providers: ChatProvider[];
+};
+
+// One bubble of the list. The assistant bubble keeps its whole answer for the next steps
+// (suggestions, chips, booking).
+export type ChatMessage = {
+  id: string;
+  role: 'user' | 'assistant';
+  text: string;
+  answer?: ChatAnswer;
+};
+
+// The server refuses a message longer than this (after the spaces around it are removed).
+export const MAX_MESSAGE_LENGTH = 1000;
+
+// The text to send, or null when there is nothing to send (empty or only spaces).
+export function cleanMessage(text: string): string | null {
+  const clean = text.trim();
+  return clean.length === 0 ? null : clean.slice(0, MAX_MESSAGE_LENGTH);
+}
+
+// The conversation is started by the first answer, then the app sends its id with every next message.
+export function sendChatMessage(
+  message: string,
+  conversationId: string | null,
+  signal?: AbortSignal,
+): Promise<ChatAnswer> {
+  return api.post<ChatAnswer>(
+    '/api/chat',
+    conversationId === null ? { message } : { message, conversationId },
+    { signal },
+  );
+}
+
+export function userMessage(id: string, text: string): ChatMessage {
+  return { id, role: 'user', text };
+}
+
+export function assistantMessage(id: string, answer: ChatAnswer): ChatMessage {
+  return { id, role: 'assistant', text: answer.reply, answer };
+}
+
+// The conversation id to keep after a failed call: a conversation the server does not know any more
+// (404) is forgotten, so the retry starts a new one instead of failing again.
+export function conversationAfterError(code: string, current: string | null): string | null {
+  return code === 'NOT_FOUND' ? null : current;
+}

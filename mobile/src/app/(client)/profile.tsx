@@ -13,9 +13,13 @@ export default function ProfileScreen() {
   return (
     <Screen tabBar contentStyle={{ gap: spacing.lg }}>
       <AccountSection />
-      {/* Developer shortcut: not in production builds. */}
+      {/* Developer shortcuts: not in production builds. */}
       {__DEV__ ? (
         <Button label="UI kit (dev)" variant="secondary" onPress={() => router.push('/ui-kit')} />
+      ) : null}
+      {/* Temporary: remove it when the Home button of the assistant is wired (Rania's Home). */}
+      {__DEV__ ? (
+        <Button label="Assistant (dev)" variant="secondary" onPress={() => router.push('/chat')} />
       ) : null}
     </Screen>
   );

@@ -1,0 +1,87 @@
+import { api } from '@/lib/api';
+import {
+  MAX_MESSAGE_LENGTH,
+  assistantMessage,
+  cleanMessage,
+  conversationAfterError,
+  sendChatMessage,
+  userMessage,
+  type ChatAnswer,
+} from '@/lib/chat';
+
+const ANSWER: ChatAnswer = {
+  conversationId: 'conv-1',
+  reply: 'Fhemtek. Hethom plombiers 9rab lik.',
+  category: 'plumbing',
+  urgency: 'normal',
+  action: 'suggest_providers',
+  language: 'derja',
+  quickReplies: [],
+  summary: null,
+  providers: [],
+};
+
+describe('cleanMessage', () => {
+  it('removes the spaces around the text', () => {
+    expect(cleanMessage('  fuite fel robinet \n')).toBe('fuite fel robinet');
+  });
+
+  it.each(['', '   ', '\n\t'])('is null for nothing to send (%j)', (text) => {
+    expect(cleanMessage(text)).toBeNull();
+  });
+
+  it('keeps at most the 1000 characters the server accepts', () => {
+    const long = 'a'.repeat(MAX_MESSAGE_LENGTH + 50);
+    expect(cleanMessage(long)).toHaveLength(MAX_MESSAGE_LENGTH);
+  });
+});
+
+describe('sendChatMessage', () => {
+  const post = jest.spyOn(api, 'post');
+
+  beforeEach(() => {
+    post.mockReset();
+    post.mockResolvedValue(ANSWER);
+  });
+
+  it('starts a conversation: no conversationId in the body', async () => {
+    await expect(sendChatMessage('bonjour', null)).resolves.toBe(ANSWER);
+    expect(post).toHaveBeenCalledWith('/api/chat', { message: 'bonjour' }, { signal: undefined });
+    expect(post.mock.calls[0][1]).not.toHaveProperty('conversationId');
+  });
+
+  it('continues a conversation: sends its id with the message', async () => {
+    await sendChatMessage('depuis hier', 'conv-1');
+    expect(post).toHaveBeenCalledWith(
+      '/api/chat',
+      { message: 'depuis hier', conversationId: 'conv-1' },
+      { signal: undefined },
+    );
+  });
+});
+
+describe('the bubbles', () => {
+  it('a user bubble is the text of the user', () => {
+    expect(userMessage('m1', 'bonjour')).toEqual({ id: 'm1', role: 'user', text: 'bonjour' });
+  });
+
+  it('an assistant bubble shows the reply and keeps the whole answer, even with a null summary', () => {
+    const bubble = assistantMessage('m2', ANSWER);
+    expect(bubble.role).toBe('assistant');
+    expect(bubble.text).toBe(ANSWER.reply);
+    expect(bubble.answer?.summary).toBeNull();
+  });
+});
+
+describe('conversationAfterError', () => {
+  it('forgets a conversation that the server does not know (404)', () => {
+    expect(conversationAfterError('NOT_FOUND', 'conv-1')).toBeNull();
+  });
+
+  it.each(['NETWORK_ERROR', 'RATE_LIMITED', 'INTERNAL_ERROR'])(
+    'keeps the conversation after %s',
+    (code) => {
+      expect(conversationAfterError(code, 'conv-1')).toBe('conv-1');
+    },
+  );
+});
