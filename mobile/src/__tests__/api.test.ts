@@ -457,6 +457,36 @@ describe('the 15 second timeout', () => {
     expect((await pending).message).toMatch(/timed out/i);
   });
 
+  it('waits for a longer timeoutMs and reports it in the message', async () => {
+    hangingFetch();
+
+    const pending = failure(api.post('/api/chat', { message: 'bonjour' }, { timeoutMs: 25_000 }));
+    await jest.advanceTimersByTimeAsync(API_TIMEOUT_MS);
+    expect((fetchMock.mock.calls[0][1].signal as AbortSignal).aborted).toBe(false);
+
+    await jest.advanceTimersByTimeAsync(25_000 - API_TIMEOUT_MS);
+    const error = await pending;
+
+    expect((fetchMock.mock.calls[0][1].signal as AbortSignal).aborted).toBe(true);
+    expect(error.code).toBe('NETWORK_ERROR');
+    expect(error.message).toBe('The request timed out after 25 seconds');
+  });
+
+  it('accepts timeoutMs on every helper and keeps 15 seconds when it is not given', async () => {
+    hangingFetch();
+
+    const pending = failure(api.get('/api/health', { timeoutMs: 2_000 }));
+    await jest.advanceTimersByTimeAsync(2_000);
+
+    expect((await pending).message).toBe('The request timed out after 2 seconds');
+
+    fetchMock.mockClear();
+    hangingFetch();
+    const other = failure(api.get('/api/health'));
+    await jest.advanceTimersByTimeAsync(API_TIMEOUT_MS);
+    expect((await other).message).toBe('The request timed out after 15 seconds');
+  });
+
   it('does not sign out on a timeout', async () => {
     currentToken = 'token-a';
     hangingFetch();
