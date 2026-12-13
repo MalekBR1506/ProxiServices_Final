@@ -57,8 +57,13 @@ export default function ChatScreen() {
       style={{ flex: 1, backgroundColor: palette.screen }}
     >
       <StatusBar style={isDark ? 'light' : 'dark'} />
+      {/* The top bar has a solid background above the list: the messages and the title scroll under it
+          and never show through. */}
       <View
         style={{
+          zIndex: 1,
+          elevation: 1,
+          backgroundColor: palette.screen,
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'space-between',
@@ -110,7 +115,7 @@ export default function ChatScreen() {
         ListHeaderComponent={header}
         ListFooterComponent={footer ?? undefined}
         keyboardShouldPersistTaps="handled"
-        style={{ flex: 1 }}
+        style={{ flex: 1, overflow: 'hidden' }}
         contentContainerStyle={{ paddingHorizontal: spacing.page, gap: spacing.md }}
       />
 
