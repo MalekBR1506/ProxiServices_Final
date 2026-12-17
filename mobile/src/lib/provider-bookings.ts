@@ -20,6 +20,8 @@ export type ProviderBooking = {
   scheduledAt: string;
   address: string;
   description: string;
+  // ISO date of the end of the job, null until the booking is COMPLETED.
+  completedAt: string | null;
   // The phone is null when the client deleted their account.
   client: { id: string; name: string; phone: string | null };
   // null when the booking was made without a chosen service.
@@ -191,4 +193,46 @@ export function jobErrorMessage(code: string): string {
   if (code === 'INVALID_TRANSITION') return 'Ce travail a déjà changé de statut.';
   if (code === 'NOT_FOUND') return 'Travail introuvable.';
   return errorMessage(code);
+}
+
+// ---------- Counters ----------
+
+export type BookingCounters = {
+  pending: number;
+  active: number;
+  completedThisMonth: number;
+};
+
+// The three numbers at the top of the screen: the requests waiting, the jobs under way, and the jobs
+// finished in the current month (by `completedAt`, in the time zone of the phone).
+export function bookingCounters(items: ProviderBooking[], now: Date = new Date()): BookingCounters {
+  const counters: BookingCounters = { pending: 0, active: 0, completedThisMonth: 0 };
+  for (const booking of items) {
+    if (booking.status === 'PENDING') {
+      counters.pending += 1;
+    } else if (booking.status === 'ACCEPTED' || booking.status === 'IN_PROGRESS') {
+      counters.active += 1;
+    } else if (booking.status === 'COMPLETED' && booking.completedAt !== null) {
+      const done = new Date(booking.completedAt);
+      if (done.getFullYear() === now.getFullYear() && done.getMonth() === now.getMonth()) {
+        counters.completedThisMonth += 1;
+      }
+    }
+  }
+  return counters;
+}
+
+export const COUNTER_LABELS = {
+  pending: 'En attente',
+  active: 'En cours',
+  completedThisMonth: 'Terminées ce mois-ci',
+} as const;
+
+// The entries of the StatRow, in the order of the screen.
+export function counterStats(counters: BookingCounters): { value: string; label: string }[] {
+  return [
+    { value: String(counters.pending), label: COUNTER_LABELS.pending },
+    { value: String(counters.active), label: COUNTER_LABELS.active },
+    { value: String(counters.completedThisMonth), label: COUNTER_LABELS.completedThisMonth },
+  ];
 }

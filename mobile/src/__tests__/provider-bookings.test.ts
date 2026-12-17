@@ -1,4 +1,6 @@
 import {
+  bookingCounters,
+  counterStats,
   jobBody,
   jobErrorMessage,
   jobAccessibilityLabel,
@@ -20,6 +22,7 @@ const booking = (overrides: Partial<ProviderBooking> = {}): ProviderBooking => (
   scheduledAt: new Date(2026, 11, 2, 9, 30).toISOString(),
   address: '17 Avenue de la Liberté, Ben Arous',
   description: 'Fuite sous le lavabo',
+  completedAt: null,
   client: { id: 'c1', name: 'Amine Gharbi', phone: '+21622123456' },
   service: { id: 's1', title: 'Réparation de fuite', priceMin: '70.000', priceMax: '70.000' },
   ...overrides,
@@ -135,5 +138,54 @@ describe('start and complete', () => {
     expect(jobErrorMessage('INVALID_TRANSITION')).toBe('Ce travail a déjà changé de statut.');
     expect(jobErrorMessage('NOT_FOUND')).toBe('Travail introuvable.');
     expect(jobErrorMessage('NETWORK_ERROR')).not.toBe('');
+  });
+});
+
+describe('bookingCounters', () => {
+  const now = new Date(2026, 11, 17, 12, 0);
+  const done = (id: string, at: Date | null) =>
+    booking({ id, status: 'COMPLETED', completedAt: at ? at.toISOString() : null });
+
+  it('counts the pending, the active and the completed of this month', () => {
+    const items = [
+      booking({ id: 'p1', status: 'PENDING' }),
+      booking({ id: 'p2', status: 'PENDING' }),
+      booking({ id: 'a', status: 'ACCEPTED' }),
+      booking({ id: 'i', status: 'IN_PROGRESS' }),
+      booking({ id: 'd', status: 'DECLINED' }),
+      booking({ id: 'x', status: 'CANCELLED' }),
+      done('c1', new Date(2026, 11, 3, 16, 0)),
+      done('c2', new Date(2026, 11, 7, 11, 0)),
+    ];
+    expect(bookingCounters(items, now)).toEqual({ pending: 2, active: 2, completedThisMonth: 2 });
+  });
+
+  it('leaves out the jobs of another month or year, and the ones without an end date', () => {
+    const items = [
+      done('last-month', new Date(2026, 10, 26, 11, 0)),
+      done('same-month-last-year', new Date(2025, 11, 10, 11, 0)),
+      done('no-date', null),
+    ];
+    expect(bookingCounters(items, now).completedThisMonth).toBe(0);
+  });
+
+  it('takes the first and the last moment of the month', () => {
+    const items = [
+      done('first', new Date(2026, 11, 1, 0, 0)),
+      done('last', new Date(2026, 11, 31, 23, 59)),
+      done('before', new Date(2026, 10, 30, 23, 59)),
+      done('after', new Date(2027, 0, 1, 0, 0)),
+    ];
+    expect(bookingCounters(items, now).completedThisMonth).toBe(2);
+  });
+
+  it('gives zeros for no booking and writes the three stats', () => {
+    const zero = bookingCounters([], now);
+    expect(zero).toEqual({ pending: 0, active: 0, completedThisMonth: 0 });
+    expect(counterStats({ pending: 1, active: 2, completedThisMonth: 3 })).toEqual([
+      { value: '1', label: 'En attente' },
+      { value: '2', label: 'En cours' },
+      { value: '3', label: 'Terminées ce mois-ci' },
+    ]);
   });
 });

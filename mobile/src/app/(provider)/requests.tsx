@@ -3,10 +3,12 @@ import { ActivityIndicator, RefreshControl, SectionList, Text, View } from 'reac
 import { RequestCard } from '@/components/bookings/RequestCard';
 import { useProviderBookings } from '@/components/bookings/useProviderBookings';
 import { useTabBarClearance } from '@/components/navigation/FloatingTabBar';
-import { EmptyState, ErrorState, LoadingState, Screen, useToast } from '@/components/ui';
+import { EmptyState, ErrorState, LoadingState, Screen, StatRow, useToast } from '@/components/ui';
 import {
   ACCEPT_SUCCESS,
   answerErrorMessage,
+  bookingCounters,
+  counterStats,
   DECLINE_SUCCESS,
   JOB_SUCCESS,
   jobErrorMessage,
@@ -75,10 +77,13 @@ export default function RequestsScreen() {
       : [];
 
   const header = (
-    <View style={{ paddingBottom: spacing.md }}>
+    <View style={{ gap: spacing.lg, paddingBottom: spacing.md }}>
       <Text accessibilityRole="header" style={[typography.title, { color: colors.text }]}>
         {REQUESTS_TITLE}
       </Text>
+      {bookings.status === 'ready' ? (
+        <StatRow testID="request-counters" stats={counterStats(bookingCounters(bookings.items))} />
+      ) : null}
     </View>
   );
 

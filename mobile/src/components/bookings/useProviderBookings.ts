@@ -144,13 +144,21 @@ export function useProviderBookings() {
   // Starts or completes a job (PATCH). No guess here: the row takes the status the server answers. A
   // failure is thrown as the ApiError, for the screen to show.
   const advance = useCallback(async (id: string, action: JobAction) => {
-    const body = await api.patch<{ booking: { id: string; status: ProviderBooking['status'] } }>(
-      answerPath(id),
-      jobBody(action),
-    );
+    const body = await api.patch<{
+      booking: { id: string; status: ProviderBooking['status']; completedAt?: string | null };
+    }>(answerPath(id), jobBody(action));
+    // The status and the end date the server answers: the counters read them.
     setState((previous) => ({
       ...previous,
-      items: applyStatus(previous.items, id, body.booking.status),
+      items: previous.items.map((item) =>
+        item.id === id
+          ? {
+              ...item,
+              status: body.booking.status,
+              completedAt: body.booking.completedAt ?? item.completedAt,
+            }
+          : item,
+      ),
     }));
   }, []);
 
