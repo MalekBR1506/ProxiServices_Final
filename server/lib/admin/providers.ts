@@ -119,7 +119,8 @@ export async function changeProviderStatus(
 
   return prisma.$transaction(async (tx): Promise<ChangeResult> => {
     const { count } = await tx.providerProfile.updateMany({
-      where: { id, status: { in: [...from] } },
+      // A deleted account is never given back to the search (R17): approving it is a conflict.
+      where: { id, status: { in: [...from] }, user: { deletedAt: null } },
       data: { status: to },
     });
 
