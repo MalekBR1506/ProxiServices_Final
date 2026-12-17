@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 
 import { Avatar, Button, Card, Sheet } from '@/components/ui';
@@ -14,6 +15,8 @@ import { authStrings } from './strings';
 // `title` is the heading of the tab: "Profil" for a client and a provider, "Résumé" for an admin.
 export function AccountSection({ title = authStrings.profileTitle }: Readonly<{ title?: string }>) {
   const { colors, typography, spacing, auth } = useTheme();
+  // Renders again when the language changes (authStrings reads the current language).
+  useTranslation();
   const { user, signOut } = useAuth();
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);

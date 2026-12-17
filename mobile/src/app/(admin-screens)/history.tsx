@@ -1,5 +1,6 @@
 import Feather from '@expo/vector-icons/Feather';
 import { useRouter } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useState } from 'react';
 import {
@@ -23,6 +24,7 @@ import { minTouchTarget, useTheme } from '@/lib/theme';
 // an admin can open it (lib/auth-routes.ts).
 export default function HistoryScreen() {
   const router = useRouter();
+  const { t } = useTranslation();
   const { colors, typography, spacing, radius } = useTheme();
   const insets = useSafeAreaInsets();
   const [filter, setFilter] = useState<LogFilter>('all');
@@ -37,7 +39,7 @@ export default function HistoryScreen() {
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Retour"
+          accessibilityLabel={t('buttons.back')}
           hitSlop={spacing.sm}
           onPress={() => (router.canGoBack() ? router.back() : router.replace('/overview'))}
           style={{
@@ -60,14 +62,14 @@ export default function HistoryScreen() {
           numberOfLines={2}
           style={[typography.title, { color: colors.text, flex: 1 }]}
         >
-          Historique des actions
+          {t('admin.history.title')}
         </Text>
       </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
         {LOG_FILTERS.map((entry) => (
           <Chip
             key={entry.value}
-            label={entry.label}
+            label={t(entry.labelKey)}
             selected={filter === entry.value}
             onPress={() => setFilter(entry.value)}
           />
@@ -90,7 +92,7 @@ export default function HistoryScreen() {
           >
             {loadErrorMessage(log.errorCode)}
           </Text>
-          <Button label="Réessayer" variant="primary" size="sm" onPress={log.retry} />
+          <Button label={t('buttons.retry')} variant="primary" size="sm" onPress={log.retry} />
         </View>
       </Card>
     );
@@ -103,10 +105,10 @@ export default function HistoryScreen() {
             accessibilityRole="header"
             style={[typography.heading, { color: colors.text, textAlign: 'center' }]}
           >
-            Aucune action pour l&apos;instant
+            {t('admin.history.emptyTitle')}
           </Text>
           <Text style={[typography.body, { color: colors.textMuted, textAlign: 'center' }]}>
-            Les actions des administrateurs apparaîtront ici.
+            {t('admin.history.emptyText')}
           </Text>
         </View>
       </Card>
@@ -118,10 +120,10 @@ export default function HistoryScreen() {
       <Text style={[typography.small, { color: colors.error }]} accessibilityRole="alert">
         {loadErrorMessage(log.errorCode)}
       </Text>
-      <Button label="Réessayer" variant="primary" size="sm" onPress={log.retry} />
+      <Button label={t('buttons.retry')} variant="primary" size="sm" onPress={log.retry} />
     </View>
   ) : log.loadingMore ? (
-    <View style={{ paddingTop: spacing.md }} accessibilityLabel="Chargement de la suite">
+    <View style={{ paddingTop: spacing.md }} accessibilityLabel={t('admin.history.loadingMore')}>
       <ActivityIndicator color={colors.primary} />
     </View>
   ) : null;
@@ -159,12 +161,13 @@ export default function HistoryScreen() {
 
 // Placeholder rows with the layout of the real ones, while the first page loads.
 function Skeleton() {
+  const { t } = useTranslation();
   const { colors, spacing, radius } = useTheme();
   const block = { backgroundColor: colors.surfaceAlt, borderRadius: radius.thumbnail } as const;
 
   return (
     <View
-      accessibilityLabel="Chargement de l'historique"
+      accessibilityLabel={t('admin.history.loading')}
       accessibilityState={{ busy: true }}
       style={{ gap: spacing.md }}
     >
