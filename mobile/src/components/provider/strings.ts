@@ -40,6 +40,10 @@ export type ProviderStrings = {
   services: string;
   noPrice: string;
   noServices: string;
+  // The bottom bar: "À partir de" above the lowest price, and the booking button.
+  fromLabel: string;
+  book: string;
+  bookLabel: (name: string) => string;
   reviewsTitle: string;
   noReviews: string;
   noReviewsHint: string;
@@ -109,7 +113,7 @@ export function formatReviewDate(
 function make(
   base: Omit<
     ProviderStrings,
-    'price' | 'amount' | 'rating' | 'duration' | 'categoryName' | 'reviewDate'
+    'price' | 'amount' | 'rating' | 'duration' | 'categoryName' | 'reviewDate' | 'fromLabel'
   > & {
     unit: string;
     decimalSeparator: '.' | ',';
@@ -126,6 +130,7 @@ function make(
   return {
     ...texts,
     amount,
+    fromLabel: from,
     rating: (value) => value.toFixed(1).replace('.', decimalSeparator),
     price: (service) => priceText(service, number, unit, from, texts.noPrice),
     duration: (value) => `${value} ${minutes}`,
@@ -147,6 +152,8 @@ export const providerStringsByLocale: Record<ProviderLocale, ProviderStrings> = 
     services: 'Services',
     noPrice: 'Prix sur demande',
     noServices: 'Aucun service pour le moment.',
+    book: 'Réserver',
+    bookLabel: (name) => `Réserver ${name}`,
     reviewsTitle: "Ce qu'en disent les voisins",
     noReviews: "Pas encore d'avis",
     noReviewsHint: 'Les avis des clients apparaîtront ici après les premières interventions.',
@@ -192,6 +199,8 @@ export const providerStringsByLocale: Record<ProviderLocale, ProviderStrings> = 
     services: 'Services',
     noPrice: 'Price on request',
     noServices: 'No services yet.',
+    book: 'Book',
+    bookLabel: (name) => `Book ${name}`,
     reviewsTitle: 'What neighbours say',
     noReviews: 'No reviews yet',
     noReviewsHint: 'Client reviews will appear here after the first jobs.',
@@ -226,6 +235,8 @@ export const providerStringsByLocale: Record<ProviderLocale, ProviderStrings> = 
     services: 'الخدمات',
     noPrice: 'السعر عند الطلب',
     noServices: 'لا توجد خدمات حاليًا.',
+    book: 'احجز',
+    bookLabel: (name) => `احجز ${name}`,
     reviewsTitle: 'ماذا يقول الجيران',
     noReviews: 'لا توجد تقييمات بعد',
     noReviewsHint: 'ستظهر تقييمات العملاء هنا بعد الخدمات الأولى.',

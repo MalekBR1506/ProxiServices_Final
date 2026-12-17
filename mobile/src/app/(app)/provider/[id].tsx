@@ -1,7 +1,10 @@
 import Feather from '@expo/vector-icons/Feather';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useState } from 'react';
 import { I18nManager, Pressable, Text, View } from 'react-native';
 
+import { BookBar } from '@/components/provider/BookBar';
+import { bookingHref, canBook, dockPrice } from '@/components/provider/booking';
 import { ProviderHeader } from '@/components/provider/ProviderHeader';
 import { RatingSummary } from '@/components/provider/RatingSummary';
 import { ReviewList } from '@/components/provider/ReviewList';
@@ -9,6 +12,7 @@ import { ServiceList } from '@/components/provider/ServiceList';
 import { getProviderStrings } from '@/components/provider/strings';
 import { useProvider } from '@/components/provider/useProvider';
 import { EmptyState, ErrorState, LoadingState, Screen } from '@/components/ui';
+import { useAuth } from '@/lib/auth';
 import { minTouchTarget, useTheme } from '@/lib/theme';
 
 // Public page of one provider (docs/design/screens/04-provider.png), fed by GET /api/providers/{id}.
@@ -20,6 +24,8 @@ export default function ProviderScreen() {
   const { colors, typography, spacing } = useTheme();
   const strings = getProviderStrings();
   const { state, retry } = useProvider(id);
+  const { user } = useAuth();
+  const [barHeight, setBarHeight] = useState(0);
 
   const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
@@ -101,10 +107,31 @@ export default function ProviderScreen() {
     );
   }
 
+  // The booking bar: only for a client, and only once the provider is loaded.
+  const showBar = state.status === 'ready' && canBook(user?.role);
+
   return (
-    <Screen testID="provider-screen" contentStyle={{ gap: spacing.lg }}>
-      {back}
-      {body}
-    </Screen>
+    <View style={{ flex: 1 }}>
+      <Screen
+        testID="provider-screen"
+        // Leave room under the content for the booking bar.
+        contentStyle={{
+          gap: spacing.lg,
+          paddingBottom: showBar ? barHeight + spacing.xl : undefined,
+        }}
+      >
+        {back}
+        {body}
+      </Screen>
+      {state.status === 'ready' && showBar ? (
+        <BookBar
+          price={dockPrice(state.provider, strings)}
+          providerName={state.provider.name}
+          strings={strings}
+          onBook={() => router.push(bookingHref(state.provider.id))}
+          onHeight={setBarHeight}
+        />
+      ) : null}
+    </View>
   );
 }

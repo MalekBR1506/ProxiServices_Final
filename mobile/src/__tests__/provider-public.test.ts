@@ -1,3 +1,4 @@
+import { bookingHref, canBook, dockPrice } from '@/components/provider/booking';
 import { ratingBars } from '@/components/provider/ratings';
 import { providerStats } from '@/components/provider/stats';
 import {
@@ -360,5 +361,66 @@ describe('the review texts', () => {
       expect(strings.noReviews.trim()).not.toBe('');
       expect(strings.noReviewsHint.trim()).not.toBe('');
     }
+  });
+});
+
+describe('canBook', () => {
+  it('only a client books', () => {
+    expect(canBook('CLIENT')).toBe(true);
+    expect(canBook('PROVIDER')).toBe(false);
+    expect(canBook('ADMIN')).toBe(false);
+  });
+
+  it('nobody books when no one is logged in', () => {
+    expect(canBook(null)).toBe(false);
+    expect(canBook(undefined)).toBe(false);
+  });
+});
+
+describe('dockPrice (the bottom bar)', () => {
+  const { fr, en, ar } = providerStringsByLocale;
+
+  it('is "À partir de" and the lowest priceMin of the services', () => {
+    expect(dockPrice(provider(), fr)).toEqual({ label: 'À partir de', value: '25,5 DT' });
+    expect(dockPrice(provider(), en)).toEqual({ label: 'From', value: '25.5 DT' });
+    expect(dockPrice(provider(), ar)).toEqual({ label: 'ابتداءً من', value: '25,5 د.ت' });
+  });
+
+  it('ignores services without a priceMin', () => {
+    const services = [
+      { id: 'a', title: 'A', description: '', priceMin: null, priceMax: 5, durationMin: null },
+      { id: 'b', title: 'B', description: '', priceMin: 90, priceMax: null, durationMin: null },
+    ];
+
+    expect(dockPrice({ services }, fr)?.value).toBe('90 DT');
+  });
+
+  it('is null when no service has a price: nothing is made up', () => {
+    const services = [
+      { id: 'a', title: 'A', description: '', priceMin: null, priceMax: null, durationMin: null },
+    ];
+
+    expect(dockPrice({ services }, fr)).toBeNull();
+    expect(dockPrice({ services: [] }, fr)).toBeNull();
+  });
+});
+
+describe('bookingHref', () => {
+  it('opens /booking/new with the id of the provider profile', () => {
+    expect(bookingHref('profile-1')).toEqual({
+      pathname: '/booking/new',
+      params: { providerId: 'profile-1' },
+    });
+  });
+});
+
+describe('the booking button texts', () => {
+  it('says Réserver, Book and احجز, and names the provider for screen readers', () => {
+    const { fr, en, ar } = providerStringsByLocale;
+
+    expect([fr.book, en.book, ar.book]).toEqual(['Réserver', 'Book', 'احجز']);
+    expect(fr.bookLabel('Sami Trabelsi')).toBe('Réserver Sami Trabelsi');
+    expect(en.bookLabel('Sami Trabelsi')).toBe('Book Sami Trabelsi');
+    expect(ar.bookLabel('Sami')).toContain('Sami');
   });
 });
