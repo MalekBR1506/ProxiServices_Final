@@ -56,6 +56,7 @@ Every error has the same shape. `fields` is present only for validation errors.
 | 409  | `INVALID_TRANSITION`    | The booking (or the provider, for an admin) cannot go from its status to the requested one |
 | 409  | `BOOKING_NOT_COMPLETED` | A review was sent for a booking that is not `COMPLETED`                                    |
 | 409  | `REVIEW_ALREADY_EXISTS` | The booking already has a review                                                           |
+| 409  | `REPORT_ALREADY_EXISTS` | The client already reported this booking                                                   |
 | 500  | `INTERNAL_ERROR`        | A change and its log could not be saved: nothing was changed (see Admin)                   |
 
 The `message` is in English and meant for developers. The app shows its own translated text, chosen
@@ -220,14 +221,16 @@ Every route under `/api/admin/` is for admins only. The rules are the same for a
 - Every answer is `Cache-Control: no-store`.
 - Admin accounts can not be created through the API (register refuses `ADMIN`): the seed creates the
   demo admin `admin@proxiservice.tn`.
-- The routes of the reports (list, handle) are built by Imen (I18) and documented with them.
+- The routes of the reports (list, handle) are in "Reports" below.
 
-| Method  | Path                        | What it does                       |
-| ------- | --------------------------- | ---------------------------------- |
-| `GET`   | `/api/admin/stats`          | The numbers of the overview screen |
-| `GET`   | `/api/admin/providers`      | The providers, with their status   |
-| `PATCH` | `/api/admin/providers/[id]` | Approve or suspend a provider      |
-| `GET`   | `/api/admin/log`            | The log of what the admins did     |
+| Method  | Path                        | What it does                        |
+| ------- | --------------------------- | ----------------------------------- |
+| `GET`   | `/api/admin/stats`          | The numbers of the overview screen  |
+| `GET`   | `/api/admin/providers`      | The providers, with their status    |
+| `PATCH` | `/api/admin/providers/[id]` | Approve or suspend a provider       |
+| `GET`   | `/api/admin/log`            | The log of what the admins did      |
+| `GET`   | `/api/admin/reports`        | The reports of the clients          |
+| `PATCH` | `/api/admin/reports/[id]`   | Handle a report (change its status) |
 
 ### Stats
 
@@ -252,6 +255,7 @@ Everything is counted by the database. Every key is always present: a value with
         "CANCELLED": 1
       }
     },
+    "reports": { "open": 2 },
     "bookingsPerWeek": [
       { "weekStart": "2026-10-19", "count": 0 },
       { "weekStart": "2026-10-26", "count": 0 },
@@ -273,6 +277,7 @@ Everything is counted by the database. Every key is always present: a value with
 | `reviews`                     | Number of reviews, and the average rating rounded to 1 decimal (`null` when there is none) |
 | `bookings.byStatus`           | Bookings by status, the six values of `BookingStatus`                                      |
 | `bookings.thisWeek`           | Bookings **made** this week (`createdAt`); it is the last item of `bookingsPerWeek`        |
+| `reports.open`                | Reports still to handle: status `OPEN` or `IN_REVIEW`                                      |
 | `bookingsPerWeek`             | The last 8 weeks, **oldest first**, with `0` for a week without a booking                  |
 | `bookingsPerWeek[].weekStart` | The Monday of the week, `YYYY-MM-DD`                                                       |
 
@@ -281,8 +286,6 @@ Sunday at 23:59 in Tunis is in the old week, one made on Monday at 00:00 is in t
 
 Not in the answer yet:
 
-- `reports.open`: the reports are built by Imen (I18), who adds this number when the `Report` model
-  exists.
 - The bookings by trade ("Par métier" of the overview screen) and a choice of period (7 days,
   30 days, 12 months): on request, when the overview screen needs them.
 
@@ -1008,6 +1011,98 @@ No request body. Success: `200`. `updated` is the number of notifications that w
 | --------------------- | ------------- |
 | 401 `UNAUTHENTICATED` | Not logged in |
 
+## Reports
+
+A client can report a problem about one of their bookings (a provider who did not come, bad work, a
+price dispute). An admin reads the reports and handles them. A report is **text only**: there is no
+photo. Every answer of these routes is `Cache-Control: no-store`.
+
+A report has a `reason` (`NO_SHOW`, `BAD_WORK`, `PRICE_DISPUTE` or `OTHER`) and a `status`:
+
+- `OPEN`: just sent, nobody looked at it yet.
+- `IN_REVIEW`: an admin is handling it.
+- `RESOLVED` or `REJECTED`: closed. A closed report can not be changed again.
+
+### Report a problem
+
+`POST /api/reports` (client only). Body:
+
+| Field       | Type   | Rule                                                      |
+| ----------- | ------ | --------------------------------------------------------- |
+| `bookingId` | string | Required. A booking of the logged-in client               |
+| `reason`    | string | Required. `NO_SHOW`, `BAD_WORK`, `PRICE_DISPUTE`, `OTHER` |
+| `message`   | string | Required. 10 to 1000 characters, trimmed                  |
+
+The author is the logged-in user and the status always starts as `OPEN`: a `status` or a `reporterId`
+in the body is ignored. A client reports a booking once, whatever its status. Success: `201` with
+`{ "report": { "id", "bookingId", "reason", "message", "status", "createdAt" } }`.
+
+| Error                       | When                                                                             |
+| --------------------------- | -------------------------------------------------------------------------------- |
+| 400 `VALIDATION_ERROR`      | A field is missing or breaks a rule, or the body is not a JSON object            |
+| 401 `UNAUTHENTICATED`       | Not logged in                                                                    |
+| 403 `FORBIDDEN`             | The caller is a provider or an admin                                             |
+| 404 `NOT_FOUND`             | The booking does not exist, or it is not the client's (the same answer for both) |
+| 409 `REPORT_ALREADY_EXISTS` | The client already reported this booking                                         |
+
+### List the reports (admin)
+
+`GET /api/admin/reports` (admin only), newest first.
+
+| Parameter | Type    | Default | Rule                                                                         |
+| --------- | ------- | ------- | ---------------------------------------------------------------------------- |
+| `status`  | string  | all     | `OPEN`, `IN_REVIEW`, `RESOLVED` or `REJECTED` (capitals); no value lists all |
+| `page`    | integer | `1`     | 1 or more                                                                    |
+| `limit`   | integer | `20`    | from 1 to 50                                                                 |
+
+Success: `200` with `{ "items": [...], "page", "limit", "total" }`. An item:
+
+```json
+{
+  "id": "clx...",
+  "reason": "NO_SHOW",
+  "message": "The provider never came.",
+  "status": "OPEN",
+  "createdAt": "2026-12-17T10:00:00.000Z",
+  "updatedAt": "2026-12-17T10:00:00.000Z",
+  "reporter": { "id": "clx...", "name": "Leila Ben Salah" },
+  "booking": {
+    "id": "clx...",
+    "status": "ACCEPTED",
+    "scheduledAt": "2026-12-18T09:00:00.000Z",
+    "provider": { "id": "clx...", "name": "Sami Trabelsi" }
+  }
+}
+```
+
+The author and the provider are only `{ id, name }`: no email, phone or password hash.
+Errors: 400 for a bad `status`, `page` or `limit`; 401 and 403 as for every admin route.
+
+### Handle a report (admin)
+
+`PATCH /api/admin/reports/{id}` (admin only). Body `{ "status": "IN_REVIEW" | "RESOLVED" | "REJECTED",
+"note"? }`. `note` is optional (up to 500 characters) and is kept in the admin log. `OPEN` can not be
+asked for: a report never goes back to it. Success: `200` with `{ "report": <item as above> }`.
+
+| From                   | Can go to                           |
+| ---------------------- | ----------------------------------- |
+| `OPEN`                 | `IN_REVIEW`, `RESOLVED`, `REJECTED` |
+| `IN_REVIEW`            | `RESOLVED`, `REJECTED`              |
+| `RESOLVED`, `REJECTED` | nothing (closed)                    |
+
+**Every change is logged.** In the same database transaction as the change, the server writes one row
+of the admin log: `action` `REPORT_STATUS_CHANGED`, `targetType` `REPORT`, `targetId` the report id,
+`adminId` the admin who called, and a `note` like `OPEN -> RESOLVED`, followed by `: ` and the note of
+the admin when there is one. The status and its log row succeed or fail together. The change is one
+conditional update, so two admins who click at the same moment can not both win.
+
+| Error                    | When                                                                                     |
+| ------------------------ | ---------------------------------------------------------------------------------------- |
+| 400 `VALIDATION_ERROR`   | `status` is missing or not allowed, `note` is too long, or the body is not a JSON object |
+| 404 `NOT_FOUND`          | There is no report with this id                                                          |
+| 409 `INVALID_TRANSITION` | The report's status does not allow it (a closed report, or `IN_REVIEW` again)            |
+| 500 `INTERNAL_ERROR`     | The change or its log row failed: nothing was changed                                    |
+
 ## Database fields
 
 **Status: agreed with Rania (schema owner) on 2026-12-01.**
@@ -1024,6 +1119,12 @@ contract needs and that commit does not have yet:
   `PROVIDER_SUSPENDED`, `REPORT_STATUS_CHANGED`, `CHAT_FLAG_REVIEWED`), `targetType` (`PROVIDER`, `REPORT`,
   `CHAT_MESSAGE`), `targetId` (no foreign key), `note?`, `createdAt`; indexes on `createdAt` and on
   (`targetType`, `targetId`). It only adds a table. The routes come in the next steps of M21.
+- `Report` (task I18, migration `add_reports`, to be reviewed by Rania) is a problem that a client reports about
+  one of their bookings: `id`, `reporterId` (relation to the client `User`, `onDelete: Restrict`), `bookingId`
+  (relation to `Booking`, `onDelete: Restrict`), `reason` (`NO_SHOW`, `BAD_WORK`, `PRICE_DISPUTE`, `OTHER`),
+  `message` (text), `status` (`OPEN`, `IN_REVIEW`, `RESOLVED`, `REJECTED`, default `OPEN`), `createdAt`, `updatedAt`;
+  one report per (`reporterId`, `bookingId`); an index on (`status`, `createdAt`) and one on `bookingId`.
+  It only adds a table.
 
 | Model          | Fields already in the schema                                                                                              | To add                                              |
 | -------------- | ------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
