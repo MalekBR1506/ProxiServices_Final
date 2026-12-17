@@ -510,6 +510,62 @@ after the update.
 | 403 `FORBIDDEN`        | The caller is not a provider                                                                                                                |
 | 404 `NOT_FOUND`        | The provider has no profile (an account made by hand)                                                                                       |
 
+## Provider services
+
+| Method | Path                     | Who can call it |
+| ------ | ------------------------ | --------------- |
+| `GET`  | `/api/provider/services` | Provider        |
+| `POST` | `/api/provider/services` | Provider        |
+
+The services of the **logged-in** provider (what they offer, with a price range). The owner is found
+from the token: a provider id is never sent, and one that is sent in the body is ignored. Every answer
+is `Cache-Control: no-store`.
+
+### The service object
+
+```json
+{
+  "service": {
+    "id": "cm4sv0001",
+    "categoryId": "cm4cat001",
+    "title": "Réparation de fuite",
+    "description": "Fuite sous évier.",
+    "priceMin": 40,
+    "priceMax": 80,
+    "durationMin": 60
+  }
+}
+```
+
+- `priceMin`, `priceMax` (in DT) and `durationMin` (in minutes) are `null` when the provider gave none.
+- `description` is `""` when there is none.
+
+### List the services
+
+`GET /api/provider/services`. No body. Success: `200` with `{ "services": [ ...service objects ] }`,
+sorted by title. An empty list is `{ "services": [] }`.
+
+### Create a service
+
+`POST /api/provider/services`. Success: `201` with `{ "service": { ... } }`, the service that was
+created.
+
+| Field         | Type    | Rule                                                              |
+| ------------- | ------- | ----------------------------------------------------------------- |
+| `categoryId`  | string  | Required. The id of an existing category                          |
+| `title`       | string  | Required. 3 to 80 characters (trimmed)                            |
+| `description` | string  | Optional, at most 500 characters (trimmed). Default `""`          |
+| `priceMin`    | number  | Optional. Greater than 0, at most 9999999.999, at most 3 decimals |
+| `priceMax`    | number  | Optional. Same rules as `priceMin`, and at least `priceMin`       |
+| `durationMin` | integer | Optional. A whole number of minutes, greater than 0               |
+
+| Error                  | When                                                                                                       |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------- |
+| 400 `VALIDATION_ERROR` | A field breaks a rule, the body is not a JSON object, or the category does not exist (`fields.categoryId`) |
+| 401 `UNAUTHENTICATED`  | No token, or an invalid or expired token                                                                   |
+| 403 `FORBIDDEN`        | The caller is not a provider                                                                               |
+| 404 `NOT_FOUND`        | The provider has no profile (an account made by hand)                                                      |
+
 ## Bookings
 
 | Method  | Path                        | Who can call it           |

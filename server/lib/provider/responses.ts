@@ -23,3 +23,8 @@ export function unknownCategories(ids: readonly string[]): Response {
     validationErrorResponse({ categoryIds: `Unknown category: ${ids.join(', ')}` }),
   );
 }
+
+// 400: the category of a service does not exist (`fields.categoryId`).
+export function unknownCategory(id: string): Response {
+  return withNoStore(validationErrorResponse({ categoryId: `Unknown category: ${id}` }));
+}
