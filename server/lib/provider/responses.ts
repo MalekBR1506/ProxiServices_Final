@@ -28,3 +28,9 @@ export function unknownCategories(ids: readonly string[]): Response {
 export function unknownCategory(id: string): Response {
   return withNoStore(validationErrorResponse({ categoryId: `Unknown category: ${id}` }));
 }
+
+// 404: the service does not exist OR belongs to another provider. The answer is the same for both, so
+// a provider can not find out which ids exist.
+export function serviceNotFound(): Response {
+  return authJson({ error: { code: 'NOT_FOUND', message: 'Service not found.' } }, 404);
+}

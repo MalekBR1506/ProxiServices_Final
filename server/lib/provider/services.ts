@@ -91,3 +91,80 @@ export async function createService(userId: string, input: ServiceInput): Promis
   });
   return { kind: 'created', service: toService(row) };
 }
+
+export type UpdateServiceResult =
+  | { kind: 'updated'; service: ServiceObject }
+  | { kind: 'not-found' }
+  | { kind: 'unknown-category'; id: string };
+
+// A full update of one service (same fields as the creation). The service is looked up with BOTH its
+// id and the id of the caller's profile: the service of another provider is "not found", like one that
+// does not exist, so nothing is revealed about it.
+export async function updateService(
+  userId: string,
+  serviceId: string,
+  input: ServiceInput,
+): Promise<UpdateServiceResult> {
+  const profile = await prisma.providerProfile.findUnique({
+    where: { userId },
+    select: { id: true },
+  });
+  if (profile === null) return { kind: 'not-found' };
+
+  const own = await prisma.service.findFirst({
+    where: { id: serviceId, providerId: profile.id },
+    select: { id: true },
+  });
+  if (own === null) return { kind: 'not-found' };
+
+  const category = await prisma.category.findUnique({
+    where: { id: input.categoryId },
+    select: { id: true },
+  });
+  if (category === null) return { kind: 'unknown-category', id: input.categoryId };
+
+  // `providerId` is not in `data`: a service never changes owner.
+  const row = await prisma.service.update({
+    where: { id: own.id },
+    data: {
+      categoryId: input.categoryId,
+      title: input.title,
+      description: input.description,
+      priceMin: input.priceMin ?? null,
+      priceMax: input.priceMax ?? null,
+      durationMin: input.durationMin ?? null,
+    },
+    select: serviceSelect,
+  });
+  return { kind: 'updated', service: toService(row) };
+}
+
+export type DeleteServiceResult =
+  { kind: 'deleted'; service: ServiceObject } | { kind: 'not-found' };
+
+// Deletes one service of the caller. A booking that points to the service is NOT blocked and NOT
+// deleted: `Booking.serviceId` is optional with `onDelete: SetNull`, so the booking stays and loses
+// only the link to the service (the booking answers already handle `service: null`).
+export async function deleteService(
+  userId: string,
+  serviceId: string,
+): Promise<DeleteServiceResult> {
+  const profile = await prisma.providerProfile.findUnique({
+    where: { userId },
+    select: { id: true },
+  });
+  if (profile === null) return { kind: 'not-found' };
+
+  const own = await prisma.service.findFirst({
+    where: { id: serviceId, providerId: profile.id },
+    select: serviceSelect,
+  });
+  if (own === null) return { kind: 'not-found' };
+
+  // The owner is in the `where` again, so the delete can never touch another provider's service.
+  const { count } = await prisma.service.deleteMany({
+    where: { id: own.id, providerId: profile.id },
+  });
+  if (count === 0) return { kind: 'not-found' };
+  return { kind: 'deleted', service: toService(own) };
+}

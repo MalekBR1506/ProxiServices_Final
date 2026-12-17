@@ -512,10 +512,12 @@ after the update.
 
 ## Provider services
 
-| Method | Path                     | Who can call it |
-| ------ | ------------------------ | --------------- |
-| `GET`  | `/api/provider/services` | Provider        |
-| `POST` | `/api/provider/services` | Provider        |
+| Method   | Path                          | Who can call it      |
+| -------- | ----------------------------- | -------------------- |
+| `GET`    | `/api/provider/services`      | Provider             |
+| `POST`   | `/api/provider/services`      | Provider             |
+| `PUT`    | `/api/provider/services/{id}` | Provider (the owner) |
+| `DELETE` | `/api/provider/services/{id}` | Provider (the owner) |
 
 The services of the **logged-in** provider (what they offer, with a price range). The owner is found
 from the token: a provider id is never sent, and one that is sent in the body is ignored. Every answer
@@ -565,6 +567,31 @@ created.
 | 401 `UNAUTHENTICATED`  | No token, or an invalid or expired token                                                                   |
 | 403 `FORBIDDEN`        | The caller is not a provider                                                                               |
 | 404 `NOT_FOUND`        | The provider has no profile (an account made by hand)                                                      |
+
+### Update a service
+
+`PUT /api/provider/services/{id}`. The body is **the same as for the creation** (see the table above):
+the service is **replaced**, so `description`, `priceMin`, `priceMax` and `durationMin` that are not
+sent become empty (`""` and `null`). The owner never changes. Success: `200` with `{ "service": { ... } }`
+after the update.
+
+### Delete a service
+
+`DELETE /api/provider/services/{id}`. No body. Success: `200` with `{ "service": { ... } }`, the service
+that was deleted. A booking that used the service is **kept**: it is not blocked and not deleted, it
+only loses its link to the service (`service` is `null` in the booking answers).
+
+### The service of another provider
+
+For `PUT` and `DELETE`, a service that belongs to another provider answers **`404 NOT_FOUND`**, exactly
+like an id that does not exist: a provider can not find out which ids exist.
+
+| Error                  | When (`PUT` and `DELETE`)                                                                        |
+| ---------------------- | ------------------------------------------------------------------------------------------------ |
+| 400 `VALIDATION_ERROR` | `PUT` only: a field breaks a rule, the body is not a JSON object, or the category does not exist |
+| 401 `UNAUTHENTICATED`  | No token, or an invalid or expired token                                                         |
+| 403 `FORBIDDEN`        | The caller is not a provider                                                                     |
+| 404 `NOT_FOUND`        | The service does not exist or is not the caller's, or the provider has no profile                |
 
 ## Bookings
 

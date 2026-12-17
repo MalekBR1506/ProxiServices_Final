@@ -122,3 +122,6 @@ export const serviceSchema = z
   });
 
 export type ServiceInput = z.infer<typeof serviceSchema>;
+
+// The id of a service in the path. An id that is empty or too long can not exist (it is a 404).
+export const serviceIdSchema = z.string().min(1).max(64);
