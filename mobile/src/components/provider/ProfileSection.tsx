@@ -1,17 +1,19 @@
 import Feather from '@expo/vector-icons/Feather';
+import { useRouter } from 'expo-router';
 import { Text, View } from 'react-native';
 
-import { Avatar, Badge, Card, ErrorState, LoadingState } from '@/components/ui';
+import { Avatar, Badge, Button, Card, ErrorState, LoadingState } from '@/components/ui';
 import { useTheme } from '@/lib/theme';
 
 import { bioText, categoryLabel, profileStrings, type ProviderProfile } from './profile';
+import { editStrings } from './profile-edit';
 import { useProviderProfile } from './useProviderProfile';
 
 // The profile of the provider on the Profil tab: avatar with the initials, name, delegation, bio and
 // the categories as badges. Loaded from GET /api/provider/profile, with a loading state and an error
 // state with a retry button.
 export function ProfileSection() {
-  const { state, retry } = useProviderProfile();
+  const { state, retry } = useProviderProfile({ refreshOnFocus: true });
 
   if (state.status === 'loading') {
     return <LoadingState variant="skeleton" rows={2} label={profileStrings.loading} />;
@@ -23,6 +25,7 @@ export function ProfileSection() {
 }
 
 function ProfileCard({ profile }: Readonly<{ profile: ProviderProfile }>) {
+  const router = useRouter();
   const { colors, typography, spacing } = useTheme();
   const bio = bioText(profile);
 
@@ -73,6 +76,13 @@ function ProfileCard({ profile }: Readonly<{ profile: ProviderProfile }>) {
             </Text>
           )}
         </View>
+
+        <Button
+          label={editStrings.editButton}
+          variant="secondary"
+          icon="edit-2"
+          onPress={() => router.push('/profile-edit')}
+        />
       </View>
     </Card>
   );
