@@ -4,12 +4,14 @@
 
 import {
   bookingWhen,
+  cancelPath,
   priceRange,
   serviceTitle,
   STATUS_LABELS,
   type BookingStatus,
   type ClientBooking,
 } from '@/lib/bookings';
+import { errorMessage } from '@/lib/error-messages';
 
 export type ProviderBooking = {
   id: string;
@@ -89,3 +91,51 @@ export const REQUESTS_NEW_EMPTY = 'Aucune nouvelle demande.';
 export const FIELD_WHEN = 'Quand';
 export const FIELD_PRICE = 'Prix';
 export const FIELD_WHERE = 'Où';
+
+// ---------- Accept and decline ----------
+
+export type RequestAnswer = 'ACCEPTED' | 'DECLINED';
+
+// PATCH /api/bookings/{id}/status: the same route as the cancel of the client.
+export const answerPath = cancelPath;
+
+export function answerBody(answer: RequestAnswer): { status: RequestAnswer } {
+  return { status: answer };
+}
+
+// The list with one booking in another status. The list it is given is not changed.
+export function applyStatus<T extends { id: string; status: BookingStatus }>(
+  items: T[],
+  id: string,
+  status: BookingStatus,
+): T[] {
+  return items.map((item) => (item.id === id ? { ...item, status } : item));
+}
+
+export const ACCEPT_LABEL = 'Accepter';
+export const DECLINE_LABEL = 'Refuser';
+export const ACCEPT_SUCCESS = 'Demande acceptée.';
+export const DECLINE_SUCCESS = 'Demande refusée.';
+export const DECLINE_ALERT_TITLE = 'Refuser cette demande ?';
+export const DECLINE_KEEP_LABEL = 'Garder la demande';
+
+export function acceptAccessibilityLabel(booking: ProviderBooking): string {
+  return `${ACCEPT_LABEL} la demande de ${clientShortName(booking.client.name)}`;
+}
+
+export function declineAccessibilityLabel(booking: ProviderBooking): string {
+  return `${DECLINE_LABEL} la demande de ${clientShortName(booking.client.name)}`;
+}
+
+// The text of the confirmation before a decline: whose request, which service, when.
+export function declineAlertMessage(booking: ProviderBooking): string {
+  const when = bookingWhen(booking.scheduledAt);
+  return `${clientShortName(booking.client.name)} · ${serviceTitle(booking)}${when ? `\n${when}` : ''}`;
+}
+
+// The text of the toast when the answer failed, from the `code` of the ApiError.
+export function answerErrorMessage(code: string): string {
+  if (code === 'INVALID_TRANSITION') return 'Cette demande a déjà été traitée.';
+  if (code === 'NOT_FOUND') return 'Demande introuvable.';
+  return errorMessage(code);
+}

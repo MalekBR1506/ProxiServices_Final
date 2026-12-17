@@ -1,6 +1,7 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Alert, StyleSheet, Text, View } from 'react-native';
 
-import { Avatar, Badge, Card } from '@/components/ui';
+import { Avatar, Badge, Button, Card } from '@/components/ui';
 import {
   bookingWhen,
   priceRange,
@@ -9,24 +10,52 @@ import {
   STATUS_LABELS,
 } from '@/lib/bookings';
 import {
+  ACCEPT_LABEL,
+  acceptAccessibilityLabel,
   clientShortName,
+  DECLINE_ALERT_TITLE,
+  DECLINE_KEEP_LABEL,
+  DECLINE_LABEL,
+  declineAccessibilityLabel,
+  declineAlertMessage,
   FIELD_PRICE,
   FIELD_WHEN,
   FIELD_WHERE,
   requestSpoken,
   REQUESTS_NEW_BADGE,
   type ProviderBooking,
+  type RequestAnswer,
 } from '@/lib/provider-bookings';
 import { useTheme } from '@/lib/theme';
 
 // One request or job of the provider (docs/design/screens/15-provider-requests.png): the client, the
 // service, a badge ("Nouveau" for a request, the status for a job), and when, the price and where.
-// (The buttons that answer a request or move a job on come in the next steps of I8.)
-export function RequestCard({ booking }: Readonly<{ booking: ProviderBooking }>) {
+// A new request has the buttons Accepter and Refuser (a decline asks for a confirmation first).
+export function RequestCard({
+  booking,
+  onAnswer,
+}: Readonly<{
+  booking: ProviderBooking;
+  onAnswer: (booking: ProviderBooking, answer: RequestAnswer) => Promise<void>;
+}>) {
   const { colors, typography, spacing } = useTheme();
   const price = priceRange(booking);
   const isRequest = booking.status === 'PENDING';
+  // The answer that is being sent: both buttons wait until the server has answered.
+  const [sending, setSending] = useState<RequestAnswer | null>(null);
   const name = clientShortName(booking.client.name);
+
+  const answer = (choice: RequestAnswer) => {
+    setSending(choice);
+    void onAnswer(booking, choice).finally(() => setSending(null));
+  };
+
+  const confirmDecline = () => {
+    Alert.alert(DECLINE_ALERT_TITLE, declineAlertMessage(booking), [
+      { text: DECLINE_KEEP_LABEL, style: 'cancel' },
+      { text: DECLINE_LABEL, style: 'destructive', onPress: () => answer('DECLINED') },
+    ]);
+  };
 
   const field = (label: string, value: string, wide = false) => (
     <View style={{ gap: spacing.xs, flexBasis: wide ? '100%' : '45%', flexGrow: 1 }}>
@@ -69,6 +98,30 @@ export function RequestCard({ booking }: Readonly<{ booking: ProviderBooking }>)
           {field(FIELD_WHERE, booking.address, true)}
         </View>
       </View>
+      {isRequest ? (
+        <View style={{ flexDirection: 'row', gap: spacing.md, marginTop: spacing.md }}>
+          <View style={{ flex: 1 }}>
+            <Button
+              label={DECLINE_LABEL}
+              variant="secondary"
+              accessibilityLabel={declineAccessibilityLabel(booking)}
+              loading={sending === 'DECLINED'}
+              disabled={sending !== null}
+              onPress={confirmDecline}
+            />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Button
+              label={ACCEPT_LABEL}
+              variant="primary"
+              accessibilityLabel={acceptAccessibilityLabel(booking)}
+              loading={sending === 'ACCEPTED'}
+              disabled={sending !== null}
+              onPress={() => answer('ACCEPTED')}
+            />
+          </View>
+        </View>
+      ) : null}
     </Card>
   );
 }

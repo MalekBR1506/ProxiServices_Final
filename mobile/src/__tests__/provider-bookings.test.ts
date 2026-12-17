@@ -1,4 +1,9 @@
 import {
+  answerBody,
+  answerErrorMessage,
+  answerPath,
+  applyStatus,
+  declineAlertMessage,
   clientShortName,
   requestSections,
   requestSpoken,
@@ -77,5 +82,30 @@ describe('requestSpoken', () => {
     expect(requestSpoken(booking({ service: null, scheduledAt: 'bad' }))).toBe(
       'Amine G., Service à préciser, 17 Avenue de la Liberté, Ben Arous, En attente',
     );
+  });
+});
+
+describe('answering a request', () => {
+  it('sends the status to the status route', () => {
+    expect(answerPath('b 1')).toBe('/api/bookings/b%201/status');
+    expect(answerBody('ACCEPTED')).toEqual({ status: 'ACCEPTED' });
+    expect(answerBody('DECLINED')).toEqual({ status: 'DECLINED' });
+  });
+
+  it('changes the status of one booking without changing the list', () => {
+    const list = [booking({ id: 'a' }), booking({ id: 'b' })];
+    const next = applyStatus(list, 'b', 'DECLINED');
+    expect(next.map((item) => item.status)).toEqual(['PENDING', 'DECLINED']);
+    expect(list[1].status).toBe('PENDING');
+    expect(applyStatus(next, 'b', 'PENDING')[1].status).toBe('PENDING');
+  });
+
+  it('writes the texts of the confirmation and of the errors', () => {
+    expect(declineAlertMessage(booking())).toBe(
+      'Amine G. · Réparation de fuite\nmer. 2 déc. · 09:30',
+    );
+    expect(answerErrorMessage('INVALID_TRANSITION')).toBe('Cette demande a déjà été traitée.');
+    expect(answerErrorMessage('NOT_FOUND')).toBe('Demande introuvable.');
+    expect(answerErrorMessage('NETWORK_ERROR')).not.toBe('');
   });
 });

@@ -3,8 +3,11 @@ import { ActivityIndicator, RefreshControl, SectionList, Text, View } from 'reac
 import { RequestCard } from '@/components/bookings/RequestCard';
 import { useProviderBookings } from '@/components/bookings/useProviderBookings';
 import { useTabBarClearance } from '@/components/navigation/FloatingTabBar';
-import { EmptyState, ErrorState, LoadingState, Screen } from '@/components/ui';
+import { EmptyState, ErrorState, LoadingState, Screen, useToast } from '@/components/ui';
 import {
+  ACCEPT_SUCCESS,
+  answerErrorMessage,
+  DECLINE_SUCCESS,
   requestSections,
   REQUESTS_ACTIVE_TITLE,
   REQUESTS_EMPTY,
@@ -13,7 +16,9 @@ import {
   REQUESTS_NEW_TITLE,
   REQUESTS_TITLE,
   type ProviderBooking,
+  type RequestAnswer,
 } from '@/lib/provider-bookings';
+import { ApiError } from '@/lib/api';
 import { useTheme } from '@/lib/theme';
 
 type Section = { key: 'requests' | 'active'; title: string; data: ProviderBooking[] };
@@ -24,6 +29,20 @@ export default function RequestsScreen() {
   const { colors, typography, spacing } = useTheme();
   const clearance = useTabBarClearance();
   const bookings = useProviderBookings();
+  const toast = useToast();
+
+  // Accepts or declines a request and tells the provider how it went. A request that already changed
+  // (409) or is gone (404) is shown again as the server has it.
+  const answerRequest = async (booking: ProviderBooking, choice: RequestAnswer) => {
+    try {
+      await bookings.answer(booking.id, choice);
+      toast.show(choice === 'ACCEPTED' ? ACCEPT_SUCCESS : DECLINE_SUCCESS, 'success');
+    } catch (error) {
+      const code = error instanceof ApiError ? error.code : 'UNKNOWN';
+      toast.show(answerErrorMessage(code), 'error');
+      if (code === 'INVALID_TRANSITION' || code === 'NOT_FOUND') bookings.reload();
+    }
+  };
 
   const { requests, active } = requestSections(bookings.items);
   const empty = requests.length === 0 && active.length === 0;
@@ -79,7 +98,7 @@ export default function RequestsScreen() {
       <SectionList
         sections={sections}
         keyExtractor={(item) => item.id}
-        renderItem={({ item }) => <RequestCard booking={item} />}
+        renderItem={({ item }) => <RequestCard booking={item} onAnswer={answerRequest} />}
         renderSectionHeader={({ section }) => (
           <Text
             accessibilityRole="header"

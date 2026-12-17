@@ -2,7 +2,14 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { api, ApiError } from '@/lib/api';
 import { appendBookings, bookingsPath, hasMoreBookings } from '@/lib/bookings';
-import type { ProviderBooking, ProviderBookingsPage } from '@/lib/provider-bookings';
+import {
+  answerBody,
+  answerPath,
+  applyStatus,
+  type ProviderBooking,
+  type ProviderBookingsPage,
+  type RequestAnswer,
+} from '@/lib/provider-bookings';
 
 type BookingsState = {
   items: ProviderBooking[];
@@ -113,6 +120,25 @@ export function useProviderBookings() {
     };
   }, [load]);
 
+  // Accepts or declines a request (PATCH). The screen changes at once; if the server refuses, the
+  // request comes back as it was and the ApiError is thrown, for the screen to show.
+  const answer = useCallback(async (id: string, choice: RequestAnswer) => {
+    setState((previous) => ({ ...previous, items: applyStatus(previous.items, id, choice) }));
+    try {
+      const body = await api.patch<{ booking: { id: string; status: ProviderBooking['status'] } }>(
+        answerPath(id),
+        answerBody(choice),
+      );
+      setState((previous) => ({
+        ...previous,
+        items: applyStatus(previous.items, id, body.booking.status),
+      }));
+    } catch (error) {
+      setState((previous) => ({ ...previous, items: applyStatus(previous.items, id, 'PENDING') }));
+      throw error;
+    }
+  }, []);
+
   // The list again from the first page, without the skeleton and without the pull spinner: after a
   // booking turned out to be different from what the screen showed.
   const reload = useCallback(() => {
@@ -147,5 +173,5 @@ export function useProviderBookings() {
     }
   }, [failed, load, refresh]);
 
-  return { ...state, retry, reload, refresh };
+  return { ...state, retry, answer, reload, refresh };
 }
