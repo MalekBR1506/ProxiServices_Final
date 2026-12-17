@@ -21,8 +21,15 @@ import {
   FIELD_PRICE,
   FIELD_WHEN,
   FIELD_WHERE,
+  JOB_ALERT_TITLES,
+  JOB_KEEP_LABEL,
+  JOB_LABELS,
+  jobAccessibilityLabel,
+  jobAlertMessage,
+  nextAction,
   requestSpoken,
   REQUESTS_NEW_BADGE,
+  type JobAction,
   type ProviderBooking,
   type RequestAnswer,
 } from '@/lib/provider-bookings';
@@ -30,13 +37,16 @@ import { useTheme } from '@/lib/theme';
 
 // One request or job of the provider (docs/design/screens/15-provider-requests.png): the client, the
 // service, a badge ("Nouveau" for a request, the status for a job), and when, the price and where.
-// A new request has the buttons Accepter and Refuser (a decline asks for a confirmation first).
+// A new request has the buttons Accepter and Refuser; a job has Démarrer or Terminer. A decline, a start
+// and a complete ask for a confirmation first.
 export function RequestCard({
   booking,
   onAnswer,
+  onAdvance,
 }: Readonly<{
   booking: ProviderBooking;
   onAnswer: (booking: ProviderBooking, answer: RequestAnswer) => Promise<void>;
+  onAdvance: (booking: ProviderBooking, action: JobAction) => Promise<void>;
 }>) {
   const { colors, typography, spacing } = useTheme();
   const price = priceRange(booking);
@@ -54,6 +64,22 @@ export function RequestCard({
     Alert.alert(DECLINE_ALERT_TITLE, declineAlertMessage(booking), [
       { text: DECLINE_KEEP_LABEL, style: 'cancel' },
       { text: DECLINE_LABEL, style: 'destructive', onPress: () => answer('DECLINED') },
+    ]);
+  };
+
+  // The job moves on (start, complete) after a confirmation; the button waits for the server.
+  const action = nextAction(booking.status);
+  const [advancing, setAdvancing] = useState(false);
+  const confirmAdvance = (move: JobAction) => {
+    Alert.alert(JOB_ALERT_TITLES[move], jobAlertMessage(booking), [
+      { text: JOB_KEEP_LABEL, style: 'cancel' },
+      {
+        text: JOB_LABELS[move],
+        onPress: () => {
+          setAdvancing(true);
+          void onAdvance(booking, move).finally(() => setAdvancing(false));
+        },
+      },
     ]);
   };
 
@@ -120,6 +146,18 @@ export function RequestCard({
               onPress={() => answer('ACCEPTED')}
             />
           </View>
+        </View>
+      ) : null}
+      {action ? (
+        <View style={{ marginTop: spacing.md }}>
+          <Button
+            label={JOB_LABELS[action]}
+            variant="primary"
+            accessibilityLabel={jobAccessibilityLabel(booking, action)}
+            loading={advancing}
+            disabled={advancing}
+            onPress={() => confirmAdvance(action)}
+          />
         </View>
       ) : null}
     </Card>

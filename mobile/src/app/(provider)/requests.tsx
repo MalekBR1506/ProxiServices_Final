@@ -8,6 +8,8 @@ import {
   ACCEPT_SUCCESS,
   answerErrorMessage,
   DECLINE_SUCCESS,
+  JOB_SUCCESS,
+  jobErrorMessage,
   requestSections,
   REQUESTS_ACTIVE_TITLE,
   REQUESTS_EMPTY,
@@ -15,6 +17,7 @@ import {
   REQUESTS_NEW_EMPTY,
   REQUESTS_NEW_TITLE,
   REQUESTS_TITLE,
+  type JobAction,
   type ProviderBooking,
   type RequestAnswer,
 } from '@/lib/provider-bookings';
@@ -40,6 +43,19 @@ export default function RequestsScreen() {
     } catch (error) {
       const code = error instanceof ApiError ? error.code : 'UNKNOWN';
       toast.show(answerErrorMessage(code), 'error');
+      if (code === 'INVALID_TRANSITION' || code === 'NOT_FOUND') bookings.reload();
+    }
+  };
+
+  // Starts or completes a job and tells the provider how it went. A job that already changed (409) or
+  // is gone (404) is shown again as the server has it.
+  const advanceJob = async (booking: ProviderBooking, action: JobAction) => {
+    try {
+      await bookings.advance(booking.id, action);
+      toast.show(JOB_SUCCESS[action], 'success');
+    } catch (error) {
+      const code = error instanceof ApiError ? error.code : 'UNKNOWN';
+      toast.show(jobErrorMessage(code), 'error');
       if (code === 'INVALID_TRANSITION' || code === 'NOT_FOUND') bookings.reload();
     }
   };
@@ -98,7 +114,9 @@ export default function RequestsScreen() {
       <SectionList
         sections={sections}
         keyExtractor={(item) => item.id}
-        renderItem={({ item }) => <RequestCard booking={item} onAnswer={answerRequest} />}
+        renderItem={({ item }) => (
+          <RequestCard booking={item} onAnswer={answerRequest} onAdvance={advanceJob} />
+        )}
         renderSectionHeader={({ section }) => (
           <Text
             accessibilityRole="header"

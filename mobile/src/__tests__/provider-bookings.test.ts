@@ -1,4 +1,8 @@
 import {
+  jobBody,
+  jobErrorMessage,
+  jobAccessibilityLabel,
+  nextAction,
   answerBody,
   answerErrorMessage,
   answerPath,
@@ -107,5 +111,29 @@ describe('answering a request', () => {
     expect(answerErrorMessage('INVALID_TRANSITION')).toBe('Cette demande a déjà été traitée.');
     expect(answerErrorMessage('NOT_FOUND')).toBe('Demande introuvable.');
     expect(answerErrorMessage('NETWORK_ERROR')).not.toBe('');
+  });
+});
+
+describe('start and complete', () => {
+  it('gives the move a job can make', () => {
+    expect(nextAction('ACCEPTED')).toBe('IN_PROGRESS');
+    expect(nextAction('IN_PROGRESS')).toBe('COMPLETED');
+    expect(nextAction('PENDING')).toBeNull();
+    expect(nextAction('COMPLETED')).toBeNull();
+    expect(nextAction('DECLINED')).toBeNull();
+    expect(nextAction('CANCELLED')).toBeNull();
+  });
+
+  it('sends the status of the move', () => {
+    expect(jobBody('IN_PROGRESS')).toEqual({ status: 'IN_PROGRESS' });
+    expect(jobBody('COMPLETED')).toEqual({ status: 'COMPLETED' });
+  });
+
+  it('writes the labels and the error texts', () => {
+    expect(jobAccessibilityLabel(booking(), 'IN_PROGRESS')).toBe('Démarrer le travail de Amine G.');
+    expect(jobAccessibilityLabel(booking(), 'COMPLETED')).toBe('Terminer le travail de Amine G.');
+    expect(jobErrorMessage('INVALID_TRANSITION')).toBe('Ce travail a déjà changé de statut.');
+    expect(jobErrorMessage('NOT_FOUND')).toBe('Travail introuvable.');
+    expect(jobErrorMessage('NETWORK_ERROR')).not.toBe('');
   });
 });

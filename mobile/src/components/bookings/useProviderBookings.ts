@@ -6,7 +6,9 @@ import {
   answerBody,
   answerPath,
   applyStatus,
+  jobBody,
   type ProviderBooking,
+  type JobAction,
   type ProviderBookingsPage,
   type RequestAnswer,
 } from '@/lib/provider-bookings';
@@ -139,6 +141,19 @@ export function useProviderBookings() {
     }
   }, []);
 
+  // Starts or completes a job (PATCH). No guess here: the row takes the status the server answers. A
+  // failure is thrown as the ApiError, for the screen to show.
+  const advance = useCallback(async (id: string, action: JobAction) => {
+    const body = await api.patch<{ booking: { id: string; status: ProviderBooking['status'] } }>(
+      answerPath(id),
+      jobBody(action),
+    );
+    setState((previous) => ({
+      ...previous,
+      items: applyStatus(previous.items, id, body.booking.status),
+    }));
+  }, []);
+
   // The list again from the first page, without the skeleton and without the pull spinner: after a
   // booking turned out to be different from what the screen showed.
   const reload = useCallback(() => {
@@ -173,5 +188,5 @@ export function useProviderBookings() {
     }
   }, [failed, load, refresh]);
 
-  return { ...state, retry, answer, reload, refresh };
+  return { ...state, retry, answer, advance, reload, refresh };
 }

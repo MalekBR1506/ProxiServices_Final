@@ -139,3 +139,56 @@ export function answerErrorMessage(code: string): string {
   if (code === 'NOT_FOUND') return 'Demande introuvable.';
   return errorMessage(code);
 }
+
+// ---------- Start and complete ----------
+
+// The two moves of a job: ACCEPTED -> IN_PROGRESS (start) and IN_PROGRESS -> COMPLETED (complete).
+export type JobAction = 'IN_PROGRESS' | 'COMPLETED';
+
+// The move a job can make now, or null when its status has no button.
+export function nextAction(status: BookingStatus): JobAction | null {
+  if (status === 'ACCEPTED') return 'IN_PROGRESS';
+  if (status === 'IN_PROGRESS') return 'COMPLETED';
+  return null;
+}
+
+export function jobBody(action: JobAction): { status: JobAction } {
+  return { status: action };
+}
+
+export const START_LABEL = 'Démarrer';
+export const COMPLETE_LABEL = 'Terminer';
+export const START_SUCCESS = 'Travail démarré.';
+export const COMPLETE_SUCCESS = 'Travail terminé.';
+export const START_ALERT_TITLE = 'Démarrer ce travail ?';
+export const COMPLETE_ALERT_TITLE = 'Terminer ce travail ?';
+export const JOB_KEEP_LABEL = 'Pas maintenant';
+
+export const JOB_LABELS: Record<JobAction, string> = {
+  IN_PROGRESS: START_LABEL,
+  COMPLETED: COMPLETE_LABEL,
+};
+
+export const JOB_ALERT_TITLES: Record<JobAction, string> = {
+  IN_PROGRESS: START_ALERT_TITLE,
+  COMPLETED: COMPLETE_ALERT_TITLE,
+};
+
+export const JOB_SUCCESS: Record<JobAction, string> = {
+  IN_PROGRESS: START_SUCCESS,
+  COMPLETED: COMPLETE_SUCCESS,
+};
+
+export function jobAccessibilityLabel(booking: ProviderBooking, action: JobAction): string {
+  return `${JOB_LABELS[action]} le travail de ${clientShortName(booking.client.name)}`;
+}
+
+// The text of the confirmation: whose job, which service, when (same as the decline).
+export const jobAlertMessage = declineAlertMessage;
+
+// The text of the toast when the move failed, from the `code` of the ApiError.
+export function jobErrorMessage(code: string): string {
+  if (code === 'INVALID_TRANSITION') return 'Ce travail a déjà changé de statut.';
+  if (code === 'NOT_FOUND') return 'Travail introuvable.';
+  return errorMessage(code);
+}
