@@ -7,13 +7,16 @@ import { useTheme } from '@/lib/theme';
 
 import { bioText, categoryLabel, profileStrings, type ProviderProfile } from './profile';
 import { editStrings } from './profile-edit';
-import { useProviderProfile } from './useProviderProfile';
+import { RefreshNotice } from './RefreshNotice';
+import type { ProviderProfileHook } from './useProviderProfile';
 
 // The profile of the provider on the Profil tab: avatar with the initials, name, delegation, bio and
 // the categories as badges. Loaded from GET /api/provider/profile, with a loading state and an error
-// state with a retry button.
-export function ProfileSection() {
-  const { state, retry } = useProviderProfile({ refreshOnFocus: true });
+// state with a retry button. The hook is called by the screen (it needs the pull to refresh of the
+// Screen); after a failed pull the card stays and a line above it says why.
+export function ProfileSection({ profile }: Readonly<{ profile: ProviderProfileHook }>) {
+  const { state, retry, notice } = profile;
+  const { spacing } = useTheme();
 
   if (state.status === 'loading') {
     return <LoadingState variant="skeleton" rows={2} label={profileStrings.loading} />;
@@ -21,7 +24,12 @@ export function ProfileSection() {
   if (state.status === 'error') {
     return <ErrorState title={profileStrings.errorTitle} message={state.message} onRetry={retry} />;
   }
-  return <ProfileCard profile={state.profile} />;
+  return (
+    <View style={{ gap: spacing.md }}>
+      <RefreshNotice message={notice} />
+      <ProfileCard profile={state.profile} />
+    </View>
+  );
 }
 
 function ProfileCard({ profile }: Readonly<{ profile: ProviderProfile }>) {

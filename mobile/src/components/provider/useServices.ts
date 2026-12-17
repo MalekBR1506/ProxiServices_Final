@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 
+import { afterRefreshFailure, canRefresh, refreshNotice, refreshStrings } from './refresh';
 import { fetchServices, listErrorMessage, type ProviderService } from './services';
 
 type State =
@@ -13,11 +14,13 @@ function sorted(services: readonly ProviderService[]): ProviderService[] {
 }
 
 // The list of the services of the logged-in provider. Loaded when the screen opens, and again on
-// `retry` or `reload`. `upsert` and `remove` update the list on screen after an add, an edit or a
+// `retry`. `upsert` and `remove` update the list on screen after an add, an edit or a
 // delete, without asking the server again.
 export function useServices() {
   const [state, setState] = useState<State>({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
+  const [refreshing, setRefreshing] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -36,11 +39,32 @@ export function useServices() {
 
   const retry = () => {
     setState({ status: 'loading' });
+    setNotice(null);
     setAttempt((current) => current + 1);
   };
 
-  // Loads again and keeps the list on screen meanwhile (for example after a service that was gone).
-  const reload = () => setAttempt((current) => current + 1);
+  // The pull to refresh, and the reload after a service that was already gone: quiet, the list stays on
+  // screen meanwhile. If it fails the list stays and `notice` says why; on the error screen the error
+  // message is updated.
+  const refresh = async () => {
+    if (!canRefresh(state.status, refreshing)) return;
+    setRefreshing(true);
+    setNotice(null);
+    try {
+      const services = await fetchServices();
+      setState({ status: 'ready', services: sorted(services) });
+    } catch (error) {
+      const outcome = afterRefreshFailure(state, listErrorMessage(error));
+      setState(outcome.state);
+      setNotice(
+        outcome.notice === null
+          ? null
+          : refreshNotice(refreshStrings.servicesFailed, outcome.notice),
+      );
+    } finally {
+      setRefreshing(false);
+    }
+  };
 
   const upsert = (service: ProviderService) => {
     setState((current) => {
@@ -57,5 +81,7 @@ export function useServices() {
     });
   };
 
-  return { state, retry, reload, upsert, remove };
+  return { state, retry, refresh, refreshing, notice, upsert, remove };
 }
+
+export type ServicesHook = ReturnType<typeof useServices>;

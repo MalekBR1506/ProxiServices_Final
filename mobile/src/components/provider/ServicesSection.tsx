@@ -17,14 +17,17 @@ import {
 } from './services';
 import { ServiceSheet } from './ServiceSheet';
 import { useCategories } from './useCategories';
-import { useServices } from './useServices';
+import { RefreshNotice } from './RefreshNotice';
+import { refreshStrings, showsTopAddButton } from './refresh';
+import type { ServicesHook } from './useServices';
 
 // The Services tab of a provider: the list (GET /api/provider/services), the add / edit sheet and the
-// delete with a confirmation. Pull to refresh and the empty-state art come in step 5.
-export function ServicesSection() {
+// delete with a confirmation. The list comes from the screen (it needs the pull to refresh of the
+// Screen). An empty list shows an empty state with the add button; after a failed pull the list stays
+// and a line above it says why.
+export function ServicesSection({ services }: Readonly<{ services: ServicesHook }>) {
   const { spacing } = useTheme();
   const toast = useToast();
-  const services = useServices();
   const categories = useCategories();
   // The sheet: closed, or open for a new service (service null), or for one to edit.
   const [sheet, setSheet] = useState<{ open: boolean; service: ProviderService | null }>({
@@ -76,14 +79,20 @@ export function ServicesSection() {
       toast.show(deleteErrorMessage(error), 'error');
       // A service that is already gone: show the real list.
       if (error instanceof ApiError && error.code === 'NOT_FOUND') {
-        services.reload();
+        void services.refresh();
       }
     }
   };
 
   return (
     <View style={{ gap: spacing.lg }}>
-      <Button label={serviceStrings.add} icon="plus" onPress={() => openSheet(null)} />
+      {showsTopAddButton(
+        services.state.status,
+        services.state.status === 'ready' ? services.state.services.length : 0,
+      ) ? (
+        <Button label={serviceStrings.add} icon="plus" onPress={() => openSheet(null)} />
+      ) : null}
+      <RefreshNotice message={services.notice} />
 
       {services.state.status === 'loading' ? (
         <LoadingState variant="skeleton" rows={3} label={serviceStrings.loading} />
@@ -96,7 +105,12 @@ export function ServicesSection() {
         />
       ) : null}
       {services.state.status === 'ready' && services.state.services.length === 0 ? (
-        <EmptyState title="Aucun service" message="Ajoutez votre premier service." />
+        <EmptyState
+          title={refreshStrings.emptyServicesTitle}
+          message={refreshStrings.emptyServicesMessage}
+          actionLabel={refreshStrings.emptyServicesAction}
+          onAction={() => openSheet(null)}
+        />
       ) : null}
       {services.state.status === 'ready'
         ? services.state.services.map((service) => (

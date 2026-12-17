@@ -1,5 +1,5 @@
 import { BlurView } from 'expo-blur';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactElement, type ReactNode } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -8,6 +8,7 @@ import {
   View,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
+  type RefreshControlProps,
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
@@ -32,6 +33,8 @@ export type ScreenProps = Readonly<{
   tabBar?: boolean;
   // Side padding of the content (default: the 22 page padding). Use 0 for full-width content.
   padded?: boolean;
+  // A <RefreshControl> for pull to refresh (only with `scroll`).
+  refreshControl?: ReactElement<RefreshControlProps>;
   contentStyle?: StyleProp<ViewStyle>;
   testID?: string;
 }>;
@@ -46,6 +49,7 @@ export function Screen({
   keyboardAvoiding = true,
   tabBar = false,
   padded = true,
+  refreshControl,
   contentStyle,
   testID,
 }: ScreenProps) {
@@ -109,6 +113,7 @@ export function Screen({
       scrollEventThrottle={tabBarScroll.scrollEventThrottle}
       keyboardShouldPersistTaps="handled"
       contentInsetAdjustmentBehavior="never"
+      refreshControl={refreshControl}
       style={{ flex: 1 }}
     >
       {heroBlock}
