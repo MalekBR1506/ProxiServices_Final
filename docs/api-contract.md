@@ -91,14 +91,14 @@ The answers that carry a token, a user or an authentication error are never cach
 }
 ```
 
-| Field       | Type   | Notes                                                    |
-| ----------- | ------ | -------------------------------------------------------- |
-| `id`        | string | The ID of the user account (not of the provider profile) |
-| `name`      | string |                                                          |
-| `email`     | string | Always lowercase                                         |
-| `phone`     | string | Always `+216` followed by 8 digits                       |
-| `role`      | string | `CLIENT`, `PROVIDER` or `ADMIN`                          |
-| `createdAt` | string | ISO 8601 date                                            |
+| Field       | Type           | Notes                                                                                      |
+| ----------- | -------------- | ------------------------------------------------------------------------------------------ |
+| `id`        | string         | The ID of the user account (not of the provider profile)                                   |
+| `name`      | string         |                                                                                            |
+| `email`     | string         | Always lowercase                                                                           |
+| `phone`     | string or null | `+216` followed by 8 digits. `null` only for a deleted account, which can not log in (R17) |
+| `role`      | string         | `CLIENT`, `PROVIDER` or `ADMIN`                                                            |
+| `createdAt` | string         | ISO 8601 date                                                                              |
 
 ### Register
 
@@ -329,8 +329,8 @@ error. A bad parameter is a `400 VALIDATION_ERROR` with the problem under its na
 ```
 
 `id` is the id of the provider **profile** (the one the `PATCH` below takes), and `registeredAt` is when
-the account was created. The email and the phone are shown because the route is for admins only.
-Nothing secret is in the answer.
+the account was created. The email and the phone are shown because the route is for admins only. `phone` is `null` for an account
+that was deleted (R17). Nothing secret is in the answer.
 
 **Approve or suspend:** `PATCH /api/admin/providers/{id}` (admin only), with the body
 `{ "action": "approve" }` or `{ "action": "suspend" }`. Success: `200` with `{ "provider": { ... } }`, the
@@ -477,7 +477,7 @@ Every booking route returns this object.
 - `service` is `null` when the booking has no service. Prices are in Tunisian dinars, sent as strings
   so that no precision is lost, and can be `null`.
 - `review` is `null` or a [review object](#the-review-object).
-- Phone numbers are visible only to the two parties of the booking.
+- Phone numbers are visible only to the two parties of the booking. The `client.phone` is `null` when the client deleted their account (R17).
 
 ### Create a booking
 

@@ -48,7 +48,7 @@ export type AdminProvider = {
   id: string;
   name: string;
   email: string;
-  phone: string;
+  phone: string | null;
   delegation: string;
   bio: string;
   categories: { slug: string; nameFr: string; nameAr: string; nameEn: string }[];
