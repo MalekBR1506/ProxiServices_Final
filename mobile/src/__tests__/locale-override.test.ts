@@ -1,3 +1,4 @@
+import Constants, { ExecutionEnvironment } from 'expo-constants';
 import { I18nManager } from 'react-native';
 
 import { applyDevRtl, getAppLocale, getDevLocaleOverride } from '@/lib/locale';
@@ -56,6 +57,28 @@ describe('dev locale override', () => {
     applyDevRtl();
     expect(allowRTL).toHaveBeenCalledWith(true);
     expect(forceRTL).toHaveBeenCalledWith(true);
+  });
+
+  it('warns in Expo Go that the layout will not be mirrored, and only there', () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    setOverride('ar');
+
+    jest.replaceProperty(Constants, 'executionEnvironment', ExecutionEnvironment.StoreClient);
+    applyDevRtl();
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn.mock.calls[0][0]).toMatch(/Expo Go/);
+    // The flags are still set, for a development build.
+    expect(forceRTL).toHaveBeenCalledWith(true);
+
+    warn.mockClear();
+    jest.replaceProperty(Constants, 'executionEnvironment', ExecutionEnvironment.Standalone);
+    applyDevRtl();
+    expect(warn).not.toHaveBeenCalled();
+
+    setOverride('en');
+    jest.replaceProperty(Constants, 'executionEnvironment', ExecutionEnvironment.StoreClient);
+    applyDevRtl();
+    expect(warn).not.toHaveBeenCalled();
   });
 
   it('turns RTL off for en and fr', () => {

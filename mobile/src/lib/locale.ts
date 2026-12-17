@@ -2,6 +2,7 @@
 // the reference language). There is no language picker and no i18n library yet (mobile/src/i18n/ is
 // planned): until then, screens keep their texts per language in a strings file and use this.
 
+import Constants, { ExecutionEnvironment } from 'expo-constants';
 import { I18nManager, NativeModules, Platform } from 'react-native';
 
 export type AppLocale = 'fr' | 'ar' | 'en';
@@ -63,14 +64,29 @@ export function getAppLocale(): AppLocale {
   return getDevLocaleOverride() ?? getPhoneLocale();
 }
 
+// True inside Expo Go (the store client), false in a development or a real build.
+export function isExpoGo(): boolean {
+  return Constants.executionEnvironment === ExecutionEnvironment.StoreClient;
+}
+
 // Call once at app start, before the first render. Dev only: with an override, RTL is on for "ar" and
 // off otherwise; without one it follows the phone language, so an Arabic phone stays RTL and a forced
 // RTL left over from an earlier override is cleared. The layout direction is applied after a reload.
+//
+// Expo Go limit: it resets the RTL flag whenever a project opens, so with the override on "ar" the
+// text is Arabic but the layout stays left-to-right there (Expo docs, "Localization", RTL). A reload
+// does not help (it would loop). The mirrored layout needs a development build, or a real build on a
+// phone set to Arabic.
 export function applyDevRtl(): void {
   if (!__DEV__) return;
   const rtl = getAppLocale() === 'ar';
   if (rtl) I18nManager.allowRTL(true);
   I18nManager.forceRTL(rtl);
+  if (rtl && isExpoGo()) {
+    console.warn(
+      '[locale] Expo Go does not mirror the layout (it resets RTL): the text is Arabic but the layout stays left-to-right. Use a development build to check RTL.',
+    );
+  }
 }
 
 // The plural forms of the texts of the app. French and English only tell 0, 1 and the rest; Arabic
