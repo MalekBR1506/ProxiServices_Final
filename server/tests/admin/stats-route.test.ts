@@ -19,6 +19,7 @@ const db = vi.hoisted(() => ({
   profiles: [] as { status: string }[],
   bookings: [] as { status: string; createdAt: Date }[],
   reviews: [] as { rating: number }[],
+  reports: [] as { status: string }[],
 }));
 
 function groupCount(rows: Record<string, unknown>[], field: string) {
@@ -43,6 +44,12 @@ const prismaMock = vi.hoisted(() => ({
           (booking) =>
             booking.createdAt >= where.createdAt.gte && booking.createdAt < where.createdAt.lt,
         ).length,
+    ),
+  },
+  report: {
+    count: vi.fn(
+      async ({ where }: { where: { status: { in: string[] } } }) =>
+        db.reports.filter((report) => where.status.in.includes(report.status)).length,
     ),
   },
   review: {
@@ -82,6 +89,7 @@ beforeEach(() => {
   db.profiles = [];
   db.bookings = [];
   db.reviews = [];
+  db.reports = [];
   for (const mock of [
     prismaMock.user.groupBy,
     prismaMock.providerProfile.groupBy,
@@ -189,6 +197,7 @@ describe('GET /api/admin/stats: the answer', () => {
           CANCELLED: 0,
         },
       },
+      reports: { open: 0 },
       bookingsPerWeek: [
         '2026-10-19',
         '2026-10-26',
@@ -202,7 +211,7 @@ describe('GET /api/admin/stats: the answer', () => {
     });
   });
 
-  it('has no report key: the Report model does not exist yet (Imen, I18)', async () => {
+  it('has the keys in the documented order, with the reports before the weeks', async () => {
     const { stats: result } = await (await stats(await adminToken())).json();
 
     expect(Object.keys(result)).toEqual([
@@ -210,9 +219,24 @@ describe('GET /api/admin/stats: the answer', () => {
       'providers',
       'reviews',
       'bookings',
+      'reports',
       'bookingsPerWeek',
     ]);
-    expect(JSON.stringify(result)).not.toMatch(/report/i);
+  });
+
+  it('counts as open the reports that are OPEN or IN_REVIEW, and not the closed ones', async () => {
+    db.reports = [
+      { status: 'OPEN' },
+      { status: 'OPEN' },
+      { status: 'IN_REVIEW' },
+      { status: 'RESOLVED' },
+      { status: 'RESOLVED' },
+      { status: 'REJECTED' },
+    ];
+
+    const { stats: result } = await (await stats(await adminToken())).json();
+
+    expect(result.reports).toEqual({ open: 3 });
   });
 
   it('counts the users by role', async () => {

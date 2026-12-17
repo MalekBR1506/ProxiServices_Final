@@ -12,6 +12,8 @@ export type AdminStats = {
   providers: { pending: number; approved: number; suspended: number };
   reviews: { count: number; average: number | null };
   bookings: { thisWeek: number; byStatus: Record<BookingStatus, number> };
+  // The reports an admin still has to handle: OPEN (new) and IN_REVIEW (being handled).
+  reports: { open: number };
   bookingsPerWeek: { weekStart: string; count: number }[];
 };
 
@@ -27,18 +29,20 @@ function countOf<Row extends { _count: { _all: number } }>(
 export async function getAdminStats(now: Date = new Date()): Promise<AdminStats> {
   const weeks = lastWeeks(now, WEEKS_SHOWN);
 
-  const [userGroups, providerGroups, bookingGroups, reviewStats, weekCounts] = await Promise.all([
-    prisma.user.groupBy({ by: ['role'], _count: { _all: true } }),
-    prisma.providerProfile.groupBy({ by: ['status'], _count: { _all: true } }),
-    prisma.booking.groupBy({ by: ['status'], _count: { _all: true } }),
-    prisma.review.aggregate({ _count: { _all: true }, _avg: { rating: true } }),
-    // "A booking of this week" is a booking made this week (createdAt).
-    Promise.all(
-      weeks.map((week) =>
-        prisma.booking.count({ where: { createdAt: { gte: week.start, lt: week.end } } }),
+  const [userGroups, providerGroups, bookingGroups, reviewStats, openReports, weekCounts] =
+    await Promise.all([
+      prisma.user.groupBy({ by: ['role'], _count: { _all: true } }),
+      prisma.providerProfile.groupBy({ by: ['status'], _count: { _all: true } }),
+      prisma.booking.groupBy({ by: ['status'], _count: { _all: true } }),
+      prisma.review.aggregate({ _count: { _all: true }, _avg: { rating: true } }),
+      prisma.report.count({ where: { status: { in: ['OPEN', 'IN_REVIEW'] } } }),
+      // "A booking of this week" is a booking made this week (createdAt).
+      Promise.all(
+        weeks.map((week) =>
+          prisma.booking.count({ where: { createdAt: { gte: week.start, lt: week.end } } }),
+        ),
       ),
-    ),
-  ]);
+    ]);
 
   const clients = countOf(userGroups, (row) => row.role === Role.CLIENT);
   const providers = countOf(userGroups, (row) => row.role === Role.PROVIDER);
@@ -72,6 +76,7 @@ export async function getAdminStats(now: Date = new Date()): Promise<AdminStats>
         CANCELLED: bookingsWith(BookingStatus.CANCELLED),
       },
     },
+    reports: { open: openReports },
     bookingsPerWeek: weeks.map((week, index) => ({
       weekStart: week.weekStart,
       count: weekCounts[index],
