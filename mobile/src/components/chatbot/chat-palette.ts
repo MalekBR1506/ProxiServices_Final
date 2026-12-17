@@ -19,7 +19,11 @@ export type ChatPalette = {
   botBubble: string;
   botBubbleBorder: string;
   botText: string;
-  // The dots of the typing indicator (shown in an assistant bubble).
+  // The quick-reply chips under the last answer, and the dots of the typing indicator (shown in an
+  // assistant bubble).
+  chipBackground: string;
+  chipBorder: string;
+  chipText: string;
   typingDot: string;
   // The input pill.
   inputBackground: string;
@@ -51,6 +55,9 @@ export function chatPalette(colors: Colors, isDark: boolean): ChatPalette {
       botBubble: colors.surface,
       botBubbleBorder: colors.line,
       botText: colors.text,
+      chipBackground: colors.surface,
+      chipBorder: colors.primary,
+      chipText: colors.text,
       typingDot: colors.textMuted,
       inputBackground: colors.surface,
       inputBorder: colors.line,
@@ -80,6 +87,9 @@ export function chatPalette(colors: Colors, isDark: boolean): ChatPalette {
     botBubble: withAlpha(lightColors.surface, 0.12),
     botBubbleBorder: withAlpha(lightColors.surface, 0.2),
     botText: lightColors.surface,
+    chipBackground: withAlpha(lightColors.surface, 0.12),
+    chipBorder: withAlpha(lightColors.surface, 0.5),
+    chipText: lightColors.surface,
     typingDot: colors.onDarkMuted,
     inputBackground: withAlpha(lightColors.surface, 0.12),
     inputBorder: withAlpha(lightColors.surface, 0.25),

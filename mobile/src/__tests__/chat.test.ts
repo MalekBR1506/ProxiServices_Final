@@ -6,6 +6,7 @@ import {
   cleanMessage,
   conversationAfterError,
   isRtlText,
+  quickRepliesToShow,
   sendChatMessage,
   userMessage,
   type ChatAnswer,
@@ -108,5 +109,28 @@ describe('isRtlText', () => {
     ['', false],
   ])('%j is rtl: %s', (text, expected) => {
     expect(isRtlText(text)).toBe(expected);
+  });
+});
+
+describe('quickRepliesToShow', () => {
+  const chips = { ...ANSWER, quickReplies: ['Fel 7ammem', 'Fel cuisine'] };
+  const asked = [userMessage('m1', 'bonjour'), assistantMessage('m2', chips)];
+
+  it('shows the quick replies of the last assistant bubble', () => {
+    expect(quickRepliesToShow(asked, false, null)).toEqual(['Fel 7ammem', 'Fel cuisine']);
+  });
+
+  it('shows nothing while a message is sent, after an error, or when the user spoke last', () => {
+    expect(quickRepliesToShow(asked, true, null)).toEqual([]);
+    expect(quickRepliesToShow(asked, false, 'NETWORK_ERROR')).toEqual([]);
+    expect(quickRepliesToShow([...asked, userMessage('m3', 'Fel 7ammem')], false, null)).toEqual(
+      [],
+    );
+  });
+
+  it('shows nothing for an empty list, no chips, or only older bubbles with chips', () => {
+    expect(quickRepliesToShow([], false, null)).toEqual([]);
+    expect(quickRepliesToShow([assistantMessage('m1', ANSWER)], false, null)).toEqual([]);
+    expect(quickRepliesToShow([...asked, assistantMessage('m3', ANSWER)], false, null)).toEqual([]);
   });
 });

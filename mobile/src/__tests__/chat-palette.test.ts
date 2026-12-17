@@ -90,6 +90,7 @@ describe('chatPalette', () => {
       ['back icon on its button', palette.backIcon, mix(palette.backButton, screen)],
       ['client bubble text', palette.mineText, mix(palette.mineBubble, screen)],
       ['assistant bubble text', palette.botText, mix(palette.botBubble, screen)],
+      ['quick-reply chip text', palette.chipText, mix(palette.chipBackground, screen)],
       ['typing dots in the assistant bubble', palette.typingDot, mix(palette.botBubble, screen)],
       ['typed text in the input', palette.inputText, mix(palette.inputBackground, screen)],
       ['placeholder in the input', palette.inputPlaceholder, mix(palette.inputBackground, screen)],
@@ -104,6 +105,12 @@ describe('chatPalette', () => {
         ratio: expect.any(Number),
       });
     }
+  });
+
+  it.each(MODES)('shows the chip border against the screen (%s)', (_mode, colors, isDark) => {
+    const palette = chatPalette(colors, isDark);
+    const border = mix(palette.chipBorder, mix(palette.chipBackground, palette.screen));
+    expect(contrast(border, palette.screen)).toBeGreaterThanOrEqual(3);
   });
 
   it.each(MODES)('shows the input border against the screen (%s)', (_mode, colors, isDark) => {

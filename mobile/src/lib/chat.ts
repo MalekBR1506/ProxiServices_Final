@@ -84,3 +84,16 @@ export function isRtlText(text: string): boolean {
   const latin = (text.match(/[A-Za-z\u00C0-\u024F]/g) ?? []).length;
   return arabic > latin;
 }
+
+// The quick replies to show under the list: only those of the LAST bubble, only when it is an answer of
+// the assistant, and not while a message is on its way or has failed (the user has moved on).
+export function quickRepliesToShow(
+  messages: readonly ChatMessage[],
+  sending: boolean,
+  errorCode: string | null,
+): string[] {
+  if (sending || errorCode !== null) return [];
+  const last = messages[messages.length - 1];
+  if (last?.role !== 'assistant') return [];
+  return last.answer?.quickReplies ?? [];
+}

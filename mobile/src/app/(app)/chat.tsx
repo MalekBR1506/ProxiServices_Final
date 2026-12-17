@@ -16,10 +16,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ChatInput } from '@/components/chatbot/ChatInput';
 import { chatPalette } from '@/components/chatbot/chat-palette';
 import { MessageBubble } from '@/components/chatbot/MessageBubble';
+import { QuickReplies } from '@/components/chatbot/QuickReplies';
 import { TypingIndicator } from '@/components/chatbot/TypingIndicator';
 import { useChat } from '@/components/chatbot/useChat';
 import { ErrorState } from '@/components/ui';
-import type { ChatMessage } from '@/lib/chat';
+import { quickRepliesToShow, type ChatMessage } from '@/lib/chat';
 import { minTouchTarget, useTheme } from '@/lib/theme';
 
 // The assistant: the client describes the problem in French, Arabic or derja. The screen follows the app
@@ -50,11 +51,14 @@ export default function ChatScreen() {
     </View>
   );
 
-  // Under the last bubble: the typing indicator while the assistant answers, or the error with Réessayer.
+  // Under the last bubble: the typing indicator while the assistant answers, the error with Réessayer,
+  // or the quick replies of the last answer (one tap sends the text).
+  const replies = quickRepliesToShow(messages, sending, errorCode);
   const footer = (
     <>
       {sending ? <TypingIndicator /> : null}
       {errorCode ? <ErrorState compact code={errorCode} onRetry={chat.retry} /> : null}
+      <QuickReplies replies={replies} onPick={chat.send} />
     </>
   );
 
