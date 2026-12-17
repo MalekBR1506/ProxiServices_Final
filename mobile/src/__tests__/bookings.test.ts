@@ -1,6 +1,9 @@
 import {
   appendBookings,
   canCancel,
+  canReview,
+  reviewAccessibilityLabel,
+  reviewHref,
   CANCEL_BODY,
   cancelAlertMessage,
   cancelErrorMessage,
@@ -26,6 +29,7 @@ const booking = (overrides: Partial<ClientBooking> = {}): ClientBooking => ({
   address: '12 rue de Marseille, Tunis',
   description: 'Fuite sous le lavabo',
   provider: { id: 'p1', name: 'Karim Ben Salah' },
+  review: null,
   service: { id: 's1', title: 'Réparation de fuite', priceMin: '45.000', priceMax: '60.000' },
   ...overrides,
 });
@@ -205,5 +209,29 @@ describe('cancel', () => {
       'Impossible de joindre le serveur. Vérifiez votre connexion.',
     );
     expect(cancelErrorMessage('SOMETHING_ELSE')).toBe('Une erreur est survenue.');
+  });
+});
+
+describe('review', () => {
+  it('is offered for a finished booking that has no review', () => {
+    expect(canReview(booking({ status: 'COMPLETED' }))).toBe(true);
+  });
+
+  it('is not offered when a review exists or the booking is not finished', () => {
+    expect(canReview(booking({ status: 'COMPLETED', review: { id: 'r1' } }))).toBe(false);
+    for (const status of ['PENDING', 'ACCEPTED', 'IN_PROGRESS', 'DECLINED', 'CANCELLED'] as const) {
+      expect(canReview(booking({ status }))).toBe(false);
+    }
+  });
+
+  it('opens the review screen of the booking', () => {
+    expect(reviewHref('b1')).toEqual({
+      pathname: '/review/[bookingId]',
+      params: { bookingId: 'b1' },
+    });
+  });
+
+  it('tells a screen reader whose booking it is', () => {
+    expect(reviewAccessibilityLabel(booking())).toBe('Laisser un avis pour Karim Ben Salah');
   });
 });

@@ -1,3 +1,5 @@
+import type { Href } from 'expo-router';
+
 import type { BadgeProps } from '@/components/ui';
 import { errorMessage } from '@/lib/error-messages';
 
@@ -16,6 +18,9 @@ export type ClientBooking = {
   address: string;
   description: string;
   provider: { id: string; name: string };
+  // The review of the client, or null while there is none. The server sends null for now (it comes
+  // with the reviews task), so every finished booking can still be reviewed in the app.
+  review: { id: string } | null;
   // null when the booking was made without a chosen service.
   service: { id: string; title: string; priceMin: string | null; priceMax: string | null } | null;
 };
@@ -202,4 +207,26 @@ export function cancelErrorMessage(code: string): string {
   if (code === 'INVALID_TRANSITION') return 'Cette réservation ne peut plus être annulée.';
   if (code === 'NOT_FOUND') return 'Réservation introuvable.';
   return errorMessage(code);
+}
+
+// ---------- Review ----------
+
+// A finished booking that has no review yet can be reviewed by the client.
+export function canReview(booking: ClientBooking): boolean {
+  return booking.status === 'COMPLETED' && booking.review === null;
+}
+
+// The review screen (task I10, route /review/[bookingId]). It does not exist yet, so the typed routes
+// do not know it: the cast goes away when I10 is merged (same as bookingHref of the provider page).
+export function reviewHref(bookingId: string): Href {
+  return {
+    pathname: '/review/[bookingId]',
+    params: { bookingId },
+  } as unknown as Href;
+}
+
+export const REVIEW_LABEL = 'Laisser un avis';
+
+export function reviewAccessibilityLabel(booking: ClientBooking): string {
+  return `${REVIEW_LABEL} pour ${booking.provider.name}`;
 }
