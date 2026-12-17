@@ -46,7 +46,7 @@ Every error has the same shape. `fields` is present only for validation errors.
 | HTTP | `code`                  | When                                                                                       |
 | ---- | ----------------------- | ------------------------------------------------------------------------------------------ |
 | 400  | `VALIDATION_ERROR`      | The body or a query parameter is missing, has the wrong type or breaks a rule              |
-| 401  | `UNAUTHENTICATED`       | No token, or the token is invalid or expired                                               |
+| 401  | `UNAUTHENTICATED`       | No token, or the token is invalid, expired, or from before the last password change        |
 | 401  | `INVALID_CREDENTIALS`   | Login with a wrong email or a wrong password                                               |
 | 400  | `INVALID_CODE`          | The 6-digit code is wrong, expired, already used, or there is none                         |
 | 409  | `EMAIL_NOT_VERIFIED`    | An admin tried to approve a provider whose email is not verified yet                       |
@@ -296,9 +296,9 @@ memory of the server: with several instances of the server, each one counts for 
 No body. Success: `200` with `{ "user": <user object> }`. The user is read from the database, so
 `role` is the current one. The response is `Cache-Control: no-store`.
 
-| Error                 | When                                                           |
-| --------------------- | -------------------------------------------------------------- |
-| 401 `UNAUTHENTICATED` | No token, an invalid or expired token, or the user was deleted |
+| Error                 | When                                                                                                         |
+| --------------------- | ------------------------------------------------------------------------------------------------------------ |
+| 401 `UNAUTHENTICATED` | No token, an invalid or expired token, a token from before the last password change, or the user was deleted |
 
 A provider that an admin suspended also gets this 401 on every route, with the token they already
 hold: the app then signs them out, and the login answers 403 `ACCOUNT_SUSPENDED`.
@@ -327,6 +327,16 @@ The 403 is `{ "error": { "code": "FORBIDDEN", "message": "You don't have access 
 with `Cache-Control: no-store`. A user who is not logged in always gets the 401, never the 403. The
 role is read from the database at each request, so a role that was changed applies at once, even to
 a token that was signed before.
+
+**A password change ends the other sessions.** When a password is reset (see Reset password) or
+changed, the server records the moment (`passwordChangedAt`). From then on, a token that was issued
+**before** that moment gets the usual `401 UNAUTHENTICATED` on every protected route, whatever its
+expiry date: someone who took a phone, or knew the old password, is logged out everywhere. The token
+that the reset or the change returns is issued after it and keeps working, and so does a new login.
+The app already handles it: on a `401` it deletes the token and opens the login. The dates are compared
+in whole seconds (a token has the precision of a second), so a token that was issued in the very same
+second as the change, before it, is not refused: a window of one second. A user who never changed their
+password is not concerned.
 
 ## Admin
 

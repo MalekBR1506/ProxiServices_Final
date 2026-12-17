@@ -254,6 +254,30 @@ describe('requireRole', () => {
   });
 });
 
+describe('a session that began before a password change', () => {
+  it('gets the usual 401 from requireUser and from requireRole, with the token that was issued before', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-09T10:00:00Z'));
+    const token = await clientToken();
+    vi.setSystemTime(new Date('2026-12-09T10:05:00Z'));
+    rows[0].passwordChangedAt = new Date('2026-12-09T10:03:00Z'); // the password was changed since
+
+    await expectUnauthenticated(await requireUser(requestWith(token)));
+    await expectUnauthenticated(await requireRole(requestWith(token), 'CLIENT'));
+    vi.useRealTimers();
+  });
+
+  it('lets a token that was issued after the change through', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-09T10:00:00Z'));
+    rows[0].passwordChangedAt = new Date('2026-12-09T09:59:00Z');
+    const token = await clientToken();
+
+    expect(await requireRole(requestWith(token), 'CLIENT')).not.toBeInstanceOf(Response);
+    vi.useRealTimers();
+  });
+});
+
 describe('a provider that an admin suspended', () => {
   it('gets the usual 401 from requireUser and from requireRole, with the token they still hold', async () => {
     const token = await providerToken();
