@@ -164,6 +164,77 @@ describe('the migration add_admin_action_log', () => {
   });
 });
 
+describe('the migration of the reports (I18)', () => {
+  const folder = readdirSync(new URL('../../prisma/migrations/', import.meta.url)).find((name) =>
+    name.endsWith('_add_reports'),
+  );
+  const sql = folder
+    ? readFileSync(
+        new URL(`../../prisma/migrations/${folder}/migration.sql`, import.meta.url),
+        'utf8',
+      )
+    : '';
+  const schema = readFileSync(new URL('../../prisma/schema.prisma', import.meta.url), 'utf8');
+
+  it('exists', () => {
+    expect(folder).toBeDefined();
+  });
+
+  it('creates the table reports with the reason and the status as enums', () => {
+    expect(sql).toMatch(/CREATE TABLE `reports`/);
+    for (const column of [
+      'id',
+      'reporterId',
+      'bookingId',
+      'reason',
+      'message',
+      'status',
+      'createdAt',
+      'updatedAt',
+    ]) {
+      expect(sql, column).toContain('`' + column + '`');
+    }
+    expect(sql).toMatch(
+      /`reason` ENUM\('NO_SHOW', 'BAD_WORK', 'PRICE_DISPUTE', 'OTHER'\) NOT NULL/,
+    );
+    expect(sql).toMatch(
+      /`status` ENUM\('OPEN', 'IN_REVIEW', 'RESOLVED', 'REJECTED'\) NOT NULL DEFAULT 'OPEN'/,
+    );
+    expect(sql).toMatch(/`message` TEXT NOT NULL/);
+  });
+
+  it('allows one report per client and booking (unique index)', () => {
+    expect(sql).toMatch(
+      /UNIQUE INDEX `reports_reporterId_bookingId_key`\(`reporterId`, `bookingId`\)/,
+    );
+  });
+
+  it('keeps the author and the booking: both foreign keys are RESTRICT', () => {
+    expect(sql).toMatch(
+      /FOREIGN KEY \(`reporterId`\) REFERENCES `users`\(`id`\) ON DELETE RESTRICT/,
+    );
+    expect(sql).toMatch(
+      /FOREIGN KEY \(`bookingId`\) REFERENCES `bookings`\(`id`\) ON DELETE RESTRICT/,
+    );
+    expect(schema).toMatch(/reporter\s+User\s+@relation\(.*onDelete: Restrict\)/);
+    expect(schema).toMatch(/booking\s+Booking\s+@relation\(.*onDelete: Restrict\)/);
+  });
+
+  it('only adds: the new table and its two foreign keys, no change to existing data or tables', () => {
+    const statements = sql
+      .replace(/^--.*$/gm, '')
+      .split(';')
+      .map((statement) => statement.trim())
+      .filter((statement) => statement !== '');
+
+    expect(statements).toHaveLength(3);
+    expect(statements[0]).toMatch(/^CREATE TABLE `reports`/);
+    expect(statements[1]).toMatch(/^ALTER TABLE `reports` ADD CONSTRAINT/);
+    expect(statements[2]).toMatch(/^ALTER TABLE `reports` ADD CONSTRAINT/);
+    expect(sql).not.toMatch(/\b(INSERT|TRUNCATE|DROP|RENAME)\b|^UPDATE |^DELETE /im);
+  });
+});
+
 describe('the seed', () => {
   const seed = readFileSync(new URL('../../prisma/seed.ts', import.meta.url), 'utf8');
 

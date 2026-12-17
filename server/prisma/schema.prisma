@@ -40,6 +40,7 @@ model User {
   notifications   Notification[]
   conversations   ChatConversation[]
   adminActions    AdminAction[]
+  reports         Report[]
 
   @@map("users")
 }
@@ -127,6 +128,7 @@ model Booking {
   provider ProviderProfile @relation(fields: [providerId], references: [id], onDelete: Restrict)
   service  Service?        @relation(fields: [serviceId], references: [id], onDelete: SetNull)
   review   Review?
+  reports  Report[]
 
   @@index([clientId])
   @@index([providerId])
@@ -227,4 +229,42 @@ model AdminAction {
   @@index([createdAt])
   @@index([targetType, targetId])
   @@map("admin_actions")
+}
+
+// A problem that a client reports about one of their bookings (I18): a no-show, bad work, a price
+// dispute... Only the client who made the booking can report it, once. An admin handles the report
+// (OPEN -> IN_REVIEW -> RESOLVED or REJECTED) and each change is written in the admin log.
+enum ReportReason {
+  NO_SHOW
+  BAD_WORK
+  PRICE_DISPUTE
+  OTHER
+}
+
+enum ReportStatus {
+  OPEN
+  IN_REVIEW
+  RESOLVED
+  REJECTED
+}
+
+model Report {
+  id         String       @id @default(cuid())
+  reporterId String
+  bookingId  String
+  reason     ReportReason
+  message    String       @db.Text
+  status     ReportStatus @default(OPEN)
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+
+  // Restrict: a report keeps its author and its booking, like the admin log keeps its admin.
+  reporter User    @relation(fields: [reporterId], references: [id], onDelete: Restrict)
+  booking  Booking @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+
+  // One report per client and booking.
+  @@unique([reporterId, bookingId])
+  @@index([status, createdAt])
+  @@index([bookingId])
+  @@map("reports")
 }
