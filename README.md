@@ -8,34 +8,74 @@ Providers manage their profile, services, availability and service area. Admins 
 and handle reports. An AI chatbot (French, Arabic, Tunisian derja, English) understands the problem
 and suggests the best-ranked providers.
 
-> Status: project setup (milestone M1). Only the empty app and `GET /api/health` exist so far.
-> Anything marked _(planned)_ below is not in the repo yet.
+## Status
+
+What works on `develop` today:
+
+- **API** (`server/app/api/`): `GET /api/health`; register, login and current user
+  (`/api/auth/register`, `/api/auth/login`, `/api/auth/me`, JWT); categories and provider search
+  with filters, distance and sorting (`GET /api/categories`, `GET /api/providers`); bookings
+  (create, list, detail, status changes with a transition map and client cancel); admin routes
+  (stats, provider list, approve or suspend a provider, admin action log).
+- **Database:** Prisma schema with 3 migrations (initial schema, admin role and provider status,
+  admin action log) and a seed with demo accounts and sample data.
+- **Tests:** Vitest unit tests (auth, validation, bookings, search, admin, chatbot prompt helpers)
+  and integration tests against a real `_test` database (auth routes, database helpers).
+- **Mobile:** login and register screens, session kept with `expo-secure-store`, one tab bar per
+  role (client, provider, admin) with the account section and logout, the admin action history,
+  the UI kit (dev screen), loading / empty / error states, error boundaries and an offline banner.
+  Most tabs are still placeholders.
+- **CI** (GitHub Actions): server checks with a MariaDB container (lint, typecheck, migrations,
+  unit and integration tests, build), mobile checks (lint, typecheck, tests, expo-doctor), the
+  no-AI-co-author check and the skills sync check.
+
+In open pull requests (not on `develop` yet):
+
+- AI chatbot: API #69, screen #84
+- Dark mode #77
+- API request timeout (15 seconds) #79
+- CI follow-ups (utf8mb4, prisma generate, Node 24) #80
+- Smart ranking for search and the chatbot #82
+- Home and search screens #64 (Rania)
+- Forgot password, email verification and change password #75 (Imen)
+
+Anything marked _(planned)_ below is not in the repo yet.
 
 ## Stack
 
-| Part   | Technology                                                        |
-| ------ | ----------------------------------------------------------------- |
-| Mobile | Expo (SDK 58) + Expo Router + TypeScript, opened with **Expo Go** |
-| Server | Next.js (App Router, used as an API only) + TypeScript            |
-| Data   | Prisma ORM + MariaDB (local: XAMPP MySQL) _(planned)_             |
-| Auth   | JWT (`jose`) + bcrypt, Zod validation _(planned)_                 |
-| Tests  | Vitest _(planned)_                                                |
-| CI/CD  | GitHub Actions; server on Vercel, app via EAS Update _(planned)_  |
-| Style  | Prettier + ESLint in both folders                                 |
+| Part   | Technology                                                                    |
+| ------ | ----------------------------------------------------------------------------- |
+| Mobile | Expo (SDK 58) + Expo Router + TypeScript, opened with **Expo Go**             |
+| Server | Next.js (App Router, used as an API only) + TypeScript                        |
+| Data   | Prisma ORM + MariaDB (local: XAMPP MySQL)                                     |
+| Auth   | JWT (`jose`) + bcrypt, Zod validation                                         |
+| Tests  | Vitest (server), Jest with `jest-expo` (mobile)                               |
+| CI/CD  | GitHub Actions; deployment (server on Vercel, app via EAS Update) _(planned)_ |
+| Style  | Prettier + ESLint in both folders                                             |
 
 ## Folder structure
 
 ```
-mobile/                 Expo app (all app code is in mobile/src/, the @/ alias points to it)
-  src/app/              Expo Router screens
-  src/components/       UI components            (planned)
-  src/lib/              theme, API client, auth  (planned)
-  src/i18n/             fr.json, ar.json, en.json (planned)
-server/                 Next.js API
-  app/api/health/       GET /api/health  ->  { "ok": true }
-  app/api/...           other route handlers     (planned)
-  lib/, prisma/, tests/ server code, database schema, tests (planned)
-docs/                   design, API contract, architecture (planned)
+mobile/                    Expo app (all app code is in mobile/src/, the @/ alias points to it)
+  src/app/                 Expo Router screens, one folder per route group:
+    (auth)/                login, register
+    (client)/              client tabs: home, search, bookings, profile
+    (provider)/            provider tabs: requests, agenda, services, account
+    (admin)/               admin tabs: overview, providers, reports
+    (admin-screens)/       admin screens on top of the tabs: action history
+    (app)/                 other logged-in screens: ui-kit (dev only)
+  src/components/ui/       UI kit: Button, Card, TextField, Sheet, Toast, states, OfflineBanner...
+  src/components/          auth, admin and navigation components
+  src/lib/                 theme, API client, auth and session, connectivity, error messages
+  src/__tests__/           Jest tests
+  src/i18n/                fr.json, ar.json, en.json (planned)
+server/                    Next.js API
+  app/api/                 route handlers: health, auth, categories, providers, bookings, admin
+  lib/                     prisma client, auth/, admin/, booking/, search/, validation/, chatbot/
+  prisma/                  schema.prisma, migrations/, seed.ts and the seed data
+  tests/                   Vitest unit tests; tests/integration/ uses a real test database
+docs/                      database, API contract, bookings, chatbot, design (docs/design/)
+scripts/                   commit-message check, skills sync, tracker issues
 ```
 
 ## Run the server
@@ -51,7 +91,9 @@ npx next dev -H 0.0.0.0
 ```
 
 `-H 0.0.0.0` makes the API reachable from your phone, not only from your laptop. Fill in `.env`
-with your own values (never commit it). The health check does not need the database yet.
+with your own values (never commit it): `DATABASE_URL` and a `JWT_SECRET` of at least 32
+characters. `GET /api/health` answers without the database, but every other route needs it: set it
+up first (next section).
 
 Check it works:
 
@@ -70,6 +112,20 @@ curl http://localhost:3000/api/health
    and `npx prisma db seed` (demo accounts and sample data, local development only).
 
 Full steps and troubleshooting (port 3306 busy, MySQL not starting): [docs/database.md](docs/database.md).
+
+### Demo accounts (seed)
+
+`npx prisma db seed` (in `server/`) creates 8 categories, 20 sample providers with their services,
+sample bookings and reviews, and these accounts. The password of every account is `Demo1234`.
+
+| Role     | Email                      |
+| -------- | -------------------------- |
+| Client   | `client@proxiservice.tn`   |
+| Provider | `provider@proxiservice.tn` |
+| Admin    | `admin@proxiservice.tn`    |
+
+The seed can run twice without creating duplicates. Local development only: these passwords are
+public, never seed a production database.
 
 ## Run the app with Expo Go
 
@@ -101,18 +157,38 @@ If the phone cannot connect, use a tunnel instead: `npx expo start --tunnel` (Ex
 browser. If it does not load, Windows Firewall is probably blocking port 3000 (common when the
 Wi-Fi is set to "Public"). Allow inbound TCP port 3000 in Windows Defender Firewall.
 
+## Tests
+
+```bash
+# server/: unit tests (no database needed)
+npm test
+
+# server/: integration tests, against a separate database whose name ends in _test
+# once: create proxiservice_test in phpMyAdmin, copy .env.test.example to .env.test, then
+npm run test:db:migrate
+npm run test:integration
+
+# mobile/
+npm test
+```
+
+The integration tests delete every row of their database: they refuse to run on a database whose
+name does not end in `_test`.
+
 ## Quality checks
 
-Run these before every push (there is no CI yet):
+Run these before every push. CI runs the same checks (except `format:check`) on every pull request
+into `develop` or `main`.
 
 ```bash
 # server/
-npm run lint && npx tsc --noEmit && npm run build && npm run format:check
+npm run lint && npm run typecheck && npm test && npm run build && npm run format:check
 
 # mobile/
-npx expo lint && npx tsc --noEmit && npx expo-doctor && npm run format:check
+npx expo lint && npx tsc --noEmit && npm test && npx expo-doctor && npm run format:check
 ```
 
+`npm run typecheck` runs `next typegen` first (plain `tsc` fails on a fresh clone).
 `npm run format` (in `server/` or `mobile/`) fixes formatting with Prettier.
 
 ## Branches and commits
@@ -131,6 +207,17 @@ fix(mobile): keep the keyboard from covering the login button
 docs(readme): add project description
 chore: add gitignore and env examples
 ```
+
+## Screenshots
+
+Not added yet. The images go in [docs/screenshots/](docs/screenshots/README.md). Planned:
+
+- Login and register
+- Client tabs and profile
+- Provider tabs and account
+- Admin overview and action history
+- UI kit in light and dark mode
+- Offline banner and error states
 
 ## Team
 
