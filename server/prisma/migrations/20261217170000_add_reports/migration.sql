@@ -6,6 +6,8 @@ CREATE TABLE `reports` (
     `reason` ENUM('NO_SHOW', 'BAD_WORK', 'PRICE_DISPUTE', 'OTHER') NOT NULL,
     `message` TEXT NOT NULL,
     `status` ENUM('OPEN', 'IN_REVIEW', 'RESOLVED', 'REJECTED') NOT NULL DEFAULT 'OPEN',
+    `adminNote` TEXT NULL,
+    `resolvedAt` DATETIME(3) NULL,
     `createdAt` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
     `updatedAt` DATETIME(3) NOT NULL,
 

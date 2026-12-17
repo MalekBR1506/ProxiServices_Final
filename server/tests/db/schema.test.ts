@@ -189,11 +189,15 @@ describe('the migration of the reports (I18)', () => {
       'reason',
       'message',
       'status',
+      'adminNote',
+      'resolvedAt',
       'createdAt',
       'updatedAt',
     ]) {
       expect(sql, column).toContain('`' + column + '`');
     }
+    expect(sql).toMatch(/`adminNote` TEXT NULL/);
+    expect(sql).toMatch(/`resolvedAt` DATETIME\(3\) NULL/);
     expect(sql).toMatch(
       /`reason` ENUM\('NO_SHOW', 'BAD_WORK', 'PRICE_DISPUTE', 'OTHER'\) NOT NULL/,
     );

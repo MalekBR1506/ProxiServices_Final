@@ -255,7 +255,7 @@ Everything is counted by the database. Every key is always present: a value with
         "CANCELLED": 1
       }
     },
-    "reports": { "open": 2 },
+    "reports": { "open": 2, "avgResolutionDays": 1.6 },
     "bookingsPerWeek": [
       { "weekStart": "2026-10-19", "count": 0 },
       { "weekStart": "2026-10-26", "count": 0 },
@@ -270,16 +270,17 @@ Everything is counted by the database. Every key is always present: a value with
 }
 ```
 
-| Field                         | Meaning                                                                                    |
-| ----------------------------- | ------------------------------------------------------------------------------------------ |
-| `users`                       | Accounts by role (`total` is the sum)                                                      |
-| `providers`                   | Provider profiles by validation status                                                     |
-| `reviews`                     | Number of reviews, and the average rating rounded to 1 decimal (`null` when there is none) |
-| `bookings.byStatus`           | Bookings by status, the six values of `BookingStatus`                                      |
-| `bookings.thisWeek`           | Bookings **made** this week (`createdAt`); it is the last item of `bookingsPerWeek`        |
-| `reports.open`                | Reports still to handle: status `OPEN` or `IN_REVIEW`                                      |
-| `bookingsPerWeek`             | The last 8 weeks, **oldest first**, with `0` for a week without a booking                  |
-| `bookingsPerWeek[].weekStart` | The Monday of the week, `YYYY-MM-DD`                                                       |
+| Field                         | Meaning                                                                                      |
+| ----------------------------- | -------------------------------------------------------------------------------------------- |
+| `users`                       | Accounts by role (`total` is the sum)                                                        |
+| `providers`                   | Provider profiles by validation status                                                       |
+| `reviews`                     | Number of reviews, and the average rating rounded to 1 decimal (`null` when there is none)   |
+| `bookings.byStatus`           | Bookings by status, the six values of `BookingStatus`                                        |
+| `bookings.thisWeek`           | Bookings **made** this week (`createdAt`); it is the last item of `bookingsPerWeek`          |
+| `reports.open`                | Reports still to handle: status `OPEN` or `IN_REVIEW`                                        |
+| `reports.avgResolutionDays`   | Average days from the creation of a closed report to its closing, 1 decimal (`null` if none) |
+| `bookingsPerWeek`             | The last 8 weeks, **oldest first**, with `0` for a week without a booking                    |
+| `bookingsPerWeek[].weekStart` | The Monday of the week, `YYYY-MM-DD`                                                         |
 
 A week starts on **Monday at 00:00 in Tunis time (Africa/Tunis)**, not in UTC: a booking made on
 Sunday at 23:59 in Tunis is in the old week, one made on Monday at 00:00 is in the new one.
@@ -1055,7 +1056,9 @@ in the body is ignored. A client reports a booking once, whatever its status. Su
 | `page`    | integer | `1`     | 1 or more                                                                    |
 | `limit`   | integer | `20`    | from 1 to 50                                                                 |
 
-Success: `200` with `{ "items": [...], "page", "limit", "total" }`. An item:
+Success: `200` with `{ "items": [...], "page", "limit", "total", "counts" }`. `counts` is the number of
+reports in **each** status, whatever the filter (`{ "OPEN": 2, "IN_REVIEW": 1, "RESOLVED": 4, "REJECTED": 0 }`):
+the chips of the admin screen show them. An item:
 
 ```json
 {
@@ -1063,6 +1066,8 @@ Success: `200` with `{ "items": [...], "page", "limit", "total" }`. An item:
   "reason": "NO_SHOW",
   "message": "The provider never came.",
   "status": "OPEN",
+  "adminNote": null,
+  "resolvedAt": null,
   "createdAt": "2026-12-17T10:00:00.000Z",
   "updatedAt": "2026-12-17T10:00:00.000Z",
   "reporter": { "id": "clx...", "name": "Leila Ben Salah" },
@@ -1075,13 +1080,16 @@ Success: `200` with `{ "items": [...], "page", "limit", "total" }`. An item:
 }
 ```
 
-The author and the provider are only `{ id, name }`: no email, phone or password hash.
+`adminNote` is what the admin wrote when handling the report, and `resolvedAt` is when it was closed
+(`RESOLVED` or `REJECTED`); both are `null` until then. The author and the provider are only `{ id, name }`:
+no email, phone or password hash.
 Errors: 400 for a bad `status`, `page` or `limit`; 401 and 403 as for every admin route.
 
 ### Handle a report (admin)
 
 `PATCH /api/admin/reports/{id}` (admin only). Body `{ "status": "IN_REVIEW" | "RESOLVED" | "REJECTED",
-"note"? }`. `note` is optional (up to 500 characters) and is kept in the admin log. `OPEN` can not be
+"note"? }`. `note` is optional (up to 500 characters): it is kept on the report (`adminNote`, a new note replaces the
+previous one, a change without a note keeps it) and in the admin log. `OPEN` can not be
 asked for: a report never goes back to it. Success: `200` with `{ "report": <item as above> }`.
 
 | From                   | Can go to                           |
@@ -1122,7 +1130,8 @@ contract needs and that commit does not have yet:
 - `Report` (task I18, migration `add_reports`, to be reviewed by Rania) is a problem that a client reports about
   one of their bookings: `id`, `reporterId` (relation to the client `User`, `onDelete: Restrict`), `bookingId`
   (relation to `Booking`, `onDelete: Restrict`), `reason` (`NO_SHOW`, `BAD_WORK`, `PRICE_DISPUTE`, `OTHER`),
-  `message` (text), `status` (`OPEN`, `IN_REVIEW`, `RESOLVED`, `REJECTED`, default `OPEN`), `createdAt`, `updatedAt`;
+  `message` (text), `status` (`OPEN`, `IN_REVIEW`, `RESOLVED`, `REJECTED`, default `OPEN`), `adminNote?`,
+  `resolvedAt?`, `createdAt`, `updatedAt`;
   one report per (`reporterId`, `bookingId`); an index on (`status`, `createdAt`) and one on `bookingId`.
   It only adds a table.
 

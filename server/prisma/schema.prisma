@@ -255,6 +255,10 @@ model Report {
   reason     ReportReason
   message    String       @db.Text
   status     ReportStatus @default(OPEN)
+  // What the admin wrote when handling it (shown on the closed report), and when it was closed
+  // (RESOLVED or REJECTED): the average time to resolve is counted from createdAt to resolvedAt.
+  adminNote  String?      @db.Text
+  resolvedAt DateTime?
   createdAt  DateTime     @default(now())
   updatedAt  DateTime     @updatedAt
 

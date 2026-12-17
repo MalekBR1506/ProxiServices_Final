@@ -25,6 +25,8 @@ const reportSelect = {
   reason: true,
   message: true,
   status: true,
+  adminNote: true,
+  resolvedAt: true,
   createdAt: true,
   updatedAt: true,
   reporter: { select: { id: true, name: true } },
@@ -45,6 +47,9 @@ export type AdminReport = {
   reason: ReportRow['reason'];
   message: string;
   status: ReportStatus;
+  // What the admin wrote when handling it, and when it was closed (RESOLVED or REJECTED).
+  adminNote: string | null;
+  resolvedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
   reporter: { id: string; name: string };
@@ -62,6 +67,8 @@ function toAdminReport(row: ReportRow): AdminReport {
     reason: row.reason,
     message: row.message,
     status: row.status,
+    adminNote: row.adminNote,
+    resolvedAt: row.resolvedAt,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
     reporter: row.reporter,
@@ -75,14 +82,16 @@ function toAdminReport(row: ReportRow): AdminReport {
 }
 
 // One page of reports, newest first (the id breaks ties, so a page never repeats or skips a report).
-// Without a status, every report is listed.
+// Without a status, every report is listed. `counts` has the number of reports in each status.
 export async function listReports(query: AdminReportsQuery) {
   const page = query.page ?? 1;
   const limit = query.limit ?? DEFAULT_LIMIT;
   const where: Prisma.ReportWhereInput = query.status ? { status: query.status } : {};
 
-  const [total, rows] = await Promise.all([
+  const [total, groups, rows] = await Promise.all([
     prisma.report.count({ where }),
+    // The number of reports in each status, whatever the filter: the chips of the screen show them.
+    prisma.report.groupBy({ by: ['status'], _count: { _all: true } }),
     prisma.report.findMany({
       where,
       select: reportSelect,
@@ -92,7 +101,10 @@ export async function listReports(query: AdminReportsQuery) {
     }),
   ]);
 
-  return { items: rows.map(toAdminReport), page, limit, total };
+  const counts: Record<ReportStatus, number> = { OPEN: 0, IN_REVIEW: 0, RESOLVED: 0, REJECTED: 0 };
+  for (const group of groups) counts[group.status] = group._count._all;
+
+  return { items: rows.map(toAdminReport), page, limit, total, counts };
 }
 
 export type ChangeReportResult =
@@ -127,9 +139,15 @@ export function changeReportStatus(
     if (current === null) return { kind: 'not_found' };
     if (!allowedFrom.includes(current.status)) return { kind: 'conflict', status: current.status };
 
+    // A note replaces the previous one; a change without a note keeps it. A closed report gets its date.
+    const closed = to === 'RESOLVED' || to === 'REJECTED';
     const { count } = await tx.report.updateMany({
       where: { id, status: current.status },
-      data: { status: to },
+      data: {
+        status: to,
+        ...(note !== undefined && { adminNote: note }),
+        ...(closed && { resolvedAt: new Date() }),
+      },
     });
     if (count === 0) {
       // Another admin changed it between the read and the update: answer with what it is now.

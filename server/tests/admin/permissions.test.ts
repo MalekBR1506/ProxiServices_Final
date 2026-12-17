@@ -64,6 +64,8 @@ const REPORT = {
   reason: 'NO_SHOW',
   message: 'The provider never came.',
   status: 'OPEN',
+  adminNote: null,
+  resolvedAt: null,
   createdAt: new Date(),
   updatedAt: new Date(),
   reporter: { id: 'client-1', name: 'Leila' },
@@ -93,10 +95,13 @@ const prismaMock = vi.hoisted(() => ({
   },
   report: {
     count: vi.fn(async () => 0),
+    groupBy: vi.fn(async () => []),
     findMany: vi.fn(async () => []),
     findUnique: vi.fn(async () => REPORT),
     updateMany: vi.fn(async () => ({ count: 1 })),
   },
+  // The average time to close a report: no report is closed.
+  $queryRaw: vi.fn(async () => [{ seconds: null }]),
   // The change of a provider and its log row are one transaction: the fake just runs it.
   $transaction: vi.fn(async (run: (tx: unknown) => unknown) => run(prismaMock)),
   booking: { groupBy: vi.fn(async () => []), count: vi.fn(async () => 0) },
@@ -115,6 +120,8 @@ const dataMocks = [
   prismaMock.adminAction.count,
   prismaMock.adminAction.findMany,
   prismaMock.report.count,
+  prismaMock.report.groupBy,
+  prismaMock.$queryRaw,
   prismaMock.report.findMany,
   prismaMock.report.findUnique,
   prismaMock.report.updateMany,

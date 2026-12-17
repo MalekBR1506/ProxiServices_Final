@@ -12,6 +12,8 @@ type Report = {
   reason: string;
   message: string;
   status: string;
+  adminNote: string | null;
+  resolvedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
   reporter: { id: string; name: string };
@@ -50,6 +52,13 @@ const prismaMock = vi.hoisted(() => ({
     count: vi.fn(
       async ({ where }: { where: Where }) => reports().filter((r) => matches(r, where)).length,
     ),
+    // One row per status that exists, like Prisma.
+    groupBy: vi.fn(async () => {
+      const counts = new Map<string, number>();
+      for (const report of reports())
+        counts.set(report.status, (counts.get(report.status) ?? 0) + 1);
+      return [...counts].map(([status, count]) => ({ status, _count: { _all: count } }));
+    }),
     findMany: vi.fn(
       async ({
         where,
@@ -74,14 +83,14 @@ const prismaMock = vi.hoisted(() => ({
       const found = reports().find((r) => matches(r, where));
       return found ? structuredClone(found) : null;
     }),
-    updateMany: vi.fn(async ({ where, data }: { where: Where; data: { status: string } }) => {
+    updateMany: vi.fn(async ({ where, data }: { where: Where; data: Record<string, unknown> }) => {
       if (!db.viaTransaction) throw new Error('the status was changed outside the transaction');
       if (db.raceTo !== null) {
         // Another admin got there first.
         for (const report of reports()) if (report.id === where.id) report.status = db.raceTo;
       }
       const found = reports().filter((r) => matches(r, where));
-      for (const report of found) report.status = data.status;
+      for (const report of found) Object.assign(report, data);
       return { count: found.length };
     }),
   },
@@ -145,6 +154,8 @@ function makeReport(number: number, status = 'OPEN', daysAgo = number): Report {
     reason: 'NO_SHOW',
     message: `Message ${number} of the client.`,
     status,
+    adminNote: null,
+    resolvedAt: null,
     createdAt: new Date(NOW - daysAgo * DAY),
     updatedAt: new Date(NOW - daysAgo * DAY),
     reporter: { id: 'client-1', name: 'Leila' },
@@ -168,6 +179,7 @@ beforeEach(() => {
   db.lastSelect = null;
   for (const mock of [
     prismaMock.report.count,
+    prismaMock.report.groupBy,
     prismaMock.report.findMany,
     prismaMock.report.findUnique,
     prismaMock.report.updateMany,
@@ -237,6 +249,8 @@ describe('GET /api/admin/reports', () => {
       reason: 'NO_SHOW',
       message: 'Message 1 of the client.',
       status: 'OPEN',
+      adminNote: null,
+      resolvedAt: null,
       createdAt: new Date(NOW - DAY).toISOString(),
       updatedAt: new Date(NOW - DAY).toISOString(),
       reporter: { id: 'client-1', name: 'Leila' },
@@ -249,6 +263,28 @@ describe('GET /api/admin/reports', () => {
     });
     // The query itself does not ask for an email, a phone or a password hash.
     expect(JSON.stringify(db.lastSelect)).not.toMatch(/email|phone|passwordHash/);
+  });
+
+  it('gives the number of reports in each status, whatever the filter', async () => {
+    db.reports = [
+      makeReport(1, 'OPEN'),
+      makeReport(2, 'OPEN'),
+      makeReport(3, 'IN_REVIEW'),
+      makeReport(4, 'RESOLVED'),
+    ];
+
+    const all = await (await list()).json();
+    const filtered = await (await list('?status=RESOLVED')).json();
+
+    expect(all.counts).toEqual({ OPEN: 2, IN_REVIEW: 1, RESOLVED: 1, REJECTED: 0 });
+    expect(filtered.counts).toEqual(all.counts);
+    expect(filtered.total).toBe(1);
+  });
+
+  it('gives all four counts at 0 when there is no report', async () => {
+    const body = await (await list()).json();
+
+    expect(body.counts).toEqual({ OPEN: 0, IN_REVIEW: 0, RESOLVED: 0, REJECTED: 0 });
   });
 
   it('filters on the status', async () => {
@@ -337,6 +373,47 @@ describe('PATCH /api/admin/reports/[id]: the status', () => {
       expect(db.log).toHaveLength(0);
     },
   );
+
+  it('keeps the note on the report and sets the closing date when it is resolved', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(NOW);
+    db.reports = [makeReport(1, 'IN_REVIEW')];
+
+    const body = await (
+      await patch('report-001', { status: 'RESOLVED', note: 'Refunded 40 DT.' })
+    ).json();
+    vi.useRealTimers();
+
+    expect(body.report.adminNote).toBe('Refunded 40 DT.');
+    expect(body.report.resolvedAt).toBe(new Date(NOW).toISOString());
+    expect(reports()[0]).toMatchObject({ adminNote: 'Refunded 40 DT.', resolvedAt: new Date(NOW) });
+  });
+
+  it('sets the closing date when it is rejected too, but not when it only goes to IN_REVIEW', async () => {
+    db.reports = [makeReport(1), makeReport(2)];
+
+    const rejected = await (await patch('report-001', { status: 'REJECTED' })).json();
+    const reviewed = await (
+      await patch('report-002', { status: 'IN_REVIEW', note: 'Calling both.' })
+    ).json();
+
+    expect(rejected.report.resolvedAt).not.toBeNull();
+    expect(reviewed.report.resolvedAt).toBeNull();
+    expect(reviewed.report.adminNote).toBe('Calling both.');
+  });
+
+  it('keeps the earlier note when a change has no note, and replaces it when it has one', async () => {
+    db.reports = [{ ...makeReport(1, 'IN_REVIEW'), adminNote: 'Calling both.' }];
+
+    const kept = await (await patch('report-001', { status: 'RESOLVED' })).json();
+    expect(kept.report.adminNote).toBe('Calling both.');
+
+    db.reports = [{ ...makeReport(1, 'IN_REVIEW'), adminNote: 'Calling both.' }];
+    const replaced = await (
+      await patch('report-001', { status: 'RESOLVED', note: 'Refunded.' })
+    ).json();
+    expect(replaced.report.adminNote).toBe('Refunded.');
+  });
 
   it('keeps the note of the admin in the log, after the change', async () => {
     db.reports = [makeReport(1, 'IN_REVIEW')];
