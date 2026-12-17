@@ -1,4 +1,6 @@
 import Feather from '@expo/vector-icons/Feather';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useEffect } from 'react';
 import { Text, View } from 'react-native';
 
 import { FormError } from '@/components/auth/FormError';
@@ -9,6 +11,7 @@ import { BioField } from './BioField';
 import type { ProviderProfile } from './profile';
 import { categoryLabel } from './profile';
 import { DELEGATION_OPTIONS, editStrings } from './profile-edit';
+import { formatCoordinates, fromParams, locationStrings, toParams } from './location';
 import { useCategories } from './useCategories';
 import { useProfileEditForm } from './useProfileEditForm';
 
@@ -22,6 +25,23 @@ export function ProfileEditForm({
   const { colors, typography, spacing, textField } = useTheme();
   const form = useProfileEditForm(profile, onSaved);
   const categories = useCategories();
+  const router = useRouter();
+  // The point chosen on the map screen comes back here as route params.
+  const { lat, lng } = useLocalSearchParams<{ lat?: string; lng?: string }>();
+  const { setLocation } = form;
+
+  useEffect(() => {
+    const picked = fromParams(lat, lng);
+    if (picked !== null) setLocation(picked);
+  }, [lat, lng, setLocation]);
+
+  const openMap = () => {
+    const params = form.values.location ? toParams(form.values.location) : {};
+    router.push({
+      pathname: '/pick-location',
+      params: { ...params, delegation: form.values.delegation ?? '' },
+    });
+  };
 
   return (
     <View style={{ gap: spacing.xl }}>
@@ -96,6 +116,28 @@ export function ProfileEditForm({
               {form.errors.categoryIds}
             </Text>
           </View>
+        ) : null}
+      </View>
+
+      <View style={{ gap: textField.labelGap }}>
+        <Button
+          label={locationStrings.button}
+          variant="secondary"
+          icon="map-pin"
+          onPress={openMap}
+        />
+        <Text
+          accessibilityLiveRegion="polite"
+          style={[typography.small, { color: colors.textMuted }]}
+        >
+          {form.values.location
+            ? `${locationStrings.chosen} : ${formatCoordinates(form.values.location)}`
+            : locationStrings.none}
+        </Text>
+        {form.errors.location ? (
+          <Text accessibilityRole="alert" style={[typography.small, { color: colors.error }]}>
+            {form.errors.location}
+          </Text>
         ) : null}
       </View>
 

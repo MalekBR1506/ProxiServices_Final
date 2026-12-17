@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Keyboard } from 'react-native';
 
 import {
@@ -13,6 +13,7 @@ import {
   type EditField,
   type EditValues,
 } from './profile-edit';
+import type { Coordinates } from './location';
 import type { ProviderProfile } from './profile';
 
 // The state of the edit form: the values, the errors (ours before sending, the ones of the API after),
@@ -43,6 +44,16 @@ export function useProfileEditForm(profile: ProviderProfile, onSaved: () => void
   const setBio = (bio: string) => change('bio', { bio });
   const setPhone = (phone: string) => change('phone', { phone });
   const setDelegation = (delegation: string) => change('delegation', { delegation });
+  // Stable (the form effect that takes the point of the map depends on it): it only uses state setters.
+  const setLocation = useCallback((location: Coordinates) => {
+    setValues((current) => ({ ...current, location }));
+    setServerErrors((current) => {
+      const rest = { ...current };
+      delete rest.location;
+      return rest;
+    });
+    setFormError(null);
+  }, []);
   const toggleCategory = (id: string) => {
     const has = values.categoryIds.includes(id);
     const categoryIds = has
@@ -84,6 +95,7 @@ export function useProfileEditForm(profile: ProviderProfile, onSaved: () => void
     setPhone,
     setDelegation,
     toggleCategory,
+    setLocation,
     save,
   };
 }

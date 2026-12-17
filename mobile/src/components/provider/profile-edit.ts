@@ -3,12 +3,20 @@ import { api, ApiError } from '@/lib/api';
 import { DELEGATIONS, isDelegation } from '@/lib/delegations';
 import { errorMessage } from '@/lib/error-messages';
 
+import {
+  coordinatesOf,
+  isValidCoordinates,
+  locationStrings,
+  roundCoordinates,
+  type Coordinates,
+} from './location';
 import { isProviderProfile, type ProfileCategory, type ProviderProfile } from './profile';
 
 // The edit form of the provider profile: PUT /api/provider/profile (docs/api-contract.md, "Update the
 // profile"). The values, the check before sending, the body (only what changed) and the French texts
 // of the errors, without React, so they are tested in __tests__/profile-edit.test.ts.
-// The latitude and the longitude are not part of this form.
+// The location (latitude and longitude) is chosen on the map screen (components/provider/location.ts)
+// and comes back as one value: both are sent together, or none.
 
 export const BIO_MAX = 500;
 const PHONE_PREFIX = '+216';
@@ -19,9 +27,11 @@ export type EditValues = Readonly<{
   phone: string;
   delegation: string | null;
   categoryIds: readonly string[];
+  // The point of the map, or null while there is none.
+  location: Coordinates | null;
 }>;
 
-export type EditField = 'bio' | 'phone' | 'delegation' | 'categoryIds';
+export type EditField = 'bio' | 'phone' | 'delegation' | 'categoryIds' | 'location';
 export type EditErrors = Partial<Record<EditField, string>>;
 
 export type UpdateBody = Readonly<{
@@ -29,6 +39,8 @@ export type UpdateBody = Readonly<{
   phone?: string;
   delegation?: string;
   categoryIds?: string[];
+  latitude?: number;
+  longitude?: number;
 }>;
 
 export const editStrings = {
@@ -75,11 +87,17 @@ export function valuesFromProfile(profile: ProviderProfile): EditValues {
     phone: phoneForField(profile.phone),
     delegation: isDelegation(profile.delegation) ? profile.delegation : null,
     categoryIds: profile.categories.map((category) => category.id),
+    location: coordinatesOf(profile),
   };
 }
 
 function sameSet(a: readonly string[], b: readonly string[]): boolean {
   return a.length === b.length && a.every((id) => b.includes(id));
+}
+
+function sameLocation(a: Coordinates | null, b: Coordinates | null): boolean {
+  if (a === null || b === null) return a === b;
+  return a.latitude === b.latitude && a.longitude === b.longitude;
 }
 
 // Which fields differ from the loaded profile.
@@ -89,6 +107,7 @@ export function changedFields(initial: EditValues, current: EditValues): EditFie
   if (compactPhone(current.phone) !== compactPhone(initial.phone)) changed.push('phone');
   if (current.delegation !== initial.delegation) changed.push('delegation');
   if (!sameSet(current.categoryIds, initial.categoryIds)) changed.push('categoryIds');
+  if (!sameLocation(initial.location, current.location)) changed.push('location');
   return changed;
 }
 
@@ -111,6 +130,9 @@ export function validateEdit(initial: EditValues, current: EditValues): EditErro
     if (field === 'categoryIds' && current.categoryIds.length === 0) {
       errors.categoryIds = editStrings.categoriesRequired;
     }
+    if (field === 'location' && !isValidCoordinates(current.location)) {
+      errors.location = locationStrings.invalid;
+    }
   }
   return errors;
 }
@@ -122,6 +144,8 @@ export function buildUpdateBody(initial: EditValues, current: EditValues): Updat
     phone?: string;
     delegation?: string;
     categoryIds?: string[];
+    latitude?: number;
+    longitude?: number;
   } = {};
   for (const field of changedFields(initial, current)) {
     if (field === 'bio') body.bio = current.bio.trim();
@@ -130,6 +154,11 @@ export function buildUpdateBody(initial: EditValues, current: EditValues): Updat
       body.delegation = current.delegation;
     }
     if (field === 'categoryIds') body.categoryIds = [...current.categoryIds];
+    if (field === 'location' && current.location !== null) {
+      const point = roundCoordinates(current.location);
+      body.latitude = point.latitude;
+      body.longitude = point.longitude;
+    }
   }
   return body;
 }
@@ -152,6 +181,9 @@ export function describeUpdateFailure(error: unknown): { fields: EditErrors; for
   if (received.phone !== undefined) fields.phone = editStrings.phoneInvalid;
   if (received.delegation !== undefined) fields.delegation = editStrings.delegationInvalid;
   if (received.categoryIds !== undefined) fields.categoryIds = editStrings.categoriesInvalid;
+  if (received.latitude !== undefined || received.longitude !== undefined) {
+    fields.location = locationStrings.invalid;
+  }
   const form = received.body !== undefined ? editStrings.noChange : null;
   if (Object.keys(fields).length === 0 && form === null) {
     return { fields, form: errorMessage(error.code) };

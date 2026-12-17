@@ -74,7 +74,12 @@ describe('values of the form', () => {
       phone: '98765432',
       delegation: 'Ben Arous',
       categoryIds: ['c1', 'c2'],
+      location: { latitude: 36.75, longitude: 10.22 },
     });
+  });
+
+  it('has no location while the profile has none', () => {
+    expect(valuesFromProfile({ ...PROFILE, latitude: null, longitude: null }).location).toBeNull();
   });
 
   it('has no delegation when the profile has none yet', () => {
@@ -113,14 +118,28 @@ describe('the body of the update', () => {
     expect(changedFields(initial, { ...initial, categoryIds: ['c2', 'c1'] })).toEqual([]);
   });
 
-  it('never sends the latitude, the longitude or the status', () => {
+  it('sends the latitude and the longitude together, only when the point changed', () => {
+    const moved = { ...initial, location: { latitude: 36.80021234567, longitude: 10.1858 } };
+    expect(buildUpdateBody(initial, moved)).toEqual({ latitude: 36.800212, longitude: 10.1858 });
+    expect(buildUpdateBody(initial, { ...initial, bio: 'x' })).toEqual({ bio: 'x' });
+  });
+
+  it('never sends the status or the ratings', () => {
     const body = buildUpdateBody(initial, {
       bio: 'x',
       phone: '22333444',
       delegation: 'Tunis',
       categoryIds: ['c9'],
+      location: { latitude: 36.8, longitude: 10.1 },
     });
-    expect(Object.keys(body).sort()).toEqual(['bio', 'categoryIds', 'delegation', 'phone']);
+    expect(Object.keys(body).sort()).toEqual([
+      'bio',
+      'categoryIds',
+      'delegation',
+      'latitude',
+      'longitude',
+      'phone',
+    ]);
   });
 });
 
