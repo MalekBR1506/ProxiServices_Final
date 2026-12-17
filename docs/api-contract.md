@@ -1,4 +1,4 @@
-# API contract: authentication, bookings, reviews and notifications
+# API contract: authentication, provider profile, bookings, reviews and notifications
 
 The routes below are the agreement between the app (`mobile/`) and the API (`server/`). The
 authentication routes are built in M6 (register first, then login and me); the other routes are not
@@ -563,6 +563,172 @@ in the same transaction as the action they record.
 | 400 `VALIDATION_ERROR` | A parameter is not valid (see above)     |
 | 401 `UNAUTHENTICATED`  | No token, or an invalid or expired token |
 | 403 `FORBIDDEN`        | The caller is not an admin               |
+
+## Provider profile
+
+| Method | Path                    | Who can call it |
+| ------ | ----------------------- | --------------- |
+| `GET`  | `/api/provider/profile` | Provider        |
+| `PUT`  | `/api/provider/profile` | Provider        |
+
+The profile of the **logged-in** provider. There is no id in the path: the profile is found from the
+token, so a provider can only ever read and change their own. (`/api/providers`, in the plural, is the
+public search.) Every answer is `Cache-Control: no-store`.
+
+### The provider profile object
+
+```json
+{
+  "profile": {
+    "id": "cm4pp0001",
+    "name": "Sami Trabelsi",
+    "email": "provider@proxiservice.tn",
+    "phone": "+21698765432",
+    "delegation": "Ben Arous",
+    "bio": "Plombier depuis 10 ans.",
+    "latitude": 36.7517,
+    "longitude": 10.2245,
+    "ratingAvg": 4.8,
+    "ratingCount": 12,
+    "status": "APPROVED",
+    "categories": [
+      {
+        "id": "cm4cat001",
+        "slug": "plumbing",
+        "nameFr": "Plomberie",
+        "nameAr": "سباكة",
+        "nameEn": "Plumbing",
+        "icon": "droplet"
+      }
+    ]
+  }
+}
+```
+
+- `id` is the id of the provider **profile** (the `providerId` of the other routes).
+- `latitude` and `longitude` are `null` until the provider sets them.
+- `status` is `PENDING`, `APPROVED` or `SUSPENDED`. Only an admin changes it (see Admin).
+- `categories` are sorted by French name. The password hash is never in the answer.
+
+### Get the profile
+
+`GET /api/provider/profile`. No body. Success: `200` with the profile object above.
+
+| Error                 | When                                                  |
+| --------------------- | ----------------------------------------------------- |
+| 401 `UNAUTHENTICATED` | No token, or an invalid or expired token              |
+| 403 `FORBIDDEN`       | The caller is not a provider                          |
+| 404 `NOT_FOUND`       | The provider has no profile (an account made by hand) |
+
+### Update the profile
+
+`PUT /api/provider/profile`. **PUT is a partial update**: only the fields that are sent change, the
+others keep their value. At least one field must be sent. Success: `200` with the profile object
+after the update.
+
+| Field         | Type             | Rule                                                                                          |
+| ------------- | ---------------- | --------------------------------------------------------------------------------------------- |
+| `bio`         | string           | At most 500 characters (trimmed). An empty bio is allowed                                     |
+| `phone`       | string           | A Tunisian number, like at register: 8 digits starting with 2 to 9, with or without `+216`    |
+| `delegation`  | string           | One of the delegations of Greater Tunis (`server/prisma/data/delegations.ts`), exact spelling |
+| `latitude`    | number           | From -90 to 90. Must be sent together with `longitude`                                        |
+| `longitude`   | number           | From -180 to 180. Must be sent together with `latitude`                                       |
+| `categoryIds` | array of strings | At least one id, no duplicates, every id an existing category. **Replaces** the whole list    |
+
+- The phone is saved as `+216` and the 8 digits, on the account and on the profile (they never
+  disagree).
+- A provider can **never** change `status`, `ratingAvg`, `ratingCount` or `userId` here: they are not
+  part of the route, so they are ignored if they are sent.
+
+| Error                  | When                                                                                                                                        |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| 400 `VALIDATION_ERROR` | A field breaks a rule, no field is sent (`fields.body`), the body is not a JSON object, or a category does not exist (`fields.categoryIds`) |
+| 401 `UNAUTHENTICATED`  | No token, or an invalid or expired token                                                                                                    |
+| 403 `FORBIDDEN`        | The caller is not a provider                                                                                                                |
+| 404 `NOT_FOUND`        | The provider has no profile (an account made by hand)                                                                                       |
+
+## Provider services
+
+| Method   | Path                          | Who can call it      |
+| -------- | ----------------------------- | -------------------- |
+| `GET`    | `/api/provider/services`      | Provider             |
+| `POST`   | `/api/provider/services`      | Provider             |
+| `PUT`    | `/api/provider/services/{id}` | Provider (the owner) |
+| `DELETE` | `/api/provider/services/{id}` | Provider (the owner) |
+
+The services of the **logged-in** provider (what they offer, with a price range). The owner is found
+from the token: a provider id is never sent, and one that is sent in the body is ignored. Every answer
+is `Cache-Control: no-store`.
+
+### The service object
+
+```json
+{
+  "service": {
+    "id": "cm4sv0001",
+    "categoryId": "cm4cat001",
+    "title": "Réparation de fuite",
+    "description": "Fuite sous évier.",
+    "priceMin": 40,
+    "priceMax": 80,
+    "durationMin": 60
+  }
+}
+```
+
+- `priceMin`, `priceMax` (in DT) and `durationMin` (in minutes) are `null` when the provider gave none.
+- `description` is `""` when there is none.
+
+### List the services
+
+`GET /api/provider/services`. No body. Success: `200` with `{ "services": [ ...service objects ] }`,
+sorted by title. An empty list is `{ "services": [] }`.
+
+### Create a service
+
+`POST /api/provider/services`. Success: `201` with `{ "service": { ... } }`, the service that was
+created.
+
+| Field         | Type    | Rule                                                              |
+| ------------- | ------- | ----------------------------------------------------------------- |
+| `categoryId`  | string  | Required. The id of an existing category                          |
+| `title`       | string  | Required. 3 to 80 characters (trimmed)                            |
+| `description` | string  | Optional, at most 500 characters (trimmed). Default `""`          |
+| `priceMin`    | number  | Optional. Greater than 0, at most 9999999.999, at most 3 decimals |
+| `priceMax`    | number  | Optional. Same rules as `priceMin`, and at least `priceMin`       |
+| `durationMin` | integer | Optional. A whole number of minutes, greater than 0               |
+
+| Error                  | When                                                                                                       |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------- |
+| 400 `VALIDATION_ERROR` | A field breaks a rule, the body is not a JSON object, or the category does not exist (`fields.categoryId`) |
+| 401 `UNAUTHENTICATED`  | No token, or an invalid or expired token                                                                   |
+| 403 `FORBIDDEN`        | The caller is not a provider                                                                               |
+| 404 `NOT_FOUND`        | The provider has no profile (an account made by hand)                                                      |
+
+### Update a service
+
+`PUT /api/provider/services/{id}`. The body is **the same as for the creation** (see the table above):
+the service is **replaced**, so `description`, `priceMin`, `priceMax` and `durationMin` that are not
+sent become empty (`""` and `null`). The owner never changes. Success: `200` with `{ "service": { ... } }`
+after the update.
+
+### Delete a service
+
+`DELETE /api/provider/services/{id}`. No body. Success: `200` with `{ "service": { ... } }`, the service
+that was deleted. A booking that used the service is **kept**: it is not blocked and not deleted, it
+only loses its link to the service (`service` is `null` in the booking answers).
+
+### The service of another provider
+
+For `PUT` and `DELETE`, a service that belongs to another provider answers **`404 NOT_FOUND`**, exactly
+like an id that does not exist: a provider can not find out which ids exist.
+
+| Error                  | When (`PUT` and `DELETE`)                                                                        |
+| ---------------------- | ------------------------------------------------------------------------------------------------ |
+| 400 `VALIDATION_ERROR` | `PUT` only: a field breaks a rule, the body is not a JSON object, or the category does not exist |
+| 401 `UNAUTHENTICATED`  | No token, or an invalid or expired token                                                         |
+| 403 `FORBIDDEN`        | The caller is not a provider                                                                     |
+| 404 `NOT_FOUND`        | The service does not exist or is not the caller's, or the provider has no profile                |
 
 ## Bookings
 

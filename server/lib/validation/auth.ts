@@ -10,7 +10,7 @@ import type { Role } from '../../app/generated/prisma/client';
 export const MAX_PASSWORD_BYTES = 72;
 
 // A missing field says "Required" (like the examples of the contract), any other wrong type says so.
-const text = () =>
+export const text = () =>
   z.string({ error: (issue) => (issue.input === undefined ? 'Required' : 'Must be a string') });
 
 function byteLength(value: string): number {
@@ -30,7 +30,8 @@ export const email = text()
 
 // Tunisian numbers have 8 digits and start with 2 to 9. They may be written with or without +216, and
 // with spaces, dots or dashes. The result is always "+216" and the 8 digits, like in the seed.
-const phone = text()
+// Shared with the provider profile (lib/validation/provider.ts): one rule for every phone number.
+export const phone = text()
   .transform((value) => value.replaceAll(/[\s.-]/g, ''))
   .pipe(
     z
