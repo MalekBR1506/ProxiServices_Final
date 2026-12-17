@@ -206,6 +206,55 @@ with `Cache-Control: no-store`. A user who is not logged in always gets the 401,
 role is read from the database at each request, so a role that was changed applies at once, even to
 a token that was signed before.
 
+## Public provider
+
+| Method | Path                  | Who can call it   |
+| ------ | --------------------- | ----------------- |
+| `GET`  | `/api/providers/{id}` | Anyone (no login) |
+
+The public page of one provider (`id` is the id of the provider **profile**). Success: `200` with the
+same object as an item of `GET /api/providers`:
+
+```json
+{
+  "id": "cm4pp0001",
+  "name": "Sami Trabelsi",
+  "bio": "Plombier depuis 10 ans.",
+  "delegation": "Ben Arous",
+  "latitude": 36.7517,
+  "longitude": 10.2245,
+  "ratingAvg": 4.67,
+  "ratingCount": 3,
+  "categories": [
+    {
+      "slug": "plumbing",
+      "nameFr": "Plomberie",
+      "nameAr": "سباكة",
+      "nameEn": "Plumbing",
+      "icon": "droplet"
+    }
+  ],
+  "services": [
+    {
+      "id": "cm4sv0001",
+      "title": "Réparation de fuite",
+      "priceMin": 40,
+      "priceMax": 80,
+      "durationMin": 60
+    }
+  ]
+}
+```
+
+- Only an `APPROVED` provider with **at least one service** is visible: the same rule as the search.
+- `latitude` and `longitude` can be `null`. `priceMin`, `priceMax` (in DT) and `durationMin` (in
+  minutes) can be `null`. `services` are sorted by title and `categories` by French name.
+- The phone, the email and the password hash are **never** in the answer.
+
+| Error           | When                                                                                      |
+| --------------- | ----------------------------------------------------------------------------------------- |
+| 404 `NOT_FOUND` | The id does not exist, or the provider is not listed (`PENDING`, `SUSPENDED`, no service) |
+
 ## Admin
 
 Every route under `/api/admin/` is for admins only. The rules are the same for all of them:

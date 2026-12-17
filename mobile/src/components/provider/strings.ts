@@ -1,0 +1,178 @@
+// Texts of the public provider screen in the three languages of the app. There is no i18n setup yet
+// (mobile/src/i18n/ is planned), so the texts live in this one file, like the Home screen. When i18n
+// lands, each entry becomes a key in fr.json, ar.json, en.json. The Arabic texts should be read by a
+// native speaker before release.
+
+import { I18nManager } from 'react-native';
+
+import type { ProviderCategory, ProviderService } from '@/lib/providers';
+
+export type ProviderLocale = 'fr' | 'ar' | 'en';
+
+// 'ar-TN' -> 'ar', 'en-US' -> 'en', 'fr-FR' and anything else -> 'fr' (French is the default).
+export function pickProviderLocale(tag: string | null | undefined): ProviderLocale {
+  const language = (tag ?? '').toLowerCase().split(/[-_]/)[0];
+  return language === 'ar' || language === 'en' ? language : 'fr';
+}
+
+// The language of the screen. TEMPORARY: the shared language module (`lib/locale.ts`, with the native
+// phone-language reading) is in PR #64 and is not in develop yet. When it lands, replace this
+// function by its `getAppLocale()` and delete `pickProviderLocale`. Until then an RTL layout means
+// Arabic, and otherwise the language of the JS engine is used.
+export function getProviderLocale(): ProviderLocale {
+  if (I18nManager.isRTL) return 'ar';
+  try {
+    return pickProviderLocale(Intl.DateTimeFormat().resolvedOptions().locale);
+  } catch {
+    return 'fr';
+  }
+}
+
+export type ProviderStrings = {
+  back: string;
+  loading: string;
+  verified: string;
+  statReviews: (count: number) => string;
+  statNoReview: string;
+  statServices: (count: number) => string;
+  statFrom: string;
+  about: string;
+  services: string;
+  noPrice: string;
+  loadErrorTitle: string;
+  errorNetwork: string;
+  errorGeneric: string;
+  retry: string;
+  notFoundTitle: string;
+  notFoundMessage: string;
+  notFoundAction: string;
+  // A price in DT, "40 DT" / "40 – 80 DT" / "À partir de 40 DT", and a duration, "60 min".
+  price: (service: Pick<ProviderService, 'priceMin' | 'priceMax'>) => string;
+  amount: (value: number) => string;
+  // The average rating with one decimal: 4.67 -> "4.7" (en) / "4,7" (fr, ar).
+  rating: (value: number) => string;
+  duration: (minutes: number) => string;
+  categoryName: (category: ProviderCategory) => string;
+};
+
+// 40 -> "40", 40.5 -> "40,5" (French and Arabic write the comma), at most 3 decimals.
+function formatNumber(value: number, decimalSeparator: '.' | ','): string {
+  const text = String(Number(value.toFixed(3)));
+  return decimalSeparator === ',' ? text.replace('.', ',') : text;
+}
+
+function priceText(
+  { priceMin, priceMax }: Pick<ProviderService, 'priceMin' | 'priceMax'>,
+  money: (value: number) => string,
+  fromLabel: string,
+  noPrice: string,
+): string {
+  if (priceMin !== null && priceMax !== null) {
+    return priceMin === priceMax ? money(priceMin) : `${money(priceMin)} – ${money(priceMax)}`;
+  }
+  if (priceMin !== null) return `${fromLabel} ${money(priceMin)}`;
+  if (priceMax !== null) return money(priceMax);
+  return noPrice;
+}
+
+function make(
+  base: Omit<ProviderStrings, 'price' | 'amount' | 'rating' | 'duration' | 'categoryName'> & {
+    unit: string;
+    decimalSeparator: '.' | ',';
+    minutes: string;
+    from: string;
+    name: (category: ProviderCategory) => string;
+  },
+): ProviderStrings {
+  const { unit, decimalSeparator, minutes, from, name, ...texts } = base;
+  const amount = (value: number) => `${formatNumber(value, decimalSeparator)} ${unit}`;
+  return {
+    ...texts,
+    amount,
+    rating: (value) => value.toFixed(1).replace('.', decimalSeparator),
+    price: (service) => priceText(service, amount, from, texts.noPrice),
+    duration: (value) => `${value} ${minutes}`,
+    categoryName: name,
+  };
+}
+
+export const providerStringsByLocale: Record<ProviderLocale, ProviderStrings> = {
+  fr: make({
+    back: 'Retour',
+    loading: "Chargement de l'artisan",
+    verified: 'Profil vérifié',
+    statReviews: () => 'avis',
+    statNoReview: 'pas encore d’avis',
+    statServices: (count) => (count > 1 ? 'services' : 'service'),
+    statFrom: 'à partir de',
+    about: 'À propos',
+    services: 'Services',
+    noPrice: 'Prix sur demande',
+    loadErrorTitle: 'Chargement impossible',
+    errorNetwork: 'Impossible de joindre le serveur. Vérifiez votre connexion.',
+    errorGeneric: 'Une erreur est survenue.',
+    retry: 'Réessayer',
+    notFoundTitle: 'Artisan introuvable',
+    notFoundMessage: 'Ce profil n’existe pas ou n’est plus disponible.',
+    notFoundAction: 'Retour',
+    unit: 'DT',
+    decimalSeparator: ',',
+    minutes: 'min',
+    from: 'À partir de',
+    name: (category) => category.nameFr,
+  }),
+  en: make({
+    back: 'Back',
+    loading: 'Loading the craftsman',
+    verified: 'Verified profile',
+    statReviews: (count) => (count === 1 ? 'review' : 'reviews'),
+    statNoReview: 'no review yet',
+    statServices: (count) => (count === 1 ? 'service' : 'services'),
+    statFrom: 'starting at',
+    about: 'About',
+    services: 'Services',
+    noPrice: 'Price on request',
+    loadErrorTitle: 'Could not load',
+    errorNetwork: 'Could not reach the server. Check your connection.',
+    errorGeneric: 'Something went wrong.',
+    retry: 'Try again',
+    notFoundTitle: 'Craftsman not found',
+    notFoundMessage: 'This profile does not exist or is no longer available.',
+    notFoundAction: 'Go back',
+    unit: 'DT',
+    decimalSeparator: '.',
+    minutes: 'min',
+    from: 'From',
+    name: (category) => category.nameEn,
+  }),
+  ar: make({
+    back: 'رجوع',
+    loading: 'جارٍ تحميل الحرفي',
+    verified: 'ملف موثّق',
+    statReviews: (count) =>
+      count === 1 ? 'تقييم' : count === 2 ? 'تقييمان' : count <= 10 ? 'تقييمات' : 'تقييمًا',
+    statNoReview: 'لا توجد تقييمات بعد',
+    statServices: (count) =>
+      count === 1 ? 'خدمة' : count === 2 ? 'خدمتان' : count <= 10 ? 'خدمات' : 'خدمة',
+    statFrom: 'ابتداءً من',
+    about: 'نبذة',
+    services: 'الخدمات',
+    noPrice: 'السعر عند الطلب',
+    loadErrorTitle: 'تعذّر التحميل',
+    errorNetwork: 'تعذّر الاتصال بالخادم. تحقّق من اتصالك.',
+    errorGeneric: 'حدث خطأ ما.',
+    retry: 'إعادة المحاولة',
+    notFoundTitle: 'الحرفي غير موجود',
+    notFoundMessage: 'هذا الملف غير موجود أو لم يعد متاحًا.',
+    notFoundAction: 'رجوع',
+    unit: 'د.ت',
+    decimalSeparator: ',',
+    minutes: 'دقيقة',
+    from: 'ابتداءً من',
+    name: (category) => category.nameAr,
+  }),
+};
+
+export function getProviderStrings(locale: ProviderLocale = getProviderLocale()): ProviderStrings {
+  return providerStringsByLocale[locale];
+}
