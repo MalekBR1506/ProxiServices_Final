@@ -1,0 +1,81 @@
+import {
+  clientShortName,
+  requestSections,
+  requestSpoken,
+  type ProviderBooking,
+} from '@/lib/provider-bookings';
+
+const booking = (overrides: Partial<ProviderBooking> = {}): ProviderBooking => ({
+  id: 'b1',
+  status: 'PENDING',
+  scheduledAt: new Date(2026, 11, 2, 9, 30).toISOString(),
+  address: '17 Avenue de la Liberté, Ben Arous',
+  description: 'Fuite sous le lavabo',
+  client: { id: 'c1', name: 'Amine Gharbi', phone: '+21622123456' },
+  service: { id: 's1', title: 'Réparation de fuite', priceMin: '70.000', priceMax: '70.000' },
+  ...overrides,
+});
+
+describe('requestSections', () => {
+  const at = (day: number) => new Date(2026, 11, day, 10, 0).toISOString();
+  const all = [
+    booking({ id: 'p2', status: 'PENDING', scheduledAt: at(5) }),
+    booking({ id: 'p1', status: 'PENDING', scheduledAt: at(3) }),
+    booking({ id: 'i', status: 'IN_PROGRESS', scheduledAt: at(8) }),
+    booking({ id: 'a', status: 'ACCEPTED', scheduledAt: at(6) }),
+    booking({ id: 'c', status: 'COMPLETED' }),
+    booking({ id: 'd', status: 'DECLINED' }),
+    booking({ id: 'x', status: 'CANCELLED' }),
+  ];
+
+  it('puts the pending bookings in the requests and the accepted or started ones in the jobs', () => {
+    const { requests, active } = requestSections(all);
+    expect(requests.map((item) => item.id)).toEqual(['p1', 'p2']);
+    expect(active.map((item) => item.id)).toEqual(['a', 'i']);
+  });
+
+  it('leaves out the finished, declined and cancelled bookings', () => {
+    const shown = requestSections(all);
+    const ids = [...shown.requests, ...shown.active].map((item) => item.id);
+    expect(ids).not.toEqual(expect.arrayContaining(['c']));
+    expect(ids).not.toEqual(expect.arrayContaining(['d']));
+    expect(ids).not.toEqual(expect.arrayContaining(['x']));
+  });
+
+  it('does not change the list it is given', () => {
+    const copy = [...all];
+    requestSections(all);
+    expect(all).toEqual(copy);
+  });
+
+  it('gives two empty lists for no booking', () => {
+    expect(requestSections([])).toEqual({ requests: [], active: [] });
+  });
+});
+
+describe('clientShortName', () => {
+  it('keeps the first name and the first letter of the last name', () => {
+    expect(clientShortName('Malek Ben Rejeb')).toBe('Malek R.');
+    expect(clientShortName('Sarra Trabelsi')).toBe('Sarra T.');
+  });
+
+  it('keeps a single name, and has a text for an empty one', () => {
+    expect(clientShortName('Nour')).toBe('Nour');
+    expect(clientShortName('  ')).toBe('Client');
+    expect(clientShortName('utilisateur supprimé')).toBe('utilisateur S.');
+  });
+});
+
+describe('requestSpoken', () => {
+  it('reads the client, the service, when, where, the price and the status', () => {
+    expect(requestSpoken(booking())).toBe(
+      'Amine G., Réparation de fuite, mer. 2 déc. · 09:30, 17 Avenue de la Liberté, Ben Arous, 70 DT, En attente',
+    );
+  });
+
+  it('leaves out what is missing', () => {
+    expect(requestSpoken(booking({ service: null, scheduledAt: 'bad' }))).toBe(
+      'Amine G., Service à préciser, 17 Avenue de la Liberté, Ben Arous, En attente',
+    );
+  });
+});
