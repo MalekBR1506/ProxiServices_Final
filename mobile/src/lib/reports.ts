@@ -1,0 +1,280 @@
+import type Feather from '@expo/vector-icons/Feather';
+
+import { relativeDate } from './admin-log';
+
+// The reports of the clients (docs/api-contract.md, "Reports"): types of the answers and the pure
+// helpers of the two screens (the admin list and the form of the client). No React here, so everything
+// is tested in __tests__/reports.test.ts. The texts are French for now: they move to i18n when it is
+// added.
+
+export type ReportReason = 'NO_SHOW' | 'BAD_WORK' | 'PRICE_DISPUTE' | 'OTHER';
+export type ReportStatus = 'OPEN' | 'IN_REVIEW' | 'RESOLVED' | 'REJECTED';
+
+// An item of GET /api/admin/reports.
+export type AdminReport = {
+  id: string;
+  reason: ReportReason;
+  message: string;
+  status: ReportStatus;
+  // What the admin wrote when handling it, and when it was closed (ISO date): null until then.
+  adminNote: string | null;
+  resolvedAt: string | null;
+  // ISO dates.
+  createdAt: string;
+  updatedAt: string;
+  reporter: { id: string; name: string };
+  booking: {
+    id: string;
+    status: string;
+    scheduledAt: string;
+    provider: { id: string; name: string };
+  };
+};
+
+export type ReportCounts = Record<ReportStatus, number>;
+
+export type AdminReportsPage = {
+  items: AdminReport[];
+  page: number;
+  limit: number;
+  total: number;
+  counts: ReportCounts;
+};
+
+// ---------- Reasons ----------
+
+export const REASONS: readonly { value: ReportReason; label: string }[] = [
+  { value: 'NO_SHOW', label: "L'artisan n'est pas venu" },
+  { value: 'BAD_WORK', label: 'Travail mal fait ou non terminé' },
+  { value: 'PRICE_DISPUTE', label: 'Prix différent du devis' },
+  { value: 'OTHER', label: 'Autre problème' },
+];
+
+// The title of a report in the admin list.
+export function reasonLabel(reason: string): string {
+  return REASONS.find((entry) => entry.value === reason)?.label ?? 'Problème signalé';
+}
+
+// ---------- Status → label and badge ----------
+
+export type StatusLook = {
+  label: string;
+  variant: 'good' | 'warning' | 'critical' | 'neutral';
+  icon: keyof typeof Feather.glyphMap;
+};
+
+// Each badge has an icon and a word, so the colour is never the only signal.
+export function describeStatus(status: string): StatusLook {
+  switch (status) {
+    case 'OPEN':
+      return { label: 'Ouvert', variant: 'critical', icon: 'alert-triangle' };
+    case 'IN_REVIEW':
+      return { label: 'En cours', variant: 'warning', icon: 'clock' };
+    case 'RESOLVED':
+      return { label: 'Résolu', variant: 'good', icon: 'check' };
+    case 'REJECTED':
+      return { label: 'Rejeté', variant: 'neutral', icon: 'slash' };
+    default:
+      // A status added by the server after this version of the app.
+      return { label: 'Signalement', variant: 'neutral', icon: 'flag' };
+  }
+}
+
+// A closed report can not be changed any more (the server answers 409).
+export function isClosed(status: string): boolean {
+  return status === 'RESOLVED' || status === 'REJECTED';
+}
+
+// ---------- What an admin can do ----------
+
+export type RequestableStatus = 'IN_REVIEW' | 'RESOLVED' | 'REJECTED';
+
+// The same table as the server (lib/admin/reports.ts): from which status the admin can go to each one.
+const TRANSITIONS: Record<RequestableStatus, readonly ReportStatus[]> = {
+  IN_REVIEW: ['OPEN'],
+  RESOLVED: ['OPEN', 'IN_REVIEW'],
+  REJECTED: ['OPEN', 'IN_REVIEW'],
+};
+
+export const ACTION_LABELS: Record<RequestableStatus, string> = {
+  IN_REVIEW: 'Prendre en charge',
+  RESOLVED: 'Marquer comme résolu',
+  REJECTED: 'Rejeter le signalement',
+};
+
+// The actions offered for a report in `status`, in the order of the buttons. None for a closed report.
+export function nextActions(status: string): RequestableStatus[] {
+  return (Object.keys(TRANSITIONS) as RequestableStatus[]).filter((target) =>
+    (TRANSITIONS[target] as readonly string[]).includes(status),
+  );
+}
+
+export const NOTE_MAX = 500;
+
+// ---------- Filters ----------
+
+export const REPORT_FILTERS = [
+  { value: 'all', label: 'Tous', status: undefined },
+  { value: 'open', label: 'Ouverts', status: 'OPEN' },
+  { value: 'review', label: 'En cours', status: 'IN_REVIEW' },
+  { value: 'resolved', label: 'Résolus', status: 'RESOLVED' },
+  { value: 'rejected', label: 'Rejetés', status: 'REJECTED' },
+] as const;
+
+export type ReportFilter = (typeof REPORT_FILTERS)[number]['value'];
+
+export const REPORTS_PAGE_SIZE = 20;
+
+// The path of one page of the list for a filter.
+export function reportsPath(filter: ReportFilter, page: number): string {
+  const status = REPORT_FILTERS.find((entry) => entry.value === filter)?.status;
+  const query = [`page=${page}`, `limit=${REPORTS_PAGE_SIZE}`];
+  if (status) query.push(`status=${status}`);
+  return `/api/admin/reports?${query.join('&')}`;
+}
+
+// The label of a chip: "Ouverts · 2". "Tous" and a count that is not known yet have no number.
+export function chipLabel(filter: ReportFilter, counts: ReportCounts | null): string {
+  const entry = REPORT_FILTERS.find((candidate) => candidate.value === filter);
+  if (!entry) return '';
+  if (!entry.status || counts === null) return entry.label;
+  return `${entry.label} · ${counts[entry.status]}`;
+}
+
+// ---------- Rows ----------
+
+// "Réservation #4F2A": the last four characters of the id, in capitals, so a row can be told apart.
+export function bookingRef(bookingId: string): string {
+  return `Réservation #${bookingId.slice(-4).toUpperCase()}`;
+}
+
+// "Leila contre Sami".
+export function parties(report: Pick<AdminReport, 'reporter' | 'booking'>): string {
+  return `${report.reporter.name} contre ${report.booking.provider.name}`;
+}
+
+// The second line of a row: the booking and who reports whom. A closed report shows what the admin
+// wrote instead of the parties, when there is a note ("Réservation #0998 · remboursé 40 DT").
+export function rowSubtitle(report: AdminReport): string {
+  const ref = bookingRef(report.booking.id);
+  if (isClosed(report.status) && report.adminNote) return `${ref} · ${report.adminNote}`;
+  return `${ref} · ${parties(report)}`;
+}
+
+// The date of a row, relative to `now` ("il y a 2 h", "hier", "28 nov.").
+export function rowDate(report: Pick<AdminReport, 'createdAt'>, now: Date = new Date()): string {
+  return relativeDate(report.createdAt, now);
+}
+
+// The whole row as one sentence for a screen reader.
+export function rowSpoken(report: AdminReport, now: Date = new Date()): string {
+  return `${describeStatus(report.status).label}, ${reasonLabel(report.reason)}, ${rowSubtitle(report)}, ${rowDate(report, now)}`;
+}
+
+// ---------- Paging ----------
+
+// Adds a page after the rows already shown, without a duplicate: if a report is sent while the admin
+// scrolls, the next page can start with a row that was already shown.
+export function appendReports(shown: readonly AdminReport[], next: readonly AdminReport[]) {
+  const ids = new Set(shown.map((item) => item.id));
+  return [...shown, ...next.filter((item) => !ids.has(item.id))];
+}
+
+export function hasMoreReports(shown: number, total: number): boolean {
+  return shown < total;
+}
+
+// ---------- The average time to resolve ----------
+
+// The goal of the team, written on the card of the design: "objectif : moins de 2 jours".
+export const RESOLUTION_GOAL_DAYS = 2;
+
+// "1,6 j" (French comma). "—" when no report was closed yet.
+export function resolutionValue(days: number | null): string {
+  if (days === null || !Number.isFinite(days)) return '—';
+  return `${String(days).replace('.', ',')} j`;
+}
+
+export const RESOLUTION_GOAL_TEXT = `objectif : moins de ${RESOLUTION_GOAL_DAYS} jours`;
+
+// ---------- Messages ----------
+
+// The French message of a failed load, from the code of the ApiError.
+export function loadErrorMessage(code: string): string {
+  switch (code) {
+    case 'NETWORK_ERROR':
+    case 'NO_API_URL':
+      return 'Impossible de joindre le serveur. Vérifiez la connexion.';
+    case 'FORBIDDEN':
+      return "Vous n'avez pas accès aux signalements.";
+    default:
+      return "Les signalements n'ont pas pu être chargés.";
+  }
+}
+
+// The French message of a failed change of status.
+export function changeErrorMessage(code: string): string {
+  switch (code) {
+    case 'NETWORK_ERROR':
+    case 'NO_API_URL':
+      return 'Impossible de joindre le serveur. Vérifiez la connexion.';
+    case 'INVALID_TRANSITION':
+      return 'Ce signalement a déjà été traité par un autre administrateur.';
+    case 'NOT_FOUND':
+      return "Ce signalement n'existe plus.";
+    case 'VALIDATION_ERROR':
+      return 'La note est trop longue.';
+    default:
+      return "Le signalement n'a pas pu être modifié. Réessayez.";
+  }
+}
+
+// ---------- The form of the client ----------
+
+export const MESSAGE_MIN = 10;
+export const MESSAGE_MAX = 1000;
+
+export type ReportDraft = { reason: ReportReason | null; message: string };
+export type ReportDraftErrors = { reason?: string; message?: string };
+
+// The same rules as the server (lib/validation/report.ts): a reason, and a message of 10 to 1000
+// characters once trimmed. An empty object means the form can be sent.
+export function validateReport(draft: ReportDraft): ReportDraftErrors {
+  const errors: ReportDraftErrors = {};
+  if (draft.reason === null) errors.reason = 'Choisissez un motif.';
+
+  const length = draft.message.trim().length;
+  if (length === 0) {
+    errors.message = 'Décrivez le problème.';
+  } else if (length < MESSAGE_MIN) {
+    errors.message = `Écrivez au moins ${MESSAGE_MIN} caractères.`;
+  } else if (length > MESSAGE_MAX) {
+    errors.message = `Écrivez au plus ${MESSAGE_MAX} caractères.`;
+  }
+  return errors;
+}
+
+// The body of POST /api/reports. The caller has checked the draft first.
+export function reportBody(
+  bookingId: string,
+  draft: { reason: ReportReason; message: string },
+): { bookingId: string; reason: ReportReason; message: string } {
+  return { bookingId, reason: draft.reason, message: draft.message.trim() };
+}
+
+// The French message of a failed send, from the code of the ApiError.
+export function sendErrorMessage(code: string): string {
+  switch (code) {
+    case 'NETWORK_ERROR':
+    case 'NO_API_URL':
+      return 'Impossible de joindre le serveur. Vérifiez votre connexion.';
+    case 'REPORT_ALREADY_EXISTS':
+      return 'Vous avez déjà signalé cette réservation.';
+    case 'NOT_FOUND':
+      return 'Cette réservation est introuvable.';
+    case 'FORBIDDEN':
+      return 'Seul le client de la réservation peut la signaler.';
+    default:
+      return "Le signalement n'a pas pu être envoyé. Réessayez.";
+  }
+}
