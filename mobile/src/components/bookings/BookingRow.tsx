@@ -1,18 +1,19 @@
 import { Text, View } from 'react-native';
 
-import { Card } from '@/components/ui';
+import { Badge, Card } from '@/components/ui';
 import {
   bookingSpoken,
   bookingWhen,
   priceRange,
   serviceTitle,
+  STATUS_BADGES,
   STATUS_LABELS,
   type ClientBooking,
 } from '@/lib/bookings';
 import { useTheme } from '@/lib/theme';
 
 // One booking of the client: the provider, the service, when, the price and the status.
-// (The coloured status badge, the filter and the actions come in the next steps of I7.)
+// (The actions come in the next steps of I7.)
 export function BookingRow({ booking }: Readonly<{ booking: ClientBooking }>) {
   const { colors, typography, spacing } = useTheme();
   const price = priceRange(booking);
@@ -38,9 +39,11 @@ export function BookingRow({ booking }: Readonly<{ booking: ClientBooking }>) {
             gap: spacing.md,
           }}
         >
-          <Text style={[typography.bodyStrong, { color: colors.text }]}>
-            {STATUS_LABELS[booking.status]}
-          </Text>
+          <Badge
+            label={STATUS_LABELS[booking.status]}
+            variant={STATUS_BADGES[booking.status].variant}
+            icon={STATUS_BADGES[booking.status].icon}
+          />
           {price ? (
             <Text style={[typography.bodyStrong, { color: colors.accentText }]}>{price}</Text>
           ) : null}

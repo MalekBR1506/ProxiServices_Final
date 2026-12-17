@@ -1,3 +1,5 @@
+import type { BadgeProps } from '@/components/ui';
+
 // What the client bookings screen needs (docs/api-contract.md, "The booking object" and "List my
 // bookings"): the types of the API, the path of the list and the French texts of a row.
 // The texts live here, in one place, so the language task (R9) can move them to i18n.
@@ -24,7 +26,8 @@ export type BookingsPage = {
   total: number;
 };
 
-export const PAGE_SIZE = 20;
+// The biggest page the API gives. The screen loads every page, so each tab of the filter is complete.
+export const PAGE_SIZE = 50;
 
 // GET /api/bookings: the bookings of the caller, latest visit first.
 export function bookingsPath(page: number): string {
@@ -49,6 +52,56 @@ export const STATUS_LABELS: Record<BookingStatus, string> = {
   COMPLETED: 'Terminée',
   DECLINED: 'Refusée',
   CANCELLED: 'Annulée',
+};
+
+// The badge of a status: the kit has no "info" colour, so a booking that is accepted or under way is
+// "good" (the work is going to happen), a waiting one is "warning", and a booking that will not happen
+// is "neutral". Every badge has a word and an icon, so the colour is never the only signal.
+export const STATUS_BADGES: Record<
+  BookingStatus,
+  { variant: NonNullable<BadgeProps['variant']>; icon: NonNullable<BadgeProps['icon']> }
+> = {
+  PENDING: { variant: 'warning', icon: 'clock' },
+  ACCEPTED: { variant: 'good', icon: 'check-circle' },
+  IN_PROGRESS: { variant: 'good', icon: 'tool' },
+  COMPLETED: { variant: 'good', icon: 'check-circle' },
+  DECLINED: { variant: 'neutral', icon: 'x' },
+  CANCELLED: { variant: 'neutral', icon: 'x' },
+};
+
+// The filter of the screen: which statuses each tab shows.
+export type BookingTab = 'upcoming' | 'done' | 'cancelled';
+
+export const BOOKING_TABS: readonly { value: BookingTab; label: string }[] = [
+  { value: 'upcoming', label: 'À venir' },
+  { value: 'done', label: 'Terminées' },
+  { value: 'cancelled', label: 'Annulées' },
+];
+
+const TAB_STATUSES: Record<BookingTab, readonly BookingStatus[]> = {
+  upcoming: ['PENDING', 'ACCEPTED', 'IN_PROGRESS'],
+  done: ['COMPLETED'],
+  cancelled: ['CANCELLED', 'DECLINED'],
+};
+
+export function filterBookings(items: ClientBooking[], tab: BookingTab): ClientBooking[] {
+  const statuses = TAB_STATUSES[tab];
+  return items.filter((booking) => statuses.includes(booking.status));
+}
+
+export const TAB_EMPTY: Record<BookingTab, { title: string; text: string }> = {
+  upcoming: {
+    title: 'Aucune réservation à venir',
+    text: 'Vos prochaines réservations apparaîtront ici.',
+  },
+  done: {
+    title: 'Aucune réservation terminée',
+    text: 'Les interventions terminées apparaîtront ici.',
+  },
+  cancelled: {
+    title: 'Aucune réservation annulée',
+    text: 'Les réservations annulées ou refusées apparaîtront ici.',
+  },
 };
 
 const WEEKDAYS = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'];
@@ -115,7 +168,5 @@ export function bookingSpoken(booking: ClientBooking): string {
     .join(', ');
 }
 
-export const BOOKINGS_EMPTY_TITLE = 'Aucune réservation';
-export const BOOKINGS_EMPTY_TEXT = 'Vos réservations apparaîtront ici.';
 export const BOOKINGS_LOADING_LABEL = 'Chargement des réservations';
-export const BOOKINGS_MORE_LABEL = 'Afficher plus';
+export const BOOKINGS_FILTER_LABEL = 'Filtrer les réservations';

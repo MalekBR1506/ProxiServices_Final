@@ -11,10 +11,9 @@ import {
 
 type BookingsState = {
   items: ClientBooking[];
-  page: number;
-  total: number;
   // 'loading': first load (skeleton). 'ready': rows or empty. 'error': the first load failed.
   status: 'loading' | 'ready' | 'error';
+  // The other pages are still coming (the first rows are already shown).
   loadingMore: boolean;
   // The code of the ApiError of the last failed call.
   errorCode: string;
@@ -24,95 +23,89 @@ type BookingsState = {
 
 const INITIAL: BookingsState = {
   items: [],
-  page: 0,
-  total: 0,
   status: 'loading',
   loadingMore: false,
   errorCode: '',
   failed: null,
 };
 
+// A server that always answers rows can not keep the phone busy for ever.
+const MAX_PAGES = 100;
+
 const codeOf = (error: unknown): string => (error instanceof ApiError ? error.code : 'UNKNOWN');
 
-// The data of the client bookings screen: the first page, and the next pages (the "Afficher plus"
-// button). At most ONE request runs at a time: extra calls are ignored. An answer that arrives after
-// the screen closed is dropped.
+// The data of the client bookings screen: the first page, then the other pages one after the other
+// until every booking is loaded, so each tab of the filter is complete. One loading runs at a time. An
+// answer that arrives after the screen closed (or after a new loading started) is dropped.
 export function useBookings() {
   const [state, setState] = useState<BookingsState>(INITIAL);
   const generation = useRef(0);
   const busy = useRef(false);
-  // The latest state, for the callbacks that must not depend on it.
-  const latest = useRef(state);
-  useEffect(() => {
-    latest.current = state;
-  }, [state]);
+  // Where a failed loading stops, so "Réessayer" goes on from there: the next page and what is loaded.
+  const resume = useRef<{ page: number; items: ClientBooking[] } | null>(null);
 
-  const loadFirst = useCallback(() => {
+  // Loads from `page` on. `shown` is what is already on the screen (nothing for the first load).
+  const load = useCallback(async (page: number, shown: ClientBooking[]) => {
     const mine = ++generation.current;
     busy.current = true;
-    setState(INITIAL);
-    api
-      .get<BookingsPage>(bookingsPath(1))
-      .then(
-        (body) => {
-          if (mine !== generation.current) return;
-          setState({ ...INITIAL, items: body.items, page: 1, total: body.total, status: 'ready' });
-        },
-        (error: unknown) => {
-          if (mine !== generation.current) return;
-          setState({ ...INITIAL, status: 'error', errorCode: codeOf(error), failed: 'first' });
-        },
-      )
-      .finally(() => {
-        if (mine === generation.current) busy.current = false;
-      });
-  }, []);
-
-  useEffect(() => {
-    loadFirst();
-    return () => {
-      generation.current += 1;
-      busy.current = false;
-    };
-  }, [loadFirst]);
-
-  const loadMore = useCallback(async () => {
-    const current = latest.current;
-    if (busy.current || current.status !== 'ready') return;
-    if (!hasMoreBookings(current.items.length, current.total)) return;
-
-    const mine = generation.current;
-    busy.current = true;
-    setState((previous) => ({ ...previous, loadingMore: true, failed: null, errorCode: '' }));
+    resume.current = null;
+    let items = shown;
+    let next = page;
     try {
-      const body = await api.get<BookingsPage>(bookingsPath(current.page + 1));
-      if (mine !== generation.current) return;
-      setState((previous) => ({
-        ...previous,
-        items: appendBookings(previous.items, body.items),
-        page: body.page,
-        total: body.total,
-        loadingMore: false,
-      }));
+      for (let count = 0; count < MAX_PAGES; count += 1) {
+        const body = await api.get<BookingsPage>(bookingsPath(next));
+        if (mine !== generation.current) return;
+        items = appendBookings(items, body.items);
+        const more = body.items.length > 0 && hasMoreBookings(items.length, body.total);
+        setState({
+          items,
+          status: 'ready',
+          loadingMore: more,
+          errorCode: '',
+          failed: null,
+        });
+        if (!more) return;
+        next += 1;
+      }
     } catch (error) {
       if (mine !== generation.current) return;
-      setState((previous) => ({
-        ...previous,
-        loadingMore: false,
-        failed: 'more',
-        errorCode: codeOf(error),
-      }));
+      const errorCode = codeOf(error);
+      if (next === 1) {
+        setState({ ...INITIAL, status: 'error', errorCode, failed: 'first' });
+      } else {
+        resume.current = { page: next, items };
+        setState({ items, status: 'ready', loadingMore: false, errorCode, failed: 'more' });
+      }
     } finally {
       if (mine === generation.current) busy.current = false;
     }
   }, []);
 
-  // "Réessayer": the first load again after an error, or the next page again after a failed one.
+  useEffect(() => {
+    let closed = false;
+    // Started from a callback, not from the body of the effect: the first state is already "loading".
+    void Promise.resolve().then(() => {
+      if (!closed) return load(1, []);
+    });
+    return () => {
+      closed = true;
+      generation.current += 1;
+      busy.current = false;
+    };
+  }, [load]);
+
+  // "Réessayer": the first load again after an error, or the missing pages after a failed one.
   const retry = useCallback(() => {
     if (busy.current) return;
-    if (latest.current.failed === 'first') loadFirst();
-    else void loadMore();
-  }, [loadFirst, loadMore]);
+    const stopped = resume.current;
+    if (stopped === null) {
+      setState(INITIAL);
+      void load(1, []);
+    } else {
+      setState((previous) => ({ ...previous, loadingMore: true, failed: null, errorCode: '' }));
+      void load(stopped.page, stopped.items);
+    }
+  }, [load]);
 
-  return { ...state, loadMore, retry };
+  return { ...state, retry };
 }

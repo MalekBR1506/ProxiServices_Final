@@ -1,5 +1,9 @@
 import {
   appendBookings,
+  BOOKING_TABS,
+  filterBookings,
+  STATUS_BADGES,
+  TAB_EMPTY,
   bookingSpoken,
   bookingsPath,
   bookingWhen,
@@ -22,9 +26,9 @@ const booking = (overrides: Partial<ClientBooking> = {}): ClientBooking => ({
 });
 
 describe('bookingsPath', () => {
-  it('asks for a page of 20', () => {
-    expect(bookingsPath(1)).toBe('/api/bookings?page=1&limit=20');
-    expect(bookingsPath(3)).toBe('/api/bookings?page=3&limit=20');
+  it('asks for a page of 50, the biggest the API gives', () => {
+    expect(bookingsPath(1)).toBe('/api/bookings?page=1&limit=50');
+    expect(bookingsPath(3)).toBe('/api/bookings?page=3&limit=50');
   });
 });
 
@@ -112,5 +116,53 @@ describe('bookingSpoken', () => {
     expect(bookingSpoken(booking({ service: null, scheduledAt: 'bad' }))).toBe(
       'Karim Ben Salah, Service à préciser, En attente',
     );
+  });
+});
+
+describe('STATUS_BADGES', () => {
+  it('has a badge for every status, with an icon', () => {
+    expect(Object.keys(STATUS_BADGES).sort()).toEqual(Object.keys(STATUS_LABELS).sort());
+    for (const badge of Object.values(STATUS_BADGES)) expect(badge.icon).toBeTruthy();
+  });
+
+  it('colours a waiting booking, a booking that goes on, and one that will not happen', () => {
+    expect(STATUS_BADGES.PENDING.variant).toBe('warning');
+    expect(STATUS_BADGES.ACCEPTED.variant).toBe('good');
+    expect(STATUS_BADGES.IN_PROGRESS.variant).toBe('good');
+    expect(STATUS_BADGES.COMPLETED.variant).toBe('good');
+    expect(STATUS_BADGES.DECLINED.variant).toBe('neutral');
+    expect(STATUS_BADGES.CANCELLED.variant).toBe('neutral');
+  });
+});
+
+describe('filterBookings', () => {
+  const all = [
+    booking({ id: 'p', status: 'PENDING' }),
+    booking({ id: 'a', status: 'ACCEPTED' }),
+    booking({ id: 'i', status: 'IN_PROGRESS' }),
+    booking({ id: 'c', status: 'COMPLETED' }),
+    booking({ id: 'd', status: 'DECLINED' }),
+    booking({ id: 'x', status: 'CANCELLED' }),
+  ];
+  const ids = (tab: Parameters<typeof filterBookings>[1]) =>
+    filterBookings(all, tab).map((item) => item.id);
+
+  it('shows the bookings to come, the finished ones and the cancelled ones', () => {
+    expect(ids('upcoming')).toEqual(['p', 'a', 'i']);
+    expect(ids('done')).toEqual(['c']);
+    expect(ids('cancelled')).toEqual(['d', 'x']);
+  });
+
+  it('puts every booking in exactly one tab, and keeps the order', () => {
+    const shown = BOOKING_TABS.flatMap((tab) => ids(tab.value));
+    expect([...shown].sort()).toEqual(all.map((item) => item.id).sort());
+  });
+
+  it('gives an empty list when nothing matches', () => {
+    expect(filterBookings([], 'upcoming')).toEqual([]);
+  });
+
+  it('has an empty text for every tab', () => {
+    for (const tab of BOOKING_TABS) expect(TAB_EMPTY[tab.value].title).not.toBe('');
   });
 });
