@@ -392,6 +392,81 @@ describe('the simple diagnostic questions', () => {
     }
   });
 
+  it('lists the derja words to use at the top of the derja rules, in both scripts', () => {
+    const start = SYSTEM_PROMPT.indexOf('DERJA WORDS');
+    expect(start).toBeGreaterThan(-1);
+    // Before the language rules, so before every other mention of derja.
+    expect(start).toBeLessThan(SYSTEM_PROMPT.indexOf('LANGUAGE\n'));
+    const section = SYSTEM_PROMPT.slice(start, SYSTEM_PROMPT.indexOf('LANGUAGE\n'));
+    for (const word of [
+      'ycharcher',
+      'يشرشر',
+      'mee',
+      'ماي',
+      'sabbela',
+      'سبالة',
+      'ml',
+      'fl',
+      'Sakker l mee ml sabbela',
+      'fl koujina',
+      'fl salle de bain',
+      'fl toilette',
+      'fi bit l ra7a',
+      'بيت الراحة',
+      'Fhemtek',
+      'a3mel l 7ajz',
+      'matmess',
+      'o93ed',
+      'kouba',
+      'kweb',
+      'dhaw',
+      'climatiseur',
+      'electromenager',
+      'électroménager',
+      'الإلكترومينجي',
+    ]) {
+      expect(section, word).toContain(word);
+    }
+    // The old words are named only as words to never use.
+    for (const old of ['yetsarrab', 'fel matbakh', 'fel 7ammem', 'إكترومينجي']) {
+      expect(section, old).toMatch(new RegExp('never "' + old));
+    }
+  });
+
+  it('uses the chosen derja words, and none of the old ones, in every example', () => {
+    const replies = [
+      ...FEW_SHOT_EXAMPLES.map((example) => example.reply),
+      ...MULTI_TURN_EXAMPLES.flatMap((example) => example.turns.map((turn) => turn.reply)),
+    ];
+    const texts = replies
+      .filter((reply) => reply.language === 'derja')
+      .flatMap((reply) => [reply.reply, reply.summary ?? '', ...(reply.quickReplies ?? [])]);
+    for (const text of texts) {
+      expect(text).not.toMatch(/yetsarrab|\bel ma\b|\bl ma\b|\bmel\b|matbakh|7amam|7ammem/i);
+    }
+    const all = texts.join('\n');
+    for (const word of [
+      'ycharcher',
+      'sabbela',
+      'l mee',
+      'ml sabbela',
+      'Fl koujina',
+      'Fl salle de bain',
+    ]) {
+      expect(all, word).toContain(word);
+    }
+  });
+
+  it('gives the four Arabic-letter trade chips of Malek to the greeting example', () => {
+    const greeting = FEW_SHOT_EXAMPLES.find((example) => example.user === 'عسلامة');
+    expect(greeting?.reply.quickReplies).toEqual([
+      'نستحق البلومبي',
+      'اليكتريسيان',
+      'صلاح كليماتيزور',
+      'صلاح الكوب',
+    ]);
+  });
+
   it('answers in the script of the client, quick replies included, in every example', () => {
     const arabicScript = (text: string) => /[؀-ۿ]/.test(text);
     const all = [...FEW_SHOT_EXAMPLES, ...MULTI_TURN_EXAMPLES.flatMap(({ turns }) => turns)];

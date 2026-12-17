@@ -1465,9 +1465,9 @@ const question = (text: string, quickReplies: string[]) => ({
 const asModelAnswer = (value: unknown) => ({ text: JSON.stringify(value) });
 
 describe('POST /api/chat: questions with quick replies, then providers with a summary', () => {
-  const TURN_1 = question('Fhemtek. Win l robinet bedhabt ?', ['Fel matbakh', 'Fel 7amam']);
-  const TURN_2 = question('Chfet l ma yetsarrab wala yetna9a9 bark ?', [
-    'Yetsarrab barcha',
+  const TURN_1 = question('Fhemtek. Win l sabbela bedhabt ?', ['Fl koujina', 'Fl salle de bain']);
+  const TURN_2 = question('Chfet l mee ycharcher wala yetna9a9 bark ?', [
+    'Ycharcher barcha',
     'Yetna9a9 bark',
     'Ma n3rafch',
   ]);
@@ -1475,7 +1475,7 @@ describe('POST /api/chat: questions with quick replies, then providers with a su
     ...GOOD,
     urgency: 'urgent',
     quickReplies: [],
-    summary: 'Robinet mta3 l matbakh: l ma yetsarrab barcha',
+    summary: 'Sabbela fl koujina: l mee ycharcher barcha',
   };
 
   it('answers a conversation of 3 turns: question, question, providers with a summary', async () => {
@@ -1486,10 +1486,10 @@ describe('POST /api/chat: questions with quick replies, then providers with a su
 
     const first = await (await send({ message: '3andi mochkla fel robinet' })).json();
     const second = await (
-      await send({ message: 'Fel matbakh', conversationId: first.conversationId })
+      await send({ message: 'Fl koujina', conversationId: first.conversationId })
     ).json();
     const third = await (
-      await send({ message: 'Yetsarrab barcha', conversationId: first.conversationId })
+      await send({ message: 'Ycharcher barcha', conversationId: first.conversationId })
     ).json();
 
     expect(first).toEqual({
@@ -1499,14 +1499,14 @@ describe('POST /api/chat: questions with quick replies, then providers with a su
       urgency: 'normal',
       action: 'ask_more',
       language: 'derja',
-      quickReplies: ['Fel matbakh', 'Fel 7amam'],
+      quickReplies: ['Fl koujina', 'Fl salle de bain'],
       summary: null,
       providers: [],
     });
     expect(second).toMatchObject({
       conversationId: 'conv-1',
       action: 'ask_more',
-      quickReplies: ['Yetsarrab barcha', 'Yetna9a9 bark', 'Ma n3rafch'],
+      quickReplies: ['Ycharcher barcha', 'Yetna9a9 bark', 'Ma n3rafch'],
       summary: null,
       providers: [],
     });
@@ -1518,20 +1518,20 @@ describe('POST /api/chat: questions with quick replies, then providers with a su
       action: 'suggest_providers',
       language: 'derja',
       quickReplies: [],
-      summary: 'Robinet mta3 l matbakh: l ma yetsarrab barcha',
+      summary: 'Sabbela fl koujina: l mee ycharcher barcha',
       providers: [],
     });
     // The model reads the whole conversation: its own questions and the answers of the client.
     expect(sentTexts(2)).toEqual([
       '3andi mochkla fel robinet',
       TURN_1.reply,
-      'Fel matbakh',
+      'Fl koujina',
       TURN_2.reply,
-      'Yetsarrab barcha',
+      'Ycharcher barcha',
     ]);
     // Only texts are stored: the chips and the summary are for the app.
     expect(stored('conv-1')).toHaveLength(6);
-    expect(JSON.stringify(stored('conv-1'))).not.toMatch(/quickReplies|Robinet mta3/);
+    expect(JSON.stringify(stored('conv-1'))).not.toMatch(/quickReplies|Sabbela fl koujina/);
   });
 
   it('asks nothing in an emergency: no question, no chip, no summary', async () => {
@@ -1600,7 +1600,7 @@ describe('POST /api/chat: questions with quick replies, then providers with a su
 
     const body = await (await send({ message: '3andi mochkla fel robinet' })).json();
 
-    expect(body.quickReplies).toEqual(['Fel matbakh', 'Fel 7amam']);
+    expect(body.quickReplies).toEqual(['Fl koujina', 'Fl salle de bain']);
     expect(infoLog.mock.calls[0][1]).toEqual({ provider: 'groq' });
   });
 

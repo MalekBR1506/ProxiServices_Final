@@ -140,7 +140,7 @@ provider gets a clear description. The rules, which are in the system prompt:
   out ("Ma n3rafch", "Je ne sais pas"). The app (M10) shows them as chips; a tap sends the text of the
   chip as the next message.
 - With `suggest_providers` or `open_booking` the bot gives a `summary`, one line such as "Robinet de la
-  cuisine: l ma yetsarrab barcha"; M10 prefills the description of the booking with it. No price, name
+  cuisine: l mee ycharcher barcha"; M10 prefills the description of the booking with it. No price, name
   or personal data.
 - The prompt has 2 examples of a conversation of 3 turns (derja in Latin letters, and French).
 - The route gives the app `quickReplies` (always a list) only for `ask_more` and `summary` (always there,
@@ -153,8 +153,24 @@ provider gets a clear description. The rules, which are in the system prompt:
 When the client writes derja the reply follows the style of the native speaker of the team: it starts
 with "Fhemtek" (فهمتك), writes "l" and not "el", uses short sentences, joins the negation to the verb
 (matmess, matarja3ch), says "a3mel l 7ajz" (اعمل الحجز) and "kallem" (كلّم), and keeps the French word
-for technical things (robinet, disjoncteur, interrupteur, clim). It is in the system prompt and in
-every derja example; `tests/chatbot/prompt.test.ts` checks the examples.
+for technical things (disjoncteur, interrupteur, clim). The words below are fixed by Malek, in the
+prompt ("DERJA WORDS", at the top of the derja rules) and in the fallback templates:
+
+| Meaning         | Latin letters                                      | Never                                |
+| --------------- | -------------------------------------------------- | ------------------------------------ |
+| leak            | `ycharcher`                                        | `yetsarrab`                          |
+| water           | `mee`                                              | `ma`                                 |
+| tap             | `sabbela`                                          | `robinet` (for a tap)                |
+| from / in       | `ml` / `fl`                                        | `mel` / `fel`                        |
+| close the water | `Sakker l mee ml sabbela`                          | `Sakker l ma mel robinet mta3 l 7it` |
+| in the kitchen  | `fl koujina`                                       | `fel matbakh`                        |
+| in the bathroom | `fl salle de bain`, `fl toilette`, `fi bit l ra7a` | `fel 7ammem`                         |
+
+Also fixed: Fhemtek, a3mel l 7ajz, matmess, o93ed, kouba, kweb, dhaw, climatiseur, electromenager
+(électroménager in French) and الإلكترومينجي in Arabic letters, always with "ال". The
+four quick replies of the fallback in Arabic letters are: نستحق البلومبي · اليكتريسيان · صلاح كليماتيزور
+· صلاح الكوب. It is in the system prompt and in every derja example; `tests/chatbot/prompt.test.ts`
+checks the examples.
 
 ## Safety
 

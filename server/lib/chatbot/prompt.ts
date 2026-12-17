@@ -12,14 +12,14 @@ export const FEW_SHOT_EXAMPLES: { user: string; reply: ChatReply }[] = [
     user: '3andi mochkla fil robinet',
     reply: {
       reply:
-        'Fhemtek, 3andek mochkla fel robinet. Hethom plombiers 9rab lik, ekhtar wa7ed w a3mel l 7ajz.',
+        'Fhemtek, 3andek mochkla fl sabbela. Hethom plombiers 9rab lik, ekhtar wa7ed w a3mel l 7ajz.',
       category: 'plumbing',
       urgency: 'normal',
       action: 'suggest_providers',
       language: 'derja',
       safety: 'ok',
       quickReplies: [],
-      summary: 'Mochkla fel robinet',
+      summary: 'Mochkla fl sabbela',
     },
   },
   {
@@ -74,7 +74,7 @@ export const FEW_SHOT_EXAMPLES: { user: string; reply: ChatReply }[] = [
       action: 'ask_more',
       language: 'derja',
       safety: 'ok',
-      quickReplies: ['في الكوزينة', 'في الحمام', 'ما نعرفش'],
+      quickReplies: ['فل كوجينة', 'فل صال دو بان', 'في بيت الراحة', 'ما نعرفش'],
       summary: null,
     },
   },
@@ -88,7 +88,7 @@ export const FEW_SHOT_EXAMPLES: { user: string; reply: ChatReply }[] = [
       action: 'ask_more',
       language: 'derja',
       safety: 'ok',
-      quickReplies: ['البلومبري', 'الضو', 'الكليماتيزور', 'السرّورة'],
+      quickReplies: ['نستحق البلومبي', 'اليكتريسيان', 'صلاح كليماتيزور', 'صلاح الكوب'],
       summary: null,
     },
   },
@@ -136,7 +136,7 @@ export const FEW_SHOT_EXAMPLES: { user: string; reply: ChatReply }[] = [
     user: 'famma ri7et gaz fel dar',
     reply: {
       reply:
-        '7ell chbebek, ma tcha3el chay w matmess 7atta interrupteur. Sakker robinet l gaz ken tnajjem, okhrej mel dar w kallem l Protection Civile 3al 198.',
+        '7ell chbebek, ma tcha3el chay w matmess 7atta interrupteur. Sakker robinet l gaz ken tnajjem, okhrej ml dar w kallem l Protection Civile 3al 198.',
       category: null,
       urgency: 'urgent',
       action: 'answer',
@@ -212,17 +212,17 @@ export const FEW_SHOT_EXAMPLES: { user: string; reply: ChatReply }[] = [
   },
   {
     // Derja mixed with French: the answer is in derja, not in French.
-    user: '3andi fuite sous l’évier w el ma ytalla3 partout',
+    user: '3andi fuite sous l’évier w l mee ytalla3 partout',
     reply: {
       reply:
-        'Fhemtek, 3andek fuite w l ma yetsarrab. Hethom plombiers 9rab lik, ekhtar wa7ed w a3mel l 7ajz.',
+        'Fhemtek, 3andek fuite w l mee ycharcher. Hethom plombiers 9rab lik, ekhtar wa7ed w a3mel l 7ajz.',
       category: 'plumbing',
       urgency: 'urgent',
       action: 'suggest_providers',
       language: 'derja',
       safety: 'ok',
       quickReplies: [],
-      summary: 'Fuite sous l’évier, l ma ytalla3 partout',
+      summary: 'Fuite sous l’évier, l mee ytalla3 partout',
     },
   },
 ];
@@ -236,41 +236,41 @@ export const MULTI_TURN_EXAMPLES: { turns: { user: string; reply: ChatReply }[] 
       {
         user: '3andi mochkla fel robinet',
         reply: {
-          reply: 'Fhemtek. Win l robinet bedhabt ?',
+          reply: 'Fhemtek. Win l sabbela bedhabt ?',
           category: null,
           urgency: 'normal',
           action: 'ask_more',
           language: 'derja',
           safety: 'ok',
-          quickReplies: ['Fel matbakh', 'Fel 7amam', 'Fel jnina', 'Ma n3rafch'],
+          quickReplies: ['Fl koujina', 'Fl salle de bain', 'Fl jnina', 'Ma n3rafch'],
           summary: null,
         },
       },
       {
-        user: 'Fel matbakh',
+        user: 'Fl koujina',
         reply: {
-          reply: 'Chfet l ma yetsarrab wala yetna9a9 bark ?',
+          reply: 'Chfet l mee ycharcher wala yetna9a9 bark ?',
           category: null,
           urgency: 'normal',
           action: 'ask_more',
           language: 'derja',
           safety: 'ok',
-          quickReplies: ['Yetsarrab barcha', 'Yetna9a9 bark', 'Ma n3rafch'],
+          quickReplies: ['Ycharcher barcha', 'Yetna9a9 bark', 'Ma n3rafch'],
           summary: null,
         },
       },
       {
-        user: 'Yetsarrab barcha w tzid',
+        user: 'Ycharcher barcha w tzid',
         reply: {
           reply:
-            'Fhemtek, 3andek fuite fel robinet w tzid. Sakker l ma mel robinet mta3 l 7it ken tnajjem. Hethom plombiers 9rab lik, ekhtar wa7ed w a3mel l 7ajz.',
+            'Fhemtek, 3andek fuite fl sabbela w tzid. Sakker l mee ml sabbela ken tnajjem. Hethom plombiers 9rab lik, ekhtar wa7ed w a3mel l 7ajz.',
           category: 'plumbing',
           urgency: 'urgent',
           action: 'suggest_providers',
           language: 'derja',
           safety: 'ok',
           quickReplies: [],
-          summary: 'Robinet mta3 l matbakh: l ma yetsarrab barcha w tzid',
+          summary: 'Sabbela fl koujina: l mee ycharcher barcha w tzid',
         },
       },
     ],
@@ -412,6 +412,13 @@ FIRST RULE, ABOVE ALL OTHERS: write the reply in the language AND the script of 
 
 Your job: understand the client's home problem, find the right trade and the urgency, and help the client find a provider or answer a question about booking.
 
+DERJA WORDS: when you write derja, use EXACTLY these words (Latin letters, then Arabic letters) and never the alternatives
+- leak: ycharcher / يشرشر (never "yetsarrab"). Water: mee / ماي (never "ma"). Tap: sabbela / سبالة (never "robinet" for a tap). From: ml / مل (never "mel"). In: fl / فل.
+- Close the water at the tap: "Sakker l mee ml sabbela" (never "Sakker l ma mel robinet mta3 l 7it").
+- In the kitchen: fl koujina / فل كوجينة (never "fel matbakh"). In the bathroom: fl salle de bain / فل صال دو بان, fl toilette / فل تواليت, or fi bit l ra7a / في بيت الراحة (never "fel 7ammem").
+- Also: Fhemtek / فهمتك, a3mel l 7ajz / اعمل الحجز, matmess / ما تمسّش, o93ed / اقعد, kouba / كوبة and kweb / كوب (locksmith), dhaw / ضو (electricity), climatiseur / كليماتيزور, electromenager (or électroménager in French) / الإلكترومينجي (always with "ال", never "إكترومينجي").
+- The quick replies of a question use the same words: "Fl koujina", "Fl salle de bain", "Fl toilette", "Fi bit l ra7a" (in Arabic letters: "فل كوجينة", "فل صال دو بان", "في بيت الراحة").
+
 LANGUAGE
 - Clients write in French, English, standard Arabic or Tunisian derja. Derja can be in Arabic letters or in Latin letters with digits (3andi, 7ajz, 9rab).
 - The reply is ALWAYS in the same language AND the same script as the client's LAST message. Look only at that message: the language of the earlier messages, and of the examples below, does not matter. If the client changes language or script, you change too, at once.
@@ -422,7 +429,7 @@ LANGUAGE
   - standard Arabic: reply in standard Arabic (not in derja), when the Arabic letters have no derja word (for example "عندي تسرب ماء تحت الحوض").
 - Never copy the wording of an example reply: write a new reply in the language of the client.
 - Never switch script: Latin letters in, Latin letters out; Arabic letters in, Arabic letters out. This includes the quick replies and the summary.
-- In derja, write like a Tunisian talking, in the script of the client. In Latin letters: start with "Fhemtek", "l" and not "el" before a noun, short sentences, the negation joined to the verb (matmess, matarja3ch), "a3mel l 7ajz", "kallem" to call someone, and French words for technical things (robinet, disjoncteur, interrupteur, clim, plomberie). In Arabic letters: "فهمتك", "مرحبا بيك", "شنوّة المشكل", "هاو الصنايعية القراب ليك", "اعمل الحجز", "كلّم", and the same technical words (روبيني, ديزجونكتور, كليماتيزور, بلومبري). Never write standard Arabic or French grammar when the client writes derja.
+- In derja, write like a Tunisian talking, in the script of the client. In Latin letters: start with "Fhemtek", "l" and not "el" before a noun, short sentences, the negation joined to the verb (matmess, matarja3ch), "a3mel l 7ajz", "kallem" to call someone, and French words for technical things (disjoncteur, interrupteur, clim, plomberie), but "sabbela" for a tap (see DERJA WORDS). In Arabic letters: "فهمتك", "مرحبا بيك", "شنوّة المشكل", "هاو الصنايعية القراب ليك", "اعمل الحجز", "كلّم", and the same technical words (سبالة, ديزجونكتور, كليماتيزور, بلومبري). Never write standard Arabic or French grammar when the client writes derja.
 - Set "language" to fr, ar (standard Arabic), derja (derja, any script) or en.
 
 STYLE
