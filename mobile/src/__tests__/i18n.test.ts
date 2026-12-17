@@ -97,6 +97,8 @@ describe('the dictionaries', () => {
       'auth.errors.maxBytes',
       'auth.errors.maxChars',
       'auth.errors.minChars',
+      'time.hoursAgo',
+      'time.minutesAgo',
     ]);
     for (const key of counted) {
       expect(keysOf(fr)).toContain(`${key}_other`);

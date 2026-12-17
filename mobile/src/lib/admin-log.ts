@@ -1,12 +1,12 @@
 import type Feather from '@expo/vector-icons/Feather';
 
-import i18n from '@/i18n';
+import i18n, { type AppLanguage } from '@/i18n';
+import { currentLanguage, formatRelativeDate } from '@/lib/format';
 
 // The history of the admin actions (docs/api-contract.md, "Admin log"): types of the answer of
 // GET /api/admin/log and the pure helpers of the screen (labels, badges, dates, paging). No React here,
-// so everything is tested in __tests__/admin-log.test.ts. The texts are French for now: they move to
-// the dictionaries (group "admin.history"), except the relative dates (relativeDate), which stay French
-// until their own task.
+// so everything is tested in __tests__/admin-log.test.ts. The texts are in the dictionaries
+// (group "admin.history") and the dates come from lib/format.ts.
 
 export type AdminActionType =
   'PROVIDER_APPROVED' | 'PROVIDER_SUSPENDED' | 'REPORT_STATUS_CHANGED' | 'CHAT_FLAG_REVIEWED';
@@ -112,44 +112,14 @@ export function targetLabel(item: Pick<AdminLogItem, 'targetType' | 'targetName'
 
 // ---------- Relative date ----------
 
-const MONTHS = [
-  'janv.',
-  'févr.',
-  'mars',
-  'avr.',
-  'mai',
-  'juin',
-  'juil.',
-  'août',
-  'sept.',
-  'oct.',
-  'nov.',
-  'déc.',
-];
-
-const MINUTE = 60_000;
-const HOUR = 60 * MINUTE;
-
-function startOfDay(date: Date): number {
-  return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
-}
-
-// "à l'instant", "il y a 5 min", "il y a 3 h", "hier", then "4 déc." (with the year when it is not
-// this year). Days are calendar days of the phone: 00:10 is "hier" for an action at 23:50.
-export function relativeDate(iso: string, now: Date = new Date()): string {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return '';
-
-  const elapsed = now.getTime() - date.getTime();
-  if (elapsed < MINUTE) return "à l'instant"; // also a date a little in the future (clock gap)
-  if (elapsed < HOUR) return `il y a ${Math.floor(elapsed / MINUTE)} min`;
-
-  const days = Math.round((startOfDay(now) - startOfDay(date)) / (24 * HOUR));
-  if (days <= 0) return `il y a ${Math.floor(elapsed / HOUR)} h`;
-  if (days === 1) return 'hier';
-
-  const text = `${date.getDate()} ${MONTHS[date.getMonth()]}`;
-  return date.getFullYear() === now.getFullYear() ? text : `${text} ${date.getFullYear()}`;
+// "just now", "5 min ago", "yesterday", "4 Dec": see formatRelativeDate (lib/format.ts), in the
+// current language unless one is given.
+export function relativeDate(
+  iso: string,
+  now: Date = new Date(),
+  language: AppLanguage = currentLanguage(),
+): string {
+  return formatRelativeDate(iso, language, now);
 }
 
 // ---------- Paging ----------

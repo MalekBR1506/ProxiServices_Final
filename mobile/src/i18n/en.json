@@ -141,7 +141,19 @@
         "network": "Could not reach the server. Check the connection.",
         "forbidden": "You don't have access to this history.",
         "generic": "The history could not be loaded."
-      }
+      },
+      "by": "by {{name}}"
     }
+  },
+  "units": {
+    "currency": "DT"
+  },
+  "time": {
+    "now": "just now",
+    "yesterday": "yesterday",
+    "minutesAgo_one": "{{count}} min ago",
+    "minutesAgo_other": "{{count}} min ago",
+    "hoursAgo_one": "{{count}} h ago",
+    "hoursAgo_other": "{{count}} h ago"
   }
 }

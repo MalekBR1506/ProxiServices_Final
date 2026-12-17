@@ -141,7 +141,19 @@
         "network": "Impossible de joindre le serveur. Vérifiez la connexion.",
         "forbidden": "Vous n'avez pas accès à cet historique.",
         "generic": "L'historique n'a pas pu être chargé."
-      }
+      },
+      "by": "par {{name}}"
     }
+  },
+  "units": {
+    "currency": "DT"
+  },
+  "time": {
+    "now": "à l'instant",
+    "yesterday": "hier",
+    "minutesAgo_one": "il y a {{count}} min",
+    "minutesAgo_other": "il y a {{count}} min",
+    "hoursAgo_one": "il y a {{count}} h",
+    "hoursAgo_other": "il y a {{count}} h"
   }
 }

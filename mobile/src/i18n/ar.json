@@ -153,7 +153,27 @@
         "network": "تعذّر الاتصال بالخادم. تحقّق من الاتصال.",
         "forbidden": "ليس لديك صلاحية الوصول إلى هذا السجل.",
         "generic": "تعذّر تحميل السجل."
-      }
+      },
+      "by": "بواسطة {{name}}"
     }
+  },
+  "units": {
+    "currency": "د.ت"
+  },
+  "time": {
+    "now": "الآن",
+    "yesterday": "أمس",
+    "minutesAgo_zero": "قبل {{count}} دقيقة",
+    "minutesAgo_one": "قبل دقيقة",
+    "minutesAgo_two": "قبل دقيقتين",
+    "minutesAgo_few": "قبل {{count}} دقائق",
+    "minutesAgo_many": "قبل {{count}} دقيقة",
+    "minutesAgo_other": "قبل {{count}} دقيقة",
+    "hoursAgo_zero": "قبل {{count}} ساعة",
+    "hoursAgo_one": "قبل ساعة",
+    "hoursAgo_two": "قبل ساعتين",
+    "hoursAgo_few": "قبل {{count}} ساعات",
+    "hoursAgo_many": "قبل {{count}} ساعة",
+    "hoursAgo_other": "قبل {{count}} ساعة"
   }
 }
