@@ -1,0 +1,37 @@
+{
+  "tabs": {
+    "client": {
+      "home": "Home",
+      "search": "Search",
+      "bookings": "Bookings",
+      "profile": "Profile"
+    },
+    "provider": {
+      "requests": "Requests",
+      "agenda": "Agenda",
+      "services": "Services",
+      "account": "Profile"
+    },
+    "admin": {
+      "overview": "Overview",
+      "providers": "Craftsmen",
+      "reports": "Reports"
+    }
+  },
+  "buttons": {
+    "retry": "Try again",
+    "back": "Back"
+  },
+  "states": {
+    "loading": "Loading"
+  },
+  "errors": {
+    "network": "Could not reach the server. Check your connection.",
+    "rateLimited": "Too many requests, try again in a moment.",
+    "generic": "Something went wrong.",
+    "loadFailedTitle": "Could not load",
+    "offline": "No internet connection",
+    "crashTitle": "A problem occurred",
+    "crashMessage": "Try again, or go back to the home screen."
+  }
+}

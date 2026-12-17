@@ -1,0 +1,37 @@
+{
+  "tabs": {
+    "client": {
+      "home": "Accueil",
+      "search": "Chercher",
+      "bookings": "Réservations",
+      "profile": "Profil"
+    },
+    "provider": {
+      "requests": "Demandes",
+      "agenda": "Agenda",
+      "services": "Services",
+      "account": "Profil"
+    },
+    "admin": {
+      "overview": "Résumé",
+      "providers": "Artisans",
+      "reports": "Signalements"
+    }
+  },
+  "buttons": {
+    "retry": "Réessayer",
+    "back": "Retour"
+  },
+  "states": {
+    "loading": "Chargement"
+  },
+  "errors": {
+    "network": "Impossible de joindre le serveur. Vérifiez votre connexion.",
+    "rateLimited": "Trop de demandes, réessayez dans un instant.",
+    "generic": "Une erreur est survenue.",
+    "loadFailedTitle": "Chargement impossible",
+    "offline": "Pas de connexion internet",
+    "crashTitle": "Un problème est survenu",
+    "crashMessage": "Réessayez, ou revenez à l'accueil."
+  }
+}
