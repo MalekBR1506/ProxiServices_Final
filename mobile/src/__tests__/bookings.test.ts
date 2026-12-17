@@ -1,5 +1,10 @@
 import {
   appendBookings,
+  canCancel,
+  CANCEL_BODY,
+  cancelAlertMessage,
+  cancelErrorMessage,
+  cancelPath,
   BOOKING_TABS,
   filterBookings,
   STATUS_BADGES,
@@ -164,5 +169,41 @@ describe('filterBookings', () => {
 
   it('has an empty text for every tab', () => {
     for (const tab of BOOKING_TABS) expect(TAB_EMPTY[tab.value].title).not.toBe('');
+  });
+});
+
+describe('cancel', () => {
+  it('can be done while the booking is waiting or accepted, and not after', () => {
+    expect(canCancel('PENDING')).toBe(true);
+    expect(canCancel('ACCEPTED')).toBe(true);
+    for (const status of ['IN_PROGRESS', 'COMPLETED', 'DECLINED', 'CANCELLED'] as const) {
+      expect(canCancel(status)).toBe(false);
+    }
+  });
+
+  it('calls the status route with the CANCELLED status', () => {
+    expect(cancelPath('seed-booking-02')).toBe('/api/bookings/seed-booking-02/status');
+    expect(cancelPath('a/b')).toBe('/api/bookings/a%2Fb/status');
+    expect(CANCEL_BODY).toEqual({ status: 'CANCELLED' });
+  });
+
+  it('names the booking in the confirmation', () => {
+    expect(cancelAlertMessage(booking())).toBe(
+      'Karim Ben Salah · Réparation de fuite\nmer. 2 déc. · 09:30',
+    );
+    expect(cancelAlertMessage(booking({ service: null, scheduledAt: 'bad' }))).toBe(
+      'Karim Ben Salah · Service à préciser',
+    );
+  });
+
+  it('explains a failure in French', () => {
+    expect(cancelErrorMessage('INVALID_TRANSITION')).toBe(
+      'Cette réservation ne peut plus être annulée.',
+    );
+    expect(cancelErrorMessage('NOT_FOUND')).toBe('Réservation introuvable.');
+    expect(cancelErrorMessage('NETWORK_ERROR')).toBe(
+      'Impossible de joindre le serveur. Vérifiez votre connexion.',
+    );
+    expect(cancelErrorMessage('SOMETHING_ELSE')).toBe('Une erreur est survenue.');
   });
 });

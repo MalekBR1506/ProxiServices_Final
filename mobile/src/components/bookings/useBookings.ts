@@ -4,6 +4,8 @@ import { api, ApiError } from '@/lib/api';
 import {
   appendBookings,
   bookingsPath,
+  CANCEL_BODY,
+  cancelPath,
   hasMoreBookings,
   type BookingsPage,
   type ClientBooking,
@@ -107,5 +109,27 @@ export function useBookings() {
     }
   }, [load]);
 
-  return { ...state, retry };
+  // Cancels a booking (PATCH). The row takes the status the server answers, so it moves to another tab
+  // at once. A failure is thrown as the ApiError, for the screen to show.
+  const cancel = useCallback(async (id: string) => {
+    const body = await api.patch<{ booking: { id: string; status: ClientBooking['status'] } }>(
+      cancelPath(id),
+      CANCEL_BODY,
+    );
+    setState((previous) => ({
+      ...previous,
+      items: previous.items.map((item) =>
+        item.id === id ? { ...item, status: body.booking.status } : item,
+      ),
+    }));
+  }, []);
+
+  // The list again from the first page, without the skeleton: after a booking turned out to be
+  // different from what the screen showed.
+  const reload = useCallback(() => {
+    if (busy.current) return;
+    void load(1, []);
+  }, [load]);
+
+  return { ...state, retry, cancel, reload };
 }

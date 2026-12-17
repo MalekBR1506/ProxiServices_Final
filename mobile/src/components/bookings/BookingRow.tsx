@@ -1,9 +1,15 @@
-import { Text, View } from 'react-native';
+import { useState } from 'react';
+import { Alert, Text, View } from 'react-native';
 
-import { Badge, Card } from '@/components/ui';
+import { Badge, Button, Card } from '@/components/ui';
 import {
   bookingSpoken,
   bookingWhen,
+  canCancel,
+  CANCEL_ALERT_TITLE,
+  cancelAlertMessage,
+  CANCEL_KEEP_LABEL,
+  CANCEL_LABEL,
   priceRange,
   serviceTitle,
   STATUS_BADGES,
@@ -12,15 +18,36 @@ import {
 } from '@/lib/bookings';
 import { useTheme } from '@/lib/theme';
 
-// One booking of the client: the provider, the service, when, the price and the status.
-// (The actions come in the next steps of I7.)
-export function BookingRow({ booking }: Readonly<{ booking: ClientBooking }>) {
+type BookingRowProps = Readonly<{
+  booking: ClientBooking;
+  // Cancels the booking. It never throws: the screen shows the error.
+  onCancel: (booking: ClientBooking) => Promise<void>;
+}>;
+
+// One booking of the client: the provider, the service, when, the price, the status, and the cancel
+// button while the booking can still be cancelled. (The review button comes in step 4.)
+export function BookingRow({ booking, onCancel }: BookingRowProps) {
   const { colors, typography, spacing } = useTheme();
   const price = priceRange(booking);
+  const [cancelling, setCancelling] = useState(false);
+
+  const confirmCancel = () => {
+    Alert.alert(CANCEL_ALERT_TITLE, cancelAlertMessage(booking), [
+      { text: CANCEL_KEEP_LABEL, style: 'cancel' },
+      {
+        text: CANCEL_LABEL,
+        style: 'destructive',
+        onPress: () => {
+          setCancelling(true);
+          void onCancel(booking).finally(() => setCancelling(false));
+        },
+      },
+    ]);
+  };
 
   return (
     <Card size="sm" style={{ marginBottom: spacing.md }} testID={`booking-${booking.id}`}>
-      {/* One reading for the whole row. */}
+      {/* One reading for the booking itself; the button below is a separate stop. */}
       <View accessible accessibilityLabel={bookingSpoken(booking)} style={{ gap: spacing.xs }}>
         <Text style={[typography.bodyStrong, { color: colors.text }]} numberOfLines={2}>
           {booking.provider.name}
@@ -49,6 +76,18 @@ export function BookingRow({ booking }: Readonly<{ booking: ClientBooking }>) {
           ) : null}
         </View>
       </View>
+      {canCancel(booking.status) ? (
+        <Button
+          label={CANCEL_LABEL}
+          variant="ghost"
+          size="sm"
+          icon="x"
+          loading={cancelling}
+          onPress={confirmCancel}
+          style={{ marginTop: spacing.md }}
+          testID={`cancel-${booking.id}`}
+        />
+      ) : null}
     </Card>
   );
 }

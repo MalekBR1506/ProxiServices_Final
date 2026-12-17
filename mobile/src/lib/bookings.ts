@@ -1,4 +1,5 @@
 import type { BadgeProps } from '@/components/ui';
+import { errorMessage } from '@/lib/error-messages';
 
 // What the client bookings screen needs (docs/api-contract.md, "The booking object" and "List my
 // bookings"): the types of the API, the path of the list and the French texts of a row.
@@ -170,3 +171,35 @@ export function bookingSpoken(booking: ClientBooking): string {
 
 export const BOOKINGS_LOADING_LABEL = 'Chargement des réservations';
 export const BOOKINGS_FILTER_LABEL = 'Filtrer les réservations';
+
+// ---------- Cancel ----------
+
+// A client can cancel a booking that is still waiting or accepted (docs/bookings.md).
+export function canCancel(status: BookingStatus): boolean {
+  return status === 'PENDING' || status === 'ACCEPTED';
+}
+
+// PATCH /api/bookings/{id}/status
+export function cancelPath(id: string): string {
+  return `/api/bookings/${encodeURIComponent(id)}/status`;
+}
+
+export const CANCEL_BODY = { status: 'CANCELLED' } as const;
+
+export const CANCEL_LABEL = 'Annuler la réservation';
+export const CANCEL_KEEP_LABEL = 'Garder la réservation';
+export const CANCEL_ALERT_TITLE = 'Annuler cette réservation ?';
+export const CANCEL_SUCCESS = 'Réservation annulée.';
+
+// The text of the confirmation: which booking is going to be cancelled.
+export function cancelAlertMessage(booking: ClientBooking): string {
+  const when = bookingWhen(booking.scheduledAt);
+  return `${booking.provider.name} · ${serviceTitle(booking)}${when ? `\n${when}` : ''}`;
+}
+
+// The text of the toast when the cancel failed, from the `code` of the ApiError.
+export function cancelErrorMessage(code: string): string {
+  if (code === 'INVALID_TRANSITION') return 'Cette réservation ne peut plus être annulée.';
+  if (code === 'NOT_FOUND') return 'Réservation introuvable.';
+  return errorMessage(code);
+}
