@@ -1,9 +1,11 @@
 import Feather from '@expo/vector-icons/Feather';
+import { reloadAppAsync } from 'expo';
 import { useTranslation } from 'react-i18next';
-import { Pressable, Text, View } from 'react-native';
+import { Alert, I18nManager, Pressable, Text, View } from 'react-native';
 
 import { Card } from '@/components/ui';
-import { LANGUAGE_NAMES, LANGUAGES, setLanguage, type AppLanguage, pickLanguage } from '@/i18n';
+import { LANGUAGE_NAMES, LANGUAGES, pickLanguage, setLanguage, type AppLanguage } from '@/i18n';
+import { applyDirectionAndReload, needsReload } from '@/i18n/direction';
 import { minTouchTarget, useTheme } from '@/lib/theme';
 
 // The language picker of the Profil tab (client) and the Compte tab (provider): the three languages,
@@ -13,6 +15,35 @@ export function LanguagePicker() {
   const { t, i18n } = useTranslation();
   const { colors, typography, spacing, statRow } = useTheme();
   const current: AppLanguage = pickLanguage(i18n.language);
+
+  // French <-> English: the texts change at once. To or from Arabic the layout direction changes too,
+  // which needs a restart (i18n/direction.ts): ask first, then save, set the direction and reload.
+  // In Expo Go the restart works but the layout stays left to right (Expo Go resets RTL).
+  const choose = (language: AppLanguage) => {
+    if (language === current) return;
+    if (!needsReload(current, language)) {
+      void setLanguage(language);
+      return;
+    }
+    Alert.alert(t('language.rtlTitle'), t('language.rtlMessage'), [
+      { text: t('language.cancel'), style: 'cancel' },
+      {
+        text: t('language.rtlConfirm'),
+        onPress: () => {
+          void (async () => {
+            await setLanguage(language);
+            const outcome = await applyDirectionAndReload(language, {
+              i18nManager: I18nManager,
+              reload: () => reloadAppAsync('Language direction changed'),
+            });
+            if (outcome === 'restart-needed') {
+              Alert.alert(t('language.title'), t('language.restartManually'));
+            }
+          })();
+        },
+      },
+    ]);
+  };
 
   return (
     <View style={{ gap: spacing.md }}>
@@ -30,7 +61,7 @@ export function LanguagePicker() {
                 accessibilityRole="radio"
                 accessibilityLabel={selected ? `${name}, ${t('language.selected')}` : name}
                 accessibilityState={{ selected, checked: selected }}
-                onPress={() => void setLanguage(language)}
+                onPress={() => choose(language)}
                 style={{
                   minHeight: minTouchTarget,
                   flexDirection: 'row',

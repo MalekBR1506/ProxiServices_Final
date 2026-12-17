@@ -36,6 +36,11 @@
   },
   "language": {
     "title": "Langue",
-    "selected": "sélectionnée"
+    "selected": "sélectionnée",
+    "rtlTitle": "Redémarrer l'application ?",
+    "rtlMessage": "Pour changer le sens de lecture, l'application doit redémarrer. Votre choix est enregistré.",
+    "rtlConfirm": "Redémarrer",
+    "cancel": "Annuler",
+    "restartManually": "Fermez puis rouvrez l'application pour appliquer le changement."
   }
 }

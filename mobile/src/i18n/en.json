@@ -36,6 +36,11 @@
   },
   "language": {
     "title": "Language",
-    "selected": "selected"
+    "selected": "selected",
+    "rtlTitle": "Restart the app?",
+    "rtlMessage": "To change the reading direction, the app has to restart. Your choice is saved.",
+    "rtlConfirm": "Restart",
+    "cancel": "Cancel",
+    "restartManually": "Close and reopen the app to apply the change."
   }
 }
