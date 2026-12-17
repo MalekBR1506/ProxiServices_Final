@@ -1,0 +1,79 @@
+import Feather from '@expo/vector-icons/Feather';
+import { Text, View } from 'react-native';
+
+import { Avatar, Badge, Card, ErrorState, LoadingState } from '@/components/ui';
+import { useTheme } from '@/lib/theme';
+
+import { bioText, categoryLabel, profileStrings, type ProviderProfile } from './profile';
+import { useProviderProfile } from './useProviderProfile';
+
+// The profile of the provider on the Profil tab: avatar with the initials, name, delegation, bio and
+// the categories as badges. Loaded from GET /api/provider/profile, with a loading state and an error
+// state with a retry button.
+export function ProfileSection() {
+  const { state, retry } = useProviderProfile();
+
+  if (state.status === 'loading') {
+    return <LoadingState variant="skeleton" rows={2} label={profileStrings.loading} />;
+  }
+  if (state.status === 'error') {
+    return <ErrorState title={profileStrings.errorTitle} message={state.message} onRetry={retry} />;
+  }
+  return <ProfileCard profile={state.profile} />;
+}
+
+function ProfileCard({ profile }: Readonly<{ profile: ProviderProfile }>) {
+  const { colors, typography, spacing } = useTheme();
+  const bio = bioText(profile);
+
+  return (
+    <Card testID="provider-profile">
+      <View style={{ gap: spacing.lg }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+          <Avatar name={profile.name} size="lg" />
+          <View style={{ flex: 1, gap: spacing.xs }}>
+            <Text numberOfLines={2} style={[typography.heading, { color: colors.text }]}>
+              {profile.name}
+            </Text>
+            <View
+              accessible
+              accessibilityLabel={`${profileStrings.delegationLabel} : ${profile.delegation}`}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}
+            >
+              <Feather name="map-pin" size={16} color={colors.textMuted} />
+              <Text style={[typography.small, { color: colors.textMuted, flexShrink: 1 }]}>
+                {profile.delegation}
+              </Text>
+            </View>
+          </View>
+        </View>
+
+        <View style={{ gap: spacing.sm }}>
+          <Text accessibilityRole="header" style={[typography.bodyStrong, { color: colors.text }]}>
+            {profileStrings.bioTitle}
+          </Text>
+          <Text style={[typography.body, { color: bio ? colors.text : colors.textMuted }]}>
+            {bio || profileStrings.emptyBio}
+          </Text>
+        </View>
+
+        <View style={{ gap: spacing.sm }}>
+          <Text accessibilityRole="header" style={[typography.bodyStrong, { color: colors.text }]}>
+            {profileStrings.categoriesTitle}
+          </Text>
+          {profile.categories.length > 0 ? (
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
+              {profile.categories.map((category) => (
+                <Badge key={category.id} variant="trade" label={categoryLabel(category)} />
+              ))}
+            </View>
+          ) : (
+            <Text style={[typography.body, { color: colors.textMuted }]}>
+              {profileStrings.noCategories}
+            </Text>
+          )}
+        </View>
+      </View>
+    </Card>
+  );
+}
