@@ -121,10 +121,22 @@ ranking of the search applies (nearest first with a position, best rated first w
 every rule of the search about who is listed. The chatbot adds **no status filter of its own**: only
 `APPROVED` providers are suggested once the search itself filters them (`listedProvider`, Rania's #64).
 No e-mail, phone or password hash leaves the server. The position is used for this search only: it is
-not stored and not sent to the model. If the search fails or finds nothing, the answer is still `200`
-with the reply and `providers: []`, and the failure is logged (the kind of error only, never the
-message). Every other action has `providers: []` and no search is made. The keyword fallback also
-suggests providers, like any `suggest_providers` answer.
+not stored and not sent to the model. Every other action has `providers: []` and no search is made.
+The keyword fallback also suggests providers, like any `suggest_providers` answer.
+
+**No provider found** (`server/lib/chatbot/no-providers.ts`). The model writes its reply before the
+search runs ("Hethom plombiers 9rib lik..."), so that reply would be false when the list is empty. If the
+search fails or finds nobody, the answer is still `200` with `providers: []`, the failure is logged (the
+kind of error only, never the message), and the server replaces the whole reply with a fixed text in the
+language and the letters of the answer. The `action` becomes `answer`, `summary` is `null` and
+`quickReplies` is `[]`; the category and the urgency stay. The fixed text is also the one that is stored.
+
+| Answer                          | Text                                                                                                                  |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| derja or Arabic, Latin letters  | Fhemtek. Tawa ma l9ina hatta we7ed mawjoud 9rib lik. Jarreb ba3d chwaya.                                              |
+| derja or Arabic, Arabic letters | فهمتك. توا ما لقينا حتى واحد موجود قريب ليك. جرّب بعد شوية.                                                            |
+| French                          | J'ai bien compris. Je ne trouve aucun prestataire disponible près de vous pour le moment. Réessayez un peu plus tard. |
+| English                         | Got it. I can't find any provider near you right now. Please try again a little later.                                |
 
 ## Questions
 
