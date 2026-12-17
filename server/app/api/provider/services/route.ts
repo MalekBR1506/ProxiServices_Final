@@ -2,8 +2,8 @@ import { validationError } from '@/lib/api-error';
 import { requireRole } from '@/lib/auth';
 import { readJsonObject } from '@/lib/auth/request';
 import { authJson } from '@/lib/auth/responses';
-import { profileNotFound, unknownCategory, withNoStore } from '@/lib/provider/responses';
-import { createService, listServices } from '@/lib/provider/services';
+import { profileNotFound, unknownCategory, withNoStore } from '@/lib/providers/responses';
+import { createService, listServices } from '@/lib/providers/service';
 import { serviceSchema } from '@/lib/validation/provider';
 
 // Provider route: the services of the logged-in provider. Answers 200 { services }, sorted by title.

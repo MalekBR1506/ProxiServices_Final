@@ -2,8 +2,8 @@ import { validationError } from '@/lib/api-error';
 import { requireRole } from '@/lib/auth';
 import { readJsonObject } from '@/lib/auth/request';
 import { authJson } from '@/lib/auth/responses';
-import { getProfile, updateProfile } from '@/lib/provider/profile';
-import { profileNotFound, unknownCategories, withNoStore } from '@/lib/provider/responses';
+import { getMyProfile, updateProfile } from '@/lib/providers/service';
+import { profileNotFound, unknownCategories, withNoStore } from '@/lib/providers/responses';
 import { profileUpdateSchema } from '@/lib/validation/provider';
 
 // Provider route: the profile of the logged-in provider, with its categories. Answers 200 { profile }.
@@ -14,7 +14,7 @@ export async function GET(request: Request) {
   if (auth instanceof Response) return auth;
   const { user } = auth;
 
-  const profile = await getProfile(user.id);
+  const profile = await getMyProfile(user.id);
   if (profile === null) return profileNotFound();
 
   return authJson({ profile }, 200);

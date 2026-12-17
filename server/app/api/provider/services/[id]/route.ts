@@ -2,8 +2,8 @@ import { validationError } from '@/lib/api-error';
 import { requireRole } from '@/lib/auth';
 import { readJsonObject } from '@/lib/auth/request';
 import { authJson } from '@/lib/auth/responses';
-import { serviceNotFound, unknownCategory, withNoStore } from '@/lib/provider/responses';
-import { deleteService, updateService } from '@/lib/provider/services';
+import { serviceNotFound, unknownCategory, withNoStore } from '@/lib/providers/responses';
+import { deleteService, updateService } from '@/lib/providers/service';
 import { serviceIdSchema, serviceSchema } from '@/lib/validation/provider';
 
 // Provider routes: change or delete ONE service of the logged-in provider. A service that belongs to
