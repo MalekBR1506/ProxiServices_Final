@@ -1,5 +1,6 @@
 import { api } from '@/lib/api';
 import {
+  CHAT_TIMEOUT_MS,
   MAX_MESSAGE_LENGTH,
   assistantMessage,
   cleanMessage,
@@ -46,7 +47,11 @@ describe('sendChatMessage', () => {
 
   it('starts a conversation: no conversationId in the body', async () => {
     await expect(sendChatMessage('bonjour', null)).resolves.toBe(ANSWER);
-    expect(post).toHaveBeenCalledWith('/api/chat', { message: 'bonjour' }, { signal: undefined });
+    expect(post).toHaveBeenCalledWith(
+      '/api/chat',
+      { message: 'bonjour' },
+      { signal: undefined, timeoutMs: CHAT_TIMEOUT_MS },
+    );
     expect(post.mock.calls[0][1]).not.toHaveProperty('conversationId');
   });
 
@@ -55,8 +60,12 @@ describe('sendChatMessage', () => {
     expect(post).toHaveBeenCalledWith(
       '/api/chat',
       { message: 'depuis hier', conversationId: 'conv-1' },
-      { signal: undefined },
+      { signal: undefined, timeoutMs: CHAT_TIMEOUT_MS },
     );
+  });
+
+  it('waits 25 seconds for the assistant, longer than the 15 seconds of the other calls', () => {
+    expect(CHAT_TIMEOUT_MS).toBe(25_000);
   });
 });
 

@@ -36,6 +36,11 @@ export type ChatMessage = {
   answer?: ChatAnswer;
 };
 
+// The assistant can take up to ~16 s when Gemini is slow and Groq answers instead (8 s per provider on the
+// server, and one more try when the answer is in the wrong script), so the chat waits longer than the
+// 15 s of the other calls.
+export const CHAT_TIMEOUT_MS = 25_000;
+
 // The server refuses a message longer than this (after the spaces around it are removed).
 export const MAX_MESSAGE_LENGTH = 1000;
 
@@ -54,7 +59,7 @@ export function sendChatMessage(
   return api.post<ChatAnswer>(
     '/api/chat',
     conversationId === null ? { message } : { message, conversationId },
-    { signal },
+    { signal, timeoutMs: CHAT_TIMEOUT_MS },
   );
 }
 
