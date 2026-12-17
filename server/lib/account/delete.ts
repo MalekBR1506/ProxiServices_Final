@@ -30,9 +30,11 @@ export type DeleteAccountResult =
 //  1. the bookings of the user that are still to come (PENDING or ACCEPTED, date in the future) are
 //     CANCELLED, as a client and as a provider. Past and IN_PROGRESS bookings are kept as they are.
 //     (The other person is not notified: there is no notification route yet.)
-//  2. the chat messages, then the chat conversations of the user are deleted;
+//  2. the chat messages, then the chat conversations of the user are deleted, and so are the
+//     notifications of the user (their text can name a person or a place);
 //  3. a provider profile is hidden: status SUSPENDED (the search only lists APPROVED), bio and phone
-//     emptied (both columns are required, so they become an empty text);
+//     emptied (both columns are required, so they become an empty text), latitude and longitude
+//     cleared (where the provider works is personal data);
 //  4. the user is anonymised: fixed name, an unusable email, no phone, a random password hash that
 //     nothing can match, and deletedAt = now.
 // If any step fails, nothing is changed.
@@ -63,10 +65,11 @@ export function deleteAccount(
 
     await tx.chatMessage.deleteMany({ where: { conversation: { userId: user.id } } });
     await tx.chatConversation.deleteMany({ where: { userId: user.id } });
+    await tx.notification.deleteMany({ where: { userId: user.id } });
 
     await tx.providerProfile.updateMany({
       where: { userId: user.id },
-      data: { status: 'SUSPENDED', bio: '', phone: '' },
+      data: { status: 'SUSPENDED', bio: '', phone: '', latitude: null, longitude: null },
     });
 
     // Only a user that is not deleted yet: two requests at the same moment can not both succeed.

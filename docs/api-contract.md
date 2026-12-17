@@ -226,9 +226,11 @@ transaction. If one step fails, nothing is changed.
    the future), as a client or as a provider, become `CANCELLED`. The other person is **not**
    notified yet: the notification routes are not written. Past bookings, `IN_PROGRESS` and finished ones
    are kept as they are.
-3. The chat messages and conversations of the user are deleted.
+3. The chat messages and conversations of the user are deleted, and so are the user's own
+   notifications.
 4. A provider profile is hidden: `status` becomes `SUSPENDED` (the search only lists `APPROVED`), and
-   `bio` and `phone` of the profile become an empty text. An admin can not approve it again.
+   `bio` and `phone` of the profile become an empty text, and `latitude` and `longitude` become `null`.
+   An admin can not approve it again.
 5. The account is anonymised: `name` is `Utilisateur supprimé`, `email` is
    `deleted-<id>@deleted.invalid`, `phone` is `null`, the password hash is a random value, and
    `deletedAt` is the time of the deletion. The row stays, so the bookings and the reviews that point

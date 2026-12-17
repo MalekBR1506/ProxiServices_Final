@@ -38,6 +38,7 @@ vi.mock('@/lib/prisma', () => {
     booking: { updateMany: record('booking.updateMany') },
     chatMessage: { deleteMany: record('chatMessage.deleteMany') },
     chatConversation: { deleteMany: record('chatConversation.deleteMany') },
+    notification: { deleteMany: record('notification.deleteMany') },
     providerProfile: { updateMany: record('providerProfile.updateMany') },
   };
   return {
@@ -170,6 +171,7 @@ describe('DELETE /api/account: a client', () => {
       'booking.updateMany',
       'chatMessage.deleteMany',
       'chatConversation.deleteMany',
+      'notification.deleteMany',
       'providerProfile.updateMany',
       'user.updateMany',
     ]);
@@ -213,6 +215,14 @@ describe('DELETE /api/account: a client', () => {
     });
   });
 
+  it('deletes the notifications of the user, and only theirs', async () => {
+    await del(await token('client-1'));
+
+    expect(calls.find((call) => call.name === 'notification.deleteMany')?.args).toEqual({
+      where: { userId: 'client-1' },
+    });
+  });
+
   it('replaces the password hash by a value no password can match', async () => {
     await del(await token('client-1'));
 
@@ -230,9 +240,18 @@ describe('DELETE /api/account: a provider', () => {
     const profile = calls.find((call) => call.name === 'providerProfile.updateMany');
     expect(profile?.args).toEqual({
       where: { userId: 'provider-1' },
-      data: { status: 'SUSPENDED', bio: '', phone: '' },
+      data: { status: 'SUSPENDED', bio: '', phone: '', latitude: null, longitude: null },
     });
     expect(db.users[1].name).toBe(DELETED_NAME);
+  });
+});
+
+describe('DELETE /api/account: nothing is erased when it is refused', () => {
+  it('a wrong password deletes no notification and clears no location', async () => {
+    await del(await token('provider-1', 'PROVIDER'), { password: 'Wrong1234' });
+
+    expect(names()).not.toContain('notification.deleteMany');
+    expect(names()).not.toContain('providerProfile.updateMany');
   });
 });
 

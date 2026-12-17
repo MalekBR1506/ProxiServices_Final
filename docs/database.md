@@ -86,8 +86,9 @@ active account. This keeps the bookings and the reviews that other people rely o
 
 - name, email, phone (`users.phone` is nullable for this reason) and the password hash: the account can
   not be used to log in again;
-- the bio and the photo of a provider (there is no photo column yet: it is erased when it exists);
-- the chat messages of the user.
+- the bio and the photo of a provider (there is no photo column yet: it is erased when it exists), and
+  the latitude and longitude of its profile (where it works);
+- the chat messages and conversations of the user, and the notifications of the user.
 
 **Kept:**
 
