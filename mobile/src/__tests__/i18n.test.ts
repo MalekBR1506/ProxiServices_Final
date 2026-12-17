@@ -36,13 +36,23 @@ function textOf(dictionary: unknown, key: string): unknown {
     .reduce<unknown>((node, part) => (node as Record<string, unknown>)[part], dictionary);
 }
 
+// "minChars_few" and "minChars_one" are forms of the same text: "minChars" ("count" picks the form).
+const PLURAL_FORM = /_(zero|one|two|few|many|other)$/;
+const baseKey = (key: string) => key.replace(PLURAL_FORM, '');
+const baseKeysOf = (dictionary: unknown) => [...new Set(keysOf(dictionary).map(baseKey))].sort();
+
+// Texts that are the same in every language (an example e-mail, a phone number): no Arabic letters.
+const SAME_IN_EVERY_LANGUAGE = ['auth.emailPlaceholder', 'auth.phonePlaceholder'];
+
+const ARABIC_FORMS = ['zero', 'one', 'two', 'few', 'many', 'other'];
+
 describe('the dictionaries', () => {
   it('have exactly the same keys in French, Arabic and English', () => {
-    const french = keysOf(fr).sort();
+    const french = baseKeysOf(fr);
 
     expect(french.length).toBeGreaterThan(0);
-    expect(keysOf(ar).sort()).toEqual(french);
-    expect(keysOf(en).sort()).toEqual(french);
+    expect(baseKeysOf(ar)).toEqual(french);
+    expect(baseKeysOf(en)).toEqual(french);
   });
 
   it('have no empty text', () => {
@@ -57,8 +67,41 @@ describe('the dictionaries', () => {
 
   it('are real Arabic in ar.json (Arabic letters, no French or English left over)', () => {
     for (const key of keysOf(ar)) {
+      if (SAME_IN_EVERY_LANGUAGE.includes(key)) continue;
       expect(textOf(ar, key)).toMatch(/[؀-ۿ]/);
-      expect(textOf(ar, key)).not.toMatch(/[A-Za-z]/);
+      // A {{placeholder}} is a Latin word in every language.
+      expect((textOf(ar, key) as string).replace(/{{\w+}}/g, '')).not.toMatch(/[A-Za-z]/);
+    }
+  });
+
+  it('use the same {{placeholders}} in the three languages for the same key', () => {
+    const placeholders = (dictionary: unknown, key: string) =>
+      ((textOf(dictionary, key) as string).match(/{{\w+}}/g) ?? []).sort();
+
+    for (const key of keysOf(fr)) {
+      // A plural form of Arabic may drop the number ("حرف واحد"): only forms that exist everywhere.
+      const arabicKey = keysOf(ar).includes(key) ? key : undefined;
+      expect(placeholders(en, key)).toEqual(placeholders(fr, key));
+      if (arabicKey && !PLURAL_FORM.test(key)) {
+        expect(placeholders(ar, key)).toEqual(placeholders(fr, key));
+      }
+    }
+  });
+
+  it('have a plural "other" form for every counted text, and the six forms in Arabic', () => {
+    const counted = baseKeysOf(fr).filter((key) =>
+      keysOf(fr).some((full) => full !== key && baseKey(full) === key && PLURAL_FORM.test(full)),
+    );
+
+    expect(counted).toEqual([
+      'auth.errors.maxBytes',
+      'auth.errors.maxChars',
+      'auth.errors.minChars',
+    ]);
+    for (const key of counted) {
+      expect(keysOf(fr)).toContain(`${key}_other`);
+      expect(keysOf(en)).toContain(`${key}_other`);
+      for (const form of ARABIC_FORMS) expect(keysOf(ar)).toContain(`${key}_${form}`);
     }
   });
 });

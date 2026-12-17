@@ -1,5 +1,8 @@
+import { useTranslation } from 'react-i18next';
+
 import { PlaceholderScreen } from '@/components/navigation/PlaceholderScreen';
 
 export default function ServicesScreen() {
-  return <PlaceholderScreen title="Services" />;
+  const { t } = useTranslation();
+  return <PlaceholderScreen title={t('tabs.provider.services')} />;
 }

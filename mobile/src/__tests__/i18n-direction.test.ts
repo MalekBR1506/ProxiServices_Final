@@ -81,13 +81,7 @@ describe('applyDirectionAndReload', () => {
 describe('the restart texts', () => {
   it('exist in the three dictionaries, in Arabic for ar.json', () => {
     for (const dictionary of [fr, en, ar]) {
-      for (const key of [
-        'rtlTitle',
-        'rtlMessage',
-        'rtlConfirm',
-        'cancel',
-        'restartManually',
-      ] as const) {
+      for (const key of ['rtlTitle', 'rtlMessage', 'rtlConfirm', 'restartManually'] as const) {
         expect(dictionary.language[key].trim()).not.toBe('');
       }
     }

@@ -26,7 +26,7 @@ export function LanguagePicker() {
       return;
     }
     Alert.alert(t('language.rtlTitle'), t('language.rtlMessage'), [
-      { text: t('language.cancel'), style: 'cancel' },
+      { text: t('buttons.cancel'), style: 'cancel' },
       {
         text: t('language.rtlConfirm'),
         onPress: () => {

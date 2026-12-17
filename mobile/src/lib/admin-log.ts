@@ -1,9 +1,12 @@
 import type Feather from '@expo/vector-icons/Feather';
 
+import i18n from '@/i18n';
+
 // The history of the admin actions (docs/api-contract.md, "Admin log"): types of the answer of
 // GET /api/admin/log and the pure helpers of the screen (labels, badges, dates, paging). No React here,
 // so everything is tested in __tests__/admin-log.test.ts. The texts are French for now: they move to
-// i18n when it is added.
+// the dictionaries (group "admin.history"), except the relative dates (relativeDate), which stay French
+// until their own task.
 
 export type AdminActionType =
   'PROVIDER_APPROVED' | 'PROVIDER_SUSPENDED' | 'REPORT_STATUS_CHANGED' | 'CHAT_FLAG_REVIEWED';
@@ -33,10 +36,10 @@ export type AdminLogPage = {
 // ---------- Filters ----------
 
 export const LOG_FILTERS = [
-  { value: 'all', label: 'Tout', targetType: undefined },
-  { value: 'providers', label: 'Artisans', targetType: 'PROVIDER' },
-  { value: 'reports', label: 'Signalements', targetType: 'REPORT' },
-  { value: 'chatbot', label: 'Chatbot', targetType: 'CHAT_MESSAGE' },
+  { value: 'all', labelKey: 'admin.history.filters.all', targetType: undefined },
+  { value: 'providers', labelKey: 'admin.history.filters.providers', targetType: 'PROVIDER' },
+  { value: 'reports', labelKey: 'admin.history.filters.reports', targetType: 'REPORT' },
+  { value: 'chatbot', labelKey: 'admin.history.filters.chatbot', targetType: 'CHAT_MESSAGE' },
 ] as const;
 
 export type LogFilter = (typeof LOG_FILTERS)[number]['value'];
@@ -64,16 +67,32 @@ export type ActionLook = {
 export function describeAction(action: string): ActionLook {
   switch (action) {
     case 'PROVIDER_APPROVED':
-      return { label: 'Approuvé', variant: 'good', icon: 'check-circle' };
+      return {
+        label: i18n.t('admin.history.actions.approved'),
+        variant: 'good',
+        icon: 'check-circle',
+      };
     case 'PROVIDER_SUSPENDED':
-      return { label: 'Suspendu', variant: 'critical', icon: 'x-circle' };
+      return {
+        label: i18n.t('admin.history.actions.suspended'),
+        variant: 'critical',
+        icon: 'x-circle',
+      };
     case 'REPORT_STATUS_CHANGED':
-      return { label: 'Signalement traité', variant: 'neutral', icon: 'flag' };
+      return {
+        label: i18n.t('admin.history.actions.reportHandled'),
+        variant: 'neutral',
+        icon: 'flag',
+      };
     case 'CHAT_FLAG_REVIEWED':
-      return { label: 'Message examiné', variant: 'neutral', icon: 'message-circle' };
+      return {
+        label: i18n.t('admin.history.actions.messageReviewed'),
+        variant: 'neutral',
+        icon: 'message-circle',
+      };
     default:
       // An action added by the server after this version of the app.
-      return { label: 'Action', variant: 'neutral', icon: 'activity' };
+      return { label: i18n.t('admin.history.actions.other'), variant: 'neutral', icon: 'activity' };
   }
 }
 
@@ -81,13 +100,13 @@ export function describeAction(action: string): ActionLook {
 export function targetLabel(item: Pick<AdminLogItem, 'targetType' | 'targetName'>): string {
   switch (item.targetType) {
     case 'PROVIDER':
-      return item.targetName ?? 'Artisan supprimé';
+      return item.targetName ?? i18n.t('admin.history.targets.providerDeleted');
     case 'REPORT':
-      return 'Signalement';
+      return i18n.t('admin.history.targets.report');
     case 'CHAT_MESSAGE':
-      return 'Message du chatbot';
+      return i18n.t('admin.history.targets.chatMessage');
     default:
-      return 'Élément';
+      return i18n.t('admin.history.targets.other');
   }
 }
 
@@ -146,15 +165,15 @@ export function hasMore(shown: number, total: number): boolean {
   return shown < total;
 }
 
-// The French message of a failed load, from the code of the ApiError.
+// The message of a failed load, in the current language,, from the code of the ApiError.
 export function loadErrorMessage(code: string): string {
   switch (code) {
     case 'NETWORK_ERROR':
     case 'NO_API_URL':
-      return 'Impossible de joindre le serveur. Vérifiez la connexion.';
+      return i18n.t('admin.history.loadErrors.network');
     case 'FORBIDDEN':
-      return "Vous n'avez pas accès à cet historique.";
+      return i18n.t('admin.history.loadErrors.forbidden');
     default:
-      return "L'historique n'a pas pu être chargé.";
+      return i18n.t('admin.history.loadErrors.generic');
   }
 }

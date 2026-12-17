@@ -20,7 +20,9 @@
   },
   "buttons": {
     "retry": "Réessayer",
-    "back": "Retour"
+    "back": "Retour",
+    "cancel": "Annuler",
+    "close": "Fermer"
   },
   "states": {
     "loading": "Chargement"
@@ -40,7 +42,106 @@
     "rtlTitle": "Redémarrer l'application ?",
     "rtlMessage": "Pour changer le sens de lecture, l'application doit redémarrer. Votre choix est enregistré.",
     "rtlConfirm": "Redémarrer",
-    "cancel": "Annuler",
     "restartManually": "Fermez puis rouvrez l'application pour appliquer le changement."
+  },
+  "placeholder": {
+    "todo": "Écran à construire."
+  },
+  "auth": {
+    "registerTitle": "Créer votre compte",
+    "registerLead": "Vous cherchez un artisan, ou vous en êtes un ?",
+    "roleGroup": "Je veux",
+    "roleClient": "Je cherche un artisan",
+    "roleProvider": "Je suis artisan",
+    "nameLabel": "Nom complet",
+    "namePlaceholder": "Votre nom",
+    "emailLabel": "E-mail",
+    "emailPlaceholder": "vous@exemple.tn",
+    "phoneLabel": "Téléphone",
+    "phonePlaceholder": "22 123 456",
+    "passwordLabel": "Mot de passe",
+    "passwordPlaceholder": "8 caractères, une lettre et un chiffre",
+    "showPassword": "Afficher le mot de passe",
+    "hidePassword": "Masquer le mot de passe",
+    "strength": {
+      "1": "Mot de passe trop faible",
+      "2": "Mot de passe correct",
+      "3": "Bon mot de passe",
+      "4": "Excellent mot de passe"
+    },
+    "registerSubmit": "Créer mon compte",
+    "loginTitle": "Bon retour.",
+    "loginLead": "Connectez-vous pour suivre vos réservations.",
+    "loginPasswordPlaceholder": "Votre mot de passe",
+    "loginSubmit": "Se connecter",
+    "loginNoAccount": "Pas encore de compte ?",
+    "loginCreateAccount": "Créer un compte",
+    "registerWelcome": "Compte créé. Bienvenue !",
+    "profileTitle": "Profil",
+    "logout": "Se déconnecter",
+    "logoutTitle": "Se déconnecter ?",
+    "logoutText": "Vous devrez saisir à nouveau votre e-mail et votre mot de passe.",
+    "requestErrors": {
+      "invalidCredentials": "E-mail ou mot de passe incorrect.",
+      "emailTaken": "Un compte existe déjà avec cet e-mail",
+      "suspended": "Votre compte est suspendu. Contactez le support.",
+      "generic": "Une erreur est survenue. Réessayez dans un instant.",
+      "field": {
+        "name": "Nom invalide",
+        "email": "Adresse e-mail invalide",
+        "phone": "Numéro tunisien : 8 chiffres",
+        "password": "Mot de passe invalide (8 caractères, une lettre et un chiffre)"
+      }
+    },
+    "errors": {
+      "minChars_one": "Au moins {{count}} caractère",
+      "minChars_other": "Au moins {{count}} caractères",
+      "maxChars_one": "{{count}} caractère au plus",
+      "maxChars_other": "{{count}} caractères au plus",
+      "maxBytes_one": "{{count}} octet au plus (une lettre accentuée compte pour 2)",
+      "maxBytes_other": "{{count}} octets au plus (une lettre accentuée compte pour 2)",
+      "nameRequired": "Entrez votre nom complet",
+      "emailRequired": "Entrez votre adresse e-mail",
+      "emailInvalid": "Adresse e-mail invalide",
+      "phoneRequired": "Entrez votre numéro de téléphone",
+      "phoneInvalid": "Numéro tunisien : 8 chiffres",
+      "passwordRequired": "Choisissez un mot de passe",
+      "passwordNoLetter": "Ajoutez au moins une lettre",
+      "passwordNoDigit": "Ajoutez au moins un chiffre"
+    }
+  },
+  "admin": {
+    "summary": "Résumé",
+    "history": {
+      "title": "Historique des actions",
+      "emptyTitle": "Aucune action pour l'instant",
+      "emptyText": "Les actions des administrateurs apparaîtront ici.",
+      "loading": "Chargement de l'historique",
+      "loadingMore": "Chargement de la suite",
+      "filters": {
+        "all": "Tout",
+        "providers": "Artisans",
+        "reports": "Signalements",
+        "chatbot": "Chatbot"
+      },
+      "actions": {
+        "approved": "Approuvé",
+        "suspended": "Suspendu",
+        "reportHandled": "Signalement traité",
+        "messageReviewed": "Message examiné",
+        "other": "Action"
+      },
+      "targets": {
+        "providerDeleted": "Artisan supprimé",
+        "report": "Signalement",
+        "chatMessage": "Message du chatbot",
+        "other": "Élément"
+      },
+      "loadErrors": {
+        "network": "Impossible de joindre le serveur. Vérifiez la connexion.",
+        "forbidden": "Vous n'avez pas accès à cet historique.",
+        "generic": "L'historique n'a pas pu être chargé."
+      }
+    }
   }
 }
