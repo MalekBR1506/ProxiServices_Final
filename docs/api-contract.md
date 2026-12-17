@@ -1,4 +1,4 @@
-# API contract: authentication, bookings, reviews and notifications
+# API contract: authentication, provider profile, bookings, reviews and notifications
 
 The routes below are the agreement between the app (`mobile/`) and the API (`server/`). The
 authentication routes are built in M6 (register first, then login and me); the other routes are not
@@ -426,6 +426,89 @@ in the same transaction as the action they record.
 | 400 `VALIDATION_ERROR` | A parameter is not valid (see above)     |
 | 401 `UNAUTHENTICATED`  | No token, or an invalid or expired token |
 | 403 `FORBIDDEN`        | The caller is not an admin               |
+
+## Provider profile
+
+| Method | Path                    | Who can call it |
+| ------ | ----------------------- | --------------- |
+| `GET`  | `/api/provider/profile` | Provider        |
+| `PUT`  | `/api/provider/profile` | Provider        |
+
+The profile of the **logged-in** provider. There is no id in the path: the profile is found from the
+token, so a provider can only ever read and change their own. (`/api/providers`, in the plural, is the
+public search.) Every answer is `Cache-Control: no-store`.
+
+### The provider profile object
+
+```json
+{
+  "profile": {
+    "id": "cm4pp0001",
+    "name": "Sami Trabelsi",
+    "email": "provider@proxiservice.tn",
+    "phone": "+21698765432",
+    "delegation": "Ben Arous",
+    "bio": "Plombier depuis 10 ans.",
+    "latitude": 36.7517,
+    "longitude": 10.2245,
+    "ratingAvg": 4.8,
+    "ratingCount": 12,
+    "status": "APPROVED",
+    "categories": [
+      {
+        "id": "cm4cat001",
+        "slug": "plumbing",
+        "nameFr": "Plomberie",
+        "nameAr": "سباكة",
+        "nameEn": "Plumbing",
+        "icon": "droplet"
+      }
+    ]
+  }
+}
+```
+
+- `id` is the id of the provider **profile** (the `providerId` of the other routes).
+- `latitude` and `longitude` are `null` until the provider sets them.
+- `status` is `PENDING`, `APPROVED` or `SUSPENDED`. Only an admin changes it (see Admin).
+- `categories` are sorted by French name. The password hash is never in the answer.
+
+### Get the profile
+
+`GET /api/provider/profile`. No body. Success: `200` with the profile object above.
+
+| Error                 | When                                                  |
+| --------------------- | ----------------------------------------------------- |
+| 401 `UNAUTHENTICATED` | No token, or an invalid or expired token              |
+| 403 `FORBIDDEN`       | The caller is not a provider                          |
+| 404 `NOT_FOUND`       | The provider has no profile (an account made by hand) |
+
+### Update the profile
+
+`PUT /api/provider/profile`. **PUT is a partial update**: only the fields that are sent change, the
+others keep their value. At least one field must be sent. Success: `200` with the profile object
+after the update.
+
+| Field         | Type             | Rule                                                                                          |
+| ------------- | ---------------- | --------------------------------------------------------------------------------------------- |
+| `bio`         | string           | At most 500 characters (trimmed). An empty bio is allowed                                     |
+| `phone`       | string           | A Tunisian number, like at register: 8 digits starting with 2 to 9, with or without `+216`    |
+| `delegation`  | string           | One of the delegations of Greater Tunis (`server/prisma/data/delegations.ts`), exact spelling |
+| `latitude`    | number           | From -90 to 90. Must be sent together with `longitude`                                        |
+| `longitude`   | number           | From -180 to 180. Must be sent together with `latitude`                                       |
+| `categoryIds` | array of strings | At least one id, no duplicates, every id an existing category. **Replaces** the whole list    |
+
+- The phone is saved as `+216` and the 8 digits, on the account and on the profile (they never
+  disagree).
+- A provider can **never** change `status`, `ratingAvg`, `ratingCount` or `userId` here: they are not
+  part of the route, so they are ignored if they are sent.
+
+| Error                  | When                                                                                                                                        |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| 400 `VALIDATION_ERROR` | A field breaks a rule, no field is sent (`fields.body`), the body is not a JSON object, or a category does not exist (`fields.categoryIds`) |
+| 401 `UNAUTHENTICATED`  | No token, or an invalid or expired token                                                                                                    |
+| 403 `FORBIDDEN`        | The caller is not a provider                                                                                                                |
+| 404 `NOT_FOUND`        | The provider has no profile (an account made by hand)                                                                                       |
 
 ## Bookings
 

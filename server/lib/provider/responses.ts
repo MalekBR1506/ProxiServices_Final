@@ -1,0 +1,25 @@
+import { validationErrorResponse } from '@/lib/api-error';
+import { authJson } from '@/lib/auth/responses';
+
+// Answers of the provider routes, in the contract shape { error: { code, message } }. Every answer of
+// a provider route is `no-store`: it holds the phone number and the position of the provider.
+
+// The 400 answers come from the shared helpers (lib/api-error.ts, lib/auth/request.ts), which do not
+// say how to cache them.
+export function withNoStore(response: Response): Response {
+  response.headers.set('Cache-Control', 'no-store');
+  return response;
+}
+
+// 404: the logged-in provider has no profile (every provider gets one when registering, so this
+// only happens for an account that was made by hand).
+export function profileNotFound(): Response {
+  return authJson({ error: { code: 'NOT_FOUND', message: 'Provider profile not found.' } }, 404);
+}
+
+// 400: one of the category ids does not exist. The ids that are unknown are listed, so the app can tell.
+export function unknownCategories(ids: readonly string[]): Response {
+  return withNoStore(
+    validationErrorResponse({ categoryIds: `Unknown category: ${ids.join(', ')}` }),
+  );
+}
