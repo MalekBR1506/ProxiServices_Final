@@ -42,6 +42,7 @@ function makeProvider(over: Row = {}): Row {
       {
         id: 'service-1',
         title: 'Réparation de fuite',
+        description: 'Fuite sous évier, joint ou robinet.',
         priceMin: decimal(40),
         priceMax: decimal(80),
         durationMin: 60,
@@ -125,6 +126,7 @@ describe('GET /api/providers/{id} (public)', () => {
         {
           id: 'service-1',
           title: 'Réparation de fuite',
+          description: 'Fuite sous évier, joint ou robinet.',
           priceMin: 40,
           priceMax: 80,
           durationMin: 60,
@@ -173,6 +175,53 @@ describe('GET /api/providers/{id} (public)', () => {
       ...listedWhere,
     });
     expect(listedWhere).toEqual({ status: 'APPROVED', services: { some: {} } });
+  });
+});
+
+describe('the services of the public page', () => {
+  it('reads the description of each service, and the search list does not', async () => {
+    await call('profile-1');
+    await searchProviders({});
+
+    const page = prismaMock.providerProfile.findFirst.mock.calls[0][0].select.services.select;
+    const list = prismaMock.providerProfile.findMany.mock.calls[0][0].select.services.select;
+    expect(page.description).toBe(true);
+    expect(list.description).toBeUndefined();
+  });
+
+  it('keeps each description with its own service, sorted by title', async () => {
+    db.providers[0].services = [
+      {
+        id: 's1',
+        title: 'A',
+        description: 'Première',
+        priceMin: null,
+        priceMax: null,
+        durationMin: null,
+      },
+      {
+        id: 's2',
+        title: 'B',
+        description: '',
+        priceMin: decimal(10),
+        priceMax: decimal(10),
+        durationMin: 30,
+      },
+    ];
+
+    const { services } = await (await call('profile-1')).json();
+
+    expect(services).toEqual([
+      {
+        id: 's1',
+        title: 'A',
+        description: 'Première',
+        priceMin: null,
+        priceMax: null,
+        durationMin: null,
+      },
+      { id: 's2', title: 'B', description: '', priceMin: 10, priceMax: 10, durationMin: 30 },
+    ]);
   });
 });
 

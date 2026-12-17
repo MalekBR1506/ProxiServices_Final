@@ -39,6 +39,7 @@ export type ProviderStrings = {
   about: string;
   services: string;
   noPrice: string;
+  noServices: string;
   loadErrorTitle: string;
   errorNetwork: string;
   errorGeneric: string;
@@ -46,7 +47,7 @@ export type ProviderStrings = {
   notFoundTitle: string;
   notFoundMessage: string;
   notFoundAction: string;
-  // A price in DT, "40 DT" / "40 – 80 DT" / "À partir de 40 DT", and a duration, "60 min".
+  // A price in DT: "40 DT", "40 – 80 DT", "À partir de 40 DT" or "Prix sur demande"; and a duration, "60 min".
   price: (service: Pick<ProviderService, 'priceMin' | 'priceMax'>) => string;
   amount: (value: number) => string;
   // The average rating with one decimal: 4.67 -> "4.7" (en) / "4,7" (fr, ar).
@@ -61,17 +62,24 @@ function formatNumber(value: number, decimalSeparator: '.' | ','): string {
   return decimalSeparator === ',' ? text.replace('.', ',') : text;
 }
 
+// The price of a service, from what the provider gave (nothing is invented):
+//  - min and max, different:  "40 – 80 DT"        - min and max, equal: "40 DT"
+//  - only a min:              "À partir de 40 DT"  - only a max:        "40 DT"
+//  - none:                    the "price on request" text
 function priceText(
   { priceMin, priceMax }: Pick<ProviderService, 'priceMin' | 'priceMax'>,
-  money: (value: number) => string,
+  number: (value: number) => string,
+  unit: string,
   fromLabel: string,
   noPrice: string,
 ): string {
   if (priceMin !== null && priceMax !== null) {
-    return priceMin === priceMax ? money(priceMin) : `${money(priceMin)} – ${money(priceMax)}`;
+    return priceMin === priceMax
+      ? `${number(priceMin)} ${unit}`
+      : `${number(priceMin)} – ${number(priceMax)} ${unit}`;
   }
-  if (priceMin !== null) return `${fromLabel} ${money(priceMin)}`;
-  if (priceMax !== null) return money(priceMax);
+  if (priceMin !== null) return `${fromLabel} ${number(priceMin)} ${unit}`;
+  if (priceMax !== null) return `${number(priceMax)} ${unit}`;
   return noPrice;
 }
 
@@ -85,12 +93,13 @@ function make(
   },
 ): ProviderStrings {
   const { unit, decimalSeparator, minutes, from, name, ...texts } = base;
-  const amount = (value: number) => `${formatNumber(value, decimalSeparator)} ${unit}`;
+  const number = (value: number) => formatNumber(value, decimalSeparator);
+  const amount = (value: number) => `${number(value)} ${unit}`;
   return {
     ...texts,
     amount,
     rating: (value) => value.toFixed(1).replace('.', decimalSeparator),
-    price: (service) => priceText(service, amount, from, texts.noPrice),
+    price: (service) => priceText(service, number, unit, from, texts.noPrice),
     duration: (value) => `${value} ${minutes}`,
     categoryName: name,
   };
@@ -108,6 +117,7 @@ export const providerStringsByLocale: Record<ProviderLocale, ProviderStrings> = 
     about: 'À propos',
     services: 'Services',
     noPrice: 'Prix sur demande',
+    noServices: 'Aucun service pour le moment.',
     loadErrorTitle: 'Chargement impossible',
     errorNetwork: 'Impossible de joindre le serveur. Vérifiez votre connexion.',
     errorGeneric: 'Une erreur est survenue.',
@@ -132,6 +142,7 @@ export const providerStringsByLocale: Record<ProviderLocale, ProviderStrings> = 
     about: 'About',
     services: 'Services',
     noPrice: 'Price on request',
+    noServices: 'No services yet.',
     loadErrorTitle: 'Could not load',
     errorNetwork: 'Could not reach the server. Check your connection.',
     errorGeneric: 'Something went wrong.',
@@ -158,6 +169,7 @@ export const providerStringsByLocale: Record<ProviderLocale, ProviderStrings> = 
     about: 'نبذة',
     services: 'الخدمات',
     noPrice: 'السعر عند الطلب',
+    noServices: 'لا توجد خدمات حاليًا.',
     loadErrorTitle: 'تعذّر التحميل',
     errorNetwork: 'تعذّر الاتصال بالخادم. تحقّق من اتصالك.',
     errorGeneric: 'حدث خطأ ما.',

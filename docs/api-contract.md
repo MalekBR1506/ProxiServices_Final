@@ -213,7 +213,7 @@ a token that was signed before.
 | `GET`  | `/api/providers/{id}` | Anyone (no login) |
 
 The public page of one provider (`id` is the id of the provider **profile**). Success: `200` with the
-same object as an item of `GET /api/providers`:
+same object as an item of `GET /api/providers`, with the `description` of each service added:
 
 ```json
 {
@@ -238,6 +238,7 @@ same object as an item of `GET /api/providers`:
     {
       "id": "cm4sv0001",
       "title": "Réparation de fuite",
+      "description": "Fuite sous évier.",
       "priceMin": 40,
       "priceMax": 80,
       "durationMin": 60
@@ -247,6 +248,8 @@ same object as an item of `GET /api/providers`:
 ```
 
 - Only an `APPROVED` provider with **at least one service** is visible: the same rule as the search.
+- Each service of this page has a `description` (`""` when empty). The items of `GET /api/providers`
+  do not have it.
 - `latitude` and `longitude` can be `null`. `priceMin`, `priceMax` (in DT) and `durationMin` (in
   minutes) can be `null`. `services` are sorted by title and `categories` by French name.
 - The phone, the email and the password hash are **never** in the answer.

@@ -14,6 +14,8 @@ export type ProviderCategory = {
 export type ProviderService = {
   id: string;
   title: string;
+  // What the service is, "" when the provider wrote nothing.
+  description: string;
   // In DT. `null` when the provider gave no price.
   priceMin: number | null;
   priceMax: number | null;

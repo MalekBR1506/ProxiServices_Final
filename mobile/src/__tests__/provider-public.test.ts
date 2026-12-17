@@ -41,8 +41,22 @@ function provider(over: Partial<PublicProvider> = {}): PublicProvider {
       },
     ],
     services: [
-      { id: 's1', title: 'Fuite', priceMin: 40, priceMax: 80, durationMin: 60 },
-      { id: 's2', title: 'Robinet', priceMin: 25.5, priceMax: null, durationMin: null },
+      {
+        id: 's1',
+        title: 'Fuite',
+        description: 'Fuite sous évier.',
+        priceMin: 40,
+        priceMax: 80,
+        durationMin: 60,
+      },
+      {
+        id: 's2',
+        title: 'Robinet',
+        description: '',
+        priceMin: 25.5,
+        priceMax: null,
+        durationMin: null,
+      },
     ],
     ...over,
   };
@@ -94,7 +108,9 @@ describe('lowestPrice', () => {
 
   it('is null when no service has a priceMin', () => {
     expect(
-      lowestPrice([{ id: 'x', title: 'x', priceMin: null, priceMax: 10, durationMin: null }]),
+      lowestPrice([
+        { id: 'x', title: 'x', description: '', priceMin: null, priceMax: 10, durationMin: null },
+      ]),
     ).toBeNull();
     expect(lowestPrice([])).toBeNull();
   });
@@ -134,7 +150,7 @@ describe('the texts', () => {
   });
 
   it('writes a range, a "from" price, and "on request" when there is no price', () => {
-    expect(fr.price({ priceMin: 40, priceMax: 80 })).toBe('40 DT – 80 DT');
+    expect(fr.price({ priceMin: 40, priceMax: 80 })).toBe('40 – 80 DT');
     expect(fr.price({ priceMin: 40, priceMax: 40 })).toBe('40 DT');
     expect(fr.price({ priceMin: 40, priceMax: null })).toBe('À partir de 40 DT');
     expect(en.price({ priceMin: null, priceMax: null })).toBe('Price on request');
@@ -160,6 +176,52 @@ describe('the texts', () => {
   });
 });
 
+describe('the price of a service', () => {
+  const { fr, en, ar } = providerStringsByLocale;
+  const price = (priceMin: number | null, priceMax: number | null) => ({ priceMin, priceMax });
+
+  it('min and max: "min – max DT", the unit once', () => {
+    expect(fr.price(price(40, 80))).toBe('40 – 80 DT');
+    expect(fr.price(price(25.5, 60))).toBe('25,5 – 60 DT');
+    expect(en.price(price(25.5, 60))).toBe('25.5 – 60 DT');
+  });
+
+  it('equal min and max: one price', () => {
+    expect(fr.price(price(50, 50))).toBe('50 DT');
+  });
+
+  it('only a min: "À partir de X DT"', () => {
+    expect(fr.price(price(40, null))).toBe('À partir de 40 DT');
+    expect(en.price(price(40, null))).toBe('From 40 DT');
+  });
+
+  it('only a max: the price, nothing is invented around it', () => {
+    expect(fr.price(price(null, 90))).toBe('90 DT');
+  });
+
+  it('no price: the "on request" text, never 0 DT', () => {
+    expect(fr.price(price(null, null))).toBe('Prix sur demande');
+    expect(en.price(price(null, null))).toBe('Price on request');
+    expect(ar.price(price(null, null))).toBe('السعر عند الطلب');
+  });
+
+  it('keeps up to 3 decimals and drops useless zeros', () => {
+    expect(fr.price(price(12.125, 20))).toBe('12,125 – 20 DT');
+    expect(fr.price(price(12.5, 20.0))).toBe('12,5 – 20 DT');
+  });
+
+  it('Arabic: Latin digits (Tunisia), decimal comma, the unit "د.ت"', () => {
+    expect(ar.price(price(40, 80))).toBe('40 – 80 د.ت');
+    expect(ar.price(price(25.5, null))).toBe('ابتداءً من 25,5 د.ت');
+  });
+
+  it('the duration is written in minutes in each language', () => {
+    expect(fr.duration(60)).toBe('60 min');
+    expect(en.duration(45)).toBe('45 min');
+    expect(ar.duration(90)).toBe('90 دقيقة');
+  });
+});
+
 describe('providerStats', () => {
   it('shows the rating, the number of services and the lowest price, from the API data only', () => {
     expect(providerStats(provider(), providerStringsByLocale.fr)).toEqual([
@@ -174,7 +236,16 @@ describe('providerStats', () => {
       provider({
         ratingAvg: 0,
         ratingCount: 0,
-        services: [{ id: 's1', title: 'Fuite', priceMin: null, priceMax: null, durationMin: null }],
+        services: [
+          {
+            id: 's1',
+            title: 'Fuite',
+            description: '',
+            priceMin: null,
+            priceMax: null,
+            durationMin: null,
+          },
+        ],
       }),
       providerStringsByLocale.en,
     );
