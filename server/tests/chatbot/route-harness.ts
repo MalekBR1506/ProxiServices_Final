@@ -148,8 +148,21 @@ export const prismaMock = {
   },
 };
 
-// Rania's search of providers: tested on its own (tests/search). By default it finds nothing.
+// Rania's search of providers: tested on its own (tests/search). By default it finds one provider (a test that needs an empty list sets it).
 export const search = { searchProviders: vi.fn() };
+
+// The one provider the search finds by default: the fields the chatbot reads from a search item.
+export const ONE_PROVIDER = {
+  id: 'p0',
+  name: 'Provider p0',
+  delegation: 'Ben Arous',
+  latitude: 36.75,
+  longitude: 10.22,
+  ratingAvg: 4.5,
+  ratingCount: 10,
+  categories: [],
+  services: [{ id: 'p0-a', title: 'A', priceMin: 40, priceMax: 90, durationMin: 60 }],
+};
 
 // The Gemini SDK, and `fetch` for the backup provider (Groq).
 export const sdk = { generateContent: vi.fn() };
@@ -220,7 +233,7 @@ export function setUpChatRoute(): ChatRouteHarness {
         : null;
     });
     sdk.generateContent.mockReset().mockResolvedValue(geminiText(GOOD));
-    search.searchProviders.mockReset().mockResolvedValue({ items: [] });
+    search.searchProviders.mockReset().mockResolvedValue({ items: [ONE_PROVIDER] });
     errorLog = vi.spyOn(console, 'error').mockImplementation(() => {});
     infoLog = vi.spyOn(console, 'info').mockImplementation(() => {});
   });

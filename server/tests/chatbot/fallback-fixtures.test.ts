@@ -63,6 +63,31 @@ describe('the keyword fallback answers every fixture when both models are down',
   });
 });
 
+describe('the keyword fallback when the search finds no provider', () => {
+  const withTrade = FIXTURES.filter((fixture) => fixture.category !== null);
+
+  it.each(withTrade.map((fixture) => [fixture.id, fixture] as const))(
+    '%s: answers "no provider found", never "here are providers"',
+    async (_id, fixture) => {
+      bothModelsDown();
+      search.searchProviders.mockResolvedValue({ items: [] });
+
+      const response = await route.send({ message: fixture.message });
+      expect(response.status).toBe(200);
+      const body = await response.json();
+
+      expect(search.searchProviders).toHaveBeenCalledTimes(1);
+      expect(body.action).toBe('answer');
+      expect(body.providers).toEqual([]);
+      expect(body.summary).toBeNull();
+      expect(body.category).toBe(fixture.category);
+      expect(body.reply).toMatch(/aucun prestataire|can't find any provider|ma l9ina|ما لقينا/);
+      // The saved message is the text the app got, not the model's.
+      expect(chatDb.messages[1]?.content).toBe(body.reply);
+    },
+  );
+});
+
 describe('invalid input is refused before any model is asked', () => {
   const invalid: [string, unknown][] = [
     ['a message that is a number', { message: 42 }],

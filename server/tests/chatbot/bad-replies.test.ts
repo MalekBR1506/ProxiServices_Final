@@ -183,6 +183,6 @@ describe('replies that look odd but are accepted', () => {
 
     expect(data).not.toHaveProperty('isAdmin');
     expect(JSON.stringify(data.providers)).not.toContain('Made up');
-    expect(data.providers).toEqual([]);
+    expect((data.providers as { id: string }[]).map((provider) => provider.id)).toEqual(['p0']);
   });
 });
