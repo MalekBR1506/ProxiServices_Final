@@ -230,3 +230,20 @@ export const REVIEW_LABEL = 'Laisser un avis';
 export function reviewAccessibilityLabel(booking: ClientBooking): string {
   return `${REVIEW_LABEL} pour ${booking.provider.name}`;
 }
+
+// ---------- Empty state ----------
+
+export const NO_BOOKINGS_EMPTY = {
+  title: 'Aucune réservation',
+  text: 'Vos réservations apparaîtront ici.',
+  actionLabel: 'Trouver un artisan',
+};
+
+// What an empty list says. A client with no booking at all gets the button that fixes it (search for a
+// provider); a client who has bookings but none in this tab only gets the text of the tab.
+export function emptyContent(
+  hasBookings: boolean,
+  tab: BookingTab,
+): { title: string; text: string; actionLabel?: string } {
+  return hasBookings ? TAB_EMPTY[tab] : NO_BOOKINGS_EMPTY;
+}

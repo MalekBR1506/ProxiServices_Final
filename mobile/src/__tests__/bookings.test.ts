@@ -1,6 +1,8 @@
 import {
   appendBookings,
   canCancel,
+  emptyContent,
+  NO_BOOKINGS_EMPTY,
   canReview,
   reviewAccessibilityLabel,
   reviewHref,
@@ -233,5 +235,21 @@ describe('review', () => {
 
   it('tells a screen reader whose booking it is', () => {
     expect(reviewAccessibilityLabel(booking())).toBe('Laisser un avis pour Karim Ben Salah');
+  });
+});
+
+describe('emptyContent', () => {
+  it('sends a client without any booking to the search', () => {
+    for (const tab of BOOKING_TABS) {
+      expect(emptyContent(false, tab.value)).toEqual(NO_BOOKINGS_EMPTY);
+    }
+    expect(NO_BOOKINGS_EMPTY.title).toBe('Aucune réservation');
+    expect(NO_BOOKINGS_EMPTY.actionLabel).toBe('Trouver un artisan');
+  });
+
+  it('only says what the tab is for when the client has bookings elsewhere', () => {
+    const content = emptyContent(true, 'cancelled');
+    expect(content).toEqual(TAB_EMPTY.cancelled);
+    expect(content.actionLabel).toBeUndefined();
   });
 });

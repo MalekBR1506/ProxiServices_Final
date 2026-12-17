@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { ActivityIndicator, FlatList, Text, View } from 'react-native';
+import { useRouter } from 'expo-router';
+import { ActivityIndicator, FlatList, RefreshControl, Text, View } from 'react-native';
 
 import { BookingRow } from '@/components/bookings/BookingRow';
 import { useBookings } from '@/components/bookings/useBookings';
@@ -17,10 +18,10 @@ import {
   BOOKING_TABS,
   CANCEL_SUCCESS,
   cancelErrorMessage,
+  emptyContent,
   BOOKINGS_FILTER_LABEL,
   BOOKINGS_LOADING_LABEL,
   filterBookings,
-  TAB_EMPTY,
   type BookingTab,
   type ClientBooking,
 } from '@/lib/bookings';
@@ -33,6 +34,7 @@ export default function BookingsScreen() {
   const clearance = useTabBarClearance();
   const bookings = useBookings();
   const toast = useToast();
+  const router = useRouter();
   const [tab, setTab] = useState<BookingTab>('upcoming');
 
   // Cancels a booking and tells the client how it went. A booking that already changed (409) is shown
@@ -73,14 +75,21 @@ export default function BookingsScreen() {
     // The other pages are still coming: this tab may get rows, so it is not "empty" yet.
     empty = <LoadingState label={BOOKINGS_LOADING_LABEL} />;
   } else {
+    const content = emptyContent(bookings.items.length > 0, tab);
     empty = (
-      <EmptyState icon="calendar" title={TAB_EMPTY[tab].title} message={TAB_EMPTY[tab].text} />
+      <EmptyState
+        icon="calendar"
+        title={content.title}
+        message={content.text}
+        actionLabel={content.actionLabel}
+        onAction={() => router.navigate('/search')}
+      />
     );
   }
 
   const footer = (
     <View style={{ gap: spacing.md, paddingTop: spacing.sm }}>
-      {bookings.failed === 'more' ? (
+      {bookings.failed === 'more' || bookings.failed === 'refresh' ? (
         <ErrorState compact code={bookings.errorCode} onRetry={bookings.retry} />
       ) : null}
       {bookings.loadingMore && rows.length > 0 ? (
@@ -95,11 +104,21 @@ export default function BookingsScreen() {
     <Screen scroll={false} tabBar={false} contentStyle={{ flex: 1, paddingBottom: 0 }}>
       <FlatList
         data={rows}
+        // The list can be pulled down even when it is short (iPhone).
+        alwaysBounceVertical
         keyExtractor={(item) => item.id}
         renderItem={({ item }) => <BookingRow booking={item} onCancel={cancelBooking} />}
         ListHeaderComponent={header}
         ListEmptyComponent={empty}
         ListFooterComponent={footer}
+        refreshControl={
+          <RefreshControl
+            refreshing={bookings.refreshing}
+            onRefresh={bookings.refresh}
+            tintColor={colors.primary}
+            colors={[colors.primary]}
+          />
+        }
         contentContainerStyle={{ paddingBottom: clearance }}
       />
     </Screen>
