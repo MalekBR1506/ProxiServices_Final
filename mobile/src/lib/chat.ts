@@ -76,3 +76,11 @@ export function assistantMessage(id: string, answer: ChatAnswer): ChatMessage {
 export function conversationAfterError(code: string, current: string | null): string | null {
   return code === 'NOT_FOUND' ? null : current;
 }
+
+// true when the text is mostly written in Arabic letters (standard Arabic or derja in Arabic script), so
+// its bubble and its chips are read from right to left. Latin text, digits and empty text are not.
+export function isRtlText(text: string): boolean {
+  const arabic = (text.match(/[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]/g) ?? []).length;
+  const latin = (text.match(/[A-Za-z\u00C0-\u024F]/g) ?? []).length;
+  return arabic > latin;
+}

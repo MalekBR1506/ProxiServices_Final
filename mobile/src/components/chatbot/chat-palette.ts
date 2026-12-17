@@ -19,6 +19,8 @@ export type ChatPalette = {
   botBubble: string;
   botBubbleBorder: string;
   botText: string;
+  // The dots of the typing indicator (shown in an assistant bubble).
+  typingDot: string;
   // The input pill.
   inputBackground: string;
   inputBorder: string;
@@ -49,6 +51,7 @@ export function chatPalette(colors: Colors, isDark: boolean): ChatPalette {
       botBubble: colors.surface,
       botBubbleBorder: colors.line,
       botText: colors.text,
+      typingDot: colors.textMuted,
       inputBackground: colors.surface,
       inputBorder: colors.line,
       inputBorderFocused: colors.primary,
@@ -77,6 +80,7 @@ export function chatPalette(colors: Colors, isDark: boolean): ChatPalette {
     botBubble: withAlpha(lightColors.surface, 0.12),
     botBubbleBorder: withAlpha(lightColors.surface, 0.2),
     botText: lightColors.surface,
+    typingDot: colors.onDarkMuted,
     inputBackground: withAlpha(lightColors.surface, 0.12),
     inputBorder: withAlpha(lightColors.surface, 0.25),
     inputBorderFocused: withAlpha(lightColors.surface, 0.6),

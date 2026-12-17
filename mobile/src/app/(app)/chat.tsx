@@ -16,6 +16,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ChatInput } from '@/components/chatbot/ChatInput';
 import { chatPalette } from '@/components/chatbot/chat-palette';
 import { MessageBubble } from '@/components/chatbot/MessageBubble';
+import { TypingIndicator } from '@/components/chatbot/TypingIndicator';
 import { useChat } from '@/components/chatbot/useChat';
 import { ErrorState } from '@/components/ui';
 import type { ChatMessage } from '@/lib/chat';
@@ -49,7 +50,13 @@ export default function ChatScreen() {
     </View>
   );
 
-  const footer = errorCode ? <ErrorState compact code={errorCode} onRetry={chat.retry} /> : null;
+  // Under the last bubble: the typing indicator while the assistant answers, or the error with Réessayer.
+  const footer = (
+    <>
+      {sending ? <TypingIndicator /> : null}
+      {errorCode ? <ErrorState compact code={errorCode} onRetry={chat.retry} /> : null}
+    </>
+  );
 
   return (
     <KeyboardAvoidingView
@@ -113,7 +120,7 @@ export default function ChatScreen() {
         keyExtractor={(item) => item.id}
         renderItem={({ item }) => <MessageBubble message={item} />}
         ListHeaderComponent={header}
-        ListFooterComponent={footer ?? undefined}
+        ListFooterComponent={footer}
         keyboardShouldPersistTaps="handled"
         style={{ flex: 1, overflow: 'hidden' }}
         contentContainerStyle={{ paddingHorizontal: spacing.page, gap: spacing.md }}

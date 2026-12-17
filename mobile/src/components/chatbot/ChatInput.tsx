@@ -4,7 +4,7 @@ import { ActivityIndicator, Pressable, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { chatPalette } from '@/components/chatbot/chat-palette';
-import { MAX_MESSAGE_LENGTH } from '@/lib/chat';
+import { MAX_MESSAGE_LENGTH, isRtlText } from '@/lib/chat';
 import { minTouchTarget, useTheme } from '@/lib/theme';
 
 // The bar at the bottom of the assistant screen: a rounded pill field with no label and a round
@@ -69,7 +69,9 @@ export function ChatInput({
             {
               color: palette.inputText,
               paddingVertical: spacing.sm,
-              textAlign: 'auto',
+              // What the client types in Arabic letters is written from right to left.
+              textAlign: isRtlText(text) ? 'right' : 'left',
+              writingDirection: isRtlText(text) ? 'rtl' : 'ltr',
             },
           ]}
         />

@@ -90,6 +90,7 @@ describe('chatPalette', () => {
       ['back icon on its button', palette.backIcon, mix(palette.backButton, screen)],
       ['client bubble text', palette.mineText, mix(palette.mineBubble, screen)],
       ['assistant bubble text', palette.botText, mix(palette.botBubble, screen)],
+      ['typing dots in the assistant bubble', palette.typingDot, mix(palette.botBubble, screen)],
       ['typed text in the input', palette.inputText, mix(palette.inputBackground, screen)],
       ['placeholder in the input', palette.inputPlaceholder, mix(palette.inputBackground, screen)],
       ['send icon on the send button', palette.sendIcon, palette.sendBackground],

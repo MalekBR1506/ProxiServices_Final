@@ -1,7 +1,7 @@
 import { Text, View } from 'react-native';
 
 import { chatPalette } from '@/components/chatbot/chat-palette';
-import type { ChatMessage } from '@/lib/chat';
+import { isRtlText, type ChatMessage } from '@/lib/chat';
 import { useTheme } from '@/lib/theme';
 
 // One bubble of the assistant screen. The client speaks on the right, the assistant on the left; the
@@ -11,6 +11,8 @@ export function MessageBubble({ message }: Readonly<{ message: ChatMessage }>) {
   const { colors, isDark, typography, spacing, radius } = useTheme();
   const palette = chatPalette(colors, isDark);
   const mine = message.role === 'user';
+  // A message in Arabic letters is read from right to left, whatever the language of the app.
+  const rtl = isRtlText(message.text);
 
   return (
     <View
@@ -42,7 +44,11 @@ export function MessageBubble({ message }: Readonly<{ message: ChatMessage }>) {
       <Text
         style={[
           typography.body,
-          { color: mine ? palette.mineText : palette.botText, textAlign: 'auto' },
+          {
+            color: mine ? palette.mineText : palette.botText,
+            writingDirection: rtl ? 'rtl' : 'ltr',
+            textAlign: rtl ? 'right' : 'left',
+          },
         ]}
       >
         {message.text}

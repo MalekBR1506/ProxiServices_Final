@@ -5,6 +5,7 @@ import {
   assistantMessage,
   cleanMessage,
   conversationAfterError,
+  isRtlText,
   sendChatMessage,
   userMessage,
   type ChatAnswer,
@@ -93,4 +94,19 @@ describe('conversationAfterError', () => {
       expect(conversationAfterError(code, 'conv-1')).toBe('conv-1');
     },
   );
+});
+
+describe('isRtlText', () => {
+  it.each([
+    ['عسلامة', true],
+    ['لافابو يقطر', true],
+    ['عندي مشكل في robinet الماء', true],
+    ['Fuite d eau sous l evier', false],
+    ['3andi mochkla fel robinet', false],
+    ['J ai faim', false],
+    [' 123 ?!', false],
+    ['', false],
+  ])('%j is rtl: %s', (text, expected) => {
+    expect(isRtlText(text)).toBe(expected);
+  });
 });
