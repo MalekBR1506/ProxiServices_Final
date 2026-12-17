@@ -191,7 +191,7 @@ describe('chatReplySchema: quickReplies and summary', () => {
         ...valid,
         category: null,
         action: 'ask_more',
-        quickReplies: ['Fel matbakh', 'Fel 7amam'],
+        quickReplies: ['Fl koujina', 'Fl salle de bain'],
         summary: null,
       }).success,
     ).toBe(true);

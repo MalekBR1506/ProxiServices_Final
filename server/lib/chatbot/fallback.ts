@@ -50,6 +50,14 @@ const DERJA_ARABIC_WORDS = new Set(
     'مشكل',
     'فل',
     'لافابو',
+    // Words of the derja vocabulary chosen by Malek (leak, tap, kitchen) and of the new quick replies.
+    'يشرشر',
+    'سبالة',
+    'كوجينة',
+    'البلومبي',
+    'اليكتريسيان',
+    'الكوب',
+    'كوبة',
     'نحب',
     'باش',
     'موش',
@@ -74,6 +82,12 @@ const DERJA_NEGATION_WORD = 'ما';
 
 const DERJA_LATIN_WORDS = new Set([
   'chnowa',
+  // The derja vocabulary chosen by Malek: leak, water, tap, kitchen, "in".
+  'ycharcher',
+  'mee',
+  'sabbela',
+  'koujina',
+  'fl',
   // The names of the trades in derja (the quick replies of the question).
   'sabbak',
   'kahrabji',
@@ -245,7 +259,7 @@ const EMERGENCY: Record<Exclude<DangerKind, 'hurt'>, Record<Script, string>> = {
     derjaAr:
       'حلّ الشبابك، ما تشعّل شي وما تمسّ حتى بريزة. سكّر روبيني الغاز كان تنجّم، اخرج من الدار وكلّم الحماية المدنية على 198.',
     derjaLatin:
-      '7ell chbebek, ma tcha3el chay w matmess 7atta interrupteur. Sakker robinet l gaz ken tnajjem, okhrej mel dar w kallem l Protection Civile 3al 198.',
+      '7ell chbebek, ma tcha3el chay w matmess 7atta interrupteur. Sakker robinet l gaz ken tnajjem, okhrej ml dar w kallem l Protection Civile 3al 198.',
   },
   fire: {
     fr: 'Sortez immédiatement du logement, fermez la porte derrière vous et n’utilisez pas l’ascenseur. Une fois dehors, appelez la Protection Civile au 198.',
@@ -254,7 +268,7 @@ const EMERGENCY: Record<Exclude<DangerKind, 'hurt'>, Record<Script, string>> = {
     derjaAr:
       'اخرج من الدار توّا وابعد على النار. كلّم الحماية المدنية على 198 وما ترجعش للدار قبل ما يجيو.',
     derjaLatin:
-      'Okhrej mel dar tawa w eb3ed 3al nar. Kallem l Protection Civile 3al 198 w matarja3ch lel dar 9bal ma yjiw.',
+      'Okhrej ml dar tawa w eb3ed 3al nar. Kallem l Protection Civile 3al 198 w matarja3ch lel dar 9bal ma yjiw.',
   },
   electric: {
     fr: 'Coupez le courant au disjoncteur seulement si vous pouvez le faire sans danger, ne touchez à rien de mouillé ni à l’appareil, et éloignez-vous. Appelez la Protection Civile au 198.',
@@ -263,7 +277,7 @@ const EMERGENCY: Record<Exclude<DangerKind, 'hurt'>, Record<Script, string>> = {
     derjaAr:
       'وقّف الضو من الديزجونكتور وما تمسّ حتى شي. كان فمّا نار ولا دخان، اخرج وكلّم الحماية المدنية على 198.',
     derjaLatin:
-      'Wa9ef l dhaw mel disjoncteur w matmess 7atta chay. Ken famma nar wala d5an, okhrej w kallem l Protection Civile 3al 198.',
+      'Wa9ef l dhaw ml disjoncteur w matmess 7atta chay. Ken famma nar wala d5an, okhrej w kallem l Protection Civile 3al 198.',
   },
 };
 
@@ -272,7 +286,7 @@ const EMERGENCY: Record<Exclude<DangerKind, 'hurt'>, Record<Script, string>> = {
 const SHOCK_DERJA: Record<'derjaAr' | 'derjaLatin', string> = {
   derjaAr: 'ما تمسّوش كان الضو مازال. وقّف الضو من الديزجونكتور وكلّم السامو على 190 توّا.',
   derjaLatin:
-    'Matmessouch ken l dhaw mazel. Wa9ef l dhaw mel disjoncteur w kallem l SAMU 3al 190 tawa.',
+    'Matmessouch ken l dhaw mazel. Wa9ef l dhaw ml disjoncteur w kallem l SAMU 3al 190 tawa.',
 };
 
 // Added to an emergency when somebody is hurt.
@@ -378,7 +392,7 @@ const SUGGEST: Record<Script, (trade: string, providers: string) => string> = {
   derjaAr: (trade) =>
     `فهمتك، عندك مشكل في ${trade}. هاو الصنايعية القراب ليك، اختار واحد واعمل الحجز.`,
   derjaLatin: (trade, providers) =>
-    `Fhemtek, 3andek mochkla fel ${trade}. Hethom ${providers} 9rab lik, ekhtar wa7ed w a3mel l 7ajz.`,
+    `Fhemtek, 3andek mochkla fl ${trade}. Hethom ${providers} 9rab lik, ekhtar wa7ed w a3mel l 7ajz.`,
 };
 
 const ASK_MORE: Record<Script, string> = {
@@ -386,7 +400,7 @@ const ASK_MORE: Record<Script, string> = {
   en: 'Can you tell me exactly what the problem is? For example: a water leak, a power cut, an air conditioner, a lock...',
   ar: 'ما هي المشكلة بالضبط؟ مثلا: تسرب ماء، انقطاع الكهرباء، مكيف، قفل...',
   derjaAr: 'شنوّة المشكل بالضبط؟ مثلاً: فويت ماء، ضو مقصوص، كليماتيزور، سرّورة…',
-  derjaLatin: 'Chnowa l mochkla bedhabt? Mathalan: fuite mta3 ma, dhaw ma9sous, clim, kouba…',
+  derjaLatin: 'Chnowa l mochkla bedhabt? Mathalan: fuite mta3 mee, dhaw ma9sous, clim, kouba…',
 };
 
 // The quick replies of the question: the main trades, in the words of the client. Each one contains a keyword of
@@ -396,7 +410,8 @@ const QUICK_REPLIES: Record<Script, string[]> = {
   fr: ['Plomberie', 'Électricité', 'Climatisation', 'Serrurerie'],
   en: ['Plumbing', 'Electricity', 'Air conditioning', 'Locksmith'],
   ar: ['سباكة', 'كهرباء', 'تكييف', 'أقفال'],
-  derjaAr: ['البلومبري', 'الضو', 'الكليماتيزور', 'السرّورة'],
+  // Chosen by Malek: each one holds a keyword of its trade (البلومبي, اليكتريسيان, كليماتيزور, الكوب).
+  derjaAr: ['نستحق البلومبي', 'اليكتريسيان', 'صلاح كليماتيزور', 'صلاح الكوب'],
   derjaLatin: [
     '3andi mochkla fl sabbela',
     '3andi mochkla fl dhaw',

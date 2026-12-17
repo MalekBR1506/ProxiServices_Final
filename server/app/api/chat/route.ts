@@ -10,6 +10,7 @@ import {
   startConversation,
 } from '@/lib/chatbot/conversations';
 import { askAssistant } from '@/lib/chatbot/assistant';
+import { noProviderReply } from '@/lib/chatbot/no-providers';
 import { maskPersonalData } from '@/lib/chatbot/privacy';
 import { buildContents, type ChatHistoryMessage } from '@/lib/chatbot/prompt';
 import { chatAnswer, conversationNotFound } from '@/lib/chatbot/responses';
@@ -66,20 +67,34 @@ export async function POST(request: Request) {
   // Gemini, then Groq, then the keyword fallback (lib/chatbot/assistant.ts, which also logs which one
   // answered or failed): there is always an answer, so this route never answers 503.
   const answer = await askAssistant(buildContents(history, text), text);
-  const { reply, safety } = answer;
-  await addMessage(conversationId, 'ASSISTANT', reply);
-  // A model judged the message of the client: anything but ok is flagged for the admin. The keyword
-  // fallback judges nothing (its safety is always ok), so it never flags. The app does not get `safety`:
-  // it is for the server and the admin, not for the screen of the client.
-  if (safety !== 'ok') await flagMessage(messageId, safety);
+  const { safety } = answer;
   // The providers of the category, near the client when a position was sent. The position is only used
   // for this search: it is not stored and not sent to the model. A search that fails gives [].
+  const wantsProviders = answer.action === 'suggest_providers' && answer.category !== null;
   const providers =
-    answer.action === 'suggest_providers' && answer.category !== null
+    wantsProviders && answer.category !== null
       ? await suggestProviders(
           answer.category,
           lat !== undefined && lng !== undefined ? { lat, lng } : undefined,
         )
       : [];
-  return chatAnswer(conversationId, answer, providers);
+  // The model wrote "here are the providers" before the search ran. When the search finds nobody, that
+  // reply would be false: a fixed text says so instead (lib/chatbot/no-providers.ts), the action becomes
+  // a plain answer, and that is the reply that is stored too.
+  const finalAnswer =
+    wantsProviders && providers.length === 0
+      ? {
+          ...answer,
+          action: 'answer' as const,
+          reply: noProviderReply(answer.language, answer.reply),
+          summary: null,
+          quickReplies: [],
+        }
+      : answer;
+  await addMessage(conversationId, 'ASSISTANT', finalAnswer.reply);
+  // A model judged the message of the client: anything but ok is flagged for the admin. The keyword
+  // fallback judges nothing (its safety is always ok), so it never flags. The app does not get `safety`:
+  // it is for the server and the admin, not for the screen of the client.
+  if (safety !== 'ok') await flagMessage(messageId, safety);
+  return chatAnswer(conversationId, finalAnswer, providers);
 }
