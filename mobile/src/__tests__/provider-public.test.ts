@@ -1,5 +1,7 @@
+import { ratingBars } from '@/components/provider/ratings';
 import { providerStats } from '@/components/provider/stats';
 import {
+  formatReviewDate,
   getProviderStrings,
   pickProviderLocale,
   providerStringsByLocale,
@@ -56,6 +58,22 @@ function provider(over: Partial<PublicProvider> = {}): PublicProvider {
         priceMin: 25.5,
         priceMax: null,
         durationMin: null,
+      },
+    ],
+    ratingBreakdown: [
+      { stars: 5, count: 2 },
+      { stars: 4, count: 1 },
+      { stars: 3, count: 0 },
+      { stars: 2, count: 0 },
+      { stars: 1, count: 0 },
+    ],
+    reviews: [
+      {
+        id: 'r1',
+        rating: 5,
+        comment: 'Très bien.',
+        authorName: 'Leila',
+        createdAt: '2026-11-22T11:00:00.000Z',
       },
     ],
     ...over,
@@ -254,5 +272,93 @@ describe('providerStats', () => {
       { value: '–', label: 'no review yet' },
       { value: '1', label: 'service' },
     ]);
+  });
+});
+
+describe('ratingBars', () => {
+  it('gives one bar per star from 5 to 1 with its share of all the reviews', () => {
+    const bars = ratingBars(provider().ratingBreakdown);
+
+    expect(bars.map((bar) => bar.stars)).toEqual([5, 4, 3, 2, 1]);
+    expect(bars.map((bar) => bar.count)).toEqual([2, 1, 0, 0, 0]);
+    expect(bars[0].fraction).toBeCloseTo(2 / 3);
+    expect(bars[1].fraction).toBeCloseTo(1 / 3);
+    expect(bars.slice(2).every((bar) => bar.fraction === 0)).toBe(true);
+  });
+
+  it('the shares add up to 1 when there are reviews', () => {
+    const total = ratingBars([
+      { stars: 5, count: 7 },
+      { stars: 3, count: 2 },
+      { stars: 1, count: 1 },
+    ]).reduce((sum, bar) => sum + bar.fraction, 0);
+
+    expect(total).toBeCloseTo(1);
+  });
+
+  it('puts every bar at 0 without any review, and does not divide by zero', () => {
+    const bars = ratingBars([]);
+
+    expect(bars).toHaveLength(5);
+    expect(bars.every((bar) => bar.count === 0 && bar.fraction === 0)).toBe(true);
+  });
+
+  it('accepts the stars in any order, and treats a missing star as 0', () => {
+    const bars = ratingBars([
+      { stars: 1, count: 1 },
+      { stars: 5, count: 3 },
+    ]);
+
+    expect(bars.map((bar) => bar.count)).toEqual([3, 0, 0, 0, 1]);
+    expect(bars[0].fraction).toBe(0.75);
+  });
+});
+
+describe('the review date', () => {
+  const { fr, en, ar } = providerStringsByLocale;
+  const iso = '2026-11-22T11:00:00.000Z';
+
+  it('is written in the language of the screen', () => {
+    expect(fr.reviewDate(iso)).toBe('22 nov. 2026');
+    expect(en.reviewDate(iso)).toBe('Nov 22, 2026');
+    expect(ar.reviewDate(iso)).toBe('22 نوفمبر 2026');
+  });
+
+  it('uses the UTC day, so it is the same on every phone', () => {
+    expect(fr.reviewDate('2026-01-01T00:30:00.000Z')).toBe('1 janv. 2026');
+    expect(fr.reviewDate('2026-12-31T23:59:00.000Z')).toBe('31 déc. 2026');
+  });
+
+  it('is empty for a date that is not valid', () => {
+    expect(fr.reviewDate('not a date')).toBe('');
+    expect(formatReviewDate('', ['x'], 'day-month-year')).toBe('');
+  });
+
+  it('has twelve month names in each language', () => {
+    for (const strings of [fr, en, ar]) {
+      const names = Array.from({ length: 12 }, (_unused, month) =>
+        strings.reviewDate(new Date(Date.UTC(2026, month, 15)).toISOString()),
+      );
+      expect(new Set(names).size).toBe(12);
+    }
+  });
+});
+
+describe('the review texts', () => {
+  const { fr, en, ar } = providerStringsByLocale;
+
+  it('reads the rating and the stars of a bar', () => {
+    expect(fr.ratingOutOf('4,7')).toBe('4,7 sur 5');
+    expect(en.ratingOutOf('4.7')).toBe('4.7 out of 5');
+    expect(fr.starsLabel(1)).toBe('1 étoile');
+    expect(fr.starsLabel(4)).toBe('4 étoiles');
+    expect(ar.starsLabel(2)).toBe('نجمتان');
+  });
+
+  it('has a message for a provider without review', () => {
+    for (const strings of [fr, en, ar]) {
+      expect(strings.noReviews.trim()).not.toBe('');
+      expect(strings.noReviewsHint.trim()).not.toBe('');
+    }
   });
 });

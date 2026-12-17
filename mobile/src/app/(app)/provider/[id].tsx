@@ -3,6 +3,8 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { I18nManager, Pressable, Text, View } from 'react-native';
 
 import { ProviderHeader } from '@/components/provider/ProviderHeader';
+import { RatingSummary } from '@/components/provider/RatingSummary';
+import { ReviewList } from '@/components/provider/ReviewList';
 import { ServiceList } from '@/components/provider/ServiceList';
 import { getProviderStrings } from '@/components/provider/strings';
 import { useProvider } from '@/components/provider/useProvider';
@@ -87,6 +89,13 @@ export default function ProviderScreen() {
             {strings.services}
           </Text>
           <ServiceList services={provider.services} strings={strings} />
+        </View>
+        <View style={{ gap: spacing.lg }}>
+          <Text accessibilityRole="header" style={[typography.heading, { color: colors.text }]}>
+            {strings.reviewsTitle}
+          </Text>
+          <RatingSummary provider={provider} strings={strings} />
+          <ReviewList reviews={provider.reviews} strings={strings} />
         </View>
       </View>
     );

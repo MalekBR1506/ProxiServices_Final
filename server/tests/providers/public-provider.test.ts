@@ -2,16 +2,18 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { GET } from '@/app/api/providers/[id]/route';
 import { listedWhere } from '@/lib/search/listed';
+import { firstName, LATEST_REVIEWS } from '@/lib/search/provider';
 import { searchProviders } from '@/lib/search/query';
 
 // No database: Prisma is replaced by a fake that applies the listing rule (`status` and "at least
 // one service") it receives in `where`, so the tests check that the route really asks for it.
 type Row = Record<string, unknown>;
 
-const db = vi.hoisted(() => ({ providers: [] as Row[] }));
+const db = vi.hoisted(() => ({ providers: [] as Row[], reviews: [] as Row[] }));
 
 const prismaMock = vi.hoisted(() => ({
   providerProfile: { findFirst: vi.fn(), findMany: vi.fn() },
+  review: { findMany: vi.fn(), groupBy: vi.fn() },
 }));
 vi.mock('@/lib/prisma', () => ({ prisma: prismaMock }));
 
@@ -71,6 +73,23 @@ function pick(row: Row, select: Record<string, unknown>): Row {
   );
 }
 
+function makeReview(
+  id: string,
+  rating: number,
+  createdAt: string,
+  name: string,
+  providerId = 'profile-1',
+): Row {
+  return {
+    id,
+    providerId,
+    rating,
+    comment: `Commentaire ${id}`,
+    createdAt,
+    client: { name, email: 'client@proxiservice.tn' },
+  };
+}
+
 function matches(row: Row, where: Row): boolean {
   if (where.id !== undefined && row.id !== where.id) return false;
   if (where.status !== undefined && row.status !== where.status) return false;
@@ -88,6 +107,27 @@ beforeEach(() => {
     makeProvider({ id: 'suspended', status: 'SUSPENDED' }),
     makeProvider({ id: 'no-service', services: [] }),
   ];
+  db.reviews = [
+    makeReview('r1', 5, '2026-12-01T10:00:00Z', 'Leila Ben Salah'),
+    makeReview('r2', 4, '2026-12-05T10:00:00Z', 'Karim'),
+    makeReview('r3', 5, '2026-12-03T10:00:00Z', '  Amel   Jaziri '),
+    makeReview('other', 1, '2026-12-09T10:00:00Z', 'Someone', 'profile-2'),
+  ];
+  prismaMock.review.findMany.mockReset().mockImplementation(async ({ where, orderBy, take }) => {
+    expect(orderBy).toEqual([{ createdAt: 'desc' }, { id: 'desc' }]);
+    return db.reviews
+      .filter((row) => row.providerId === where.providerId)
+      .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))
+      .slice(0, take)
+      .map((row) => ({ ...row, createdAt: new Date(row.createdAt as string) }));
+  });
+  prismaMock.review.groupBy.mockReset().mockImplementation(async ({ where }) => {
+    const counts = new Map<number, number>();
+    for (const row of db.reviews.filter((review) => review.providerId === where.providerId)) {
+      counts.set(row.rating as number, (counts.get(row.rating as number) ?? 0) + 1);
+    }
+    return [...counts].map(([rating, all]) => ({ rating, _count: { _all: all } }));
+  });
   prismaMock.providerProfile.findFirst.mockReset().mockImplementation(async ({ where, select }) => {
     const found = db.providers.find((row) => matches(row, where));
     return found ? pick(found, select) : null;
@@ -130,6 +170,36 @@ describe('GET /api/providers/{id} (public)', () => {
           priceMin: 40,
           priceMax: 80,
           durationMin: 60,
+        },
+      ],
+      ratingBreakdown: [
+        { stars: 5, count: 2 },
+        { stars: 4, count: 1 },
+        { stars: 3, count: 0 },
+        { stars: 2, count: 0 },
+        { stars: 1, count: 0 },
+      ],
+      reviews: [
+        {
+          id: 'r2',
+          rating: 4,
+          comment: 'Commentaire r2',
+          authorName: 'Karim',
+          createdAt: '2026-12-05T10:00:00.000Z',
+        },
+        {
+          id: 'r3',
+          rating: 5,
+          comment: 'Commentaire r3',
+          authorName: 'Amel',
+          createdAt: '2026-12-03T10:00:00.000Z',
+        },
+        {
+          id: 'r1',
+          rating: 5,
+          comment: 'Commentaire r1',
+          authorName: 'Leila',
+          createdAt: '2026-12-01T10:00:00.000Z',
         },
       ],
     });
@@ -222,6 +292,73 @@ describe('the services of the public page', () => {
       },
       { id: 's2', title: 'B', description: '', priceMin: 10, priceMax: 10, durationMin: 30 },
     ]);
+  });
+});
+
+describe('the reviews of the public page', () => {
+  it('sends only the first name of the author, never the full name or the email', async () => {
+    const text = JSON.stringify(await (await call('profile-1')).json());
+
+    expect(text).not.toContain('Ben Salah');
+    expect(text).not.toContain('Jaziri');
+    expect(text).not.toContain('client@proxiservice.tn');
+  });
+
+  it('only reads the reviews of this provider', async () => {
+    await call('profile-1');
+
+    expect(prismaMock.review.findMany.mock.calls[0][0].where).toEqual({ providerId: 'profile-1' });
+    expect(prismaMock.review.groupBy.mock.calls[0][0].where).toEqual({ providerId: 'profile-1' });
+    expect(prismaMock.review.findMany.mock.calls[0][0].take).toBe(LATEST_REVIEWS);
+  });
+
+  it('keeps only the latest reviews, but counts every review in the breakdown', async () => {
+    db.reviews = Array.from({ length: 12 }, (_unused, index) =>
+      makeReview(
+        `r${index}`,
+        index < 3 ? 1 : 5,
+        `2026-11-${String(index + 1).padStart(2, '0')}T10:00:00Z`,
+        'Nour',
+      ),
+    );
+
+    const body = await (await call('profile-1')).json();
+
+    expect(body.reviews).toHaveLength(LATEST_REVIEWS);
+    expect(body.reviews[0].id).toBe('r11');
+    expect(body.ratingBreakdown).toEqual([
+      { stars: 5, count: 9 },
+      { stars: 4, count: 0 },
+      { stars: 3, count: 0 },
+      { stars: 2, count: 0 },
+      { stars: 1, count: 3 },
+    ]);
+  });
+
+  it('answers an empty list and zero bars for a provider without review', async () => {
+    db.reviews = [];
+
+    const body = await (await call('profile-1')).json();
+
+    expect(body.reviews).toEqual([]);
+    expect(body.ratingBreakdown.map((bar: { count: number }) => bar.count)).toEqual([
+      0, 0, 0, 0, 0,
+    ]);
+  });
+
+  it('does not read any review for a provider that is not listed', async () => {
+    expect((await call('pending')).status).toBe(404);
+
+    expect(prismaMock.review.findMany).not.toHaveBeenCalled();
+  });
+});
+
+describe('firstName', () => {
+  it('keeps the first word only', () => {
+    expect(firstName('Leila Ben Salah')).toBe('Leila');
+    expect(firstName('  Amel   Jaziri ')).toBe('Amel');
+    expect(firstName('Karim')).toBe('Karim');
+    expect(firstName('')).toBe('');
   });
 });
 

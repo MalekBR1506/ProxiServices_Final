@@ -40,6 +40,13 @@ export type ProviderStrings = {
   services: string;
   noPrice: string;
   noServices: string;
+  reviewsTitle: string;
+  noReviews: string;
+  noReviewsHint: string;
+  // "4,7 out of 5" for screen readers, "5 stars" for a bar, and a review date.
+  ratingOutOf: (rating: string) => string;
+  starsLabel: (stars: number) => string;
+  reviewDate: (iso: string) => string;
   loadErrorTitle: string;
   errorNetwork: string;
   errorGeneric: string;
@@ -83,16 +90,37 @@ function priceText(
   return noPrice;
 }
 
+// "2026-11-22T11:00:00.000Z" -> "22 nov. 2026" (fr), "Nov 22, 2026" (en), "22 نوفمبر 2026" (ar). Written
+// by hand from the UTC date, so it is the same on every phone and does not depend on `Intl`.
+// An invalid date gives "".
+export function formatReviewDate(
+  iso: string,
+  months: readonly string[],
+  order: 'day-month-year' | 'month-day-year',
+): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '';
+  const day = date.getUTCDate();
+  const month = months[date.getUTCMonth()];
+  const year = date.getUTCFullYear();
+  return order === 'month-day-year' ? `${month} ${day}, ${year}` : `${day} ${month} ${year}`;
+}
+
 function make(
-  base: Omit<ProviderStrings, 'price' | 'amount' | 'rating' | 'duration' | 'categoryName'> & {
+  base: Omit<
+    ProviderStrings,
+    'price' | 'amount' | 'rating' | 'duration' | 'categoryName' | 'reviewDate'
+  > & {
     unit: string;
     decimalSeparator: '.' | ',';
     minutes: string;
     from: string;
     name: (category: ProviderCategory) => string;
+    months: readonly string[];
+    dateOrder: 'day-month-year' | 'month-day-year';
   },
 ): ProviderStrings {
-  const { unit, decimalSeparator, minutes, from, name, ...texts } = base;
+  const { unit, decimalSeparator, minutes, from, name, months, dateOrder, ...texts } = base;
   const number = (value: number) => formatNumber(value, decimalSeparator);
   const amount = (value: number) => `${number(value)} ${unit}`;
   return {
@@ -102,6 +130,7 @@ function make(
     price: (service) => priceText(service, number, unit, from, texts.noPrice),
     duration: (value) => `${value} ${minutes}`,
     categoryName: name,
+    reviewDate: (iso) => formatReviewDate(iso, months, dateOrder),
   };
 }
 
@@ -118,6 +147,26 @@ export const providerStringsByLocale: Record<ProviderLocale, ProviderStrings> = 
     services: 'Services',
     noPrice: 'Prix sur demande',
     noServices: 'Aucun service pour le moment.',
+    reviewsTitle: "Ce qu'en disent les voisins",
+    noReviews: "Pas encore d'avis",
+    noReviewsHint: 'Les avis des clients apparaîtront ici après les premières interventions.',
+    ratingOutOf: (rating) => `${rating} sur 5`,
+    starsLabel: (stars) => (stars > 1 ? `${stars} étoiles` : `${stars} étoile`),
+    months: [
+      'janv.',
+      'févr.',
+      'mars',
+      'avr.',
+      'mai',
+      'juin',
+      'juil.',
+      'août',
+      'sept.',
+      'oct.',
+      'nov.',
+      'déc.',
+    ],
+    dateOrder: 'day-month-year',
     loadErrorTitle: 'Chargement impossible',
     errorNetwork: 'Impossible de joindre le serveur. Vérifiez votre connexion.',
     errorGeneric: 'Une erreur est survenue.',
@@ -143,6 +192,13 @@ export const providerStringsByLocale: Record<ProviderLocale, ProviderStrings> = 
     services: 'Services',
     noPrice: 'Price on request',
     noServices: 'No services yet.',
+    reviewsTitle: 'What neighbours say',
+    noReviews: 'No reviews yet',
+    noReviewsHint: 'Client reviews will appear here after the first jobs.',
+    ratingOutOf: (rating) => `${rating} out of 5`,
+    starsLabel: (stars) => (stars === 1 ? '1 star' : `${stars} stars`),
+    months: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+    dateOrder: 'month-day-year',
     loadErrorTitle: 'Could not load',
     errorNetwork: 'Could not reach the server. Check your connection.',
     errorGeneric: 'Something went wrong.',
@@ -170,6 +226,26 @@ export const providerStringsByLocale: Record<ProviderLocale, ProviderStrings> = 
     services: 'الخدمات',
     noPrice: 'السعر عند الطلب',
     noServices: 'لا توجد خدمات حاليًا.',
+    reviewsTitle: 'ماذا يقول الجيران',
+    noReviews: 'لا توجد تقييمات بعد',
+    noReviewsHint: 'ستظهر تقييمات العملاء هنا بعد الخدمات الأولى.',
+    ratingOutOf: (rating) => `${rating} من 5`,
+    starsLabel: (stars) => (stars === 1 ? 'نجمة واحدة' : stars === 2 ? 'نجمتان' : `${stars} نجوم`),
+    months: [
+      'جانفي',
+      'فيفري',
+      'مارس',
+      'أفريل',
+      'ماي',
+      'جوان',
+      'جويلية',
+      'أوت',
+      'سبتمبر',
+      'أكتوبر',
+      'نوفمبر',
+      'ديسمبر',
+    ],
+    dateOrder: 'day-month-year',
     loadErrorTitle: 'تعذّر التحميل',
     errorNetwork: 'تعذّر الاتصال بالخادم. تحقّق من اتصالك.',
     errorGeneric: 'حدث خطأ ما.',

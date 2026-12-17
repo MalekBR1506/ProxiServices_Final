@@ -243,11 +243,33 @@ same object as an item of `GET /api/providers`, with the `description` of each s
       "priceMax": 80,
       "durationMin": 60
     }
+  ],
+  "ratingBreakdown": [
+    { "stars": 5, "count": 2 },
+    { "stars": 4, "count": 1 },
+    { "stars": 3, "count": 0 },
+    { "stars": 2, "count": 0 },
+    { "stars": 1, "count": 0 }
+  ],
+  "reviews": [
+    {
+      "id": "cm4rv0001",
+      "rating": 5,
+      "comment": "Travail rapide et propre.",
+      "authorName": "Leila",
+      "createdAt": "2026-12-08T12:00:00.000Z"
+    }
   ]
 }
 ```
 
 - Only an `APPROVED` provider with **at least one service** is visible: the same rule as the search.
+- `ratingBreakdown` has one entry per star, from 5 to 1, with the number of reviews that gave it (0
+  when none): these are the bars of the page. `reviews` are the **10 latest** reviews, newest first
+  (`[]` when there is none). Each has only `id`, `rating`, `comment`, `authorName` and `createdAt`.
+  `authorName` is the **first name** of the client only: never the full name or the email.
+- This is a short version for the page of one provider. The full list, with pages and photos, is
+  [List a provider's reviews](#list-a-providers-reviews) (`GET /api/providers/{id}/reviews`).
 - Each service of this page has a `description` (`""` when empty). The items of `GET /api/providers`
   do not have it.
 - `latitude` and `longitude` can be `null`. `priceMin`, `priceMax` (in DT) and `durationMin` (in

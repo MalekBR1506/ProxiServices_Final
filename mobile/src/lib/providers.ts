@@ -23,6 +23,20 @@ export type ProviderService = {
   durationMin: number | null;
 };
 
+export type ProviderReview = {
+  id: string;
+  // 1 to 5.
+  rating: number;
+  comment: string;
+  // The first name of the client only (the server never sends more).
+  authorName: string;
+  // ISO date, UTC.
+  createdAt: string;
+};
+
+// How many reviews gave this number of stars.
+export type RatingCount = { stars: number; count: number };
+
 export type PublicProvider = {
   // The id of the provider profile.
   id: string;
@@ -36,6 +50,10 @@ export type PublicProvider = {
   ratingCount: number;
   categories: ProviderCategory[];
   services: ProviderService[];
+  // One entry per star, from 5 to 1 (count 0 when nobody gave it): the bars of the rating summary.
+  ratingBreakdown: RatingCount[];
+  // The 10 latest reviews, newest first. Empty when the provider has no review.
+  reviews: ProviderReview[];
 };
 
 // Rejects with an ApiError: 404 NOT_FOUND for an unknown id or a provider that is not listed.
