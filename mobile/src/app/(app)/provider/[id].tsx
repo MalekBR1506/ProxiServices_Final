@@ -1,17 +1,19 @@
 import Feather from '@expo/vector-icons/Feather';
+import * as Linking from 'expo-linking';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { I18nManager, Pressable, Text, View } from 'react-native';
+import { I18nManager, Pressable, Share, Text, View } from 'react-native';
 
 import { BookBar } from '@/components/provider/BookBar';
 import { bookingHref, canBook, dockPrice } from '@/components/provider/booking';
 import { ProviderHeader } from '@/components/provider/ProviderHeader';
+import { providerPath, shareContent, shareProvider } from '@/components/provider/share';
 import { RatingSummary } from '@/components/provider/RatingSummary';
 import { ReviewList } from '@/components/provider/ReviewList';
 import { ServiceList } from '@/components/provider/ServiceList';
 import { getProviderStrings } from '@/components/provider/strings';
 import { useProvider } from '@/components/provider/useProvider';
-import { EmptyState, ErrorState, LoadingState, Screen } from '@/components/ui';
+import { EmptyState, ErrorState, LoadingState, Screen, useToast } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { minTouchTarget, useTheme } from '@/lib/theme';
 
@@ -21,15 +23,16 @@ import { minTouchTarget, useTheme } from '@/lib/theme';
 export default function ProviderScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
-  const { colors, typography, spacing } = useTheme();
+  const { colors, typography, spacing, radius } = useTheme();
   const strings = getProviderStrings();
   const { state, retry } = useProvider(id);
   const { user } = useAuth();
+  const toast = useToast();
   const [barHeight, setBarHeight] = useState(0);
 
   const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
-  const back = (
+  const backButton = (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={strings.back}
@@ -52,6 +55,44 @@ export default function ProviderScreen() {
       />
       <Text style={[typography.bodyStrong, { color: colors.text }]}>{strings.back}</Text>
     </Pressable>
+  );
+
+  // Share: the name and the deep link of this page. Closing the sheet is not an error; a real failure
+  // shows a short message.
+  const share = async (name: string, id: string) => {
+    const url = Linking.createURL(providerPath(id));
+    const outcome = await shareProvider(
+      (content) => Share.share(content),
+      shareContent({ name }, url, strings),
+    );
+    if (outcome === 'failed') toast.show(strings.shareFailed, 'error');
+  };
+
+  const shareButton =
+    state.status === 'ready' ? (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={strings.shareLabel(state.provider.name)}
+        onPress={() => void share(state.provider.name, state.provider.id)}
+        style={{
+          width: minTouchTarget,
+          height: minTouchTarget,
+          borderRadius: radius.full,
+          alignItems: 'center',
+          justifyContent: 'center',
+          backgroundColor: colors.surface,
+        }}
+      >
+        <Feather name="share" size={20} color={colors.text} />
+      </Pressable>
+    ) : null;
+
+  // The header: back on the start side, share on the end side (they swap in Arabic).
+  const back = (
+    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+      {backButton}
+      {shareButton}
+    </View>
   );
 
   let body;

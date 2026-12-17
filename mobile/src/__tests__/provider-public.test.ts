@@ -1,4 +1,5 @@
 import { bookingHref, canBook, dockPrice } from '@/components/provider/booking';
+import { providerPath, shareContent, shareProvider } from '@/components/provider/share';
 import { ratingBars } from '@/components/provider/ratings';
 import { providerStats } from '@/components/provider/stats';
 import {
@@ -422,5 +423,58 @@ describe('the booking button texts', () => {
     expect(fr.bookLabel('Sami Trabelsi')).toBe('Réserver Sami Trabelsi');
     expect(en.bookLabel('Sami Trabelsi')).toBe('Book Sami Trabelsi');
     expect(ar.bookLabel('Sami')).toContain('Sami');
+  });
+});
+
+describe('sharing a provider', () => {
+  const { fr, en, ar } = providerStringsByLocale;
+  const url = 'exp://192.168.1.20:8081/--/provider/seed-profile-02';
+
+  it('puts the name and the link in the message, and the name as the title', () => {
+    const content = shareContent({ name: 'Sami Trabelsi' }, url, fr);
+
+    expect(content.title).toBe('Sami Trabelsi');
+    expect(content.message).toBe(`Découvrez Sami Trabelsi sur ProxiService : ${url}`);
+    expect(shareContent({ name: 'Sami' }, url, en).message).toBe(
+      `Check out Sami on ProxiService: ${url}`,
+    );
+    expect(shareContent({ name: 'Sami' }, url, ar).message).toContain(url);
+  });
+
+  it('builds the path of the screen from the id, encoded', () => {
+    expect(providerPath('seed-profile-02')).toBe('/provider/seed-profile-02');
+    expect(providerPath('a/b?c')).toBe('/provider/a%2Fb%3Fc');
+  });
+
+  it('names the provider for screen readers, in each language', () => {
+    expect(fr.shareLabel('Sami')).toBe('Partager le profil de Sami');
+    expect(en.shareLabel('Sami')).toBe('Share the profile of Sami');
+    expect(ar.shareLabel('Sami')).toContain('Sami');
+  });
+
+  it('answers "shared" when the person shares', async () => {
+    const share = jest.fn().mockResolvedValue({ action: 'sharedAction' });
+    const content = { message: 'm', title: 't' };
+
+    await expect(shareProvider(share, content)).resolves.toBe('shared');
+    expect(share).toHaveBeenCalledWith(content);
+  });
+
+  it('answers "shared" when the platform gives no action (Android)', async () => {
+    const share = jest.fn().mockResolvedValue({});
+
+    await expect(shareProvider(share, { message: 'm', title: 't' })).resolves.toBe('shared');
+  });
+
+  it('answers "dismissed", not an error, when the sheet is closed', async () => {
+    const share = jest.fn().mockResolvedValue({ action: 'dismissedAction' });
+
+    await expect(shareProvider(share, { message: 'm', title: 't' })).resolves.toBe('dismissed');
+  });
+
+  it('answers "failed" instead of throwing when the sheet can not open', async () => {
+    const share = jest.fn().mockRejectedValue(new Error('no sheet'));
+
+    await expect(shareProvider(share, { message: 'm', title: 't' })).resolves.toBe('failed');
   });
 });

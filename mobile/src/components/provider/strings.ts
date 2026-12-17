@@ -40,6 +40,10 @@ export type ProviderStrings = {
   services: string;
   noPrice: string;
   noServices: string;
+  // The share button: label for screen readers (names the provider), the message and the failure text.
+  shareLabel: (name: string) => string;
+  shareMessage: (name: string, url: string) => string;
+  shareFailed: string;
   // The bottom bar: "À partir de" above the lowest price, and the booking button.
   fromLabel: string;
   book: string;
@@ -153,6 +157,9 @@ export const providerStringsByLocale: Record<ProviderLocale, ProviderStrings> = 
     noPrice: 'Prix sur demande',
     noServices: 'Aucun service pour le moment.',
     book: 'Réserver',
+    shareLabel: (name) => `Partager le profil de ${name}`,
+    shareMessage: (name, url) => `Découvrez ${name} sur ProxiService : ${url}`,
+    shareFailed: 'Impossible de partager pour le moment.',
     bookLabel: (name) => `Réserver ${name}`,
     reviewsTitle: "Ce qu'en disent les voisins",
     noReviews: "Pas encore d'avis",
@@ -200,6 +207,9 @@ export const providerStringsByLocale: Record<ProviderLocale, ProviderStrings> = 
     noPrice: 'Price on request',
     noServices: 'No services yet.',
     book: 'Book',
+    shareLabel: (name) => `Share the profile of ${name}`,
+    shareMessage: (name, url) => `Check out ${name} on ProxiService: ${url}`,
+    shareFailed: 'Could not share right now.',
     bookLabel: (name) => `Book ${name}`,
     reviewsTitle: 'What neighbours say',
     noReviews: 'No reviews yet',
@@ -236,6 +246,9 @@ export const providerStringsByLocale: Record<ProviderLocale, ProviderStrings> = 
     noPrice: 'السعر عند الطلب',
     noServices: 'لا توجد خدمات حاليًا.',
     book: 'احجز',
+    shareLabel: (name) => `مشاركة ملف ${name}`,
+    shareMessage: (name, url) => `اكتشف ${name} على ProxiService: ${url}`,
+    shareFailed: 'تعذّرت المشاركة حاليًا.',
     bookLabel: (name) => `احجز ${name}`,
     reviewsTitle: 'ماذا يقول الجيران',
     noReviews: 'لا توجد تقييمات بعد',
