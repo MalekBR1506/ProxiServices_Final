@@ -6,6 +6,12 @@ import ar from '@/i18n/ar.json';
 import en from '@/i18n/en.json';
 import fr from '@/i18n/fr.json';
 
+// The saved language lives in AsyncStorage, which has no native module in jest: an empty store.
+jest.mock('@react-native-async-storage/async-storage', () => ({
+  __esModule: true,
+  default: { getItem: jest.fn(async () => null), setItem: jest.fn(async () => undefined) },
+}));
+
 const mockGetLocales = jest.fn();
 jest.mock('expo-localization', () => ({ getLocales: () => mockGetLocales() }));
 

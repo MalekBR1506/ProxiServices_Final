@@ -15,7 +15,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef } from 'react';
 
-import '@/i18n';
+import { useLanguageReady } from '@/i18n/useLanguageReady';
 import { OfflineBanner, ToastProvider } from '@/components/ui';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { canOpenGroup, homeHref } from '@/lib/auth-routes';
@@ -37,7 +37,9 @@ export default function RootLayout() {
     [fontFamilies.manrope700]: Manrope_700Bold,
     [fontFamilies.manrope800]: Manrope_800ExtraBold,
   });
-  const ready = fontsLoaded || fontError !== null;
+  // The saved language is applied before the first screen, so there is no flash of the wrong language.
+  const languageReady = useLanguageReady();
+  const ready = (fontsLoaded || fontError !== null) && languageReady;
 
   // If the fonts fail to load, the app still opens with the system font instead of staying on the splash.
   if (!ready) return null;

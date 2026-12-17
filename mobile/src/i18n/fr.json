@@ -33,5 +33,9 @@
     "offline": "Pas de connexion internet",
     "crashTitle": "Un problème est survenu",
     "crashMessage": "Réessayez, ou revenez à l'accueil."
+  },
+  "language": {
+    "title": "Langue",
+    "selected": "sélectionnée"
   }
 }

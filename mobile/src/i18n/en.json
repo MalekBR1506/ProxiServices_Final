@@ -33,5 +33,9 @@
     "offline": "No internet connection",
     "crashTitle": "A problem occurred",
     "crashMessage": "Try again, or go back to the home screen."
+  },
+  "language": {
+    "title": "Language",
+    "selected": "selected"
   }
 }
