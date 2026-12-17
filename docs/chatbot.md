@@ -121,10 +121,22 @@ ranking of the search applies (nearest first with a position, best rated first w
 every rule of the search about who is listed. The chatbot adds **no status filter of its own**: only
 `APPROVED` providers are suggested once the search itself filters them (`listedProvider`, Rania's #64).
 No e-mail, phone or password hash leaves the server. The position is used for this search only: it is
-not stored and not sent to the model. If the search fails or finds nothing, the answer is still `200`
-with the reply and `providers: []`, and the failure is logged (the kind of error only, never the
-message). Every other action has `providers: []` and no search is made. The keyword fallback also
-suggests providers, like any `suggest_providers` answer.
+not stored and not sent to the model. Every other action has `providers: []` and no search is made.
+The keyword fallback also suggests providers, like any `suggest_providers` answer.
+
+**No provider found** (`server/lib/chatbot/no-providers.ts`). The model writes its reply before the
+search runs ("Hethom plombiers 9rib lik..."), so that reply would be false when the list is empty. If the
+search fails or finds nobody, the answer is still `200` with `providers: []`, the failure is logged (the
+kind of error only, never the message), and the server replaces the whole reply with a fixed text in the
+language and the letters of the answer. The `action` becomes `answer`, `summary` is `null` and
+`quickReplies` is `[]`; the category and the urgency stay. The fixed text is also the one that is stored.
+
+| Answer                          | Text                                                                                                                  |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| derja or Arabic, Latin letters  | Fhemtek. Tawa ma l9ina hatta we7ed mawjoud 9rib lik. Jarreb ba3d chwaya.                                              |
+| derja or Arabic, Arabic letters | فهمتك. توا ما لقينا حتى واحد موجود قريب ليك. جرّب بعد شوية.                                                            |
+| French                          | J'ai bien compris. Je ne trouve aucun prestataire disponible près de vous pour le moment. Réessayez un peu plus tard. |
+| English                         | Got it. I can't find any provider near you right now. Please try again a little later.                                |
 
 ## Questions
 
@@ -140,7 +152,7 @@ provider gets a clear description. The rules, which are in the system prompt:
   out ("Ma n3rafch", "Je ne sais pas"). The app (M10) shows them as chips; a tap sends the text of the
   chip as the next message.
 - With `suggest_providers` or `open_booking` the bot gives a `summary`, one line such as "Robinet de la
-  cuisine: l ma yetsarrab barcha"; M10 prefills the description of the booking with it. No price, name
+  cuisine: l mee ycharcher barcha"; M10 prefills the description of the booking with it. No price, name
   or personal data.
 - The prompt has 2 examples of a conversation of 3 turns (derja in Latin letters, and French).
 - The route gives the app `quickReplies` (always a list) only for `ask_more` and `summary` (always there,
@@ -153,8 +165,24 @@ provider gets a clear description. The rules, which are in the system prompt:
 When the client writes derja the reply follows the style of the native speaker of the team: it starts
 with "Fhemtek" (فهمتك), writes "l" and not "el", uses short sentences, joins the negation to the verb
 (matmess, matarja3ch), says "a3mel l 7ajz" (اعمل الحجز) and "kallem" (كلّم), and keeps the French word
-for technical things (robinet, disjoncteur, interrupteur, clim). It is in the system prompt and in
-every derja example; `tests/chatbot/prompt.test.ts` checks the examples.
+for technical things (disjoncteur, interrupteur, clim). The words below are fixed by Malek, in the
+prompt ("DERJA WORDS", at the top of the derja rules) and in the fallback templates:
+
+| Meaning         | Latin letters                                      | Never                                |
+| --------------- | -------------------------------------------------- | ------------------------------------ |
+| leak            | `ycharcher`                                        | `yetsarrab`                          |
+| water           | `mee`                                              | `ma`                                 |
+| tap             | `sabbela`                                          | `robinet` (for a tap)                |
+| from / in       | `ml` / `fl`                                        | `mel` / `fel`                        |
+| close the water | `Sakker l mee ml sabbela`                          | `Sakker l ma mel robinet mta3 l 7it` |
+| in the kitchen  | `fl koujina`                                       | `fel matbakh`                        |
+| in the bathroom | `fl salle de bain`, `fl toilette`, `fi bit l ra7a` | `fel 7ammem`                         |
+
+Also fixed: Fhemtek, a3mel l 7ajz, matmess, o93ed, kouba, kweb, dhaw, climatiseur, electromenager
+(électroménager in French) and الإلكترومينجي in Arabic letters, always with "ال". The
+four quick replies of the fallback in Arabic letters are: نستحق البلومبي · اليكتريسيان · صلاح كليماتيزور
+· صلاح الكوب. It is in the system prompt and in every derja example; `tests/chatbot/prompt.test.ts`
+checks the examples.
 
 ## Safety
 

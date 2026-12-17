@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { POST } from '@/app/api/chat/route';
 import { signToken } from '@/lib/auth/session';
+import { NO_PROVIDER_REPLY } from '@/lib/chatbot/no-providers';
 import { SYSTEM_PROMPT } from '@/lib/chatbot/prompt';
 import { resetRateLimits } from '@/lib/rate-limit';
 
@@ -127,7 +128,7 @@ const prismaMock = vi.hoisted(() => ({
 vi.mock('@/lib/prisma', () => ({ prisma: prismaMock }));
 
 // Rania's search of providers is replaced too: it is tested on its own (tests/search). Here only what the
-// route does with its result matters. By default it finds nothing.
+// route does with its result matters. By default it finds one provider.
 const search = vi.hoisted(() => ({ searchProviders: vi.fn() }));
 vi.mock('@/lib/search/query', () => ({ searchProviders: search.searchProviders }));
 
@@ -155,14 +156,24 @@ const GOOD = {
   language: 'derja',
   safety: 'ok',
 };
+// The one provider that the search finds by default, and what the app gets for it.
+const SUGGESTED_BY_DEFAULT = {
+  id: 'p0',
+  name: 'Provider p0',
+  rating: 4.5,
+  reviewCount: 10,
+  distanceKm: null,
+  priceMin: 40,
+};
 // What the route answers: the same without `safety` (it is for the server and the admin), with the two
 // optional fields always there (a list and null when the model sent none), and the id of the conversation.
 const forTheApp = (reply: Record<string, unknown>) => ({
   ...Object.fromEntries(Object.entries(reply).filter(([key]) => key !== 'safety')),
   quickReplies: reply.quickReplies ?? [],
   summary: reply.summary ?? null,
-  // The providers of the search: the search is mocked and finds nothing unless a test says otherwise.
-  providers: [],
+  // The providers of the search: the search is mocked and finds ONE provider (SUGGESTED_BY_DEFAULT) unless a
+  // test says otherwise, so a suggest_providers answer keeps its reply.
+  providers: [SUGGESTED_BY_DEFAULT],
 });
 const ANSWER = { ...forTheApp(GOOD), conversationId: expect.any(String) };
 
@@ -216,7 +227,7 @@ beforeEach(() => {
       : null;
   });
   sdk.generateContent.mockReset().mockResolvedValue({ text: JSON.stringify(GOOD) });
-  search.searchProviders.mockReset().mockResolvedValue({ items: [] });
+  search.searchProviders.mockReset().mockResolvedValue({ items: [found('p0', 4.5)] });
   errorLog = vi.spyOn(console, 'error').mockImplementation(() => {});
   infoLog = vi.spyOn(console, 'info').mockImplementation(() => {});
 });
@@ -365,11 +376,16 @@ describe('POST /api/chat: the providers of the category', () => {
     ]);
   });
 
-  it('gives an empty list when the search finds nothing, and still answers the reply', async () => {
+  it('gives an empty list when the search finds nothing, and answers 200 with the no-provider text', async () => {
+    search.searchProviders.mockResolvedValue({ items: [] });
+
     const response = await send({ message: 'fuite' });
+    const body = await response.json();
 
     expect(response.status).toBe(200);
-    expect((await response.json()).providers).toEqual([]);
+    expect(body.providers).toEqual([]);
+    expect(body.action).toBe('answer');
+    expect(body.reply).toBe(NO_PROVIDER_REPLY.derjaLatin);
   });
 
   it.each(['ask_more', 'open_booking', 'answer'] as const)(
@@ -391,14 +407,14 @@ describe('POST /api/chat: the providers of the category', () => {
     },
   );
 
-  it('a search error: the reply is still 200, with providers [], and the message is not logged', async () => {
+  it('a search error: the reply is still 200, with providers [] and the no-provider text, and the message is not logged', async () => {
     search.searchProviders.mockRejectedValue(new Error('db down for 3andi fuite'));
 
     const response = await send({ message: '3andi fuite fel robinet' });
     const body = await response.json();
 
     expect(response.status).toBe(200);
-    expect(body.reply).toBe(GOOD.reply);
+    expect(body.reply).toBe(NO_PROVIDER_REPLY.derjaLatin);
     expect(body.providers).toEqual([]);
     expect(JSON.stringify(errorLog.mock.calls)).not.toContain('3andi');
     expect(JSON.stringify(errorLog.mock.calls)).toContain('search of providers failed');
@@ -410,6 +426,92 @@ describe('POST /api/chat: the providers of the category', () => {
     expect(JSON.stringify(sdk.generateContent.mock.calls)).not.toContain('36.75');
     expect(JSON.stringify(db.messages)).not.toContain('36.75');
   });
+});
+
+describe('POST /api/chat: no provider found', () => {
+  const asks = (reply: Record<string, unknown>) =>
+    sdk.generateContent.mockResolvedValue({ text: JSON.stringify({ ...GOOD, ...reply }) });
+
+  it.each([
+    [
+      'derja in Latin letters',
+      { language: 'derja', reply: 'Hethom plombiers 9rab lik.' },
+      'derjaLatin',
+    ],
+    [
+      'derja in Arabic letters',
+      { language: 'derja', reply: 'هاو الصنايعية القراب ليك، اختار واحد.' },
+      'derjaArabic',
+    ],
+    ['standard Arabic', { language: 'ar', reply: 'هؤلاء السباكون القريبون منك.' }, 'derjaArabic'],
+    ['French', { language: 'fr', reply: 'Voici les plombiers près de vous.' }, 'fr'],
+    ['English', { language: 'en', reply: 'Here are the plumbers near you.' }, 'en'],
+  ] as const)('says that nothing was found in %s', async (_name, model, text) => {
+    search.searchProviders.mockResolvedValue({ items: [] });
+    asks(model);
+    // The client writes in the letters of the reply, or the route would ask the model again.
+    const message = /[؀-ۿ]/.test(model.reply) ? 'عندي تسرب في الكوجينة' : 'fuite';
+
+    const body = await (await send({ message })).json();
+
+    expect(body.reply).toBe(NO_PROVIDER_REPLY[text]);
+    expect(body.action).toBe('answer');
+    expect(body.providers).toEqual([]);
+  });
+
+  it('never keeps a "here are the providers" reply when the list is empty', async () => {
+    search.searchProviders.mockResolvedValue({ items: [] });
+
+    const body = await (await send({ message: 'fuite' })).json();
+
+    expect(body.reply).not.toContain('Hethom');
+    expect(body.reply).not.toContain('plombiers');
+  });
+
+  it('drops the summary and the chips, and keeps the category and the urgency', async () => {
+    search.searchProviders.mockResolvedValue({ items: [] });
+    asks({ summary: 'Sabbela fl koujina', urgency: 'urgent' });
+
+    const body = await (await send({ message: 'fuite' })).json();
+
+    expect(body.summary).toBeNull();
+    expect(body.quickReplies).toEqual([]);
+    expect(body.category).toBe('plumbing');
+    expect(body.urgency).toBe('urgent');
+  });
+
+  it('stores the text that was sent to the client, not the one of the model', async () => {
+    search.searchProviders.mockResolvedValue({ items: [] });
+
+    const body = await (await send({ message: 'fuite' })).json();
+
+    expect(stored(body.conversationId)).toEqual([
+      { role: 'USER', content: 'fuite' },
+      { role: 'ASSISTANT', content: NO_PROVIDER_REPLY.derjaLatin },
+    ]);
+  });
+
+  it('keeps the reply and the providers when the search finds some', async () => {
+    const body = await (await send({ message: 'fuite' })).json();
+
+    expect(body.reply).toBe(GOOD.reply);
+    expect(body.action).toBe('suggest_providers');
+    expect(body.providers).toEqual([SUGGESTED_BY_DEFAULT]);
+  });
+
+  it.each(['ask_more', 'answer'] as const)(
+    'does not touch the reply of a %s (no search, no providers expected)',
+    async (action) => {
+      search.searchProviders.mockResolvedValue({ items: [] });
+      asks({ action, category: null, reply: 'Chnowa l mochkla bedhabt ?' });
+
+      const body = await (await send({ message: 'bonjour' })).json();
+
+      expect(body.reply).toBe('Chnowa l mochkla bedhabt ?');
+      expect(body.action).toBe(action);
+      expect(search.searchProviders).not.toHaveBeenCalled();
+    },
+  );
 });
 
 describe('POST /api/chat: the answer', () => {
@@ -1084,7 +1186,7 @@ describe('POST /api/chat: Gemini first, Groq as the backup', () => {
       language: 'derja',
       quickReplies: [],
       summary: null,
-      providers: [],
+      providers: [SUGGESTED_BY_DEFAULT],
     });
     expect(stored('conv-1')).toEqual([
       { role: 'USER', content: '3andi fuite fel robinet' },
@@ -1465,9 +1567,9 @@ const question = (text: string, quickReplies: string[]) => ({
 const asModelAnswer = (value: unknown) => ({ text: JSON.stringify(value) });
 
 describe('POST /api/chat: questions with quick replies, then providers with a summary', () => {
-  const TURN_1 = question('Fhemtek. Win l robinet bedhabt ?', ['Fel matbakh', 'Fel 7amam']);
-  const TURN_2 = question('Chfet l ma yetsarrab wala yetna9a9 bark ?', [
-    'Yetsarrab barcha',
+  const TURN_1 = question('Fhemtek. Win l sabbela bedhabt ?', ['Fl koujina', 'Fl salle de bain']);
+  const TURN_2 = question('Chfet l mee ycharcher wala yetna9a9 bark ?', [
+    'Ycharcher barcha',
     'Yetna9a9 bark',
     'Ma n3rafch',
   ]);
@@ -1475,7 +1577,7 @@ describe('POST /api/chat: questions with quick replies, then providers with a su
     ...GOOD,
     urgency: 'urgent',
     quickReplies: [],
-    summary: 'Robinet mta3 l matbakh: l ma yetsarrab barcha',
+    summary: 'Sabbela fl koujina: l mee ycharcher barcha',
   };
 
   it('answers a conversation of 3 turns: question, question, providers with a summary', async () => {
@@ -1486,10 +1588,10 @@ describe('POST /api/chat: questions with quick replies, then providers with a su
 
     const first = await (await send({ message: '3andi mochkla fel robinet' })).json();
     const second = await (
-      await send({ message: 'Fel matbakh', conversationId: first.conversationId })
+      await send({ message: 'Fl koujina', conversationId: first.conversationId })
     ).json();
     const third = await (
-      await send({ message: 'Yetsarrab barcha', conversationId: first.conversationId })
+      await send({ message: 'Ycharcher barcha', conversationId: first.conversationId })
     ).json();
 
     expect(first).toEqual({
@@ -1499,14 +1601,14 @@ describe('POST /api/chat: questions with quick replies, then providers with a su
       urgency: 'normal',
       action: 'ask_more',
       language: 'derja',
-      quickReplies: ['Fel matbakh', 'Fel 7amam'],
+      quickReplies: ['Fl koujina', 'Fl salle de bain'],
       summary: null,
       providers: [],
     });
     expect(second).toMatchObject({
       conversationId: 'conv-1',
       action: 'ask_more',
-      quickReplies: ['Yetsarrab barcha', 'Yetna9a9 bark', 'Ma n3rafch'],
+      quickReplies: ['Ycharcher barcha', 'Yetna9a9 bark', 'Ma n3rafch'],
       summary: null,
       providers: [],
     });
@@ -1518,20 +1620,20 @@ describe('POST /api/chat: questions with quick replies, then providers with a su
       action: 'suggest_providers',
       language: 'derja',
       quickReplies: [],
-      summary: 'Robinet mta3 l matbakh: l ma yetsarrab barcha',
-      providers: [],
+      summary: 'Sabbela fl koujina: l mee ycharcher barcha',
+      providers: [SUGGESTED_BY_DEFAULT],
     });
     // The model reads the whole conversation: its own questions and the answers of the client.
     expect(sentTexts(2)).toEqual([
       '3andi mochkla fel robinet',
       TURN_1.reply,
-      'Fel matbakh',
+      'Fl koujina',
       TURN_2.reply,
-      'Yetsarrab barcha',
+      'Ycharcher barcha',
     ]);
     // Only texts are stored: the chips and the summary are for the app.
     expect(stored('conv-1')).toHaveLength(6);
-    expect(JSON.stringify(stored('conv-1'))).not.toMatch(/quickReplies|Robinet mta3/);
+    expect(JSON.stringify(stored('conv-1'))).not.toMatch(/quickReplies|Sabbela fl koujina/);
   });
 
   it('asks nothing in an emergency: no question, no chip, no summary', async () => {
@@ -1600,7 +1702,7 @@ describe('POST /api/chat: questions with quick replies, then providers with a su
 
     const body = await (await send({ message: '3andi mochkla fel robinet' })).json();
 
-    expect(body.quickReplies).toEqual(['Fel matbakh', 'Fel 7amam']);
+    expect(body.quickReplies).toEqual(['Fl koujina', 'Fl salle de bain']);
     expect(infoLog.mock.calls[0][1]).toEqual({ provider: 'groq' });
   });
 
