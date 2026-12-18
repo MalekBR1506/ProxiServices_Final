@@ -19,22 +19,55 @@ type ReviewRow = {
   createdAt: Date;
 };
 
-const { findUnique, bookingFindFirst, reviewCreate, db } = vi.hoisted(() => ({
+type ProviderRow = { id: string; ratingAvg: number; ratingCount: number };
+
+const {
+  findUnique,
+  bookingFindFirst,
+  reviewCreate,
+  reviewAggregate,
+  providerUpdate,
+  queryRaw,
+  transactionOptions,
+  db,
+} = vi.hoisted(() => ({
   findUnique: vi.fn(),
   bookingFindFirst: vi.fn(),
   reviewCreate: vi.fn(),
+  reviewAggregate: vi.fn(),
+  providerUpdate: vi.fn(),
+  queryRaw: vi.fn(),
+  transactionOptions: vi.fn(),
   db: {
     users: [] as UserRow[],
     bookings: [] as BookingRow[],
     reviews: [] as ReviewRow[],
+    providers: [] as ProviderRow[],
   },
 }));
 vi.mock('@/lib/prisma', () => {
-  const tx = { booking: { findFirst: bookingFindFirst }, review: { create: reviewCreate } };
+  const tx = {
+    booking: { findFirst: bookingFindFirst },
+    review: { create: reviewCreate, aggregate: reviewAggregate },
+    providerProfile: { update: providerUpdate },
+    $queryRaw: queryRaw,
+  };
   return {
     prisma: {
       user: { findUnique },
-      $transaction: (callback: (client: typeof tx) => unknown) => callback(tx),
+      // A real transaction undoes its writes when it fails: the fake does the same.
+      $transaction: async (callback: (client: typeof tx) => Promise<unknown>, options: unknown) => {
+        transactionOptions(options);
+        const reviews = [...db.reviews];
+        const providers = db.providers.map((provider) => ({ ...provider }));
+        try {
+          return await callback(tx);
+        } catch (error) {
+          db.reviews = reviews;
+          db.providers = providers;
+          throw error;
+        }
+      },
     },
   };
 });
@@ -56,6 +89,25 @@ beforeEach(() => {
     { id: 'booking-1', status: 'COMPLETED', clientId: 'client-1', providerId: 'profile-1' },
   ];
   db.reviews = [];
+  db.providers = [{ id: 'profile-1', ratingAvg: 0, ratingCount: 0 }];
+  transactionOptions.mockReset();
+
+  queryRaw.mockReset().mockResolvedValue([]);
+  reviewAggregate.mockReset().mockImplementation(async ({ where }) => {
+    const ratings = db.reviews
+      .filter((item) => item.providerId === where.providerId)
+      .map((item) => item.rating);
+    return {
+      _avg: { rating: ratings.length ? ratings.reduce((a, b) => a + b, 0) / ratings.length : null },
+      _count: { rating: ratings.length },
+    };
+  });
+  providerUpdate.mockReset().mockImplementation(async ({ where, data }) => {
+    const row = db.providers.find((provider) => provider.id === where.id);
+    if (!row) throw new Error('provider not found');
+    Object.assign(row, data);
+    return row;
+  });
 
   findUnique.mockReset().mockImplementation(async ({ where, select }) => {
     const row = db.users.find((user) => user.id === where.id);
@@ -308,5 +360,106 @@ describe('POST /api/bookings/[id]/review: 400', () => {
   it('checks the body before it looks at the status of the booking', async () => {
     db.bookings[0].status = 'PENDING';
     expect((await asClient({ rating: 9, comment: 'x' })).status).toBe(400);
+  });
+});
+
+describe('POST /api/bookings/[id]/review: the rating of the provider', () => {
+  const addBooking = (id: string, providerId = 'profile-1') =>
+    db.bookings.push({ id, status: 'COMPLETED', clientId: 'client-1', providerId });
+  const review = (id: string, rating: number) => asClient({ rating, comment: 'Avis.' }, id);
+
+  it('counts the first review', async () => {
+    await review('booking-1', 4);
+    expect(db.providers[0]).toEqual({ id: 'profile-1', ratingAvg: 4, ratingCount: 1 });
+  });
+
+  it('recomputes the average and the count from all the reviews, rounded to 2 decimals', async () => {
+    addBooking('booking-2');
+    addBooking('booking-3');
+
+    await review('booking-1', 5);
+    expect(db.providers[0]).toMatchObject({ ratingAvg: 5, ratingCount: 1 });
+    await review('booking-2', 4);
+    expect(db.providers[0]).toMatchObject({ ratingAvg: 4.5, ratingCount: 2 });
+    await review('booking-3', 4);
+    // 13 / 3 = 4.333...
+    expect(db.providers[0]).toMatchObject({ ratingAvg: 4.33, ratingCount: 3 });
+  });
+
+  it('rounds 4.666... up to 4.67, like the seed', async () => {
+    addBooking('booking-2');
+    addBooking('booking-3');
+    await review('booking-1', 5);
+    await review('booking-2', 5);
+    await review('booking-3', 4);
+    expect(db.providers[0]).toMatchObject({ ratingAvg: 4.67, ratingCount: 3 });
+  });
+
+  it('counts the reviews that were already there, not only the ones of this session', async () => {
+    // Stored numbers that are out of date: the next review puts them right.
+    db.providers[0] = { id: 'profile-1', ratingAvg: 1, ratingCount: 99 };
+    db.reviews.push(
+      {
+        id: 'old-1',
+        bookingId: 'old-b1',
+        clientId: 'client-2',
+        providerId: 'profile-1',
+        rating: 2,
+        comment: 'a',
+        createdAt: NOW,
+      },
+      {
+        id: 'old-2',
+        bookingId: 'old-b2',
+        clientId: 'client-2',
+        providerId: 'profile-1',
+        rating: 4,
+        comment: 'b',
+        createdAt: NOW,
+      },
+    );
+
+    await review('booking-1', 3);
+
+    expect(db.providers[0]).toEqual({ id: 'profile-1', ratingAvg: 3, ratingCount: 3 });
+  });
+
+  it('does not touch the rating of another provider', async () => {
+    db.providers.push({ id: 'profile-2', ratingAvg: 3.5, ratingCount: 10 });
+    await review('booking-1', 5);
+    expect(db.providers[1]).toEqual({ id: 'profile-2', ratingAvg: 3.5, ratingCount: 10 });
+  });
+
+  it('does not change the rating when the review is refused', async () => {
+    db.bookings[0].status = 'IN_PROGRESS';
+    expect((await review('booking-1', 5)).status).toBe(409);
+    expect((await asClient({ rating: 9, comment: 'x' })).status).toBe(400);
+    expect((await as('client-2', 'CLIENT')).status).toBe(404);
+    db.bookings[0].status = 'COMPLETED';
+    expect((await review('booking-1', 5)).status).toBe(201);
+    expect((await review('booking-1', 1)).status).toBe(409);
+
+    expect(db.providers[0]).toEqual({ id: 'profile-1', ratingAvg: 5, ratingCount: 1 });
+    expect(providerUpdate).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps no review when the rating could not be saved', async () => {
+    providerUpdate.mockRejectedValueOnce(new Error('connection lost'));
+
+    await expect(review('booking-1', 5)).rejects.toThrow('connection lost');
+
+    expect(db.reviews).toHaveLength(0);
+    expect(db.providers[0]).toEqual({ id: 'profile-1', ratingAvg: 0, ratingCount: 0 });
+  });
+
+  it('locks the provider and reads committed data, so two reviews at once do not hide each other', async () => {
+    await review('booking-1', 5);
+
+    expect(transactionOptions).toHaveBeenCalledWith({ isolationLevel: 'ReadCommitted' });
+    expect(queryRaw).toHaveBeenCalledTimes(1);
+    const sql = (queryRaw.mock.calls[0][0] as string[]).join('?');
+    expect(sql).toContain('FROM provider_profiles');
+    expect(sql).toContain('FOR UPDATE');
+    expect(queryRaw.mock.calls[0][1]).toBe('profile-1');
   });
 });
