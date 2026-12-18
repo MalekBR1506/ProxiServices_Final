@@ -7,7 +7,13 @@ import { signToken } from '@/lib/auth/session';
 // so the real filter (the booking AND its client) and open-report check are really exercised.
 const db = vi.hoisted(() => ({
   users: [] as Record<string, unknown>[],
-  bookings: [] as { id: string; clientId: string; providerUserId: string }[],
+  bookings: [] as {
+    id: string;
+    clientId: string;
+    providerUserId: string;
+    status: string;
+    acceptedAt: Date | null;
+  }[],
   reports: [] as Record<string, unknown>[],
 }));
 
@@ -27,7 +33,7 @@ const prismaMock = vi.hoisted(() => ({
               ? booking.clientId === where.clientId
               : booking.providerUserId === where.provider?.userId),
         );
-        return found ? { id: found.id } : null;
+        return found ? { id: found.id, status: found.status, acceptedAt: found.acceptedAt } : null;
       },
     ),
   },
@@ -96,8 +102,20 @@ beforeEach(() => {
     person('admin-1', 'ADMIN'),
   ];
   db.bookings = [
-    { id: 'booking-1', clientId: 'client-1', providerUserId: 'provider-1' },
-    { id: 'booking-2', clientId: 'client-2', providerUserId: 'provider-2' },
+    {
+      id: 'booking-1',
+      clientId: 'client-1',
+      providerUserId: 'provider-1',
+      status: 'COMPLETED',
+      acceptedAt: new Date('2026-12-02T10:00:00Z'),
+    },
+    {
+      id: 'booking-2',
+      clientId: 'client-2',
+      providerUserId: 'provider-2',
+      status: 'COMPLETED',
+      acceptedAt: new Date('2026-12-02T10:00:00Z'),
+    },
   ];
   db.reports = [];
   prismaMock.booking.findFirst.mockClear();
@@ -231,6 +249,34 @@ describe('POST /api/reports: creating a report', () => {
     expect((await post(VALID, 'client-1')).status).toBe(201);
     expect((await post({ ...VALID, bookingId: 'booking-2' }, 'client-2')).status).toBe(201);
   });
+});
+
+describe('POST /api/reports: which bookings can be reported', () => {
+  const accepted = new Date('2026-12-02T10:00:00Z');
+
+  it.each([
+    ['ACCEPTED', accepted],
+    ['IN_PROGRESS', accepted],
+    ['COMPLETED', accepted],
+    ['CANCELLED', accepted],
+  ])('accepts a %s booking that had been accepted', async (status, acceptedAt) => {
+    Object.assign(db.bookings[0], { status, acceptedAt });
+
+    expect((await post(VALID, 'client-1')).status).toBe(201);
+  });
+
+  it.each(['PENDING', 'DECLINED', 'CANCELLED'])(
+    'answers 409 BOOKING_NOT_REPORTABLE for a %s booking that was never accepted',
+    async (status) => {
+      Object.assign(db.bookings[0], { status, acceptedAt: null });
+
+      const response = await post(VALID, 'client-1');
+
+      expect(response.status).toBe(409);
+      expect((await response.json()).error.code).toBe('BOOKING_NOT_REPORTABLE');
+      expect(db.reports).toHaveLength(0);
+    },
+  );
 });
 
 describe('POST /api/reports: bad input', () => {

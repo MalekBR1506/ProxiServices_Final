@@ -22,6 +22,19 @@ export function reportNotFound(): Response {
   return authJson({ error: { code: 'NOT_FOUND', message: 'Report not found.' } }, 404);
 }
 
+// 409: the booking was never accepted, so there is nothing to report yet.
+export function bookingNotReportable(): Response {
+  return authJson(
+    {
+      error: {
+        code: 'BOOKING_NOT_REPORTABLE',
+        message: 'This booking can not be reported: it was never accepted.',
+      },
+    },
+    409,
+  );
+}
+
 // 409: the caller already has an open report about this booking.
 export function reportAlreadyExists(): Response {
   return authJson(

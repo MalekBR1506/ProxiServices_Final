@@ -318,6 +318,8 @@ export function sendErrorMessage(code: string): string {
       return 'Impossible de joindre le serveur. Vérifiez votre connexion.';
     case 'REPORT_ALREADY_EXISTS':
       return 'Vous avez déjà un signalement en cours pour cette réservation.';
+    case 'BOOKING_NOT_REPORTABLE':
+      return "Cette réservation ne peut pas être signalée : elle n'a pas été acceptée.";
     case 'NOT_FOUND':
       return 'Cette réservation est introuvable.';
     case 'FORBIDDEN':

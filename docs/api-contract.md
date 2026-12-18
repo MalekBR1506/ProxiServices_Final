@@ -43,21 +43,22 @@ Every error has the same shape. `fields` is present only for validation errors.
 }
 ```
 
-| HTTP | `code`                  | When                                                                                       |
-| ---- | ----------------------- | ------------------------------------------------------------------------------------------ |
-| 400  | `VALIDATION_ERROR`      | The body or a query parameter is missing, has the wrong type or breaks a rule              |
-| 401  | `UNAUTHENTICATED`       | No token, or the token is invalid or expired                                               |
-| 401  | `INVALID_CREDENTIALS`   | Login with a wrong email or a wrong password                                               |
-| 403  | `FORBIDDEN`             | The user's role is not allowed to do this                                                  |
-| 403  | `ACCOUNT_SUSPENDED`     | Login of a provider that an admin suspended (the password was right)                       |
-| 404  | `NOT_FOUND`             | The resource does not exist, or it belongs to someone else                                 |
-| 409  | `EMAIL_TAKEN`           | Register with an email that already has an account                                         |
-| 409  | `SLOT_TAKEN`            | The provider already has an active booking at that time                                    |
-| 409  | `INVALID_TRANSITION`    | The booking (or the provider, for an admin) cannot go from its status to the requested one |
-| 409  | `BOOKING_NOT_COMPLETED` | A review was sent for a booking that is not `COMPLETED`                                    |
-| 409  | `REVIEW_ALREADY_EXISTS` | The booking already has a review                                                           |
-| 409  | `REPORT_ALREADY_EXISTS` | The client already has an open report about this booking                                   |
-| 500  | `INTERNAL_ERROR`        | A change and its log could not be saved: nothing was changed (see Admin)                   |
+| HTTP | `code`                   | When                                                                                       |
+| ---- | ------------------------ | ------------------------------------------------------------------------------------------ |
+| 400  | `VALIDATION_ERROR`       | The body or a query parameter is missing, has the wrong type or breaks a rule              |
+| 401  | `UNAUTHENTICATED`        | No token, or the token is invalid or expired                                               |
+| 401  | `INVALID_CREDENTIALS`    | Login with a wrong email or a wrong password                                               |
+| 403  | `FORBIDDEN`              | The user's role is not allowed to do this                                                  |
+| 403  | `ACCOUNT_SUSPENDED`      | Login of a provider that an admin suspended (the password was right)                       |
+| 404  | `NOT_FOUND`              | The resource does not exist, or it belongs to someone else                                 |
+| 409  | `EMAIL_TAKEN`            | Register with an email that already has an account                                         |
+| 409  | `SLOT_TAKEN`             | The provider already has an active booking at that time                                    |
+| 409  | `INVALID_TRANSITION`     | The booking (or the provider, for an admin) cannot go from its status to the requested one |
+| 409  | `BOOKING_NOT_COMPLETED`  | A review was sent for a booking that is not `COMPLETED`                                    |
+| 409  | `REVIEW_ALREADY_EXISTS`  | The booking already has a review                                                           |
+| 409  | `BOOKING_NOT_REPORTABLE` | A report was sent for a booking that was never accepted                                    |
+| 409  | `REPORT_ALREADY_EXISTS`  | The client already has an open report about this booking                                   |
+| 500  | `INTERNAL_ERROR`         | A change and its log could not be saved: nothing was changed (see Admin)                   |
 
 The `message` is in English and meant for developers. The app shows its own translated text, chosen
 from `code`.
@@ -1037,18 +1038,22 @@ A report has a `reason` (`NO_SHOW`, `QUALITY`, `PRICE`, `BEHAVIOUR` or `OTHER`) 
 | `reason`      | string | Required. `NO_SHOW`, `QUALITY`, `PRICE`, `BEHAVIOUR`, `OTHER` |
 | `description` | string | Required. 10 to 1000 characters, trimmed                      |
 
+Only a booking that was accepted can be reported: `ACCEPTED`, `IN_PROGRESS`, `COMPLETED`, or
+`CANCELLED` after being accepted.
+
 The author is the logged-in user and the status always starts as `OPEN`: a `status` or a `reporterId`
 in the body is ignored. A user has one open report (`OPEN` or `IN_REVIEW`) per
 booking; once it is closed they can report it again. Success: `201` with
 `{ "report": { "id", "bookingId", "reason", "description", "status", "createdAt" } }`.
 
-| Error                       | When                                                                             |
-| --------------------------- | -------------------------------------------------------------------------------- |
-| 400 `VALIDATION_ERROR`      | A field is missing or breaks a rule, or the body is not a JSON object            |
-| 401 `UNAUTHENTICATED`       | Not logged in                                                                    |
-| 403 `FORBIDDEN`             | The caller is an admin                                                           |
-| 404 `NOT_FOUND`             | The booking does not exist, or it is not the caller's (the same answer for both) |
-| 409 `REPORT_ALREADY_EXISTS` | The caller already has an open report about this booking                         |
+| Error                        | When                                                                                      |
+| ---------------------------- | ----------------------------------------------------------------------------------------- |
+| 400 `VALIDATION_ERROR`       | A field is missing or breaks a rule, or the body is not a JSON object                     |
+| 401 `UNAUTHENTICATED`        | Not logged in                                                                             |
+| 403 `FORBIDDEN`              | The caller is an admin                                                                    |
+| 404 `NOT_FOUND`              | The booking does not exist, or it is not the caller's (the same answer for both)          |
+| 409 `BOOKING_NOT_REPORTABLE` | The booking was never accepted: `PENDING`, `DECLINED`, or cancelled before being accepted |
+| 409 `REPORT_ALREADY_EXISTS`  | The caller already has an open report about this booking                                  |
 
 ### List my reports
 

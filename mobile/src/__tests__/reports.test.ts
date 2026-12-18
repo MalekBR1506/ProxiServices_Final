@@ -309,6 +309,7 @@ describe('error messages', () => {
     expect(sendErrorMessage('REPORT_ALREADY_EXISTS')).toBe(
       'Vous avez déjà un signalement en cours pour cette réservation.',
     );
+    expect(sendErrorMessage('BOOKING_NOT_REPORTABLE')).toMatch(/pas été acceptée/);
     expect(sendErrorMessage('NOT_FOUND')).toMatch(/introuvable/);
     expect(sendErrorMessage('FORBIDDEN')).toMatch(/ne pouvez pas/);
     expect(sendErrorMessage('NETWORK_ERROR')).toMatch(/connexion/);
