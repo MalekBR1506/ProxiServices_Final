@@ -33,6 +33,9 @@ const db = vi.hoisted(() => ({
   log: [] as Record<string, unknown>[],
   // A test sets it to make the insert of the log row fail.
   failLog: false,
+  // The notifications that were written (and not rolled back), and the switch that makes one fail.
+  notifications: [] as Record<string, unknown>[],
+  failNotify: false,
   // A test sets it to simulate another admin who changes the report between the read and the update.
   raceTo: null as string | null,
   // True while a write goes through the client of the transaction.
@@ -103,10 +106,20 @@ const prismaMock = vi.hoisted(() => ({
       return { id: `log-${db.log.length}` };
     }),
   },
+  notification: {
+    create: vi.fn(async ({ data }: { data: Record<string, unknown> }) => {
+      if (!db.viaTransaction)
+        throw new Error('the notification was written outside the transaction');
+      if (db.failNotify) throw new Error('the notification insert failed');
+      db.notifications.push(data);
+      return {};
+    }),
+  },
   // Like a real transaction: what the callback changed is undone when it throws.
   $transaction: vi.fn(async (run: (tx: unknown) => Promise<unknown>) => {
     const statuses = reports().map((report) => report.status);
     const logged = db.log.length;
+    const notified = db.notifications.length;
     const through =
       <A, R>(call: (args: A) => Promise<R>) =>
       async (args: A) => {
@@ -123,12 +136,14 @@ const prismaMock = vi.hoisted(() => ({
         updateMany: through(prismaMock.report.updateMany),
       },
       adminAction: { create: through(prismaMock.adminAction.create) },
+      notification: { create: through(prismaMock.notification.create) },
     };
     try {
       return await run(tx);
     } catch (error) {
       reports().forEach((report, index) => (report.status = statuses[index]));
       db.log.length = logged;
+      db.notifications.length = notified;
       throw error;
     }
   }),
@@ -176,6 +191,8 @@ beforeEach(() => {
   db.reports = [];
   db.log = [];
   db.failLog = false;
+  db.notifications = [];
+  db.failNotify = false;
   db.raceTo = null;
   db.viaTransaction = false;
   db.lastSelect = null;
@@ -494,5 +511,57 @@ describe('PATCH /api/admin/reports/[id]: the status', () => {
     expect(response.status).toBe(403);
     expect(reports()[0].status).toBe('OPEN');
     expect(db.log).toHaveLength(0);
+  });
+});
+
+describe('PATCH /api/admin/reports/[id]: the notification', () => {
+  it.each([
+    ['IN_REVIEW', 'Signalement en cours d’examen'],
+    ['RESOLVED', 'Signalement résolu'],
+    ['REJECTED', 'Signalement rejeté'],
+  ])('tells the author, once, when the report becomes %s', async (status, title) => {
+    db.reports = [makeReport(1)];
+
+    await patch('report-001', { status, adminNote: 'private words' });
+
+    expect(db.notifications).toHaveLength(1);
+    expect(db.notifications[0]).toMatchObject({
+      userId: 'client-1',
+      type: 'REPORT_STATUS_CHANGED',
+      title,
+      data: { reportId: 'report-001', bookingId: 'booking-1' },
+    });
+    expect(JSON.stringify(db.notifications[0])).not.toContain('private words');
+  });
+
+  it('tells a provider who wrote the report, not the client of the booking', async () => {
+    db.reports = [{ ...makeReport(1), reporter: { id: 'provider-user-1', name: 'Sami' } }];
+
+    await patch('report-001', { status: 'RESOLVED' });
+
+    expect(db.notifications.map((item) => item.userId)).toEqual(['provider-user-1']);
+  });
+
+  it('tells nobody when nothing changed (404 and 409)', async () => {
+    db.reports = [makeReport(1, 'RESOLVED')];
+
+    await patch('report-001', { status: 'REJECTED' });
+    await patch('report-999', { status: 'REJECTED' });
+
+    expect(db.notifications).toHaveLength(0);
+  });
+
+  it('changes nothing and answers 500 when the notification can not be written', async () => {
+    db.reports = [makeReport(1)];
+    db.failNotify = true;
+    const quiet = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    const response = await patch('report-001', { status: 'RESOLVED' });
+    quiet.mockRestore();
+
+    expect(response.status).toBe(500);
+    expect(reports()[0].status).toBe('OPEN');
+    expect(db.log).toHaveLength(0);
+    expect(db.notifications).toHaveLength(0);
   });
 });

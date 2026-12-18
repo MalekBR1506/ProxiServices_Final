@@ -100,6 +100,7 @@ const prismaMock = vi.hoisted(() => ({
     findUnique: vi.fn(async () => REPORT),
     updateMany: vi.fn(async () => ({ count: 1 })),
   },
+  notification: { create: vi.fn(async () => ({})) },
   // The average time to close a report: no report is closed.
   $queryRaw: vi.fn(async () => [{ seconds: null }]),
   // The change of a provider and its log row are one transaction: the fake just runs it.
@@ -125,6 +126,7 @@ const dataMocks = [
   prismaMock.report.findMany,
   prismaMock.report.findUnique,
   prismaMock.report.updateMany,
+  prismaMock.notification.create,
   prismaMock.$transaction,
   prismaMock.booking.groupBy,
   prismaMock.booking.count,

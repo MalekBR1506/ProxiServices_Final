@@ -1,5 +1,6 @@
 import type { Prisma, ReportStatus } from '@/app/generated/prisma/client';
 import { logAdminAction } from '@/lib/admin/log';
+import { notifyReportStatusChanged } from '@/lib/notifications';
 import { prisma } from '@/lib/prisma';
 import {
   DEFAULT_LIMIT,
@@ -126,9 +127,9 @@ function logNote(from: ReportStatus, to: ReportStatus, note: string | undefined)
 // the status where the id matches and the status is still the one that was read"), so two admins who
 // click at the same moment can not both win: the second one finds nothing to update and gets a 409.
 //
-// The update and the row of the admin log (REPORT_STATUS_CHANGED) are in ONE transaction: if the log
-// can not be written, the status is not changed either (the error goes up and the route answers 500).
-// A 404 or a 409 changes nothing, so it writes no log row.
+// The update, the row of the admin log (REPORT_STATUS_CHANGED) and the notification of the author are
+// in ONE transaction: if one can not be written, the status is not changed either (the error goes up
+// and the route answers 500). A 404 or a 409 changes nothing, so it logs and notifies nothing.
 export function changeReportStatus(
   id: string,
   to: RequestableStatus,
@@ -167,6 +168,13 @@ export function changeReportStatus(
     });
 
     const row = await tx.report.findUnique({ where: { id }, select: reportSelect });
-    return row ? { kind: 'ok', report: toAdminReport(row) } : { kind: 'not_found' };
+    if (!row) return { kind: 'not_found' };
+
+    await notifyReportStatusChanged(
+      tx,
+      { id, bookingId: row.booking.id, reporterId: row.reporter.id },
+      to,
+    );
+    return { kind: 'ok', report: toAdminReport(row) };
   });
 }

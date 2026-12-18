@@ -928,17 +928,20 @@ shortened.
 Only the server creates notifications. The app reads them from these routes and can show them as
 local notifications.
 
-| `type`              | Sent to  | When                            |
-| ------------------- | -------- | ------------------------------- |
-| `BOOKING_REQUESTED` | Provider | A client creates a booking      |
-| `BOOKING_ACCEPTED`  | Client   | The provider accepts            |
-| `BOOKING_DECLINED`  | Client   | The provider declines           |
-| `BOOKING_STARTED`   | Client   | The provider starts the work    |
-| `BOOKING_COMPLETED` | Client   | The provider completes the work |
-| `BOOKING_CANCELLED` | Provider | The client cancels              |
-| `REVIEW_RECEIVED`   | Provider | The client posts a review       |
+| `type`                  | Sent to  | When                            |
+| ----------------------- | -------- | ------------------------------- |
+| `BOOKING_REQUESTED`     | Provider | A client creates a booking      |
+| `BOOKING_ACCEPTED`      | Client   | The provider accepts            |
+| `BOOKING_DECLINED`      | Client   | The provider declines           |
+| `BOOKING_STARTED`       | Client   | The provider starts the work    |
+| `BOOKING_COMPLETED`     | Client   | The provider completes the work |
+| `BOOKING_CANCELLED`     | Provider | The client cancels              |
+| `REVIEW_RECEIVED`       | Provider | The client posts a review       |
+| `REPORT_STATUS_CHANGED` | Reporter | An admin moves their report     |
 
-The app builds the translated text from `type`. `title` and `body` are a French fallback.
+The app builds the translated text from `type`. `title` and `body` are a French fallback. `data` is
+`{ bookingId }`; for a report it is `{ reportId, bookingId }`, and `title` and `body` depend on the new
+status (the admin's note is never in them).
 
 ### List my notifications
 
