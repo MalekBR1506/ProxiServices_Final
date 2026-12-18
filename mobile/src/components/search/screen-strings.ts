@@ -24,6 +24,11 @@ export type ScreenStrings = {
     openProfile: string;
     onMap: string;
     missing: string;
+    nearMe: string;
+    nearMeLoading: string;
+    nearDenied: string;
+    nearBlocked: string;
+    nearFailed: string;
   };
   loading: string;
   emptyTitle: string;
@@ -89,6 +94,11 @@ export const searchScreenStrings: Record<AppLocale, ScreenStrings> = {
       openProfile: 'Ouvrir le profil de {name}',
       onMap: '{count} sur la carte',
       missing: 'dont {n} sans position',
+      nearMe: 'Près de moi',
+      nearMeLoading: 'Recherche de votre position…',
+      nearDenied: 'Position refusée : la carte reste utilisable.',
+      nearBlocked: 'Position bloquée : activez-la dans les réglages pour utiliser « Près de moi ».',
+      nearFailed: 'Votre position est introuvable pour le moment.',
     },
     loading: 'Recherche en cours',
     emptyTitle: 'Aucun artisan trouvé',
@@ -152,6 +162,11 @@ export const searchScreenStrings: Record<AppLocale, ScreenStrings> = {
       openProfile: 'Open the profile of {name}',
       onMap: '{count} on the map',
       missing: '{n} without a position',
+      nearMe: 'Near me',
+      nearMeLoading: 'Finding your position…',
+      nearDenied: 'Position refused: the map still works.',
+      nearBlocked: 'Position blocked: turn it on in the settings to use “Near me”.',
+      nearFailed: 'Your position cannot be found right now.',
     },
     loading: 'Searching',
     emptyTitle: 'No artisans found',
@@ -215,6 +230,11 @@ export const searchScreenStrings: Record<AppLocale, ScreenStrings> = {
       openProfile: 'فتح ملف {name}',
       onMap: '{count} على الخريطة',
       missing: 'منها {n} بدون موقع',
+      nearMe: 'بالقرب مني',
+      nearMeLoading: 'جارٍ تحديد موقعك…',
+      nearDenied: 'تم رفض الموقع: الخريطة تعمل مع ذلك.',
+      nearBlocked: 'الموقع محظور: فعّله من الإعدادات لاستعمال «بالقرب مني».',
+      nearFailed: 'تعذّر تحديد موقعك حاليًا.',
     },
     loading: 'جارٍ البحث',
     emptyTitle: 'لم يتم العثور على حرفيين',

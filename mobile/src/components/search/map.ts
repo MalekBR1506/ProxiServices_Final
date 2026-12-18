@@ -1,5 +1,7 @@
 import { GREATER_TUNIS, isValidCoordinates } from '@/components/provider/location';
 
+import type { Point } from './filters';
+import type { PositionStatus } from './useUserPosition';
 import type { AppLocale } from '@/lib/locale';
 
 import { formatRating } from './format';
@@ -86,4 +88,21 @@ export function withoutPosition(
 ): number {
   const ids = new Set(items.map((item) => item.id));
   return Math.max(0, ids.size - markers.length);
+}
+
+// The short message under the map when "Près de moi" did not give a position. The map keeps working:
+// null when there is nothing to say (not asked yet, loading or found).
+export function nearMeMessage(status: PositionStatus, text: ScreenStrings): string | null {
+  if (status === 'denied') return text.map.nearDenied;
+  if (status === 'blocked') return text.map.nearBlocked;
+  if (status === 'failed') return text.map.nearFailed;
+  return null;
+}
+
+// The region to show around a position: about 5 km wide, or wide enough for the radius of the filter
+// (the circle of the radius fits in it).
+export function regionAround(point: Point, radiusKm: number | null = null): MapRegion {
+  const KM_PER_DEGREE = 111;
+  const delta = radiusKm === null ? 0.05 : Math.max(0.02, (radiusKm * 2 * 1.4) / KM_PER_DEGREE);
+  return { latitude: point.lat, longitude: point.lng, latitudeDelta: delta, longitudeDelta: delta };
 }

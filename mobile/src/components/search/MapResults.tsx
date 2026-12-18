@@ -7,10 +7,11 @@ import { Button, Card } from '@/components/ui';
 import { pluralForm, type AppLocale } from '@/lib/locale';
 import { useTheme } from '@/lib/theme';
 
-import { toMarkers, withoutPosition } from './map';
+import { nearMeMessage, toMarkers, withoutPosition } from './map';
 import { ProviderMap } from './ProviderMap';
 import type { ScreenStrings } from './screen-strings';
 import type { ProviderListItem } from './types';
+import type { useUserPosition } from './useUserPosition';
 
 // The "Carte" view of the search: the header (field, chips, toggle) on top, then the map with the
 // providers of the current search. The markers come from the same list as the "Liste" view, so they
@@ -26,6 +27,7 @@ export function MapResults({
   locale,
   text,
   onRetry,
+  position,
   onRetryMore,
   onOpenProvider,
 }: Readonly<{
@@ -38,6 +40,7 @@ export function MapResults({
   loadMoreFailed: boolean;
   locale: AppLocale;
   text: ScreenStrings;
+  position: ReturnType<typeof useUserPosition>;
   onRetry: () => void;
   onRetryMore: () => void;
   onOpenProvider: (id: string) => void;
@@ -53,6 +56,8 @@ export function MapResults({
   const caption =
     text.map.onMap.replace('{count}', countText) +
     (missing > 0 ? ` (${text.map.missing.replace('{n}', String(missing))})` : '');
+
+  const nearMessage = nearMeMessage(position.status, text);
 
   let body: ReactElement;
   if (error && (items === null || items.length === 0)) {
@@ -83,6 +88,7 @@ export function MapResults({
             markers={markers}
             locale={locale}
             text={text}
+            position={position}
             onOpenProvider={onOpenProvider}
           />
           {items.length === 0 ? (
@@ -105,6 +111,14 @@ export function MapResults({
             </View>
           ) : null}
         </View>
+        {nearMessage === null ? null : (
+          <Text
+            accessibilityLiveRegion="polite"
+            style={[typography.small, { color: colors.textMuted }]}
+          >
+            {nearMessage}
+          </Text>
+        )}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
           <Text
             accessibilityLiveRegion="polite"

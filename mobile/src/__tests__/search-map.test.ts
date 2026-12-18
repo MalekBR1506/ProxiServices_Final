@@ -1,6 +1,8 @@
 import {
   GREATER_TUNIS_REGION,
+  nearMeMessage,
   ratingText,
+  regionAround,
   shouldLoadMorePages,
   toMarkers,
   withoutPosition,
@@ -115,5 +117,41 @@ describe('markers follow the filters', () => {
     const filtered = all.filter((item) => item.id !== 'b');
     expect(toMarkers(all).map((marker) => marker.id)).toEqual(['a', 'b', 'c']);
     expect(toMarkers(filtered).map((marker) => marker.id)).toEqual(['a', 'c']);
+  });
+});
+
+describe('nearMeMessage', () => {
+  it('says why there is no position, and the map keeps working', () => {
+    const text = searchScreenStrings.fr;
+    expect(nearMeMessage('denied', text)).toBe(text.map.nearDenied);
+    expect(nearMeMessage('blocked', text)).toBe(text.map.nearBlocked);
+    expect(nearMeMessage('failed', text)).toBe(text.map.nearFailed);
+  });
+
+  it('says nothing when the position is not asked, loading or found', () => {
+    for (const status of ['idle', 'loading', 'ready'] as const) {
+      expect(nearMeMessage(status, searchScreenStrings.fr)).toBeNull();
+    }
+  });
+});
+
+describe('regionAround', () => {
+  const point = { lat: 36.8, lng: 10.18 };
+
+  it('is centred on the position, about 5 km wide by default', () => {
+    expect(regionAround(point)).toEqual({
+      latitude: 36.8,
+      longitude: 10.18,
+      latitudeDelta: 0.05,
+      longitudeDelta: 0.05,
+    });
+  });
+
+  it('is wide enough for the radius of the filter, and never tighter than 0.02', () => {
+    expect(regionAround(point, 10).latitudeDelta).toBeGreaterThan(0.2);
+    expect(regionAround(point, 0.5).latitudeDelta).toBe(0.02);
+    expect(regionAround(point, 25).latitudeDelta).toBeGreaterThan(
+      regionAround(point, 10).latitudeDelta,
+    );
   });
 });

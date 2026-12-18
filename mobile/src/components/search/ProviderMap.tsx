@@ -1,11 +1,15 @@
-import { Text, View } from 'react-native';
+import Feather from '@expo/vector-icons/Feather';
+import { useEffect, useRef } from 'react';
+import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import MapView, { Callout, Marker } from 'react-native-maps';
 
 import type { AppLocale } from '@/lib/locale';
-import { useTheme } from '@/lib/theme';
+import { minTouchTarget, useTheme } from '@/lib/theme';
 
-import { GREATER_TUNIS_REGION, ratingText, type MapMarker } from './map';
+import type { Point } from './filters';
+import { GREATER_TUNIS_REGION, ratingText, regionAround, type MapMarker } from './map';
 import type { ScreenStrings } from './screen-strings';
+import type { PositionStatus } from './useUserPosition';
 
 // The map of the search (it fills the place it is given): one marker per provider, starting on Greater Tunis. The markers are the
 // providers of the list (see toMarkers), so the map and the list always agree. Tapping a marker opens a
@@ -14,14 +18,34 @@ export function ProviderMap({
   markers,
   locale,
   text,
+  position,
   onOpenProvider,
 }: Readonly<{
   markers: readonly MapMarker[];
   locale: AppLocale;
   text: ScreenStrings;
+  // The position of the phone (useUserPosition): "Près de moi" asks it and centres the map on it.
+  position: Readonly<{ status: PositionStatus; point: Point | null; request: () => Promise<void> }>;
   onOpenProvider: (id: string) => void;
 }>) {
   const { colors, typography, spacing, radius, isDark } = useTheme();
+  const mapRef = useRef<MapView>(null);
+  // The button was tapped while there was no position: the map moves when the position arrives.
+  const waiting = useRef(false);
+  const { point } = position;
+
+  useEffect(() => {
+    if (!waiting.current || point === null) return;
+    waiting.current = false;
+    mapRef.current?.animateToRegion(regionAround(point), 500);
+  }, [point]);
+
+  const nearMe = () => {
+    if (point === null) waiting.current = true;
+    else mapRef.current?.animateToRegion(regionAround(point), 500);
+    void position.request();
+  };
+  const locating = position.status === 'loading';
 
   return (
     <View
@@ -33,7 +57,10 @@ export function ProviderMap({
       }}
     >
       <MapView
+        ref={mapRef}
         style={{ flex: 1 }}
+        showsUserLocation={position.status === 'ready'}
+        showsMyLocationButton={false}
         accessibilityLabel={text.map.label}
         initialRegion={GREATER_TUNIS_REGION}
         userInterfaceStyle={isDark ? 'dark' : 'light'}
@@ -89,6 +116,35 @@ export function ProviderMap({
           </Marker>
         ))}
       </MapView>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={text.map.nearMe}
+        accessibilityState={{ busy: locating }}
+        onPress={nearMe}
+        style={{
+          position: 'absolute',
+          top: spacing.md,
+          end: spacing.md,
+          minHeight: minTouchTarget,
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: spacing.sm,
+          paddingHorizontal: spacing.lg,
+          borderRadius: radius.full,
+          backgroundColor: colors.surface,
+          borderWidth: 1,
+          borderColor: colors.line,
+        }}
+      >
+        {locating ? (
+          <ActivityIndicator color={colors.primary} />
+        ) : (
+          <Feather name="crosshair" size={20} color={colors.primary} />
+        )}
+        <Text style={[typography.small, { color: colors.text }]}>
+          {locating ? text.map.nearMeLoading : text.map.nearMe}
+        </Text>
+      </Pressable>
     </View>
   );
 }

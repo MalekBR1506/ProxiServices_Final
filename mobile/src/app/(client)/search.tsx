@@ -231,6 +231,7 @@ export default function SearchScreen() {
           loadMoreFailed={result.loadMoreFailed}
           locale={locale}
           text={text}
+          position={position}
           onRetry={result.refresh}
           onRetryMore={() => result.loadMore(true)}
           onOpenProvider={openProvider}
