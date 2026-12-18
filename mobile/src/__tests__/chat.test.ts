@@ -4,6 +4,7 @@ import {
   MAX_MESSAGE_LENGTH,
   assistantMessage,
   cleanMessage,
+  collapseProgress,
   conversationAfterError,
   NEAR_BOTTOM_PX,
   isNearBottom,
@@ -166,5 +167,33 @@ describe('isNearBottom', () => {
 
   it('is false when the keyboard shrinks the screen and the reader was not at the end', () => {
     expect(isNearBottom(at(1000, 2000, 300))).toBe(false);
+  });
+});
+
+describe('collapseProgress', () => {
+  it('is 0 at the top and 1 once the large title has scrolled away', () => {
+    expect(collapseProgress(0, 120, false)).toBe(0);
+    expect(collapseProgress(120, 120, false)).toBe(1);
+  });
+
+  it('follows the scroll in between', () => {
+    expect(collapseProgress(30, 120, false)).toBeCloseTo(0.25);
+    expect(collapseProgress(90, 120, false)).toBeCloseTo(0.75);
+  });
+
+  it('stays between 0 and 1 when the list bounces or goes on scrolling', () => {
+    expect(collapseProgress(-40, 120, false)).toBe(0);
+    expect(collapseProgress(900, 120, false)).toBe(1);
+  });
+
+  it('is 0 while the large title is not measured yet', () => {
+    expect(collapseProgress(50, 0, false)).toBe(0);
+  });
+
+  it('switches at half of the distance with reduce motion, with nothing in between', () => {
+    expect(collapseProgress(0, 120, true)).toBe(0);
+    expect(collapseProgress(59, 120, true)).toBe(0);
+    expect(collapseProgress(60, 120, true)).toBe(1);
+    expect(collapseProgress(120, 120, true)).toBe(1);
   });
 });

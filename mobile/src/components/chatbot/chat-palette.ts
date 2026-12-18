@@ -13,6 +13,8 @@ export type ChatPalette = {
   backIcon: string;
   label: string;
   labelDot: string;
+  // The thin line under the top bar once the large title has collapsed into it.
+  barDivider: string;
   // The two kinds of bubble.
   mineBubble: string;
   mineText: string;
@@ -56,6 +58,7 @@ export function chatPalette(colors: Colors, isDark: boolean): ChatPalette {
       backIcon: colors.text,
       label: colors.textMuted,
       labelDot: colors.textMuted,
+      barDivider: colors.line,
       mineBubble: colors.primary,
       mineText: colors.onPrimary,
       botBubble: colors.surface,
@@ -93,6 +96,7 @@ export function chatPalette(colors: Colors, isDark: boolean): ChatPalette {
     backIcon: lightColors.text,
     label: colors.onDarkMuted,
     labelDot: withAlpha(lightColors.surface, 0.6),
+    barDivider: withAlpha(lightColors.surface, 0.2),
     mineBubble: lightColors.surface,
     mineText: lightColors.text,
     botBubble: withAlpha(lightColors.surface, 0.12),

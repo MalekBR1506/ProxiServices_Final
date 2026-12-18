@@ -109,6 +109,18 @@ export type ScrollPosition = {
   layoutMeasurement: { height: number };
 };
 
+// How far the large title of the screen has collapsed into the top bar, from 0 (the reader is at the top)
+// to 1 (the large title has scrolled away): `distance` is the height of the large title block. It runs on
+// the UI thread in the scroll handler, hence the directive. With reduce motion there is no in-between: the
+// bar switches at half of the distance.
+export function collapseProgress(offsetY: number, distance: number, reduceMotion: boolean): number {
+  'worklet';
+  if (distance <= 0) return 0;
+  const raw = Math.min(Math.max(offsetY / distance, 0), 1);
+  if (reduceMotion) return raw >= 0.5 ? 1 : 0;
+  return raw;
+}
+
 // true when the end of the list is within `threshold` points of the bottom of the screen. A list shorter
 // than the screen is always "at the bottom".
 export function isNearBottom(
