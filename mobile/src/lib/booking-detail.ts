@@ -57,6 +57,13 @@ const ROAD: readonly { status: BookingStatus; label: string; date: keyof Dates }
   { status: 'COMPLETED', label: 'Travail terminé', date: 'completedAt' },
 ];
 
+// The client gives their number to the provider only once the request is accepted.
+export function canShowClientPhone(status: BookingStatus): boolean {
+  return status === 'ACCEPTED' || status === 'IN_PROGRESS' || status === 'COMPLETED';
+}
+
+export const PHONE_AFTER_ACCEPT = 'Le numéro s’affiche après acceptation.';
+
 // The steps of the booking from its dates. A booking that goes on shows the steps still to come, greyed;
 // a declined or cancelled one stops at its end (the server has no date for it: `updatedAt` is the day
 // of the change, because a booking that ended does not change again).
@@ -86,7 +93,8 @@ export function historySteps(booking: Dates): HistoryStep[] {
       key: step.status,
       label: step.label,
       at,
-      state: index === reached ? 'current' : 'done',
+      // A finished job has nothing left to do: its last step is filled like the others.
+      state: index === reached && status !== 'COMPLETED' ? 'current' : 'done',
     };
   });
 }
@@ -124,7 +132,7 @@ export const SECTION_PRICE = 'Prix';
 export const SECTION_DESCRIPTION = 'Description';
 export const SECTION_HISTORY = 'Historique';
 export const CALL_LABEL = 'Appeler';
-export const MAPS_LABEL = 'Ouvrir dans Plans';
+export const MAPS_LABEL = 'Ouvrir la carte';
 export const HISTORY_TODO = 'À venir';
 export const OPEN_FAILED = "Impossible d'ouvrir cette application sur ce téléphone.";
 
