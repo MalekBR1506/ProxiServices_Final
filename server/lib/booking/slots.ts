@@ -67,6 +67,12 @@ export function tunisToInstant(date: string, minutes: number): Date {
   return instant;
 }
 
+// The calendar day (YYYY-MM-DD) in Tunis of an instant: 23:30 UTC on the 20th is already the 21st.
+export function tunisDay(instant: Date): string {
+  const p = tunisParts(instant);
+  return `${String(p.year).padStart(4, '0')}-${String(p.month).padStart(2, '0')}-${String(p.day).padStart(2, '0')}`;
+}
+
 // The weekday (0 = Sunday) of a calendar date.
 export function weekdayOf(date: string): number {
   const [year, month, day] = date.split('-').map(Number);

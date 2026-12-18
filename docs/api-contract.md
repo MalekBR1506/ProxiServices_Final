@@ -796,6 +796,64 @@ The periods when the **logged-in** provider is not available (holiday, sickness.
 
 Nothing checks the bookings against the availability or the time off yet.
 
+## Provider agenda
+
+| Method | Path                   | Who can call it |
+| ------ | ---------------------- | --------------- |
+| `GET`  | `/api/provider/agenda` | Provider        |
+
+The bookings of the **logged-in** provider for one calendar month, grouped by day, to draw a month
+view and the list of a day. It only reads. `Cache-Control: no-store`. The query is `?month=YYYY-MM`,
+required, a month between `2000-01` and `2100-12`. The month is the calendar month **in Tunis**
+(`Africa/Tunis`, through `Intl`: no fixed offset): from midnight on the 1st to midnight on the 1st of
+the next month. Success: `200`.
+
+```json
+{
+  "month": "2026-12",
+  "timeZone": "Africa/Tunis",
+  "days": [
+    {
+      "date": "2026-12-21",
+      "count": 2,
+      "bookings": [
+        {
+          "id": "cm4bk0001",
+          "scheduledAt": "2026-12-21T08:00:00.000Z",
+          "status": "PENDING",
+          "clientName": "Leila Karoui",
+          "serviceTitle": "Réparation de fuite"
+        },
+        {
+          "id": "cm4bk0002",
+          "scheduledAt": "2026-12-21T13:00:00.000Z",
+          "status": "ACCEPTED",
+          "clientName": "Karim Ben Salah",
+          "serviceTitle": null
+        }
+      ]
+    }
+  ]
+}
+```
+
+- `days` has only the days that have at least one booking, sorted by `date` (`YYYY-MM-DD`, the day in
+  Tunis). A month without booking is `"days": []`.
+- `bookings` are sorted by `scheduledAt`, then by `id`. `count` is the number of bookings of the day.
+- Every status is included (the six values of `BookingStatus`): nothing is hidden, the app shows the
+  status.
+- `scheduledAt` is an ISO 8601 string in UTC (9:00 in Tunis is `08:00:00.000Z`). A booking at
+  23:30 UTC on the 20th is on the **21st** in Tunis.
+- `serviceTitle` is `null` when the booking has no service (a service that was deleted).
+- Only the bookings sent to the caller's profile. A booking of another provider never appears. The
+  answer holds only the name of the client: no email, phone or address.
+
+| Error                  | When                                                                 |
+| ---------------------- | -------------------------------------------------------------------- |
+| 400 `VALIDATION_ERROR` | `month` is missing or is not a month like `2026-12` (`fields.month`) |
+| 401 `UNAUTHENTICATED`  | No token, or an invalid or expired token                             |
+| 403 `FORBIDDEN`        | The caller is not a provider                                         |
+
 ## Bookings
 
 | Method  | Path                        | Who can call it           |
