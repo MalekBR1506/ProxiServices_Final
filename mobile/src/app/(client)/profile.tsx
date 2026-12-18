@@ -1,12 +1,13 @@
 import { useRouter } from 'expo-router';
 
 import { AccountSection } from '@/components/auth/AccountSection';
+import { FavouritesRow } from '@/components/favourites/FavouritesRow';
 import { AppearanceSection } from '@/components/settings/AppearanceSection';
 import { Button, Screen } from '@/components/ui';
 import { useTheme } from '@/lib/theme';
 
-// Profil tab of a client: who is logged in and the logout. The rest of the profile is built in its
-// own task.
+// Profil tab of a client: who is logged in and the logout, then the "Mes favoris" row. The rest of the
+// profile is built in its own task.
 export default function ProfileScreen() {
   const router = useRouter();
   const { spacing } = useTheme();
@@ -14,6 +15,7 @@ export default function ProfileScreen() {
   return (
     <Screen tabBar contentStyle={{ gap: spacing.lg }}>
       <AccountSection />
+      <FavouritesRow />
       <AppearanceSection />
       {/* Developer shortcut: not in production builds. */}
       {__DEV__ ? (

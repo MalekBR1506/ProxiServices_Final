@@ -8,7 +8,14 @@
     "scheme": "proxiservice",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "icon": "./assets/expo.icon"
+      "icon": "./assets/expo.icon",
+      "infoPlist": {
+        "CFBundleAllowMixedLocalizations": true
+      }
+    },
+    "locales": {
+      "ar": "./locales/ar.json",
+      "en": "./locales/en.json"
     },
     "android": {
       "adaptiveIcon": {
@@ -30,6 +37,13 @@
           "dark": {
             "backgroundColor": "#171A10"
           }
+        }
+      ],
+      "expo-video",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "ProxiService utilise votre position pour trouver les artisans proches de vous et placer votre repère sur la carte."
         }
       ],
       "expo-secure-store"
