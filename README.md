@@ -14,29 +14,36 @@ What works on `develop` today:
 
 - **API** (`server/app/api/`): `GET /api/health`; register, login and current user
   (`/api/auth/register`, `/api/auth/login`, `/api/auth/me`, JWT); categories and provider search
-  with filters, distance and sorting (`GET /api/categories`, `GET /api/providers`); bookings
-  (create, list, detail, status changes with a transition map and client cancel); admin routes
-  (stats, provider list, approve or suspend a provider, admin action log).
-- **Database:** Prisma schema with 3 migrations (initial schema, admin role and provider status,
-  admin action log) and a seed with demo accounts and sample data.
-- **Tests:** Vitest unit tests (auth, validation, bookings, search, admin, chatbot prompt helpers)
-  and integration tests against a real `_test` database (auth routes, database helpers).
+  with filters, distance and sorting (`GET /api/categories`, `GET /api/providers`); the public
+  provider page (`GET /api/providers/{id}`); the provider profile and services
+  (`/api/provider/profile`, `/api/provider/services`); bookings (create, list, detail, status
+  changes with a transition map and client cancel); reviews (`/api/bookings/{id}/review`,
+  `/api/providers/{id}/reviews`); favourites (`/api/favourites`); notifications (list and mark as
+  read); admin routes (stats, provider list, approve or suspend a provider, admin action log).
+- **Database:** Prisma schema with 4 migrations (initial schema, admin role and provider status,
+  admin action log, favourites) and a seed with demo accounts and sample data.
+- **Tests:** Vitest unit tests (auth, validation, bookings, search, admin, reviews, favourites,
+  notifications, chatbot prompt helpers) and integration tests against a real `_test` database
+  (auth routes, database helpers).
 - **Mobile:** login and register screens, session kept with `expo-secure-store`, one tab bar per
-  role (client, provider, admin) with the account section and logout, the admin action history,
-  the UI kit (dev screen), loading / empty / error states, error boundaries and an offline banner.
-  Most tabs are still placeholders.
+  role (client, provider, admin) with the account section and logout, the home and search screens,
+  the public provider screen, the provider profile screen and its edit form, favourites, the
+  notifications screen (local notifications), the admin action history, the UI kit (dev screen),
+  loading / empty / error states, error boundaries and an offline banner. Some tabs are still
+  placeholders.
 - **CI** (GitHub Actions): server checks with a MariaDB container (lint, typecheck, migrations,
   unit and integration tests, build), mobile checks (lint, typecheck, tests, expo-doctor), the
   no-AI-co-author check and the skills sync check.
 
 In open pull requests (not on `develop` yet):
 
-- AI chatbot: API #69, screen #84
+- AI chatbot: API #69, screen #84, tests #81
 - Dark mode #77
 - API request timeout (15 seconds) #79
-- CI follow-ups (utf8mb4, prisma generate, Node 24) #80
+- CI follow-ups (utf8mb4, prisma generate, Node 24) #80, expo-doctor patch versions #86
 - Smart ranking for search and the chatbot #82
-- Home and search screens #64 (Rania)
+- Shared states in the admin history #83
+- Skeleton loaders, transitions and haptics #87
 - Forgot password, email verification and change password #75 (Imen)
 
 Anything marked _(planned)_ below is not in the repo yet.
@@ -156,6 +163,15 @@ If the phone cannot connect, use a tunnel instead: `npx expo start --tunnel` (Ex
 **Phone cannot reach the API?** Open `http://<your-laptop-wifi-ip>:3000/api/health` in the phone's
 browser. If it does not load, Windows Firewall is probably blocking port 3000 (common when the
 Wi-Fi is set to "Public"). Allow inbound TCP port 3000 in Windows Defender Firewall.
+
+### Notifications
+
+While the app is open, it asks the server for new notifications every 30 seconds and shows them as
+**local notifications** (allow them when the phone asks). This works in Expo Go. Expo Go on Android
+warns that `expo-notifications` is not fully supported: that is about remote push only.
+
+**Remote push** (a notification while the app is closed) needs a development build. It is out of
+scope.
 
 ## Tests
 

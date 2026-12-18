@@ -30,6 +30,35 @@ export const bookingSelect = {
 
 export type BookingRow = Prisma.BookingGetPayload<{ select: typeof bookingSelect }>;
 
+// The same, plus what a notification needs: the id of the client and of the provider's USER account.
+// The routes that write a booking read this one; serializeBooking only copies the contract's fields,
+// so these two ids never leave in an answer.
+export const bookingWithPartiesSelect = {
+  id: true,
+  status: true,
+  scheduledAt: true,
+  address: true,
+  description: true,
+  createdAt: true,
+  updatedAt: true,
+  acceptedAt: true,
+  startedAt: true,
+  completedAt: true,
+  clientId: true,
+  client: { select: { id: true, name: true, phone: true } },
+  provider: {
+    select: {
+      id: true,
+      userId: true,
+      phone: true,
+      ratingAvg: true,
+      ratingCount: true,
+      user: { select: { name: true } },
+    },
+  },
+  service: { select: { id: true, title: true, priceMin: true, priceMax: true } },
+} satisfies Prisma.BookingSelect;
+
 export type BookingObject = {
   id: string;
   status: BookingStatus;
