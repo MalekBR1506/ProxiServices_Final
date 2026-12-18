@@ -61,6 +61,15 @@ describe('askAssistant', () => {
     expect(await askAssistant(contents, 'bonjour')).toBe(FROM_GROQ);
   });
 
+  it('gives the previous message of the client to the keyword fallback', async () => {
+    providers.gemini.mockRejectedValue(new LlmError('timeout'));
+    providers.groq.mockRejectedValue(new LlmError('invalid_reply'));
+
+    const answer = await askAssistant(contents, 'Fl koujina', '3andi mochkla fl sabbela');
+
+    expect(answer).toMatchObject({ category: 'plumbing', action: 'suggest_providers' });
+  });
+
   it('returns the keyword fallback when both fail, and logs provider fallback', async () => {
     providers.gemini.mockRejectedValue(new LlmError('timeout'));
     providers.groq.mockRejectedValue(new LlmError('invalid_reply'));

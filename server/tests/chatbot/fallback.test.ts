@@ -122,7 +122,7 @@ describe('keywordFallback: an emergency comes first', () => {
       'كلّم السامو على 190 توّا واقعد مع الشخص. كان الخطر مازال (غاز، نار، ضو)، ابعد وكلّم زادة الحماية المدنية على 198.',
     );
     expect(reply('الضو يقطع كل شوية في الدار')).toBe(
-      'فهمتك، عندك مشكل في الضو. هاو الصنايعية القراب ليك، اختار واحد واعمل الحجز.',
+      'فهمتك، عندك مشكل في الضو. هذوما الإلكتريسيانات القراب ليك، اختار واحد و ريزرفي.',
     );
     expect(reply('شنوة المشكل')).toBe(
       'شنوّة المشكل بالضبط؟ مثلاً: فويت ماء، ضو مقصوص، كليماتيزور، سرّورة…',
@@ -132,7 +132,7 @@ describe('keywordFallback: an emergency comes first', () => {
   it('names the trades as the native speaker wrote them', () => {
     expect(keywordFallback('لدي مشكلة في الكهرباء').reply).toMatch(/^فهمت، الأمر يتعلق بالكهرباء./);
     expect(keywordFallback('el clim ma tkhdemch').reply).toContain('fl climatiseur.');
-    expect(keywordFallback('n7eb sebagha lel dar').reply).toContain('fl dohn');
+    expect(keywordFallback('n7eb sebagha lel dar').reply).toContain('t7eb tedhen l dar.');
     expect(keywordFallback('el ghassala ma tkhdemch').reply).toContain('fl electromenager');
     // The locksmith: "kouba" in the sentence, "salle7in l kweb" in the list of who is shown.
     for (const message of [
@@ -143,7 +143,7 @@ describe('keywordFallback: an emergency comes first', () => {
       const answer = keywordFallback(message);
       expect(answer.category, message).toBe('locksmith');
       expect(answer.reply, message).toContain('fl kouba.');
-      expect(answer.reply, message).toContain('Hethom salle7in l kweb 9rab lik');
+      expect(answer.reply, message).toContain('Hethom salle7in l kweb elli 9rab lik');
     }
     expect(keywordFallback('الكليماتيزور ما يبردش').reply).toContain('في الكليماتيزور');
     expect(keywordFallback('ri7et gaz w wa7ed mjar7').reply).toMatch(
@@ -167,7 +167,7 @@ describe('keywordFallback: an emergency comes first', () => {
       'Matmessouch ken l dhaw mazel. Wa9ef l dhaw ml disjoncteur w kallem l SAMU 3al 190 tawa.',
     );
     expect(keywordFallback('3andi mochkla fel kahraba').reply).toBe(
-      'Fhemtek, 3andek mochkla fl dhaw. Hethom electriciens 9rab lik, ekhtar wa7ed w a3mel l 7ajz.',
+      'Fhemtek, 3andek mochkla fl dhaw. Hethom el electriciens elli 9rab lik, akhtar we7ed w reservi.',
     );
     expect(keywordFallback('3andi mochkla fel dar').reply).toBe(
       'Chnowa l mochkla bedhabt? Mathalan: fuite mta3 mee, dhaw ma9sous, clim, kouba…',
@@ -403,7 +403,7 @@ describe('keywordFallback: the five messages of the language bug', () => {
   it.each([
     ["Fuite d'eau sous l'evier", 'fr', false, /^Compris, c’est pour la plomberie/],
     ['عندي مشكل فل لافابو', 'derja', true, /^شنوّة المشكل بالضبط/],
-    ['3andi mochkla fel robinet', 'derja', false, /^Fhemtek, 3andek mochkla fl plombier/],
+    ['3andi mochkla fel robinet', 'derja', false, /^Fhemtek, 3andek mochkla fl sabbela\./],
     ['my sink is leaking', 'en', false, /^Got it, this is about plumbing/],
     ['عندي تسرب ماء تحت الحوض', 'ar', true, /^فهمت، الأمر يتعلق بالسباكة/],
   ] as const)('"%s" → %s', (message, language, arabic, template) => {
@@ -477,7 +477,7 @@ describe('keywordFallback: the question has quick replies of the main trades', (
 
   it('uses the four chips chosen by Malek in derja with Arabic letters, word for word', () => {
     expect(keywordFallback('شنوة نعمل').quickReplies).toEqual([
-      'نستحق البلومبي',
+      'عندي مشكل فل ماء',
       'اليكتريسيان',
       'صلاح كليماتيزور',
       'صلاح الكوب',
@@ -527,5 +527,210 @@ describe('keywordFallback: the question has quick replies of the main trades', (
 
     expect(answer.action).toBe('suggest_providers');
     expect(answer.quickReplies ?? []).toEqual([]);
+  });
+});
+
+// The conversation: a message that names no trade keeps the trade of the previous message of the client.
+describe('keywordFallback: the trade of the previous message', () => {
+  it('keeps plumbing for "Fl koujina" after "3andi mochkla fl sabbela"', () => {
+    const answer = keywordFallback('Fl koujina', '3andi mochkla fl sabbela');
+
+    expect(answer.action).toBe('suggest_providers');
+    expect(answer.category).toBe('plumbing');
+    expect(answer.language).toBe('derja');
+    expect(answer.reply).toMatch(/^Fhemtek, 3andek mochkla fl sabbela\./);
+  });
+
+  it('keeps the trade for an answer to a question such as "Ycharcher barcha"', () => {
+    const answer = keywordFallback('L mee fayedh barcha', '3andi mochkla fl dhaw');
+
+    // The new message names plumbing itself, so it wins over the electricity of the message before.
+    expect(answer.category).toBe('plumbing');
+  });
+
+  it('lets a new message with its own trade win', () => {
+    const answer = keywordFallback('3andi mochkla fl dhaw', '3andi mochkla fl mee');
+
+    expect(answer.category).toBe('electricity');
+  });
+
+  it('does not bring the old trade back for a greeting or a thanks', () => {
+    for (const greeting of ['Bonjour', 'Merci', 'عسلامة', 'Hello']) {
+      const answer = keywordFallback(greeting, '3andi mochkla fl mee');
+      expect(answer.action, greeting).toBe('ask_more');
+      expect(answer.category, greeting).toBeNull();
+    }
+  });
+
+  it('asks what the problem is when neither message names a trade', () => {
+    expect(keywordFallback('Fl koujina', 'chnowa na3mel').action).toBe('ask_more');
+    expect(keywordFallback('Fl koujina').action).toBe('ask_more');
+  });
+
+  it('writes the reply in the script of the NEW message', () => {
+    const answer = keywordFallback('فل الكوجينة', '3andi mochkla fl mee');
+
+    expect(answer.category).toBe('plumbing');
+    expect(ARABIC.test(answer.reply)).toBe(true);
+  });
+
+  it('does not look at the previous message for a danger', () => {
+    const answer = keywordFallback('Fl koujina', 'famma ri7et gaz fel dar');
+
+    expect(answer.urgency).toBe('normal');
+  });
+});
+
+// The wording chosen by Malek.
+describe('keywordFallback: the derja wording', () => {
+  it('says "fl mee" for a plumbing problem, in both scripts, and "3andek" / "عندك" in the reply', () => {
+    expect(keywordFallback('3andi mochkla fl mee').reply).toMatch(
+      /^Fhemtek, 3andek mochkla fl mee\. /,
+    );
+    expect(keywordFallback('عندي مشكل فل ماء').reply).toMatch(/^فهمتك، عندك مشكل فل ماء\. /);
+  });
+
+  it('says "sabbela" / "سبّالة" for the tap, the sink and the drain only', () => {
+    expect(keywordFallback('3andi mochkla: l sabbela mtblokia').reply).toMatch(/fl sabbela\./);
+    expect(keywordFallback('3andi mochkla fl robinet').reply).toMatch(/fl sabbela\./);
+    expect(keywordFallback('عندي مشكل: السبّالة مبلوكية').reply).toMatch(/فل سبّالة\./);
+    expect(keywordFallback('l mee ma7abch yahbt').reply).toMatch(/fl mee\./);
+  });
+
+  it.each([
+    ['mee', 'plumbing'],
+    ['ماء', 'plumbing'],
+    ['ماي', 'plumbing'],
+    ['l mee fayedh', 'plumbing'],
+    ['الماء فايض', 'plumbing'],
+    ['y9atter', 'plumbing'],
+    ['الماء يقطر', 'plumbing'],
+    ['l sabbela mtblokia', 'plumbing'],
+    ['السبّالة مبلوكية', 'plumbing'],
+    ['l mee ma7abch yahbt', 'plumbing'],
+    ['الماء ما حبش يهبط', 'plumbing'],
+    ['ycharcher', 'plumbing'],
+    ['يشرشر', 'plumbing'],
+    ['yetna9a9', 'plumbing'],
+  ])('finds the trade of "%s"', (message, category) => {
+    expect(keywordFallback(message).category).toBe(category);
+  });
+
+  it('names no person as the place of a problem: no "fl plombier" or "فل بلومبي" anywhere', () => {
+    const messages = [
+      '3andi mochkla fl mee',
+      '3andi mochkla fl dhaw',
+      '3andi mochkla fl climatiseur',
+      '3andi mochkla fl 9fal',
+      '3andi mochkla fl najjar',
+      '3andi mochkla fl dohn',
+      '3andi mochkla fl nadhafa',
+      '3andi mochkla fl frigo',
+      'عندي مشكل فل ماء',
+      'عندي مشكل فل ضو',
+      'عندي مشكل فل كليماتيزور',
+      'عندي مشكل فل نجارة',
+      'Bonjour',
+      'chnowa na3mel',
+      'شنوة نعمل',
+    ];
+    for (const message of messages) {
+      const answer = keywordFallback(message);
+      const texts = [answer.reply, ...(answer.quickReplies ?? [])];
+      for (const text of texts) {
+        expect(text, message).not.toMatch(/fl plombier|فل بلومبي|فل البلومبي|في البلومبي/i);
+        expect(text, message).not.toMatch(/fl (?:najjar|femme de menage)/i);
+      }
+    }
+  });
+
+  it('uses "3andek" / "عندك" in the replies of the bot and "3andi" / "عندي" only in the chips', () => {
+    for (const message of [
+      '3andi mochkla fl mee',
+      'عندي مشكل فل ماء',
+      'chnowa na3mel',
+      'شنوة نعمل',
+    ]) {
+      const answer = keywordFallback(message);
+      expect(answer.reply, message).not.toMatch(/3andi\b|عندي/);
+    }
+    expect(keywordFallback('chnowa na3mel').quickReplies).toContain('3andi mochkla fl mee');
+    expect(keywordFallback('شنوة نعمل').quickReplies).toContain('عندي مشكل فل ماء');
+  });
+
+  it('names what the client mentioned, not the trade, with the closing of Malek', () => {
+    expect(keywordFallback('3andi mochkla fl mee').reply).toBe(
+      'Fhemtek, 3andek mochkla fl mee. Hethom el plombiers elli 9rab lik, akhtar we7ed w reservi.',
+    );
+    expect(keywordFallback('3andi mochkla fl chobbek w dolab').reply).toMatch(
+      /^Fhemtek, 3andek mochkla fl chobbek\. Hethom el najjara elli 9rab lik, akhtar we7ed w reservi\.$/,
+    );
+    expect(keywordFallback('dolab 3andi mochkla fl lou7').reply).toMatch(/fl dolab\./);
+    expect(keywordFallback('3andi mochkla fl chobbek').reply).toMatch(/fl chobbek\./);
+    expect(keywordFallback('3andi mochkla fl lou7').reply).toMatch(/fl lou7\./);
+    expect(keywordFallback('3andi mochkla fl nejjara').reply).toMatch(/fl nejjara\./);
+    expect(keywordFallback('3andi mochkla fl nadhafa').reply).toBe(
+      'Fhemtek, t7eb tnadhef l dar. Hethom elli ynadhfou 9rab lik, akhtar we7ed w reservi.',
+    );
+  });
+
+  it('names the repairers and painters as Malek wrote them, never "techniciens"', () => {
+    const reply = (message: string) => keywordFallback(message).reply;
+
+    expect(reply('3andi mochkla fl climatiseur')).toBe(
+      'Fhemtek, 3andek mochkla fl climatiseur. Hethom salle7in l climatiseur elli 9rab lik, akhtar we7ed w reservi.',
+    );
+    expect(reply('الكليماتيزور ما يبردش')).toContain(
+      'هذوما صلّاحين الكليماتيزور القراب ليك، اختار واحد و ريزرفي.',
+    );
+    expect(reply('3andi mochkla fl frigo')).toContain('Hethom salle7in l frigidaire elli 9rab lik');
+    expect(reply('el ghassala ma tkhdemch')).toContain('Hethom salle7in l machine elli 9rab lik');
+    expect(reply('3andi mochkla fl electromenager')).toContain(
+      'Hethom salle7in l electromenager elli 9rab lik',
+    );
+    expect(reply('الفريجيدار ما يبردش')).toContain('هذوما صلّاحين الفريجيدار القراب ليك');
+    expect(reply('عندي مشكل فل إلكترومينجي')).toContain('هذوما صلّاحين الإلكترومينجي القراب ليك');
+    expect(reply('3andi mochkla fl 9fal')).toContain('Hethom salle7in l kweb elli 9rab lik');
+    expect(reply('عندي مشكل فل قفل')).toContain('هذوما صلّاحين الكوب القراب ليك');
+    expect(reply('n7eb nedhen l salon')).toBe(
+      'Fhemtek, t7eb tedhen l salon. Hethom el dahhena elli 9rab lik, akhtar we7ed w reservi.',
+    );
+    expect(reply('نحب ندهن الصالون')).toBe(
+      'فهمتك، تحب تدهن الصالون. هذوما الدهّانة القراب ليك، اختار واحد و ريزرفي.',
+    );
+    for (const message of [
+      '3andi mochkla fl climatiseur',
+      '3andi mochkla fl frigo',
+      '3andi mochkla fl 9fal',
+      'n7eb nedhen l 7it',
+      'عندي مشكل فل كليماتيزور',
+      'عندي مشكل فل قفل',
+    ]) {
+      expect(reply(message), message).not.toMatch(/techniciens|تقنيين|tnasseb/);
+    }
+  });
+
+  it('closes every derja suggestion with "akhtar we7ed w reservi" / "اختار واحد و ريزرفي"', () => {
+    for (const message of [
+      '3andi mochkla fl mee',
+      '3andi mochkla fl dhaw',
+      '3andi mochkla fl climatiseur',
+      '3andi mochkla fl 9fal',
+      '3andi mochkla fl dohn',
+      '3andi mochkla fl frigo',
+      '3andi mochkla fl nejjara',
+      '3andi mochkla fl nadhafa',
+    ]) {
+      expect(keywordFallback(message).reply, message).toMatch(/, akhtar we7ed w reservi\.$/);
+      expect(keywordFallback(message).reply, message).toMatch(/ elli (?:ynadhfou )?9rab lik/);
+      expect(keywordFallback(message).reply, message).not.toMatch(/a3mel l 7ajz|ekhtar wa7ed/);
+    }
+    expect(keywordFallback('عندي مشكل فل نضافة').reply).toBe(
+      'فهمتك، تحب تنظّف الدار. هذوما اللي ينظّفو القراب ليك، اختار واحد و ريزرفي.',
+    );
+    for (const message of ['عندي مشكل فل ماء', 'عندي مشكل فل ضو', 'عندي مشكل فل نضافة']) {
+      expect(keywordFallback(message).reply, message).toMatch(/اختار واحد و ريزرفي\.$/);
+      expect(keywordFallback(message).reply, message).not.toMatch(/اعمل الحجز/);
+    }
   });
 });

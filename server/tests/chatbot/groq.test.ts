@@ -172,6 +172,45 @@ describe('callGroq: the answer', () => {
     expect(http.fetch).toHaveBeenCalledTimes(2);
   });
 
+  // Groq answers 400 `json_validate_failed` when the model wrote a plain text instead of a JSON object.
+  const jsonValidateFailed = () =>
+    new Response(
+      JSON.stringify({
+        error: {
+          message: 'Failed to generate JSON.',
+          type: 'invalid_request_error',
+          code: 'json_validate_failed',
+          failed_generation: 'Fhemtek. Chnowa ysir bedhabt ?',
+        },
+      }),
+      { status: 400 },
+    );
+
+  it('treats a 400 json_validate_failed as an invalid answer, asks again once and returns the second', async () => {
+    http.fetch.mockResolvedValueOnce(jsonValidateFailed()).mockResolvedValueOnce(completion(GOOD));
+
+    expect(await callGroq(contents)).toEqual(GOOD);
+    expect(http.fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it('fails with invalid_reply, not request_failed, when the second answer is a json_validate_failed too', async () => {
+    http.fetch.mockImplementation(async () => jsonValidateFailed());
+
+    const error = await failureOf(callGroq(contents));
+
+    expect(error.kind).toBe('invalid_reply');
+    expect(http.fetch).toHaveBeenCalledTimes(LLM_ATTEMPTS);
+  });
+
+  it('does not keep the text the model wrote (failed_generation) in the error', async () => {
+    http.fetch.mockImplementation(async () => jsonValidateFailed());
+
+    const error = await failureOf(callGroq(contents));
+
+    expect(JSON.stringify(error)).not.toContain('Chnowa');
+    expect(error.message).not.toContain('Chnowa');
+  });
+
   it.each([
     ['a category that does not exist', { ...GOOD, category: 'gardening' }],
     ['a missing field', { reply: 'Bonjour', category: null, urgency: 'low', action: 'answer' }],

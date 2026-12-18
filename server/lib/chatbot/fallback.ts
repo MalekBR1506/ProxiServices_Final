@@ -1,4 +1,4 @@
-import { findCategory, normalizeText } from './categories';
+import { findCategory, matchCategories, normalizeText } from './categories';
 import { detectDanger, type Danger, type DangerKind } from './danger';
 import type { CategorySlug, ChatLanguage, ChatReply } from './types';
 
@@ -50,8 +50,12 @@ const DERJA_ARABIC_WORDS = new Set(
     'مشكل',
     'فل',
     'لافابو',
-    // Words of the derja vocabulary chosen by Malek (leak, tap, kitchen) and of the new quick replies.
+    // Words of the derja vocabulary chosen by Malek (leak, tap, kitchen, blocked drain) and of the quick
+    // replies. "يقطر" and "يهبط" are not here: standard Arabic says them too.
     'يشرشر',
+    'فايض',
+    'مبلوكية',
+    'ماي',
     'سبالة',
     'كوجينة',
     'البلومبي',
@@ -65,6 +69,7 @@ const DERJA_ARABIC_WORDS = new Set(
     'شوية',
     'ضو',
     'هاو',
+    'هذوما',
     'فما',
     'نجم',
     'كيفاش',
@@ -82,8 +87,12 @@ const DERJA_NEGATION_WORD = 'ما';
 
 const DERJA_LATIN_WORDS = new Set([
   'chnowa',
-  // The derja vocabulary chosen by Malek: leak, water, tap, kitchen, "in".
+  // The derja vocabulary chosen by Malek: it overflows, it drips, blocked drain, water, tap, kitchen, "in".
   'ycharcher',
+  'yetna9a9',
+  'fayedh',
+  'mtblokia',
+  'yahbt',
   'mee',
   'sabbela',
   'koujina',
@@ -312,12 +321,14 @@ const HURT_ONLY: Record<Script, string> = {
 // How the trade is called, in each script. Typed on the categories of the seed: a new category is a
 // type error here until it has its names.
 const TRADE_NAMES: Record<CategorySlug, Record<Script, string>> = {
+  // In derja the place of a plumbing problem is the water ("fl mee" / "فل ماء"), never the plombier: he is
+  // the person, not the place. The tap, the sink and the drain have their own name (TAP_NAMES).
   plumbing: {
     fr: 'plomberie',
     en: 'plumbing',
     ar: 'السباكة',
-    derjaAr: 'البلومبري',
-    derjaLatin: 'plombier',
+    derjaAr: 'ماء',
+    derjaLatin: 'mee',
   },
   electricity: {
     fr: 'électricité',
@@ -338,7 +349,7 @@ const TRADE_NAMES: Record<CategorySlug, Record<Script, string>> = {
     en: 'carpentry',
     ar: 'النجارة',
     derjaAr: 'النجارة',
-    derjaLatin: 'najjar',
+    derjaLatin: 'nejjara',
   },
   painting: {
     fr: 'peinture',
@@ -352,7 +363,7 @@ const TRADE_NAMES: Record<CategorySlug, Record<Script, string>> = {
     en: 'cleaning',
     ar: 'التنظيف',
     derjaAr: 'التنظيف',
-    derjaLatin: 'femme de menage',
+    derjaLatin: 'nadhafa',
   },
   locksmith: {
     fr: 'serrurerie',
@@ -370,29 +381,198 @@ const TRADE_NAMES: Record<CategorySlug, Record<Script, string>> = {
   },
 };
 
-// Who the client is shown, in derja in Latin letters: the French word of the trade, plural.
-const PROVIDER_NAMES: Record<CategorySlug, string> = {
-  plumbing: 'plombiers',
-  electricity: 'electriciens',
-  'ac-repair': 'techniciens clim',
-  carpentry: 'menuisiers',
-  painting: 'dahhena',
-  cleaning: 'agents de nettoyage',
-  locksmith: 'salle7in l kweb',
-  appliances: 'techniciens electromenager',
+// A problem with the tap, the sink or the drain is "fl sabbela" / "فل سبّالة" (never the default word of a
+// plumbing problem: that one is "fl mee").
+const TAP_NAMES: Record<'derjaAr' | 'derjaLatin', string> = {
+  derjaAr: 'سبّالة',
+  derjaLatin: 'sabbela',
+};
+const TAP_WORDS = new Set(
+  [
+    'sabbela',
+    'robinet',
+    'robini',
+    'mtblokia',
+    'سبالة',
+    'روبيني',
+    'روبينيه',
+    'حنفية',
+    'مبلوكية',
+  ].map(normalizeText),
+);
+
+// true when the text speaks of the tap, the sink or the drain.
+function mentionsTap(text: string): boolean {
+  return normalizeText(text)
+    .split(' ')
+    .some((token) => TAP_WORDS.has(token) || TAP_WORDS.has(token.replace(ARABIC_PREFIX, '')));
+}
+
+// What the problem is "in", for the replies: the trade, or the tap for a plumbing problem with it. In derja
+// in Arabic letters the preposition comes with it: "فل ماء" and "فل سبّالة" for plumbing, "في الضو" for the
+// other trades.
+function tradeName(category: CategorySlug, script: Script, subject: string): string {
+  if (script === 'derjaAr') {
+    if (category !== 'plumbing') return `في ${TRADE_NAMES[category].derjaAr}`;
+    return `فل ${mentionsTap(subject) ? TAP_NAMES.derjaAr : TRADE_NAMES.plumbing.derjaAr}`;
+  }
+  if (script === 'derjaLatin' && category === 'plumbing' && mentionsTap(subject)) {
+    return TAP_NAMES.derjaLatin;
+  }
+  return TRADE_NAMES[category][script];
+}
+
+// What the client named, found in their message: the object of the work (a room or a wall to paint, an
+// appliance). `map` goes from the normalised word to the name shown in the reply.
+function namedWord(map: Map<string, string>, text: string): string | null {
+  for (const token of normalizeText(text).split(' ')) {
+    const name = map.get(token) ?? map.get(token.replace(ARABIC_PREFIX, ''));
+    if (name) return name;
+  }
+  return null;
+}
+const wordMap = (pairs: string[][]) =>
+  new Map(pairs.map(([word, name]) => [normalizeText(word), name]));
+
+// Painting: "t7eb tedhen l salon" / "تحب تدهن الصالون": the room or the wall the client named.
+const PAINT_OBJECTS = {
+  derjaLatin: wordMap([
+    ['salon', 'l salon'],
+    ['chambre', 'l chambre'],
+    ['koujina', 'l koujina'],
+    ['7it', 'l 7it'],
+    ['facade', 'l facade'],
+    ['dar', 'l dar'],
+  ]),
+  derjaAr: wordMap([
+    ['صالون', 'الصالون'],
+    ['سالون', 'الصالون'],
+    ['شمبر', 'الشمبر'],
+    ['كوجينة', 'الكوجينة'],
+    ['حيط', 'الحيط'],
+    ['دار', 'الدار'],
+  ]),
 };
 
-const SUGGEST: Record<Script, (trade: string, providers: string) => string> = {
+// Appliances: the repairers are named after the appliance of the client ("salle7in l frigidaire").
+const APPLIANCE_OBJECTS = {
+  derjaLatin: wordMap([
+    ['frigo', 'frigidaire'],
+    ['frigidaire', 'frigidaire'],
+    ['frigider', 'frigidaire'],
+    ['machine', 'machine'],
+    ['machina', 'machine'],
+    ['ghassala', 'machine'],
+    ['four', 'four'],
+  ]),
+  derjaAr: wordMap([
+    ['فريجيدار', 'الفريجيدار'],
+    ['فريجيدير', 'الفريجيدار'],
+    ['فريجو', 'الفريجيدار'],
+    ['ماشينة', 'الماشينة'],
+    ['ماشينه', 'الماشينة'],
+    ['فور', 'الفور'],
+  ]),
+};
+
+// Who the client is shown, in derja in Latin letters: "Hethom" and this, then ", akhtar we7ed w reservi".
+// Never "techniciens": the repairers are "salle7in l ...".
+function providerNameLatin(category: CategorySlug, subject: string): string {
+  switch (category) {
+    case 'plumbing':
+      return 'el plombiers elli 9rab lik';
+    case 'electricity':
+      return 'el electriciens elli 9rab lik';
+    case 'ac-repair':
+      return 'salle7in l climatiseur elli 9rab lik';
+    case 'carpentry':
+      return 'el najjara elli 9rab lik';
+    case 'painting':
+      return 'el dahhena elli 9rab lik';
+    case 'cleaning':
+      return 'elli ynadhfou 9rab lik';
+    case 'locksmith':
+      return 'salle7in l kweb elli 9rab lik';
+    case 'appliances':
+      return `salle7in l ${namedWord(APPLIANCE_OBJECTS.derjaLatin, subject) ?? 'electromenager'} elli 9rab lik`;
+  }
+}
+
+// The same closing in derja in Arabic letters: "هذوما [the trade] القراب ليك".
+function providerNameArabic(category: CategorySlug, subject: string): string {
+  switch (category) {
+    case 'plumbing':
+      return 'هذوما البلومبية القراب ليك';
+    case 'electricity':
+      return 'هذوما الإلكتريسيانات القراب ليك';
+    case 'ac-repair':
+      return 'هذوما صلّاحين الكليماتيزور القراب ليك';
+    case 'carpentry':
+      return 'هذوما النجّارة القراب ليك';
+    case 'painting':
+      return 'هذوما الدهّانة القراب ليك';
+    case 'cleaning':
+      return 'هذوما اللي ينظّفو القراب ليك';
+    case 'locksmith':
+      return 'هذوما صلّاحين الكوب القراب ليك';
+    case 'appliances':
+      return `هذوما صلّاحين ${namedWord(APPLIANCE_OBJECTS.derjaAr, subject) ?? 'الإلكترومينجي'} القراب ليك`;
+  }
+}
+
+// Carpentry in derja in Latin letters names the OBJECT the client spoke of ("fl beb", "fl chobbek", "fl
+// lou7"), not the trade. Without one of these words it falls back to the name of the trade.
+const CARPENTRY_OBJECTS = new Map(
+  [
+    ['beb', 'beb'],
+    ['bab', 'beb'],
+    ['chobbek', 'chobbek'],
+    ['chebbek', 'chobbek'],
+    ['lou7', 'lou7'],
+    ['dolab', 'dolab'],
+    ['armoire', 'armoire'],
+    ['placard', 'placard'],
+    ['meuble', 'meuble'],
+    ['parquet', 'parquet'],
+  ].map(([word, name]) => [normalizeText(word), name]),
+);
+
+function namedCarpentryObject(text: string): string | null {
+  for (const token of normalizeText(text).split(' ')) {
+    const object = CARPENTRY_OBJECTS.get(token);
+    if (object) return object;
+  }
+  return null;
+}
+
+// The first part of the reply in derja in Latin letters: what the client mentioned, not the trade
+// ("3andek mochkla fl mee", "3andek mochkla fl chobbek", "t7eb tnadhef l dar").
+function paintObject(script: 'derjaLatin' | 'derjaAr', subject: string): string {
+  const object = namedWord(PAINT_OBJECTS[script], subject);
+  return object ? ` ${object}` : '';
+}
+
+function derjaLatinProblem(category: CategorySlug, subject: string): string {
+  if (category === 'cleaning') return 't7eb tnadhef l dar';
+  if (category === 'painting') {
+    return `t7eb tedhen${paintObject('derjaLatin', subject)}`;
+  }
+  if (category === 'carpentry') {
+    return `3andek mochkla fl ${namedCarpentryObject(subject) ?? TRADE_NAMES.carpentry.derjaLatin}`;
+  }
+  return `3andek mochkla fl ${tradeName(category, 'derjaLatin', subject)}`;
+}
+
+const SUGGEST: Record<Script, (what: string, who: string) => string> = {
   fr: (trade) =>
     `Compris, c’est pour la ${trade}. Je vous montre les professionnels proches de chez vous : choisissez-en un et confirmez votre demande.`,
   en: (trade) =>
     `Got it, this is about ${trade}. I will show you the providers near you: choose one and confirm your request.`,
   ar: (trade) =>
     `فهمت، الأمر يتعلق ب${trade}. سأعرض لك المختصين القريبين منك، اختر واحدا وأكد طلبك.`,
-  derjaAr: (trade) =>
-    `فهمتك، عندك مشكل في ${trade}. هاو الصنايعية القراب ليك، اختار واحد واعمل الحجز.`,
-  derjaLatin: (trade, providers) =>
-    `Fhemtek, 3andek mochkla fl ${trade}. Hethom ${providers} 9rab lik, ekhtar wa7ed w a3mel l 7ajz.`,
+  // `what` is what the client mentioned and `who` the providers that are shown (see suggestParts).
+  derjaAr: (what, who) => `فهمتك، ${what}. ${who}، اختار واحد و ريزرفي.`,
+  derjaLatin: (what, who) => `Fhemtek, ${what}. Hethom ${who}, akhtar we7ed w reservi.`,
 };
 
 const ASK_MORE: Record<Script, string> = {
@@ -410,10 +590,11 @@ const QUICK_REPLIES: Record<Script, string[]> = {
   fr: ['Plomberie', 'Électricité', 'Climatisation', 'Serrurerie'],
   en: ['Plumbing', 'Electricity', 'Air conditioning', 'Locksmith'],
   ar: ['سباكة', 'كهرباء', 'تكييف', 'أقفال'],
-  // Chosen by Malek: each one holds a keyword of its trade (البلومبي, اليكتريسيان, كليماتيزور, الكوب).
-  derjaAr: ['نستحق البلومبي', 'اليكتريسيان', 'صلاح كليماتيزور', 'صلاح الكوب'],
+  // Chosen by Malek: each one holds a keyword of its trade (ماء, اليكتريسيان, كليماتيزور, الكوب). The client
+  // speaks, so "عندي" / "3andi" (the replies of the bot say "عندك" / "3andek").
+  derjaAr: ['عندي مشكل فل ماء', 'اليكتريسيان', 'صلاح كليماتيزور', 'صلاح الكوب'],
   derjaLatin: [
-    '3andi mochkla fl sabbela',
+    '3andi mochkla fl mee',
     '3andi mochkla fl dhaw',
     '3andi mochkla fl climatiseur',
     '3andi mochkla fl 9fal',
@@ -423,6 +604,52 @@ const QUICK_REPLIES: Record<Script, string[]> = {
 // ---------------------------------------------------------------------------------------------
 // The answer
 // ---------------------------------------------------------------------------------------------
+
+// The two parts of a suggestion: what the client mentioned, and who is shown. In French, English and
+// Arabic the second part is not used. Cleaning has its own sentence in both derja scripts.
+function suggestParts(category: CategorySlug, script: Script, subject: string): [string, string] {
+  if (script === 'derjaLatin') {
+    return [derjaLatinProblem(category, subject), providerNameLatin(category, subject)];
+  }
+  if (script === 'derjaAr') {
+    const who = providerNameArabic(category, subject);
+    if (category === 'cleaning') return ['تحب تنظّف الدار', who];
+    if (category === 'painting') return [`تحب تدهن${paintObject('derjaAr', subject)}`, who];
+    return [`عندك مشكل ${tradeName(category, script, subject)}`, who];
+  }
+  return [tradeName(category, script, subject), ''];
+}
+
+// Hello, thanks: no information about the problem, so the earlier trade is not brought back by it.
+const GREETING_WORDS = new Set(
+  [
+    'bonjour',
+    'bonsoir',
+    'salut',
+    'coucou',
+    'hello',
+    'hi',
+    'hey',
+    'merci',
+    'thanks',
+    'salam',
+    'aaslema',
+    'aslema',
+    'ahla',
+    'marhba',
+    'chokran',
+    'مرحبا',
+    'اهلا',
+    'سلام',
+    'عسلامة',
+    'شكرا',
+  ].map(normalizeText),
+);
+
+function isGreeting(message: string): boolean {
+  const tokens = normalizeText(message).split(' ').filter(Boolean);
+  return tokens.length > 0 && tokens.every((token) => GREETING_WORDS.has(token));
+}
 
 function emergencyReply(danger: Danger, script: Script): string {
   if (danger.kind === 'hurt') return HURT_ONLY[script];
@@ -438,7 +665,7 @@ function emergencyReply(danger: Danger, script: Script): string {
 
 // The fallback reply to the (already masked) message of the client. It never fails and never calls
 // anything: the same message always gets the same reply.
-export function keywordFallback(message: string): ChatReply {
+export function keywordFallback(message: string, previousUserMessage?: string): ChatReply {
   const script = detectScript(message);
   const language = LANGUAGE_OF[script];
 
@@ -448,10 +675,22 @@ export function keywordFallback(message: string): ChatReply {
     return { reply, category: null, urgency: 'urgent', action: 'answer', language, safety: 'ok' };
   }
 
-  const category = findCategory(message);
+  // The category of the message. When the message names no trade at all ("Fl koujina", "Ycharcher barcha"),
+  // the one of the previous message of the client is kept, as a person would understand it. A message that
+  // names a trade wins, and a greeting does not bring an old trade back.
+  let category = findCategory(message);
+  let subject = message;
+  if (
+    previousUserMessage !== undefined &&
+    matchCategories(message).length === 0 &&
+    !isGreeting(message)
+  ) {
+    category = findCategory(previousUserMessage);
+    subject = previousUserMessage;
+  }
   if (category) {
     return {
-      reply: SUGGEST[script](TRADE_NAMES[category][script], PROVIDER_NAMES[category]),
+      reply: SUGGEST[script](...suggestParts(category, script, subject)),
       category,
       urgency: 'normal',
       action: 'suggest_providers',
