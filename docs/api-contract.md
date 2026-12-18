@@ -1114,6 +1114,47 @@ count can be up to an hour old. No request body. Success: `200`.
 }
 ```
 
+## Favourites
+
+| Method   | Path                           | Who can call it |
+| -------- | ------------------------------ | --------------- |
+| `GET`    | `/api/favourites`              | Client          |
+| `PUT`    | `/api/favourites/{providerId}` | Client          |
+| `DELETE` | `/api/favourites/{providerId}` | Client          |
+
+The providers the **logged-in client** saved. The owner is found from the token. A provider or an admin
+gets `403 FORBIDDEN`, a request without a valid token gets `401 UNAUTHENTICATED`. `{providerId}` is the ID
+of the provider **profile** (the same id as `GET /api/providers/{id}`). Every answer is
+`Cache-Control: no-store`.
+
+### List my favourites
+
+`GET /api/favourites?page=1&limit=20`. `page` and `limit` follow [Pagination](#pagination). Newest
+favourite first. Success: `200` with `{ "items": [...], "page": 1, "limit": 20, "total": 2 }`. Each item is
+**the same object as an item of `GET /api/providers`** (see [Public provider](#public-provider)): the
+name, bio, delegation, position, rating, categories and services, never the phone or the email.
+
+Only providers that are **listed** appear (an `APPROVED` provider with at least one service): a favourite
+whose provider was suspended or has no service any more is kept but not shown, and `total` does not count
+it. It shows again if the provider is listed again. An empty list is `{ "items": [], "page": 1, "limit": 20,
+"total": 0 }`, not an error. A bad `page` or `limit` is a `400 VALIDATION_ERROR`.
+
+### Save a provider
+
+`PUT /api/favourites/{providerId}`. No body. Success: `200` with `{ "providerId": "cm4pp0001", "favourite":
+true }`. It is **idempotent**: saving a provider that is already a favourite is still `200`, and there is still
+only one favourite.
+
+| Error           | When                                                                                                              |
+| --------------- | ----------------------------------------------------------------------------------------------------------------- |
+| 404 `NOT_FOUND` | The provider does not exist or is not listed (`PENDING`, `SUSPENDED`, no service), like `GET /api/providers/{id}` |
+
+### Remove a favourite
+
+`DELETE /api/favourites/{providerId}`. No body. Success: `200` with `{ "providerId": "cm4pp0001",
+"favourite": false }`. It is **idempotent**: removing a provider that is not a favourite, or that does not
+exist any more, is still `200`. A client can only remove their own favourites.
+
 ## Database fields
 
 **Status: agreed with Rania (schema owner) on 2026-12-01.**
