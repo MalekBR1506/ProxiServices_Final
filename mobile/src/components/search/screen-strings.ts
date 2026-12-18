@@ -1,0 +1,225 @@
+import type { AppLocale, PluralForm } from '@/lib/locale';
+
+// Texts of the search screen in the three languages of the app ({n}, {rating}, {delegation} are
+// replaced). The Arabic texts should be read by a native speaker before release.
+export type ScreenStrings = {
+  placeholder: string;
+  back: string;
+  clearField: string;
+  filters: string;
+  noteChip: string;
+  nearChip: string;
+  priceChip: string;
+  sortLabels: { rating: string; price: string; distance: string };
+  viewLabel: string;
+  viewList: string;
+  viewMap: string;
+  count: Record<PluralForm, string>;
+  inDelegation: string;
+  mapTitle: string;
+  mapText: string;
+  loading: string;
+  emptyTitle: string;
+  emptyText: string;
+  resetFilters: string;
+  error: string;
+  retry: string;
+  recentTitle: string;
+  recentClear: string;
+  recentClearLabel: string;
+  recentRow: string;
+  loadingMore: string;
+  moreError: string;
+  position: {
+    loading: string;
+    denied: string;
+    blocked: string;
+    failed: string;
+    allow: string;
+    settings: string;
+  };
+  sheet: {
+    title: string;
+    close: string;
+    category: string;
+    delegation: string;
+    radius: string;
+    sort: string;
+    sortDefault: string;
+    radiusAny: string;
+    radiusOption: string;
+    apply: string;
+    reset: string;
+  };
+};
+
+export const searchScreenStrings: Record<AppLocale, ScreenStrings> = {
+  fr: {
+    placeholder: 'Rechercher un artisan',
+    back: 'Retour',
+    clearField: 'Effacer la recherche',
+    filters: 'Filtres',
+    noteChip: 'Note {rating}+',
+    nearChip: 'Moins de {n} km',
+    priceChip: 'Prix',
+    sortLabels: { rating: 'Mieux notés', price: 'Prix bas', distance: 'Plus proches' },
+    viewLabel: 'Affichage',
+    viewList: 'Liste',
+    viewMap: 'Carte',
+    count: {
+      zero: 'Aucun artisan',
+      one: '1 artisan',
+      two: '{n} artisans',
+      few: '{n} artisans',
+      other: '{n} artisans',
+    },
+    inDelegation: 'à {delegation}',
+    mapTitle: 'Carte bientôt disponible',
+    mapText: 'Utilisez la liste pour le moment.',
+    loading: 'Recherche en cours',
+    emptyTitle: 'Aucun artisan trouvé',
+    emptyText: 'Essayez d’autres mots ou retirez un filtre.',
+    resetFilters: 'Réinitialiser les filtres',
+    error: 'Impossible de charger les artisans.',
+    retry: 'Réessayer',
+    recentTitle: 'Recherches récentes',
+    recentClear: 'Effacer',
+    recentClearLabel: 'Effacer les recherches récentes',
+    recentRow: 'Rechercher à nouveau : {q}',
+    loadingMore: 'Chargement des artisans suivants',
+    moreError: 'Impossible de charger la suite.',
+    position: {
+      loading: 'Recherche de votre position…',
+      denied: 'Autorisez la position pour filtrer ou trier par distance.',
+      blocked: 'La position est refusée. Activez-la dans les réglages pour filtrer par distance.',
+      failed: 'Votre position est introuvable pour le moment.',
+      allow: 'Autoriser',
+      settings: 'Ouvrir les réglages',
+    },
+    sheet: {
+      title: 'Filtres',
+      close: 'Fermer',
+      category: 'Métier',
+      delegation: 'Quartier',
+      radius: 'Rayon',
+      sort: 'Tri',
+      sortDefault: 'Par défaut',
+      radiusAny: 'Sans limite',
+      radiusOption: '{n} km',
+      apply: 'Appliquer',
+      reset: 'Réinitialiser',
+    },
+  },
+  en: {
+    placeholder: 'Search for an artisan',
+    back: 'Back',
+    clearField: 'Clear the search',
+    filters: 'Filters',
+    noteChip: 'Rating {rating}+',
+    nearChip: 'Under {n} km',
+    priceChip: 'Price',
+    sortLabels: { rating: 'Top rated', price: 'Lowest price', distance: 'Nearest' },
+    viewLabel: 'View',
+    viewList: 'List',
+    viewMap: 'Map',
+    count: {
+      zero: 'No artisans',
+      one: '1 artisan',
+      two: '{n} artisans',
+      few: '{n} artisans',
+      other: '{n} artisans',
+    },
+    inDelegation: 'in {delegation}',
+    mapTitle: 'Map coming soon',
+    mapText: 'Use the list for now.',
+    loading: 'Searching',
+    emptyTitle: 'No artisans found',
+    emptyText: 'Try other words or remove a filter.',
+    resetFilters: 'Reset the filters',
+    error: 'Could not load the artisans.',
+    retry: 'Try again',
+    recentTitle: 'Recent searches',
+    recentClear: 'Clear',
+    recentClearLabel: 'Clear recent searches',
+    recentRow: 'Search again: {q}',
+    loadingMore: 'Loading more artisans',
+    moreError: 'Could not load more.',
+    position: {
+      loading: 'Finding your position…',
+      denied: 'Allow your position to filter or sort by distance.',
+      blocked: 'Your position is refused. Turn it on in the settings to filter by distance.',
+      failed: 'Your position can not be found right now.',
+      allow: 'Allow',
+      settings: 'Open settings',
+    },
+    sheet: {
+      title: 'Filters',
+      close: 'Close',
+      category: 'Trade',
+      delegation: 'Area',
+      radius: 'Distance',
+      sort: 'Sort by',
+      sortDefault: 'Default',
+      radiusAny: 'Any distance',
+      radiusOption: '{n} km',
+      apply: 'Apply',
+      reset: 'Reset',
+    },
+  },
+  ar: {
+    placeholder: 'ابحث عن حرفي أو مهنة',
+    back: 'رجوع',
+    clearField: 'مسح البحث',
+    filters: 'تصفية',
+    noteChip: 'تقييم {rating}+',
+    nearChip: 'أقل من {n} كم',
+    priceChip: 'السعر',
+    sortLabels: { rating: 'الأعلى تقييمًا', price: 'الأقل سعرًا', distance: 'الأقرب' },
+    viewLabel: 'طريقة العرض',
+    viewList: 'قائمة',
+    viewMap: 'خريطة',
+    count: {
+      zero: 'لا يوجد حرفيون',
+      one: 'حرفي واحد',
+      two: 'حرفيان',
+      few: '{n} حرفيين',
+      other: '{n} حرفيًا',
+    },
+    inDelegation: 'في {delegation}',
+    mapTitle: 'الخريطة قريبًا',
+    mapText: 'استعمل القائمة في الوقت الحالي.',
+    loading: 'جارٍ البحث',
+    emptyTitle: 'لم يتم العثور على حرفيين',
+    emptyText: 'جرّب كلمات أخرى أو أزل أحد المرشحات.',
+    resetFilters: 'إعادة ضبط المرشحات',
+    error: 'تعذّر تحميل الحرفيين.',
+    retry: 'إعادة المحاولة',
+    recentTitle: 'عمليات البحث الأخيرة',
+    recentClear: 'مسح',
+    recentClearLabel: 'مسح عمليات البحث الأخيرة',
+    recentRow: 'ابحث مرة أخرى: {q}',
+    loadingMore: 'جارٍ تحميل المزيد من الحرفيين',
+    moreError: 'تعذّر تحميل المزيد.',
+    position: {
+      loading: 'جارٍ تحديد موقعك…',
+      denied: 'اسمح بتحديد الموقع للتصفية أو الترتيب حسب المسافة.',
+      blocked: 'تم رفض الموقع. فعّله من الإعدادات للتصفية حسب المسافة.',
+      failed: 'تعذّر تحديد موقعك حاليًا.',
+      allow: 'السماح',
+      settings: 'فتح الإعدادات',
+    },
+    sheet: {
+      title: 'المرشحات',
+      close: 'إغلاق',
+      category: 'المهنة',
+      delegation: 'المنطقة',
+      radius: 'النطاق',
+      sort: 'الترتيب',
+      sortDefault: 'افتراضي',
+      radiusAny: 'بدون حد',
+      radiusOption: '{n} كم',
+      apply: 'تطبيق',
+      reset: 'إعادة ضبط',
+    },
+  },
+};

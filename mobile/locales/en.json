@@ -1,0 +1,5 @@
+{
+  "ios": {
+    "NSLocationWhenInUseUsageDescription": "ProxiService uses your location to find tradespeople near you."
+  }
+}
