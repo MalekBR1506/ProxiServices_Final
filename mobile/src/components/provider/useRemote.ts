@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { afterRefreshFailure, canRefresh } from './refresh';
+import { afterBackgroundFailure, afterRefreshFailure, canRefresh } from './refresh';
 
 type State<T> =
   { status: 'loading' } | { status: 'error'; message: string } | { status: 'ready'; data: T };
@@ -8,15 +9,20 @@ type State<T> =
 // Loads one thing from the API when the screen opens, and again on `retry`. `refresh` reloads quietly
 // (the data stays on screen; if it fails `notice` says why). `set` puts new data in place after a save,
 // an add or a delete, without asking the server again. `fetcher` and `toMessage` must be functions that
-// do not change between renders (defined at the top level of a file).
+// do not change between renders (defined at the top level of a file). With `reloadOnFocus`, the data is
+// also reloaded quietly each time the screen gets focus again (a tab that stays mounted): not at the first
+// focus, which is the first load, and the screen never goes back to the loading state.
 export function useRemote<T>(
   fetcher: (signal?: AbortSignal) => Promise<T>,
   toMessage: (error: unknown) => string,
+  reloadOnFocus = false,
 ) {
   const [state, setState] = useState<State<T>>({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [focusCount, setFocusCount] = useState(0);
+  const opened = useRef(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -25,11 +31,24 @@ export function useRemote<T>(
         if (!controller.signal.aborted) setState({ status: 'ready', data });
       },
       (error: unknown) => {
-        if (!controller.signal.aborted) setState({ status: 'error', message: toMessage(error) });
+        if (!controller.signal.aborted) {
+          setState((current) => afterBackgroundFailure(current, toMessage(error)));
+        }
       },
     );
     return () => controller.abort();
-  }, [attempt, fetcher, toMessage]);
+  }, [attempt, focusCount, fetcher, toMessage]);
+
+  useFocusEffect(
+    useCallback(() => {
+      if (!reloadOnFocus) return;
+      if (!opened.current) {
+        opened.current = true;
+        return;
+      }
+      setFocusCount((current) => current + 1);
+    }, [reloadOnFocus]),
+  );
 
   const retry = () => {
     setState({ status: 'loading' });

@@ -34,7 +34,7 @@ export default function AgendaScreen() {
     defaultSelectedDay(currentMonth(new Date()), new Date()),
   );
   const agenda = useAgenda(month, agendaStrings.failed);
-  const timeOffs = useRemote(fetchTimeOffs, loadErrorMessage);
+  const timeOffs = useRemote(fetchTimeOffs, loadErrorMessage, true);
 
   const today = tunisDate(new Date());
 
