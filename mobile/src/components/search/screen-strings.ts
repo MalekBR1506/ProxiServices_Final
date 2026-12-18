@@ -16,8 +16,11 @@ export type ScreenStrings = {
   viewMap: string;
   count: Record<PluralForm, string>;
   inDelegation: string;
-  mapTitle: string;
-  mapText: string;
+  map: {
+    label: string;
+    rating: string;
+    noReviews: string;
+  };
   loading: string;
   emptyTitle: string;
   emptyText: string;
@@ -74,8 +77,11 @@ export const searchScreenStrings: Record<AppLocale, ScreenStrings> = {
       other: '{n} artisans',
     },
     inDelegation: 'à {delegation}',
-    mapTitle: 'Carte bientôt disponible',
-    mapText: 'Utilisez la liste pour le moment.',
+    map: {
+      label: 'Carte des artisans',
+      rating: '{rating} · {n} avis',
+      noReviews: 'Pas encore d’avis',
+    },
     loading: 'Recherche en cours',
     emptyTitle: 'Aucun artisan trouvé',
     emptyText: 'Essayez d’autres mots ou retirez un filtre.',
@@ -130,8 +136,11 @@ export const searchScreenStrings: Record<AppLocale, ScreenStrings> = {
       other: '{n} artisans',
     },
     inDelegation: 'in {delegation}',
-    mapTitle: 'Map coming soon',
-    mapText: 'Use the list for now.',
+    map: {
+      label: 'Map of artisans',
+      rating: '{rating} · {n} reviews',
+      noReviews: 'No reviews yet',
+    },
     loading: 'Searching',
     emptyTitle: 'No artisans found',
     emptyText: 'Try other words or remove a filter.',
@@ -186,8 +195,11 @@ export const searchScreenStrings: Record<AppLocale, ScreenStrings> = {
       other: '{n} حرفيًا',
     },
     inDelegation: 'في {delegation}',
-    mapTitle: 'الخريطة قريبًا',
-    mapText: 'استعمل القائمة في الوقت الحالي.',
+    map: {
+      label: 'خريطة الحرفيين',
+      rating: '{rating} · {n} تقييم',
+      noReviews: 'لا توجد تقييمات بعد',
+    },
     loading: 'جارٍ البحث',
     emptyTitle: 'لم يتم العثور على حرفيين',
     emptyText: 'جرّب كلمات أخرى أو أزل أحد المرشحات.',

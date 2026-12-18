@@ -6,7 +6,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useCategories } from '@/components/home/useCategories';
 import { FilterBar } from '@/components/search/FilterBar';
 import { FiltersSheet } from '@/components/search/FiltersSheet';
-import { MapPlaceholder } from '@/components/search/MapPlaceholder';
+import { toMarkers } from '@/components/search/map';
+import { ProviderMap } from '@/components/search/ProviderMap';
 import { RecentSearches } from '@/components/search/RecentSearches';
 import { ResultsList } from '@/components/search/ResultsList';
 import { SearchBar } from '@/components/search/SearchBar';
@@ -206,7 +207,11 @@ export default function SearchScreen() {
       <ResultsList
         header={header}
         items={result.items}
-        placeholder={view === 'map' ? <MapPlaceholder text={text} /> : null}
+        placeholder={
+          view === 'map' ? (
+            <ProviderMap markers={toMarkers(result.items ?? [])} locale={locale} text={text} />
+          ) : null
+        }
         error={result.error}
         loading={result.loading}
         loadingMore={result.loadingMore}

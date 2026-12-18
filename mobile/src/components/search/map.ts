@@ -1,0 +1,56 @@
+import { GREATER_TUNIS, isValidCoordinates } from '@/components/provider/location';
+
+import type { ProviderListItem } from './types';
+
+// The map of the search ("Carte"): which providers become markers, and where the map starts. Without
+// React, so it is tested in __tests__/search-map.test.ts.
+
+// A provider on the map: only the fields the map needs. `latitude` and `longitude` are the saved
+// position of the provider (a provider that has not set one has no marker).
+export type MapMarker = Readonly<{
+  id: string;
+  name: string;
+  delegation: string;
+  ratingAvg: number;
+  ratingCount: number;
+  latitude: number;
+  longitude: number;
+}>;
+
+export type MapRegion = Readonly<{
+  latitude: number;
+  longitude: number;
+  latitudeDelta: number;
+  longitudeDelta: number;
+}>;
+
+// Where the map starts: the centre of Greater Tunis, wide enough for Tunis, Ariana, Ben Arous and Manouba.
+export const GREATER_TUNIS_REGION: MapRegion = {
+  latitude: GREATER_TUNIS.latitude,
+  longitude: GREATER_TUNIS.longitude,
+  latitudeDelta: 0.36,
+  longitudeDelta: 0.36,
+};
+
+// The markers of the providers of the search: the same list as the "Liste" view (so they always match
+// the filters), without the providers that have no position. A provider is on the map once.
+export function toMarkers(items: readonly ProviderListItem[]): MapMarker[] {
+  const seen = new Set<string>();
+  const markers: MapMarker[] = [];
+  for (const item of items) {
+    if (seen.has(item.id)) continue;
+    const position = { latitude: item.latitude, longitude: item.longitude };
+    if (!isValidCoordinates(position)) continue;
+    seen.add(item.id);
+    markers.push({
+      id: item.id,
+      name: item.name,
+      delegation: item.delegation,
+      ratingAvg: item.ratingAvg,
+      ratingCount: item.ratingCount,
+      latitude: position.latitude,
+      longitude: position.longitude,
+    });
+  }
+  return markers;
+}
