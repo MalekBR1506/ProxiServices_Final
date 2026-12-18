@@ -35,16 +35,7 @@ What works on `develop` today:
   unit and integration tests, build), mobile checks (lint, typecheck, tests, expo-doctor), the
   no-AI-co-author check and the skills sync check.
 
-In open pull requests (not on `develop` yet):
-
-- AI chatbot: API #69, screen #84, tests #81
-- Dark mode #77
-- API request timeout (15 seconds) #79
-- CI follow-ups (utf8mb4, prisma generate, Node 24) #80, expo-doctor patch versions #86
-- Smart ranking for search and the chatbot #82
-- Shared states in the admin history #83
-- Skeleton loaders, transitions and haptics #87
-- Forgot password, email verification and change password #75 (Imen)
+Work in progress is in the open pull requests (chatbot, dark mode, bookings screens, chat, reports, languages, map…): see the Pull requests tab.
 
 Anything marked _(planned)_ below is not in the repo yet.
 
