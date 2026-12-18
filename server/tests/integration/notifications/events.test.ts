@@ -58,6 +58,12 @@ async function book(world: World): Promise<string> {
   return (await response.json()).booking.id;
 }
 
+// A booking is always made in the future, and a job can only be started from the day of the visit:
+// this is that day arriving.
+async function dayOfVisit(bookingId: string) {
+  await prisma.booking.update({ where: { id: bookingId }, data: { scheduledAt: new Date() } });
+}
+
 async function change(token: string, bookingId: string, status: string) {
   return statusRoute(
     new Request(`http://localhost/api/bookings/${bookingId}/status`, {
@@ -89,6 +95,7 @@ describe('notifications of the booking events (real database)', () => {
 
     const bookingId = await book(world);
     expect((await change(world.providerToken, bookingId, 'ACCEPTED')).status).toBe(200);
+    await dayOfVisit(bookingId);
     expect((await change(world.providerToken, bookingId, 'IN_PROGRESS')).status).toBe(200);
     expect((await change(world.providerToken, bookingId, 'COMPLETED')).status).toBe(200);
     expect((await review(world.clientToken, bookingId, 5)).status).toBe(201);
@@ -142,6 +149,7 @@ describe('notifications of the booking events (real database)', () => {
   it('creates no second review notification for a second review of the same booking', async () => {
     const world = await setup();
     const bookingId = await book(world);
+    await dayOfVisit(bookingId);
     for (const status of ['ACCEPTED', 'IN_PROGRESS', 'COMPLETED']) {
       await change(world.providerToken, bookingId, status);
     }
