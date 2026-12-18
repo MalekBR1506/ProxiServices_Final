@@ -122,8 +122,17 @@ export function bubbleAccessibilityLabel(
 
 export const MESSAGE_LABEL = 'Message';
 
-export function messageAccessibilityLabel(name: string): string {
-  return `Envoyer un message à ${name}`;
+export function messageAccessibilityLabel(name: string, unread = 0): string {
+  const label = `Envoyer un message à ${name}`;
+  if (unread < 1) return label;
+  return `${label}, ${unread} ${unread === 1 ? 'message non lu' : 'messages non lus'}`;
+}
+
+export const UNREAD_MESSAGES_PATH = '/api/messages/unread';
+
+// POST: marks the messages of the other person as read.
+export function readMessagesPath(bookingId: string): string {
+  return `${messagesPath(bookingId)}/read`;
 }
 
 // A booking has a chat once it was accepted: while it is accepted or in progress (both can write), and

@@ -797,10 +797,12 @@ answer does not reveal that the booking exists.
 The chat between the client and the provider of a booking. Only those two can use it; anybody else
 gets `404`, as for a booking that does not exist.
 
-| Method | Path                          | Who can call it           |
-| ------ | ----------------------------- | ------------------------- |
-| `GET`  | `/api/bookings/{id}/messages` | The booking's two parties |
-| `POST` | `/api/bookings/{id}/messages` | The booking's two parties |
+| Method | Path                               | Who can call it           |
+| ------ | ---------------------------------- | ------------------------- |
+| `GET`  | `/api/bookings/{id}/messages`      | The booking's two parties |
+| `POST` | `/api/bookings/{id}/messages`      | The booking's two parties |
+| `POST` | `/api/bookings/{id}/messages/read` | The booking's two parties |
+| `GET`  | `/api/messages/unread`             | A client or a provider    |
 
 A message can be **sent** only while the booking is `ACCEPTED` or `IN_PROGRESS`. It can be **read**
 in any status, so the history stays after the booking is cancelled or completed.
@@ -969,6 +971,30 @@ shortened.
 | --------------- | ------------------------- |
 | 404 `NOT_FOUND` | The review does not exist |
 
+### Mark the messages as read
+
+`POST /api/bookings/{id}/messages/read`, when the chat is opened. No request body. It sets `readAt` on
+the unread messages **of the other party**, and marks the caller's `MESSAGE_RECEIVED` notifications of
+this booking as read. It works in any status. Success: `200` with `{ "updated": 2 }`, the number of
+messages that were unread.
+
+| Error                 | When                                              |
+| --------------------- | ------------------------------------------------- |
+| 401 `UNAUTHENTICATED` | Not logged in                                     |
+| 403 `FORBIDDEN`       | An admin                                          |
+| 404 `NOT_FOUND`       | The booking does not exist or is not the caller's |
+
+### Unread messages per booking
+
+`GET /api/messages/unread`. Success: `200` with `{ "items": [{ "bookingId": "cm4bk0001", "count": 2 }] }`:
+the messages of the other party that are unread, for the caller's own bookings. A booking with none is
+not listed.
+
+| Error                 | When          |
+| --------------------- | ------------- |
+| 401 `UNAUTHENTICATED` | Not logged in |
+| 403 `FORBIDDEN`       | An admin      |
+
 ## Notifications
 
 | Method  | Path                           | Who can call it    |
@@ -980,15 +1006,16 @@ shortened.
 Only the server creates notifications. The app reads them from these routes and can show them as
 local notifications.
 
-| `type`              | Sent to  | When                            |
-| ------------------- | -------- | ------------------------------- |
-| `BOOKING_REQUESTED` | Provider | A client creates a booking      |
-| `BOOKING_ACCEPTED`  | Client   | The provider accepts            |
-| `BOOKING_DECLINED`  | Client   | The provider declines           |
-| `BOOKING_STARTED`   | Client   | The provider starts the work    |
-| `BOOKING_COMPLETED` | Client   | The provider completes the work |
-| `BOOKING_CANCELLED` | Provider | The client cancels              |
-| `REVIEW_RECEIVED`   | Provider | The client posts a review       |
+| `type`              | Sent to         | When                            |
+| ------------------- | --------------- | ------------------------------- |
+| `BOOKING_REQUESTED` | Provider        | A client creates a booking      |
+| `BOOKING_ACCEPTED`  | Client          | The provider accepts            |
+| `BOOKING_DECLINED`  | Client          | The provider declines           |
+| `BOOKING_STARTED`   | Client          | The provider starts the work    |
+| `BOOKING_COMPLETED` | Client          | The provider completes the work |
+| `BOOKING_CANCELLED` | Provider        | The client cancels              |
+| `REVIEW_RECEIVED`   | Provider        | The client posts a review       |
+| `MESSAGE_RECEIVED`  | The other party | A chat message is sent          |
 
 The app builds the translated text from `type`. `title` and `body` are a French fallback.
 

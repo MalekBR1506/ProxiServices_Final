@@ -6,6 +6,7 @@ import {
   isRtlText,
   MESSAGE_MAX,
   messagesPath,
+  readMessagesPath,
   messageTime,
   messageToSend,
   partnerName,
@@ -121,5 +122,21 @@ describe('canOpenChat', () => {
   });
   it('says who the button writes to', () => {
     expect(messageAccessibilityLabel('Sami')).toBe('Envoyer un message à Sami');
+  });
+});
+
+describe('unread messages', () => {
+  it('says how many are unread on the button', () => {
+    expect(messageAccessibilityLabel('Sami', 0)).toBe('Envoyer un message à Sami');
+    expect(messageAccessibilityLabel('Sami', 1)).toBe(
+      'Envoyer un message à Sami, 1 message non lu',
+    );
+    expect(messageAccessibilityLabel('Sami', 3)).toBe(
+      'Envoyer un message à Sami, 3 messages non lus',
+    );
+  });
+
+  it('marks a chat as read at its own address', () => {
+    expect(readMessagesPath('b1')).toBe('/api/bookings/b1/messages/read');
   });
 });

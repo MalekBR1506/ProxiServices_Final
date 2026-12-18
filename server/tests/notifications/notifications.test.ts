@@ -53,7 +53,7 @@ describe('notify', () => {
 });
 
 describe('the types of the contract', () => {
-  it('are the seven of docs/api-contract.md', () => {
+  it('are the eight of docs/api-contract.md', () => {
     expect([...NOTIFICATION_TYPES]).toEqual([
       'BOOKING_REQUESTED',
       'BOOKING_ACCEPTED',
@@ -62,6 +62,7 @@ describe('the types of the contract', () => {
       'BOOKING_COMPLETED',
       'BOOKING_CANCELLED',
       'REVIEW_RECEIVED',
+      'MESSAGE_RECEIVED',
     ]);
   });
 
@@ -77,7 +78,9 @@ describe('the types of the contract', () => {
 
   it('each have a French title and body, with the right name in it', () => {
     const names = { client: 'Leila Karoui', provider: 'Sami Trabelsi' };
-    for (const type of NOTIFICATION_TYPES.filter((item) => item !== 'REVIEW_RECEIVED')) {
+    for (const type of NOTIFICATION_TYPES.filter(
+      (item) => item !== 'REVIEW_RECEIVED' && item !== 'MESSAGE_RECEIVED',
+    )) {
       const text = bookingNotificationText(type, names);
       expect(text.title).not.toBe('');
       expect(text.body).toMatch(

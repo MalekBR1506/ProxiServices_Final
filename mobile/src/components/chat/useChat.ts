@@ -6,10 +6,12 @@ import {
   bookingPath,
   messagesPath,
   messageToSend,
+  readMessagesPath,
   type ChatBooking,
   type ChatMessage,
   type MessagesAnswer,
 } from '@/lib/chat';
+import { chatRead } from '@/lib/chat-unread';
 
 type ChatState = {
   // 'loading': first load. 'ready': the conversation. 'error': the load failed.
@@ -54,6 +56,11 @@ export function useChat(bookingId: string) {
         canSend: answer.canSend,
         errorCode: '',
       });
+      // The messages are on the screen: they are read. A failure keeps the badge, nothing else.
+      api.post(readMessagesPath(bookingId)).then(
+        () => chatRead(bookingId),
+        () => {},
+      );
     } catch (error) {
       if (mine !== generation.current) return;
       setState({ ...INITIAL, status: 'error', errorCode: codeOf(error) });

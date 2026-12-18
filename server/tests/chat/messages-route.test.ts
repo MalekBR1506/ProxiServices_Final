@@ -30,19 +30,34 @@ const { findUnique, db } = vi.hoisted(() => ({
     users: [] as UserRow[],
     bookings: [] as BookingRow[],
     messages: [] as MessageRow[],
+    notifications: [] as { userId: string; type: string; body: string; data: unknown }[],
     // What the locking read answers when it differs from the first read (a change in between).
     lockedStatus: null as string | null,
   },
 }));
 vi.mock('@/lib/prisma', () => {
   const booking = {
-    findFirst: async ({ where }: { where: BookingWhere }) =>
-      db.bookings.find(
+    findFirst: async ({ where }: { where: BookingWhere }) => {
+      const found = db.bookings.find(
         (row) =>
           row.id === where.id &&
           (where.clientId === undefined || row.clientId === where.clientId) &&
           (where.provider === undefined || row.providerUserId === where.provider.userId),
-      ) ?? null,
+      );
+      if (!found) return null;
+      const name = (id: string) => db.users.find((user) => user.id === id)?.name ?? '';
+      return {
+        ...found,
+        client: { name: name(found.clientId) },
+        provider: { userId: found.providerUserId, user: { name: name(found.providerUserId) } },
+      };
+    },
+  };
+  const notification = {
+    create: async ({ data }: { data: (typeof db.notifications)[number] }) => {
+      db.notifications.push(data);
+      return data;
+    },
   };
   const matches = (row: MessageRow, where: MessageWhere) => {
     if (row.bookingId !== where.bookingId) return false;
@@ -84,6 +99,7 @@ vi.mock('@/lib/prisma', () => {
   const tx = {
     booking,
     bookingMessage,
+    notification,
     $queryRaw: async (_parts: TemplateStringsArray, id: string) => {
       const row = db.bookings.find((item) => item.id === id);
       return row ? [{ status: db.lockedStatus ?? row.status }] : [];
@@ -138,6 +154,7 @@ beforeEach(() => {
   ];
   db.messages = [message(1), message(2), message(3), message(9, { bookingId: 'booking-2' })];
   db.lockedStatus = null;
+  db.notifications = [];
   findUnique.mockReset().mockImplementation(async ({ where }) => {
     const user = db.users.find((u) => u.id === where.id);
     return user ? { ...user, email: `${user.id}@test.tn` } : null;
@@ -270,6 +287,35 @@ describe('POST a message', () => {
       text: 'J’arrive à 9 h.',
       readAt: null,
     });
+  });
+
+  it.each([
+    ['client-1', 'provider-user-1', 'Leila K. : Bonjour'],
+    ['provider-user-1', 'client-1', 'Sami Trabelsi : Bonjour'],
+  ])('tells the other party when %s writes', async (sender, recipient, body) => {
+    await post(sender, { text: 'Bonjour' });
+    expect(db.notifications).toEqual([
+      {
+        userId: recipient,
+        type: 'MESSAGE_RECEIVED',
+        title: 'Nouveau message',
+        body,
+        data: { bookingId: 'booking-1' },
+      },
+    ]);
+  });
+
+  it('cuts a long message in the notification, not in the chat', async () => {
+    const text = `${'a'.repeat(98)}🙂🙂🙂`;
+    expect((await (await post('client-1', { text })).json()).message.text).toBe(text);
+    expect(db.notifications[0].body).toBe(`Leila K. : ${'a'.repeat(98)}🙂…`);
+  });
+
+  it('notifies nobody when the message is refused', async () => {
+    db.bookings[0].status = 'CANCELLED';
+    await post('client-1', { text: 'Bonjour' });
+    await post('client-2', { text: 'Bonjour' });
+    expect(db.notifications).toEqual([]);
   });
 
   it.each(['ACCEPTED', 'IN_PROGRESS'])('is open when the booking is %s', async (status) => {

@@ -1,5 +1,6 @@
 import type { BookingStatus, Role } from '@/app/generated/prisma/client';
 import { ownBookings } from '@/lib/booking/access';
+import { notifyMessageReceived } from '@/lib/notifications';
 import { prisma } from '@/lib/prisma';
 
 import { canSendMessages, messageSelect, serializeMessage, type MessageObject } from './serialize';
@@ -12,6 +13,7 @@ export type CreateMessageResult =
 // In ONE transaction: the booking is read with the ownership filter (a booking that is not the
 // caller's is "not found"), then its row is locked and its status read again, so a message can not be
 // written while the booking is being cancelled or completed. The sender is always the logged-in user.
+// The notification of the other party is saved with the message.
 export function createMessage(
   user: { id: string; role: Role },
   bookingId: string,
@@ -21,7 +23,12 @@ export function createMessage(
     async (tx): Promise<CreateMessageResult> => {
       const own = await tx.booking.findFirst({
         where: { id: bookingId, ...ownBookings(user) },
-        select: { id: true },
+        select: {
+          id: true,
+          clientId: true,
+          client: { select: { name: true } },
+          provider: { select: { userId: true, user: { select: { name: true } } } },
+        },
       });
       if (!own) return { kind: 'not-found' };
 
@@ -33,6 +40,7 @@ export function createMessage(
         data: { bookingId, senderId: user.id, text },
         select: messageSelect,
       });
+      await notifyMessageReceived(tx, own, user.id, text);
       return { kind: 'created', message: serializeMessage(row) };
     },
     { isolationLevel: 'ReadCommitted' },
