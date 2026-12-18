@@ -2,6 +2,7 @@
 import { prisma } from '@/lib/prisma';
 
 import { haversineKm, type Point } from './distance';
+import { listedWhere } from './listed';
 import type { ProvidersQuery } from './params';
 import { defaultSort, lowestPriceMin, paginate, type Rankable, sortProviders } from './sort';
 import { escapeLike } from './text';
@@ -12,7 +13,7 @@ export const DEFAULT_RADIUS_KM = 10;
 // distance is computed.
 const KM_PER_DEGREE = 111.2;
 
-const providerSelect = {
+export const providerSelect = {
   id: true,
   bio: true,
   delegation: true,
@@ -34,7 +35,7 @@ const providerSelect = {
 type ProviderRow = Prisma.ProviderProfileGetPayload<{ select: typeof providerSelect }>;
 
 // Only the fields listed in providerSelect leave the server: no email, phone or password hash.
-function toItem({ user, services, ...provider }: ProviderRow) {
+export function toItem({ user, services, ...provider }: ProviderRow) {
   return {
     id: provider.id,
     name: user.name,
@@ -101,9 +102,9 @@ export async function searchProviders(query: ProvidersQuery) {
       : null;
   const radiusKm = query.radius ?? DEFAULT_RADIUS_KM;
 
-  // Only providers with at least one service, then the filters.
+  // Only the providers that are listed (listed.ts), then the filters.
   const where: Prisma.ProviderProfileWhereInput = {
-    services: { some: {} },
+    ...listedWhere,
     ...(query.category ? { categories: { some: { slug: query.category } } } : {}),
     ...(query.delegation ? { delegation: query.delegation } : {}),
     ...(query.q ? textSearch(query.q) : {}),

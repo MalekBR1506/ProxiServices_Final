@@ -20,21 +20,34 @@ type Row = {
 };
 type Where = { id?: string; status?: string; clientId?: string; provider?: { userId?: string } };
 
-const { findUnique, findFirst, updateMany, findUniqueOrThrow, queryRaw, db } = vi.hoisted(() => ({
-  findUnique: vi.fn(),
-  findFirst: vi.fn(),
-  updateMany: vi.fn(),
-  findUniqueOrThrow: vi.fn(),
-  queryRaw: vi.fn(),
-  db: {
-    users: [] as UserRow[],
-    bookings: [] as Row[],
-    // Runs inside the transaction, just before the update: simulates somebody else's change.
-    beforeUpdate: undefined as undefined | (() => void),
-  },
-}));
+const { findUnique, findFirst, updateMany, findUniqueOrThrow, queryRaw, notificationCreate, db } =
+  vi.hoisted(() => ({
+    findUnique: vi.fn(),
+    findFirst: vi.fn(),
+    updateMany: vi.fn(),
+    findUniqueOrThrow: vi.fn(),
+    queryRaw: vi.fn(),
+    notificationCreate: vi.fn(),
+    db: {
+      users: [] as UserRow[],
+      bookings: [] as Row[],
+      notifications: [] as {
+        userId: string;
+        type: string;
+        title: string;
+        body: string;
+        data: unknown;
+      }[],
+      // Runs inside the transaction, just before the update: simulates somebody else's change.
+      beforeUpdate: undefined as undefined | (() => void),
+    },
+  }));
 vi.mock('@/lib/prisma', () => {
-  const tx = { booking: { findFirst, updateMany, findUniqueOrThrow }, $queryRaw: queryRaw };
+  const tx = {
+    booking: { findFirst, updateMany, findUniqueOrThrow },
+    notification: { create: notificationCreate },
+    $queryRaw: queryRaw,
+  };
   return {
     prisma: {
       user: { findUnique },
@@ -96,6 +109,11 @@ beforeEach(() => {
     { id: 'admin-1', name: 'Admin', phone: '+21620000005', role: 'ADMIN' },
   ];
   db.bookings = [booking('PENDING')];
+  db.notifications = [];
+  notificationCreate.mockReset().mockImplementation(async ({ data }) => {
+    db.notifications.push(data);
+    return data;
+  });
 
   findUnique.mockReset().mockImplementation(async ({ where, select }) => {
     const row = db.users.find((user) => user.id === where.id);
@@ -432,5 +450,111 @@ describe('PATCH /api/bookings/[id]/status: 400, the body', () => {
       expect((await patch(token, 'booking-1', body)).status).toBe(400);
     }
     expect(updateMany).not.toHaveBeenCalled();
+  });
+});
+
+describe('PATCH /api/bookings/[id]/status: the notifications', () => {
+  // Who is told, and what, for each change (docs/api-contract.md, "Notifications").
+  it.each([
+    [
+      'PENDING',
+      'ACCEPTED',
+      'PROVIDER',
+      'client-1',
+      'BOOKING_ACCEPTED',
+      'Sami Trabelsi a accepté votre demande.',
+    ],
+    [
+      'PENDING',
+      'DECLINED',
+      'PROVIDER',
+      'client-1',
+      'BOOKING_DECLINED',
+      'Sami Trabelsi a refusé votre demande.',
+    ],
+    [
+      'ACCEPTED',
+      'IN_PROGRESS',
+      'PROVIDER',
+      'client-1',
+      'BOOKING_STARTED',
+      'Sami Trabelsi a commencé le travail.',
+    ],
+    [
+      'IN_PROGRESS',
+      'COMPLETED',
+      'PROVIDER',
+      'client-1',
+      'BOOKING_COMPLETED',
+      'Sami Trabelsi a terminé le travail.',
+    ],
+    [
+      'PENDING',
+      'CANCELLED',
+      'CLIENT',
+      'provider-user-1',
+      'BOOKING_CANCELLED',
+      'Leila K. a annulé la réservation.',
+    ],
+    [
+      'ACCEPTED',
+      'CANCELLED',
+      'CLIENT',
+      'provider-user-1',
+      'BOOKING_CANCELLED',
+      'Leila K. a annulé la réservation.',
+    ],
+  ] as const)('%s to %s by the %s tells %s: %s', async (from, to, role, recipient, type, text) => {
+    db.bookings = [booking(from)];
+
+    const response = role === 'PROVIDER' ? await asProvider(to) : await asClient(to);
+
+    expect(response.status).toBe(200);
+    expect(db.notifications).toHaveLength(1);
+    expect(db.notifications[0]).toMatchObject({
+      userId: recipient,
+      type,
+      body: text,
+      data: { bookingId: 'booking-1' },
+    });
+    expect(db.notifications[0].title).not.toBe('');
+  });
+
+  it('tells the other party, never the person who made the change', async () => {
+    db.bookings = [booking('PENDING')];
+    await asProvider('ACCEPTED');
+    expect(db.notifications[0].userId).not.toBe('provider-user-1');
+  });
+
+  it('creates nothing for a change that is refused', async () => {
+    // 409: not allowed from this status
+    db.bookings = [booking('COMPLETED')];
+    expect((await asProvider('ACCEPTED')).status).toBe(409);
+    // 403: this role can never ask for that status
+    db.bookings = [booking('PENDING')];
+    expect((await asClient('ACCEPTED')).status).toBe(403);
+    // 404: not the booking of this user
+    expect((await as('client-2', 'CLIENT', 'CANCELLED')).status).toBe(404);
+    // 400: not a status
+    expect((await asProvider('FLYING')).status).toBe(400);
+
+    expect(db.notifications).toEqual([]);
+    expect(notificationCreate).not.toHaveBeenCalled();
+  });
+
+  it('creates nothing when somebody else changed the booking in between', async () => {
+    db.bookings = [booking('PENDING')];
+    db.beforeUpdate = () => {
+      db.bookings[0].status = 'CANCELLED';
+    };
+
+    expect((await asProvider('ACCEPTED')).status).toBe(409);
+
+    expect(db.notifications).toEqual([]);
+  });
+
+  it('does not hide an error of the notification', async () => {
+    notificationCreate.mockRejectedValueOnce(new Error('notifications are down'));
+    await expect(asProvider('ACCEPTED')).rejects.toThrow('notifications are down');
   });
 });
