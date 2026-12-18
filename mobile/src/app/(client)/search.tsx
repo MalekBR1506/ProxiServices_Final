@@ -232,6 +232,7 @@ export default function SearchScreen() {
           locale={locale}
           text={text}
           position={position}
+          radiusKm={filters.radiusKm}
           onRetry={result.refresh}
           onRetryMore={() => result.loadMore(true)}
           onOpenProvider={openProvider}

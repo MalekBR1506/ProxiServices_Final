@@ -28,6 +28,7 @@ export function MapResults({
   text,
   onRetry,
   position,
+  radiusKm,
   onRetryMore,
   onOpenProvider,
 }: Readonly<{
@@ -41,6 +42,7 @@ export function MapResults({
   locale: AppLocale;
   text: ScreenStrings;
   position: ReturnType<typeof useUserPosition>;
+  radiusKm: number | null;
   onRetry: () => void;
   onRetryMore: () => void;
   onOpenProvider: (id: string) => void;
@@ -89,6 +91,7 @@ export function MapResults({
             locale={locale}
             text={text}
             position={position}
+            radiusKm={radiusKm}
             onOpenProvider={onOpenProvider}
           />
           {items.length === 0 ? (

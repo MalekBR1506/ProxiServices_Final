@@ -1,13 +1,19 @@
 import Feather from '@expo/vector-icons/Feather';
 import { useEffect, useRef } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
-import MapView, { Callout, Marker } from 'react-native-maps';
+import MapView, { Callout, Circle, Marker } from 'react-native-maps';
 
 import type { AppLocale } from '@/lib/locale';
-import { minTouchTarget, useTheme } from '@/lib/theme';
+import { minTouchTarget, useTheme, withAlpha } from '@/lib/theme';
 
 import type { Point } from './filters';
-import { GREATER_TUNIS_REGION, ratingText, regionAround, type MapMarker } from './map';
+import {
+  GREATER_TUNIS_REGION,
+  radiusCircle,
+  ratingText,
+  regionAround,
+  type MapMarker,
+} from './map';
 import type { ScreenStrings } from './screen-strings';
 import type { PositionStatus } from './useUserPosition';
 
@@ -19,6 +25,7 @@ export function ProviderMap({
   locale,
   text,
   position,
+  radiusKm,
   onOpenProvider,
 }: Readonly<{
   markers: readonly MapMarker[];
@@ -26,6 +33,8 @@ export function ProviderMap({
   text: ScreenStrings;
   // The position of the phone (useUserPosition): "Près de moi" asks it and centres the map on it.
   position: Readonly<{ status: PositionStatus; point: Point | null; request: () => Promise<void> }>;
+  // The radius filter in km (or null): a circle of this radius is drawn around the position.
+  radiusKm: number | null;
   onOpenProvider: (id: string) => void;
 }>) {
   const { colors, typography, spacing, radius, isDark } = useTheme();
@@ -39,6 +48,14 @@ export function ProviderMap({
     waiting.current = false;
     mapRef.current?.animateToRegion(regionAround(point), 500);
   }, [point]);
+
+  // A new radius (or the first position with a radius): the map shows the whole circle.
+  useEffect(() => {
+    if (point === null || radiusKm === null) return;
+    mapRef.current?.animateToRegion(regionAround(point, radiusKm), 500);
+  }, [point, radiusKm]);
+
+  const circle = radiusCircle(point, radiusKm);
 
   const nearMe = () => {
     if (point === null) waiting.current = true;
@@ -65,6 +82,15 @@ export function ProviderMap({
         initialRegion={GREATER_TUNIS_REGION}
         userInterfaceStyle={isDark ? 'dark' : 'light'}
       >
+        {circle === null ? null : (
+          <Circle
+            center={circle.center}
+            radius={circle.radiusMeters}
+            strokeColor={colors.accent}
+            strokeWidth={2}
+            fillColor={withAlpha(colors.accent, 0.12)}
+          />
+        )}
         {markers.map((marker) => (
           <Marker
             key={marker.id}

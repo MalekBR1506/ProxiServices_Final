@@ -1,6 +1,7 @@
 import {
   GREATER_TUNIS_REGION,
   nearMeMessage,
+  radiusCircle,
   ratingText,
   regionAround,
   shouldLoadMorePages,
@@ -153,5 +154,24 @@ describe('regionAround', () => {
     expect(regionAround(point, 25).latitudeDelta).toBeGreaterThan(
       regionAround(point, 10).latitudeDelta,
     );
+  });
+});
+
+describe('radiusCircle', () => {
+  const point = { lat: 36.8, lng: 10.18 };
+
+  it('is a circle around the position, with the radius of the filter in metres', () => {
+    expect(radiusCircle(point, 3)).toEqual({
+      center: { latitude: 36.8, longitude: 10.18 },
+      radiusMeters: 3000,
+    });
+    expect(radiusCircle(point, 0.5)?.radiusMeters).toBe(500);
+  });
+
+  it('is nothing without a position, without a radius or with a radius that is not positive', () => {
+    expect(radiusCircle(null, 3)).toBeNull();
+    expect(radiusCircle(point, null)).toBeNull();
+    expect(radiusCircle(point, 0)).toBeNull();
+    expect(radiusCircle(point, Number.NaN)).toBeNull();
   });
 });

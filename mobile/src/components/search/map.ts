@@ -106,3 +106,12 @@ export function regionAround(point: Point, radiusKm: number | null = null): MapR
   const delta = radiusKm === null ? 0.05 : Math.max(0.02, (radiusKm * 2 * 1.4) / KM_PER_DEGREE);
   return { latitude: point.lat, longitude: point.lng, latitudeDelta: delta, longitudeDelta: delta };
 }
+
+// The circle of the radius filter, around the position of the phone: nothing without a radius or a position.
+export function radiusCircle(
+  point: Point | null,
+  radiusKm: number | null,
+): { center: { latitude: number; longitude: number }; radiusMeters: number } | null {
+  if (point === null || radiusKm === null || !(radiusKm > 0)) return null;
+  return { center: { latitude: point.lat, longitude: point.lng }, radiusMeters: radiusKm * 1000 };
+}
