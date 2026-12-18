@@ -1,6 +1,6 @@
-import Feather from '@expo/vector-icons/Feather';
-import { I18nManager, Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
+import { BackButton } from '@/components/auth/BackButton';
 import { CodeBoxes } from '@/components/auth/CodeBoxes';
 import { FormError } from '@/components/auth/FormError';
 import { authStrings, resetStrings } from '@/components/auth/strings';
@@ -29,26 +29,7 @@ export default function ForgotPasswordScreen() {
 
   return (
     <Screen>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={authStrings.back}
-        onPress={form.goBack}
-        style={{
-          width: auth.backSize,
-          height: auth.backSize,
-          borderRadius: auth.backSize / 2,
-          backgroundColor: colors.surface,
-          alignItems: 'center',
-          justifyContent: 'center',
-          marginBottom: auth.headerGap,
-        }}
-      >
-        <Feather
-          name={I18nManager.isRTL ? 'chevron-right' : 'chevron-left'}
-          size={auth.backIconSize}
-          color={colors.text}
-        />
-      </Pressable>
+      <BackButton onPress={form.goBack} />
 
       <View style={{ gap: auth.titleGap, marginBottom: spacing.lg }}>
         <Text accessibilityRole="header" style={[typography.title, { color: colors.text }]}>

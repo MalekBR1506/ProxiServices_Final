@@ -68,6 +68,20 @@ export const resetStrings = {
   done: 'Mot de passe modifié.',
 } as const;
 
+// The "change password" screen, opened from the Profil / Compte tab.
+export const changeStrings = {
+  link: 'Changer le mot de passe',
+  title: 'Changer le mot de passe',
+  lead: 'Vos autres appareils seront déconnectés.',
+  currentLabel: 'Mot de passe actuel',
+  currentRequired: 'Entrez votre mot de passe actuel',
+  newLabel: 'Nouveau mot de passe',
+  save: 'Enregistrer',
+  done: 'Mot de passe modifié.',
+  wrongPassword: 'Mot de passe actuel incorrect',
+  tooMany: 'Trop d’essais. Réessayez dans quelques minutes.',
+} as const;
+
 // The banner that asks for the code sent by email (VerifyEmailBanner).
 export const verifyStrings = {
   title: 'Vérifiez votre e-mail',

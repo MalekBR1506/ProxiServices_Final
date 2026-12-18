@@ -241,6 +241,25 @@ user must ask for a new one.
 | 400 `INVALID_CODE`     | The code is wrong, expired, already used, dead (5 tries), or there is none             |
 | 429 `RATE_LIMITED`     | More than 5 requests in 15 minutes from the same IP address or for the same email      |
 
+### Change password
+
+`POST /api/auth/change-password` (anyone logged in). Send `Authorization: Bearer <token>`.
+
+| Field             | Type   | Required | Rule                                     |
+| ----------------- | ------ | -------- | ---------------------------------------- |
+| `currentPassword` | string | yes      | The password in use                      |
+| `newPassword`     | string | yes      | The same rules as `password` in Register |
+
+Success: `200` with `{ "token": "<jwt>", "user": <user object> }`. `passwordChangedAt` is set, so every
+token issued before is refused: the app replaces its token with this one. A pending reset code is
+cancelled.
+
+| Error                  | When                                                                          |
+| ---------------------- | ----------------------------------------------------------------------------- |
+| 400 `VALIDATION_ERROR` | A field is missing or breaks a rule, or `fields.currentPassword`: it is wrong |
+| 401 `UNAUTHENTICATED`  | Not logged in                                                                 |
+| 429 `RATE_LIMITED`     | More than 5 requests in 15 minutes for the same account                       |
+
 ### Verify email
 
 `POST /api/auth/verify-email` (anyone logged in). Send `Authorization: Bearer <token>`.

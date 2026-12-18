@@ -1,3 +1,4 @@
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 
@@ -5,7 +6,7 @@ import { Avatar, Button, Card, Sheet } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { useTheme } from '@/lib/theme';
 
-import { authStrings } from './strings';
+import { authStrings, changeStrings } from './strings';
 import { VerifyEmailBanner } from './VerifyEmailBanner';
 
 // Top of the Profil tab of a client and of the Compte tab of a provider: who is logged in (name and
@@ -16,6 +17,7 @@ import { VerifyEmailBanner } from './VerifyEmailBanner';
 export function AccountSection({ title = authStrings.profileTitle }: Readonly<{ title?: string }>) {
   const { colors, typography, spacing, auth } = useTheme();
   const { user, signOut } = useAuth();
+  const router = useRouter();
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -51,6 +53,15 @@ export function AccountSection({ title = authStrings.profileTitle }: Readonly<{ 
 
       {/* Only while the email is not verified. A user who did not verify can still use the app. */}
       <VerifyEmailBanner />
+
+      {user && user.role !== 'ADMIN' ? (
+        <Button
+          label={changeStrings.link}
+          variant="secondary"
+          icon="lock"
+          onPress={() => router.push('/change-password')}
+        />
+      ) : null}
 
       <Button
         label={authStrings.logout}
