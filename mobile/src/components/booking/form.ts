@@ -1,4 +1,4 @@
-import type { ProviderService } from '@/lib/providers';
+import type { ProviderCategory, ProviderService } from '@/lib/providers';
 
 // The rules of the booking form, the same as the server's (server/lib/validation/booking.ts and
 // docs/api-contract.md, "Create a booking"). Pure functions: tested in __tests__/booking-form.test.ts.
@@ -66,4 +66,18 @@ export function initialServiceId(
   services: readonly Pick<ProviderService, 'id'>[],
 ): string | null {
   return services.some((service) => service.id === asked) ? asked : null;
+}
+
+// The category sent by the chatbot (a trade slug), only when this provider offers it. It is only
+// shown: a booking has no category.
+export function askedCategory(
+  slug: string,
+  categories: readonly ProviderCategory[],
+): ProviderCategory | null {
+  return categories.find((category) => category.slug === slug) ?? null;
+}
+
+// The problem sent in the link, as the field can hold it.
+export function initialDescription(asked: string): string {
+  return asked.trim().slice(0, DESCRIPTION_MAX);
 }

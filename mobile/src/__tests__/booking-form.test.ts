@@ -1,5 +1,7 @@
 import {
+  askedCategory,
   firstParam,
+  initialDescription,
   initialServiceId,
   scheduledAt,
   validateBooking,
@@ -165,5 +167,26 @@ describe('readSubmitError', () => {
     [apiError(401, 'UNAUTHENTICATED'), null],
   ])('%s gives %s', (error, failure) => {
     expect(readSubmitError(error)).toEqual({ fields: {}, failure });
+  });
+});
+
+describe('prefill from the chatbot', () => {
+  const electricity = {
+    slug: 'electricity',
+    nameFr: 'Électricité',
+    nameAr: 'كهرباء',
+    nameEn: 'Electricity',
+    icon: 'flash',
+  };
+
+  it('keeps a category of the provider only', () => {
+    expect(askedCategory('electricity', [electricity])).toBe(electricity);
+    expect(askedCategory('plumbing', [electricity])).toBeNull();
+    expect(askedCategory('', [electricity])).toBeNull();
+  });
+
+  it('trims the description and cuts it to the field', () => {
+    expect(initialDescription('  Fuite chauffe-eau  ')).toBe('Fuite chauffe-eau');
+    expect(initialDescription('a'.repeat(1200))).toHaveLength(1000);
   });
 });

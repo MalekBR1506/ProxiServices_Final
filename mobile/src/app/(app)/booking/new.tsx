@@ -14,11 +14,12 @@ import { getAppLocale } from '@/lib/locale';
 import { useTheme } from '@/lib/theme';
 
 // Booking request of one provider, opened by "Réserver" on the provider page. Parameters: providerId,
-// and optionally serviceId and description (the chatbot, step 3, also sends category).
+// and optionally serviceId, and category and description to prefill the form (the chatbot).
 export default function NewBookingScreen() {
   const params = useLocalSearchParams<{
     providerId?: string;
     serviceId?: string;
+    category?: string;
     description?: string;
   }>();
   const router = useRouter();
@@ -53,6 +54,7 @@ export default function NewBookingScreen() {
       <ProviderBooking
         providerId={providerId}
         serviceId={firstParam(params.serviceId)}
+        category={firstParam(params.category)}
         description={firstParam(params.description)}
         notFound={notFound}
       />
@@ -90,11 +92,13 @@ export default function NewBookingScreen() {
 function ProviderBooking({
   providerId,
   serviceId,
+  category,
   description,
   notFound,
 }: Readonly<{
   providerId: string;
   serviceId: string;
+  category: string;
   description: string;
   notFound: React.ReactNode;
 }>) {
@@ -126,6 +130,7 @@ function ProviderBooking({
       provider={state.provider}
       askedServiceId={serviceId}
       askedDescription={description}
+      askedCategorySlug={category}
       locale={locale}
       strings={bookingStringsByLocale[locale]}
       providerStrings={providerStrings}

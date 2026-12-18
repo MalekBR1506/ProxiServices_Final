@@ -1,13 +1,20 @@
 import { Text, View } from 'react-native';
 
 import type { ProviderStrings } from '@/components/provider/strings';
-import { Avatar, Button, Card, Select, TextField } from '@/components/ui';
+import { Avatar, Badge, Button, Card, Select, TextField } from '@/components/ui';
 import type { AppLocale } from '@/lib/locale';
 import type { PublicProvider } from '@/lib/providers';
 import { useTheme } from '@/lib/theme';
 
 import { DateTimeField } from './DateTimeField';
-import { ADDRESS_MAX, DESCRIPTION_MAX, initialServiceId, scheduledAt } from './form';
+import {
+  ADDRESS_MAX,
+  askedCategory,
+  DESCRIPTION_MAX,
+  initialDescription,
+  initialServiceId,
+  scheduledAt,
+} from './form';
 import { errorText, formatDay, formatTime, type BookingStrings } from './strings';
 import { TextArea } from './TextArea';
 import { useBookingForm } from './useBookingForm';
@@ -18,6 +25,7 @@ export function BookingForm({
   provider,
   askedServiceId,
   askedDescription,
+  askedCategorySlug,
   locale,
   strings,
   providerStrings,
@@ -25,6 +33,7 @@ export function BookingForm({
   provider: PublicProvider;
   askedServiceId: string;
   askedDescription: string;
+  askedCategorySlug: string;
   locale: AppLocale;
   strings: BookingStrings;
   providerStrings: ProviderStrings;
@@ -34,11 +43,12 @@ export function BookingForm({
     provider.id,
     {
       serviceId: initialServiceId(askedServiceId, provider.services),
-      description: askedDescription.slice(0, DESCRIPTION_MAX),
+      description: initialDescription(askedDescription),
     },
     strings,
   );
 
+  const category = askedCategory(askedCategorySlug, provider.categories);
   const service = provider.services.find((item) => item.id === form.serviceId);
   const trade = provider.categories.map(providerStrings.categoryName).join(' · ');
   const where = [trade, provider.delegation].filter(Boolean).join(' · ');
@@ -54,6 +64,7 @@ export function BookingForm({
       <Text accessibilityRole="header" style={[typography.title, { color: colors.text }]}>
         {strings.title(provider.name.split(' ')[0])}
       </Text>
+      {category ? <Badge variant="trade" label={providerStrings.categoryName(category)} /> : null}
 
       <Card>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
