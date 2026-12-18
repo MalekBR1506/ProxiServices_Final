@@ -1,0 +1,106 @@
+import {
+  appendMessages,
+  bubbleAccessibilityLabel,
+  isRtlText,
+  MESSAGE_MAX,
+  messagesPath,
+  messageTime,
+  messageToSend,
+  partnerName,
+  readOnlyText,
+  type ChatBooking,
+  type ChatMessage,
+} from '@/lib/chat';
+
+const booking: ChatBooking = {
+  id: 'b1',
+  status: 'ACCEPTED',
+  client: { name: 'Leila Karoui' },
+  provider: { name: 'Sami Trabelsi' },
+};
+
+const message = (id: string): ChatMessage => ({
+  id,
+  senderId: 'u1',
+  text: `Texte ${id}`,
+  createdAt: new Date(2026, 11, 18, 9, 5).toISOString(),
+  readAt: null,
+});
+
+// "Now": 18 December 2026, 14:00 on the phone.
+const NOW = new Date(2026, 11, 18, 14, 0);
+
+describe('paths and names', () => {
+  it('builds the path of the messages', () => {
+    expect(messagesPath('a/b')).toBe('/api/bookings/a%2Fb/messages');
+  });
+  it('shows the other person', () => {
+    expect(partnerName(booking, 'CLIENT')).toBe('Sami Trabelsi');
+    expect(partnerName(booking, 'PROVIDER')).toBe('Leila Karoui');
+  });
+});
+
+describe('messageToSend', () => {
+  it('trims the text', () => {
+    expect(messageToSend('  Bonjour \n')).toBe('Bonjour');
+  });
+  it('refuses nothing, spaces and a text that is too long', () => {
+    expect(messageToSend('')).toBeNull();
+    expect(messageToSend('   ')).toBeNull();
+    expect(messageToSend('a'.repeat(MESSAGE_MAX + 1))).toBeNull();
+    expect(messageToSend('a'.repeat(MESSAGE_MAX))).not.toBeNull();
+  });
+});
+
+describe('readOnlyText', () => {
+  it.each([
+    ['PENDING', 'acceptée'],
+    ['DECLINED', 'refusée'],
+    ['CANCELLED', 'annulée'],
+    ['COMPLETED', 'terminée'],
+    ['ACCEPTED', 'lecture seule'],
+  ] as const)('%s says %s', (status, word) => {
+    expect(readOnlyText(status)).toContain(word);
+  });
+});
+
+describe('isRtlText', () => {
+  it.each(['مرحبا', '  123 مرحبا', 'نجي غدوة at 9', '🙂 سلام'])('%s is right to left', (text) => {
+    expect(isRtlText(text)).toBe(true);
+  });
+  it.each(['Bonjour', 'Étage 2, مرحبا', 'n7eb plombier', '123', '🙂', ''])(
+    '%s is left to right',
+    (text) => {
+      expect(isRtlText(text)).toBe(false);
+    },
+  );
+});
+
+describe('messageTime', () => {
+  it('is only the time today', () => {
+    expect(messageTime(new Date(2026, 11, 18, 9, 5).toISOString(), NOW)).toBe('09:05');
+  });
+  it('adds the day for another day, and the year for another year', () => {
+    expect(messageTime(new Date(2026, 11, 4, 23, 50).toISOString(), NOW)).toBe('4 déc. 23:50');
+    expect(messageTime(new Date(2025, 0, 2, 8, 0).toISOString(), NOW)).toBe('2 janv. 2025 08:00');
+  });
+  it('is empty for a bad date', () => {
+    expect(messageTime('nope', NOW)).toBe('');
+  });
+});
+
+describe('appendMessages', () => {
+  it('adds without a duplicate', () => {
+    const next = appendMessages([message('a')], [message('a'), message('b')]);
+    expect(next.map((entry) => entry.id)).toEqual(['a', 'b']);
+  });
+});
+
+describe('bubbleAccessibilityLabel', () => {
+  it('says who wrote it', () => {
+    expect(bubbleAccessibilityLabel(message('a'), true, 'Sami', NOW)).toBe('Vous, 09:05 : Texte a');
+    expect(bubbleAccessibilityLabel(message('a'), false, 'Sami', NOW)).toBe(
+      'Sami, 09:05 : Texte a',
+    );
+  });
+});
