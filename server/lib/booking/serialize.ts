@@ -41,7 +41,7 @@ export type BookingObject = {
   acceptedAt: string | null;
   startedAt: string | null;
   completedAt: string | null;
-  client: { id: string; name: string; phone: string };
+  client: { id: string; name: string; phone: string | null };
   provider: { id: string; name: string; phone: string; ratingAvg: number; ratingCount: number };
   service: {
     id: string;

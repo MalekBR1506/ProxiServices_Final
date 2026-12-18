@@ -91,14 +91,14 @@ The answers that carry a token, a user or an authentication error are never cach
 }
 ```
 
-| Field       | Type   | Notes                                                    |
-| ----------- | ------ | -------------------------------------------------------- |
-| `id`        | string | The ID of the user account (not of the provider profile) |
-| `name`      | string |                                                          |
-| `email`     | string | Always lowercase                                         |
-| `phone`     | string | Always `+216` followed by 8 digits                       |
-| `role`      | string | `CLIENT`, `PROVIDER` or `ADMIN`                          |
-| `createdAt` | string | ISO 8601 date                                            |
+| Field       | Type           | Notes                                                                                      |
+| ----------- | -------------- | ------------------------------------------------------------------------------------------ |
+| `id`        | string         | The ID of the user account (not of the provider profile)                                   |
+| `name`      | string         |                                                                                            |
+| `email`     | string         | Always lowercase                                                                           |
+| `phone`     | string or null | `+216` followed by 8 digits. `null` only for a deleted account, which can not log in (R17) |
+| `role`      | string         | `CLIENT`, `PROVIDER` or `ADMIN`                                                            |
+| `createdAt` | string         | ISO 8601 date                                                                              |
 
 ### Register
 
@@ -178,8 +178,8 @@ No body. Success: `200` with `{ "user": <user object> }`. The user is read from 
 | --------------------- | -------------------------------------------------------------- |
 | 401 `UNAUTHENTICATED` | No token, an invalid or expired token, or the user was deleted |
 
-A provider that an admin suspended also gets this 401 on every route, with the token they already
-hold: the app then signs them out, and the login answers 403 `ACCOUNT_SUSPENDED`.
+A user who deleted their account (see [Delete my account](#delete-my-account)) gets this 401 too,
+with the token they already hold. A provider that an admin suspended also gets this 401 on every route: the app then signs them out, and the login answers 403 `ACCOUNT_SUSPENDED`.
 
 The 401 is always the same, whatever is wrong with the token: message `Not logged in.` and header
 `WWW-Authenticate: Bearer`. A server without `JWT_SECRET` answers a
@@ -205,6 +205,45 @@ The 403 is `{ "error": { "code": "FORBIDDEN", "message": "You don't have access 
 with `Cache-Control: no-store`. A user who is not logged in always gets the 401, never the 403. The
 role is read from the database at each request, so a role that was changed applies at once, even to
 a token that was signed before.
+
+### Delete my account
+
+`DELETE /api/account` (a `CLIENT` or a `PROVIDER`; an `ADMIN` gets 403). Send `Authorization: Bearer <token>`.
+
+| Field      | Type   | Required | Rule                                           |
+| ---------- | ------ | -------- | ---------------------------------------------- |
+| `password` | string | yes      | The current password of the account, not empty |
+
+```json
+{ "password": "Demo1234" }
+```
+
+Success: `200` with `{ "deleted": true }` (`Cache-Control: no-store`). Everything is done in one
+transaction. If one step fails, nothing is changed.
+
+1. The password is checked.
+2. The bookings of the user that are still to come (`PENDING` or `ACCEPTED`, with a `scheduledAt` in
+   the future), as a client or as a provider, become `CANCELLED`. The other person is **not**
+   notified yet: the notification routes are not written. Past bookings, `IN_PROGRESS` and finished ones
+   are kept as they are.
+3. The chat messages and conversations of the user are deleted, and so are the user's own
+   notifications.
+4. A provider profile is hidden: `status` becomes `SUSPENDED` (the search only lists `APPROVED`), and
+   `bio` and `phone` of the profile become an empty text, and `latitude` and `longitude` become `null`.
+   An admin can not approve it again.
+5. The account is anonymised: `name` is `Utilisateur supprimé`, `email` is
+   `deleted-<id>@deleted.invalid`, `phone` is `null`, the password hash is a random value, and
+   `deletedAt` is the time of the deletion. The row stays, so the bookings and the reviews that point
+   to it stay too.
+
+| Error                  | When                                                                                     |
+| ---------------------- | ---------------------------------------------------------------------------------------- |
+| 400 `VALIDATION_ERROR` | The body is not a JSON object, `password` is missing, or it is wrong (`fields.password`) |
+| 401 `UNAUTHENTICATED`  | No token, an invalid token, or the account is already deleted                            |
+| 403 `FORBIDDEN`        | The user is an `ADMIN`                                                                   |
+
+After the deletion, the old token gets 401 on every route, and `POST /api/auth/login` answers 401
+`INVALID_CREDENTIALS` for the old email: a deleted account can not log in again.
 
 ## Admin
 
@@ -329,8 +368,8 @@ error. A bad parameter is a `400 VALIDATION_ERROR` with the problem under its na
 ```
 
 `id` is the id of the provider **profile** (the one the `PATCH` below takes), and `registeredAt` is when
-the account was created. The email and the phone are shown because the route is for admins only.
-Nothing secret is in the answer.
+the account was created. The email and the phone are shown because the route is for admins only. `phone` is `null` for an account
+that was deleted (R17). Nothing secret is in the answer.
 
 **Approve or suspend:** `PATCH /api/admin/providers/{id}` (admin only), with the body
 `{ "action": "approve" }` or `{ "action": "suspend" }`. Success: `200` with `{ "provider": { ... } }`, the
@@ -643,7 +682,7 @@ Every booking route returns this object.
 - `service` is `null` when the booking has no service. Prices are in Tunisian dinars, sent as strings
   so that no precision is lost, and can be `null`.
 - `review` is `null` or a [review object](#the-review-object).
-- Phone numbers are visible only to the two parties of the booking.
+- Phone numbers are visible only to the two parties of the booking. The `client.phone` is `null` when the client deleted their account (R17).
 
 ### Create a booking
 

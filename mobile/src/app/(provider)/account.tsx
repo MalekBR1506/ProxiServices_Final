@@ -1,3 +1,4 @@
+import { DeleteAccountRow } from '@/components/account/DeleteAccountRow';
 import { AccountSection } from '@/components/auth/AccountSection';
 import { Screen } from '@/components/ui';
 
@@ -7,6 +8,7 @@ export default function AccountScreen() {
   return (
     <Screen tabBar>
       <AccountSection />
+      <DeleteAccountRow />
     </Screen>
   );
 }
