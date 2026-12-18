@@ -141,12 +141,13 @@ describe('chatReplyJsonSchema (sent to Gemini)', () => {
     properties: Record<string, Record<string, unknown>>;
   };
 
-  it('describes an object with the six required fields and the two optional ones', () => {
+  it('describes an object with the diagnosis and the six required fields, and the two optional ones', () => {
     expect(schema.type).toBe('object');
     expect(Object.keys(schema.properties).sort()).toEqual(
       [
         'action',
         'category',
+        'diagnosis',
         'language',
         'quickReplies',
         'reply',
@@ -156,7 +157,7 @@ describe('chatReplyJsonSchema (sent to Gemini)', () => {
       ].sort(),
     );
     expect([...schema.required].sort()).toEqual(
-      ['action', 'category', 'language', 'reply', 'safety', 'urgency'].sort(),
+      ['action', 'category', 'diagnosis', 'language', 'reply', 'safety', 'urgency'].sort(),
     );
   });
 

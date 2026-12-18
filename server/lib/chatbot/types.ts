@@ -39,9 +39,18 @@ export const MAX_QUICK_REPLIES = 4;
 export const MAX_QUICK_REPLY_LENGTH = 30;
 // One short line that describes the problem, for the booking description.
 export const MAX_SUMMARY_LENGTH = 120;
+// The private notes of the model (see `diagnosis` below): a few short sentences.
+export const MAX_DIAGNOSIS_LENGTH = 800;
 
 export const chatReplySchema = z
   .object({
+    // The private notes of the model, written BEFORE the reply so that it thinks first: what is probably
+    // happening, which trade, how urgent, what is still missing, and whether any advice is safe and useful
+    // for exactly this situation. It is never shown to the client, never stored in the visible message and
+    // never sent by the route (responses.ts picks the fields it sends). It must stay the first key: the
+    // model writes the fields in this order. Optional here because the keyword fallback has none; the JSON
+    // schema below makes it required for the model.
+    diagnosis: z.string().trim().max(MAX_DIAGNOSIS_LENGTH).optional(),
     // What the client sees, in the language (and script) of the client's message.
     reply: z.string().trim().min(1).max(MAX_REPLY_LENGTH),
     // One of our categories, or null when no trade fits (question, emergency, off-topic...).
@@ -80,6 +89,10 @@ export type ChatReply = z.infer<typeof chatReplySchema>;
 
 // The JSON schema sent to Gemini (with responseMimeType application/json), built from the zod schema
 // so it is written once. The `$schema` keyword is left out: it is not needed in a request.
-export const chatReplyJsonSchema: Record<string, unknown> = Object.fromEntries(
-  Object.entries(z.toJSONSchema(chatReplySchema)).filter(([key]) => key !== '$schema'),
-);
+const generatedSchema = z.toJSONSchema(chatReplySchema);
+
+export const chatReplyJsonSchema: Record<string, unknown> = {
+  ...Object.fromEntries(Object.entries(generatedSchema).filter(([key]) => key !== '$schema')),
+  // The model must always write its diagnosis, first.
+  required: [...new Set(['diagnosis', ...(generatedSchema.required ?? [])])],
+};

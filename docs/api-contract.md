@@ -1046,7 +1046,7 @@ model is never trusted):
 ```json
 {
   "conversationId": "cmxa7cnlr0000moercod3ldxi",
-  "reply": "Fhemtek, 3andek mochkla fel robinet. Hethom plombiers 9rab lik, ekhtar wa7ed w a3mel l 7ajz.",
+  "reply": "Fhemtek, 3andek mochkla fel robinet. Hethom el plombiers elli 9rab lik, akhtar we7ed w reservi.",
   "category": "plumbing",
   "urgency": "normal",
   "action": "suggest_providers",

@@ -66,7 +66,9 @@ export async function POST(request: Request) {
   // The message of the client is saved before anybody answers, so it is kept whatever happens next.
   // Gemini, then Groq, then the keyword fallback (lib/chatbot/assistant.ts, which also logs which one
   // answered or failed): there is always an answer, so this route never answers 503.
-  const answer = await askAssistant(buildContents(history, text), text);
+  // The keyword fallback also gets the previous message of the client, to keep the trade it named.
+  const previousUserMessage = history.findLast(({ role }) => role === 'USER')?.content;
+  const answer = await askAssistant(buildContents(history, text), text, previousUserMessage);
   const { safety } = answer;
   // The providers of the category, near the client when a position was sent. The position is only used
   // for this search: it is not stored and not sent to the model. A search that fails gives [].
