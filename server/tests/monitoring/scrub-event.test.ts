@@ -110,3 +110,54 @@ describe('scrubString', () => {
     expect(scrubString('timestamp 1766000000000 line 42')).toBe('timestamp 1766000000000 line 42');
   });
 });
+
+describe('the ids of Sentry are never changed', () => {
+  const EVENT_ID = 'ab12345678cdef0123456789abcdef01';
+  const TRACE_ID = '12345678901234567890123456789012';
+  const SPAN_ID = 'a1234567890bcdef';
+  const UPDATE_ID = '12345678-1234-4abc-8def-123456789012';
+
+  it('keeps event_id, trace_id, span_id and a UUID with 8 or more digits in a row', () => {
+    const event = {
+      event_id: EVENT_ID,
+      contexts: { trace: { trace_id: TRACE_ID, span_id: SPAN_ID } },
+      tags: { session: '98765432abcd', update_id: UPDATE_ID, build: 'v12345678' },
+      extra: { hex: 'deadbeef12345678cafe' },
+    };
+    expect(scrubEvent(event)).toEqual(event);
+  });
+
+  it('keeps random hex ids: none is altered', () => {
+    let seed = 12345;
+    const next = () => {
+      seed = (seed * 1103515245 + 12345) % 2147483648;
+      return seed;
+    };
+    for (let i = 0; i < 2000; i += 1) {
+      const id = Array.from({ length: 32 }, () => (next() % 16).toString(16)).join('');
+      expect(scrubEvent({ event_id: id })).toEqual({ event_id: id });
+    }
+  });
+
+  it('still removes the phone numbers it removed before', () => {
+    for (const phone of [
+      '22 123 456',
+      '22.123.456',
+      '22-123-456',
+      '22123456',
+      '+21622123456',
+      '+216 22 123 456',
+      '0021622123456',
+      '00216 22 123 456',
+    ]) {
+      expect(scrubString(`call ${phone} now`)).toBe('call [removed] now');
+    }
+    expect(scrubString('tel:22.123.456')).toBe('tel:[removed]');
+    expect(scrubString('(22123456)')).toBe('([removed])');
+  });
+
+  it('does not take a number glued to letters for a phone', () => {
+    expect(scrubString('abc22123456')).toBe('abc22123456');
+    expect(scrubString('22123456abc')).toBe('22123456abc');
+  });
+});

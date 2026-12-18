@@ -5,12 +5,14 @@ const REMOVED = '[removed]';
 const MAX_DEPTH = 25;
 
 // A JWT (three base64url parts starting with "eyJ"), a "Bearer ..." value, an email, and a Tunisian
-// phone number: 8 digits, with spaces, dots or dashes, with or without +216 / 00216.
+// phone number: 8 digits, with spaces, dots or dashes, with or without +216 / 00216. The phone
+// pattern does not match next to a letter or a digit, nor at the edge of a UUID (8-4-4-4-12), so the
+// ids of Sentry (event_id, trace_id, span_id, session and update ids) are never changed.
 const PATTERNS: RegExp[] = [
   /eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*/g,
   /\bBearer\s+[A-Za-z0-9._~+/=-]+/gi,
   /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g,
-  /(?<!\d)(?:(?:\+|00)?216[\s.-]?)?\d(?:[\s.-]?\d){7}(?!\d)/g,
+  /(?<![0-9A-Za-z]|[0-9A-Fa-f]{4}-)(?:(?:\+|00)?216[\s.-]?)?\d(?:[\s.-]?\d){7}(?![0-9A-Za-z]|-[0-9A-Fa-f]{4})/g,
 ];
 
 // A header or a field whose name says it holds a secret.
