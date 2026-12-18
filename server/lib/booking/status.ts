@@ -3,7 +3,9 @@ import { prisma } from '@/lib/prisma';
 import type { RequestableStatus } from '@/lib/validation/booking';
 
 import { ownBookings } from './access';
-import { bookingSelect, serializeBooking, type BookingObject } from './serialize';
+import { notifyStatusChanged } from '@/lib/notifications';
+
+import { bookingWithPartiesSelect, serializeBooking, type BookingObject } from './serialize';
 import { canTransition } from './transitions';
 
 // Changing the status of a booking (docs/api-contract.md, "Change the status"; the lifecycle is in
@@ -56,7 +58,12 @@ export function changeBookingStatus(
       return { kind: 'invalid-transition', from: now[0]?.status ?? current.status, to };
     }
 
-    const row = await tx.booking.findUniqueOrThrow({ where: { id }, select: bookingSelect });
+    const row = await tx.booking.findUniqueOrThrow({
+      where: { id },
+      select: bookingWithPartiesSelect,
+    });
+    // The other party is told in the same transaction: no change without its notification.
+    await notifyStatusChanged(tx, row, to);
     return { kind: 'updated', booking: serializeBooking(row) };
   });
 }

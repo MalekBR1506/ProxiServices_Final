@@ -1,4 +1,3 @@
-import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Text, View } from 'react-native';
 
@@ -7,15 +6,11 @@ import {
   bookingSpoken,
   bookingWhen,
   canCancel,
-  canReview,
   CANCEL_ALERT_TITLE,
   cancelAlertMessage,
   CANCEL_KEEP_LABEL,
   CANCEL_LABEL,
   priceRange,
-  REVIEW_LABEL,
-  reviewAccessibilityLabel,
-  reviewHref,
   serviceTitle,
   STATUS_BADGES,
   STATUS_LABELS,
@@ -30,11 +25,10 @@ type BookingRowProps = Readonly<{
 }>;
 
 // One booking of the client: the provider, the service, when, the price, the status, and the cancel
-// button while the booking can still be cancelled, or the review button once it is finished.
+// button while the booking can still be cancelled. The review button comes with the review screen (I10).
 export function BookingRow({ booking, onCancel }: BookingRowProps) {
   const { colors, typography, spacing } = useTheme();
   const price = priceRange(booking);
-  const router = useRouter();
   const [cancelling, setCancelling] = useState(false);
 
   const confirmCancel = () => {
@@ -92,18 +86,6 @@ export function BookingRow({ booking, onCancel }: BookingRowProps) {
           onPress={confirmCancel}
           style={{ marginTop: spacing.md }}
           testID={`cancel-${booking.id}`}
-        />
-      ) : null}
-      {canReview(booking) ? (
-        <Button
-          label={REVIEW_LABEL}
-          variant="secondary"
-          size="sm"
-          icon="star"
-          accessibilityLabel={reviewAccessibilityLabel(booking)}
-          onPress={() => router.push(reviewHref(booking.id))}
-          style={{ marginTop: spacing.md }}
-          testID={`review-${booking.id}`}
         />
       ) : null}
     </Card>

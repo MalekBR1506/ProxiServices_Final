@@ -106,6 +106,7 @@ export default function BookingsScreen() {
         data={rows}
         // The list can be pulled down even when it is short (iPhone).
         alwaysBounceVertical
+        showsVerticalScrollIndicator={false}
         keyExtractor={(item) => item.id}
         renderItem={({ item }) => <BookingRow booking={item} onCancel={cancelBooking} />}
         ListHeaderComponent={header}
