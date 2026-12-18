@@ -9,8 +9,9 @@ import type { ReportReason, ReportStatus } from '../../app/generated/prisma/clie
 // Typed against the Prisma enums, so a value that does not exist is a type error.
 export const REPORT_REASONS = [
   'NO_SHOW',
-  'BAD_WORK',
-  'PRICE_DISPUTE',
+  'QUALITY',
+  'PRICE',
+  'BEHAVIOUR',
   'OTHER',
 ] as const satisfies readonly ReportReason[];
 
@@ -32,8 +33,8 @@ export const REQUESTABLE_STATUSES = [
 export type RequestableStatus = (typeof REQUESTABLE_STATUSES)[number];
 
 // The same limits as the description of a booking (text only: a report has no photo).
-export const MESSAGE_MIN = 10;
-export const MESSAGE_MAX = 1000;
+export const DESCRIPTION_MIN = 10;
+export const DESCRIPTION_MAX = 1000;
 // The note of an admin, kept in the admin log.
 export const NOTE_MAX = 500;
 
@@ -55,12 +56,14 @@ export const createReportSchema = z.object({
   bookingId: id(),
   reason: z.enum(REPORT_REASONS, {
     error: (issue) =>
-      issue.input === undefined ? 'Required' : 'Must be NO_SHOW, BAD_WORK, PRICE_DISPUTE or OTHER',
+      issue.input === undefined
+        ? 'Required'
+        : 'Must be NO_SHOW, QUALITY, PRICE, BEHAVIOUR or OTHER',
   }),
-  message: text()
+  description: text()
     .trim()
-    .min(MESSAGE_MIN, `Must be at least ${MESSAGE_MIN} characters`)
-    .max(MESSAGE_MAX, `Must be at most ${MESSAGE_MAX} characters`),
+    .min(DESCRIPTION_MIN, `Must be at least ${DESCRIPTION_MIN} characters`)
+    .max(DESCRIPTION_MAX, `Must be at most ${DESCRIPTION_MAX} characters`),
 });
 
 export type CreateReportInput = z.infer<typeof createReportSchema>;

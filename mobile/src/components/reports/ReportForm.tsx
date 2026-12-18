@@ -5,7 +5,7 @@ import { Text, View } from 'react-native';
 import { Button, Card, Select, TextField, useToast } from '@/components/ui';
 import { api, ApiError } from '@/lib/api';
 import {
-  MESSAGE_MAX,
+  DESCRIPTION_MAX,
   reportBody,
   REASONS,
   sendErrorMessage,
@@ -25,21 +25,21 @@ export function ReportForm({
   const { colors, typography, spacing } = useTheme();
   const toast = useToast();
   const [reason, setReason] = useState<ReportReason | null>(null);
-  const [message, setMessage] = useState('');
+  const [description, setDescription] = useState('');
   const [errors, setErrors] = useState<ReportDraftErrors>({});
   const [failure, setFailure] = useState('');
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
 
   const submit = async () => {
-    const found = validateReport({ reason, message });
+    const found = validateReport({ reason, description });
     setErrors(found);
     setFailure('');
-    if (found.reason || found.message || reason === null) return;
+    if (found.reason || found.description || reason === null) return;
 
     setSending(true);
     try {
-      await api.post('/api/reports', reportBody(bookingId, { reason, message }));
+      await api.post('/api/reports', reportBody(bookingId, { reason, description }));
       setSent(true);
       toast.show('Signalement envoyé', 'success');
     } catch (error) {
@@ -49,7 +49,9 @@ export function ReportForm({
       if (code === 'VALIDATION_ERROR' && fields) {
         setErrors({
           reason: fields.reason ? 'Choisissez un motif.' : undefined,
-          message: fields.message ? validateReport({ reason, message }).message : undefined,
+          description: fields.description
+            ? validateReport({ reason, description }).description
+            : undefined,
         });
       }
       setFailure(sendErrorMessage(code));
@@ -97,22 +99,22 @@ export function ReportForm({
         <TextField
           label="Décrivez le problème"
           placeholder="Que s'est-il passé ?"
-          value={message}
+          value={description}
           onChangeText={(value) => {
-            setMessage(value);
-            setErrors((previous) => ({ ...previous, message: undefined }));
+            setDescription(value);
+            setErrors((previous) => ({ ...previous, description: undefined }));
           }}
-          error={errors.message}
+          error={errors.description}
           editable={!sending}
           multiline
-          maxLength={MESSAGE_MAX}
+          maxLength={DESCRIPTION_MAX}
           testID="report-message"
         />
         <Text
           style={[typography.small, { color: colors.textMuted, textAlign: 'right' }]}
-          accessibilityLabel={`${message.length} caractères sur ${MESSAGE_MAX}`}
+          accessibilityLabel={`${description.length} caractères sur ${DESCRIPTION_MAX}`}
         >
-          {message.length} / {MESSAGE_MAX}
+          {description.length} / {DESCRIPTION_MAX}
         </Text>
       </View>
       {failure ? (

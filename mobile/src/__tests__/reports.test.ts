@@ -8,8 +8,8 @@ import {
   hasMoreReports,
   isClosed,
   loadErrorMessage,
-  MESSAGE_MAX,
-  MESSAGE_MIN,
+  DESCRIPTION_MAX,
+  DESCRIPTION_MIN,
   nextActions,
   parties,
   reasonLabel,
@@ -35,8 +35,8 @@ const HOUR = 3_600_000;
 function makeReport(overrides: Partial<AdminReport> = {}): AdminReport {
   return {
     id: 'ckx0000000000000000001042',
-    reason: 'BAD_WORK',
-    message: 'Le travail est resté inachevé.',
+    reason: 'QUALITY',
+    description: 'Le travail est resté inachevé.',
     status: 'OPEN',
     adminNote: null,
     resolvedAt: null,
@@ -103,15 +103,16 @@ describe('reasons', () => {
   it('has the four reasons of the server, each with a label', () => {
     expect(REASONS.map((entry) => entry.value)).toEqual([
       'NO_SHOW',
-      'BAD_WORK',
-      'PRICE_DISPUTE',
+      'QUALITY',
+      'PRICE',
+      'BEHAVIOUR',
       'OTHER',
     ]);
     for (const entry of REASONS) expect(entry.label.length).toBeGreaterThan(3);
   });
 
   it('gives a generic title to a reason that is not known', () => {
-    expect(reasonLabel('PRICE_DISPUTE')).toBe('Prix différent du devis');
+    expect(reasonLabel('PRICE')).toBe('Prix différent du devis');
     expect(reasonLabel('SOMETHING_NEW')).toBe('Problème signalé');
   });
 });
@@ -225,49 +226,54 @@ describe('the average time to resolve', () => {
 });
 
 describe('the form of the client', () => {
-  const message = 'Le plombier est parti sans finir le travail.';
+  const description = 'Le plombier est parti sans finir le travail.';
 
   it('accepts a reason and a message', () => {
-    expect(validateReport({ reason: 'NO_SHOW', message })).toEqual({});
+    expect(validateReport({ reason: 'NO_SHOW', description })).toEqual({});
   });
 
   it('asks for a reason and for a message', () => {
-    expect(validateReport({ reason: null, message: '' })).toEqual({
+    expect(validateReport({ reason: null, description: '' })).toEqual({
       reason: 'Choisissez un motif.',
-      message: 'Décrivez le problème.',
+      description: 'Décrivez le problème.',
     });
   });
 
   it('counts the message after trimming it, like the server', () => {
     expect(
-      validateReport({ reason: 'OTHER', message: `   ${'a'.repeat(MESSAGE_MIN)}   ` }),
+      validateReport({ reason: 'OTHER', description: `   ${'a'.repeat(DESCRIPTION_MIN)}   ` }),
     ).toEqual({});
     expect(
-      validateReport({ reason: 'OTHER', message: `   ${'a'.repeat(MESSAGE_MIN - 1)}   ` }).message,
+      validateReport({ reason: 'OTHER', description: `   ${'a'.repeat(DESCRIPTION_MIN - 1)}   ` })
+        .description,
     ).toMatch(/au moins 10/);
-    expect(validateReport({ reason: 'OTHER', message: '          ' }).message).toBe(
+    expect(validateReport({ reason: 'OTHER', description: '          ' }).description).toBe(
       'Décrivez le problème.',
     );
   });
 
   it('accepts a message of exactly the maximum and refuses one more character', () => {
-    expect(validateReport({ reason: 'OTHER', message: 'a'.repeat(MESSAGE_MAX) })).toEqual({});
+    expect(validateReport({ reason: 'OTHER', description: 'a'.repeat(DESCRIPTION_MAX) })).toEqual(
+      {},
+    );
     expect(
-      validateReport({ reason: 'OTHER', message: 'a'.repeat(MESSAGE_MAX + 1) }).message,
+      validateReport({ reason: 'OTHER', description: 'a'.repeat(DESCRIPTION_MAX + 1) }).description,
     ).toMatch(/au plus 1000/);
   });
 
   it('accepts Arabic and derja text', () => {
-    expect(validateReport({ reason: 'NO_SHOW', message: 'الحرفي ما جاش في الوقت المحدد' })).toEqual(
-      {},
-    );
+    expect(
+      validateReport({ reason: 'NO_SHOW', description: 'الحرفي ما جاش في الوقت المحدد' }),
+    ).toEqual({});
   });
 
   it('sends the booking, the reason and the trimmed message, nothing else', () => {
-    expect(reportBody('booking-1', { reason: 'NO_SHOW', message: `  ${message}  ` })).toEqual({
+    expect(
+      reportBody('booking-1', { reason: 'NO_SHOW', description: `  ${description}  ` }),
+    ).toEqual({
       bookingId: 'booking-1',
       reason: 'NO_SHOW',
-      message,
+      description,
     });
   });
 });
@@ -290,7 +296,7 @@ describe('error messages', () => {
 
   it('explains a failed send, including a booking that was already reported', () => {
     expect(sendErrorMessage('REPORT_ALREADY_EXISTS')).toBe(
-      'Vous avez déjà signalé cette réservation.',
+      'Vous avez déjà un signalement en cours pour cette réservation.',
     );
     expect(sendErrorMessage('NOT_FOUND')).toMatch(/introuvable/);
     expect(sendErrorMessage('FORBIDDEN')).toMatch(/client/);

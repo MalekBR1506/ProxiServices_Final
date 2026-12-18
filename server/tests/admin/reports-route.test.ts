@@ -10,7 +10,7 @@ import { signToken } from '@/lib/auth/session';
 type Report = {
   id: string;
   reason: string;
-  message: string;
+  description: string;
   status: string;
   adminNote: string | null;
   resolvedAt: Date | null;
@@ -152,7 +152,7 @@ function makeReport(number: number, status = 'OPEN', daysAgo = number): Report {
   return {
     id: `report-${String(number).padStart(3, '0')}`,
     reason: 'NO_SHOW',
-    message: `Message ${number} of the client.`,
+    description: `Message ${number} of the client.`,
     status,
     adminNote: null,
     resolvedAt: null,
@@ -247,7 +247,7 @@ describe('GET /api/admin/reports', () => {
     expect(items[0]).toEqual({
       id: 'report-001',
       reason: 'NO_SHOW',
-      message: 'Message 1 of the client.',
+      description: 'Message 1 of the client.',
       status: 'OPEN',
       adminNote: null,
       resolvedAt: null,

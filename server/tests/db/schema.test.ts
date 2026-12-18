@@ -259,3 +259,25 @@ describe('the seed', () => {
     expect(block).not.toContain('providerProfile');
   });
 });
+
+describe('the migration that brings the reports to the fields of the task (I18)', () => {
+  const sql = readFileSync(
+    new URL(
+      '../../prisma/migrations/20261218150000_reports_task_fields/migration.sql',
+      import.meta.url,
+    ),
+    'utf8',
+  );
+
+  it('keeps the rows: old reasons are moved and the text column is renamed', () => {
+    expect(sql).toContain("SET `reason` = 'QUALITY' WHERE `reason` = 'BAD_WORK'");
+    expect(sql).toContain("SET `reason` = 'PRICE' WHERE `reason` = 'PRICE_DISPUTE'");
+    expect(sql).toContain('CHANGE `message` `description` TEXT NOT NULL');
+    expect(sql).not.toMatch(/DROP (TABLE|COLUMN)/);
+  });
+
+  it('replaces the unique index, so that a closed report can be followed by a new one', () => {
+    expect(sql).toContain('CREATE INDEX `reports_reporterId_bookingId_idx`');
+    expect(sql).toContain('DROP INDEX `reports_reporterId_bookingId_key`');
+  });
+});

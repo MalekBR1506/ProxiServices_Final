@@ -56,7 +56,7 @@ Every error has the same shape. `fields` is present only for validation errors.
 | 409  | `INVALID_TRANSITION`    | The booking (or the provider, for an admin) cannot go from its status to the requested one |
 | 409  | `BOOKING_NOT_COMPLETED` | A review was sent for a booking that is not `COMPLETED`                                    |
 | 409  | `REVIEW_ALREADY_EXISTS` | The booking already has a review                                                           |
-| 409  | `REPORT_ALREADY_EXISTS` | The client already reported this booking                                                   |
+| 409  | `REPORT_ALREADY_EXISTS` | The client already has an open report about this booking                                   |
 | 500  | `INTERNAL_ERROR`        | A change and its log could not be saved: nothing was changed (see Admin)                   |
 
 The `message` is in English and meant for developers. The app shows its own translated text, chosen
@@ -1018,7 +1018,7 @@ A client can report a problem about one of their bookings (a provider who did no
 price dispute). An admin reads the reports and handles them. A report is **text only**: there is no
 photo. Every answer of these routes is `Cache-Control: no-store`.
 
-A report has a `reason` (`NO_SHOW`, `BAD_WORK`, `PRICE_DISPUTE` or `OTHER`) and a `status`:
+A report has a `reason` (`NO_SHOW`, `QUALITY`, `PRICE`, `BEHAVIOUR` or `OTHER`) and a `status`:
 
 - `OPEN`: just sent, nobody looked at it yet.
 - `IN_REVIEW`: an admin is handling it.
@@ -1028,15 +1028,16 @@ A report has a `reason` (`NO_SHOW`, `BAD_WORK`, `PRICE_DISPUTE` or `OTHER`) and 
 
 `POST /api/reports` (client only). Body:
 
-| Field       | Type   | Rule                                                      |
-| ----------- | ------ | --------------------------------------------------------- |
-| `bookingId` | string | Required. A booking of the logged-in client               |
-| `reason`    | string | Required. `NO_SHOW`, `BAD_WORK`, `PRICE_DISPUTE`, `OTHER` |
-| `message`   | string | Required. 10 to 1000 characters, trimmed                  |
+| Field         | Type   | Rule                                                          |
+| ------------- | ------ | ------------------------------------------------------------- |
+| `bookingId`   | string | Required. A booking of the logged-in client                   |
+| `reason`      | string | Required. `NO_SHOW`, `QUALITY`, `PRICE`, `BEHAVIOUR`, `OTHER` |
+| `description` | string | Required. 10 to 1000 characters, trimmed                      |
 
 The author is the logged-in user and the status always starts as `OPEN`: a `status` or a `reporterId`
-in the body is ignored. A client reports a booking once, whatever its status. Success: `201` with
-`{ "report": { "id", "bookingId", "reason", "message", "status", "createdAt" } }`.
+in the body is ignored. A client has one open report (`OPEN` or `IN_REVIEW`) per
+booking; once it is closed they can report it again. Success: `201` with
+`{ "report": { "id", "bookingId", "reason", "description", "status", "createdAt" } }`.
 
 | Error                       | When                                                                             |
 | --------------------------- | -------------------------------------------------------------------------------- |
@@ -1044,7 +1045,7 @@ in the body is ignored. A client reports a booking once, whatever its status. Su
 | 401 `UNAUTHENTICATED`       | Not logged in                                                                    |
 | 403 `FORBIDDEN`             | The caller is a provider or an admin                                             |
 | 404 `NOT_FOUND`             | The booking does not exist, or it is not the client's (the same answer for both) |
-| 409 `REPORT_ALREADY_EXISTS` | The client already reported this booking                                         |
+| 409 `REPORT_ALREADY_EXISTS` | The client already has an open report about this booking                         |
 
 ### List the reports (admin)
 
@@ -1129,7 +1130,7 @@ contract needs and that commit does not have yet:
   (`targetType`, `targetId`). It only adds a table. The routes come in the next steps of M21.
 - `Report` (task I18, migration `add_reports`, to be reviewed by Rania) is a problem that a client reports about
   one of their bookings: `id`, `reporterId` (relation to the client `User`, `onDelete: Restrict`), `bookingId`
-  (relation to `Booking`, `onDelete: Restrict`), `reason` (`NO_SHOW`, `BAD_WORK`, `PRICE_DISPUTE`, `OTHER`),
+  (relation to `Booking`, `onDelete: Restrict`), `reason` (`NO_SHOW`, `QUALITY`, `PRICE`, `BEHAVIOUR`, `OTHER`),
   `message` (text), `status` (`OPEN`, `IN_REVIEW`, `RESOLVED`, `REJECTED`, default `OPEN`), `adminNote?`,
   `resolvedAt?`, `createdAt`, `updatedAt`;
   one report per (`reporterId`, `bookingId`); an index on (`status`, `createdAt`) and one on `bookingId`.

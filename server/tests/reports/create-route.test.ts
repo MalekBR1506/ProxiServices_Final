@@ -4,7 +4,7 @@ import { POST } from '@/app/api/reports/route';
 import { signToken } from '@/lib/auth/session';
 
 // No database: Prisma is replaced by a fake that runs the queries of the route over in-memory lists,
-// so the real filter (the booking AND its client) and the unique index are really exercised.
+// so the real filter (the booking AND its client) and open-report check are really exercised.
 const db = vi.hoisted(() => ({
   users: [] as Record<string, unknown>[],
   bookings: [] as { id: string; clientId: string }[],
@@ -22,6 +22,19 @@ const prismaMock = vi.hoisted(() => ({
     }),
   },
   report: {
+    findFirst: vi.fn(
+      async ({
+        where,
+      }: {
+        where: { reporterId: string; bookingId: string; status: { in: string[] } };
+      }) =>
+        db.reports.find(
+          (report) =>
+            report.reporterId === where.reporterId &&
+            report.bookingId === where.bookingId &&
+            where.status.in.includes(report.status as string),
+        ) ?? null,
+    ),
     create: vi.fn(
       async ({
         data,
@@ -30,12 +43,6 @@ const prismaMock = vi.hoisted(() => ({
         data: Record<string, unknown>;
         select: Record<string, boolean>;
       }) => {
-        // The unique index (reporterId, bookingId): what MariaDB does, and what Prisma reports as P2002.
-        const duplicate = db.reports.some(
-          (report) => report.reporterId === data.reporterId && report.bookingId === data.bookingId,
-        );
-        if (duplicate)
-          throw Object.assign(new Error('Unique constraint failed'), { code: 'P2002' });
         const row = {
           id: `report-${db.reports.length + 1}`,
           status: 'OPEN',
@@ -49,7 +56,13 @@ const prismaMock = vi.hoisted(() => ({
     ),
   },
 }));
-vi.mock('@/lib/prisma', () => ({ prisma: prismaMock }));
+vi.mock('@/lib/prisma', () => ({
+  prisma: {
+    ...prismaMock,
+    $transaction: (run: (tx: unknown) => unknown) =>
+      run({ ...prismaMock, $queryRaw: async () => [] }),
+  },
+}));
 
 const SECRET = 'test-secret-for-report-create-tests-0123456789abcdef';
 
@@ -90,7 +103,11 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-const VALID = { bookingId: 'booking-1', reason: 'NO_SHOW', message: 'The provider never came.' };
+const VALID = {
+  bookingId: 'booking-1',
+  reason: 'NO_SHOW',
+  description: 'The provider never came.',
+};
 
 async function post(body: unknown, userId?: string, role = 'CLIENT') {
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
@@ -132,7 +149,7 @@ describe('POST /api/reports: creating a report', () => {
       id: 'report-1',
       bookingId: 'booking-1',
       reason: 'NO_SHOW',
-      message: 'The provider never came.',
+      description: 'The provider never came.',
       status: 'OPEN',
       createdAt: '2026-12-17T10:00:00.000Z',
     });
@@ -146,10 +163,10 @@ describe('POST /api/reports: creating a report', () => {
     expect(prismaMock.report.create.mock.calls[0][0].data).not.toHaveProperty('status');
   });
 
-  it('writes the message after trimming it', async () => {
-    await post({ ...VALID, message: '   The provider never came.   ' }, 'client-1');
+  it('writes the description after trimming it', async () => {
+    await post({ ...VALID, description: '   The provider never came.   ' }, 'client-1');
 
-    expect(db.reports[0].message).toBe('The provider never came.');
+    expect(db.reports[0].description).toBe('The provider never came.');
   });
 
   it('answers 404 for the booking of another client, the same as for one that does not exist', async () => {
@@ -164,12 +181,30 @@ describe('POST /api/reports: creating a report', () => {
 
   it('answers 409 REPORT_ALREADY_EXISTS the second time, and keeps only the first report', async () => {
     await post(VALID, 'client-1');
-    const again = await post({ ...VALID, message: 'A second message about it.' }, 'client-1');
+    const again = await post({ ...VALID, description: 'A second message about it.' }, 'client-1');
 
     expect(again.status).toBe(409);
     expect((await again.json()).error.code).toBe('REPORT_ALREADY_EXISTS');
     expect(db.reports).toHaveLength(1);
   });
+
+  it.each(['IN_REVIEW'])('still refuses a second report while the first is %s', async (status) => {
+    await post(VALID, 'client-1');
+    db.reports[0].status = status;
+
+    expect((await post(VALID, 'client-1')).status).toBe(409);
+  });
+
+  it.each(['RESOLVED', 'REJECTED'])(
+    'lets the client report again once it is %s',
+    async (status) => {
+      await post(VALID, 'client-1');
+      db.reports[0].status = status;
+
+      expect((await post(VALID, 'client-1')).status).toBe(201);
+      expect(db.reports).toHaveLength(2);
+    },
+  );
 
   it('lets two different clients report their own bookings', async () => {
     expect((await post(VALID, 'client-1')).status).toBe(201);
@@ -179,12 +214,15 @@ describe('POST /api/reports: creating a report', () => {
 
 describe('POST /api/reports: bad input', () => {
   it('answers 400 VALIDATION_ERROR with the fields, and does not look at the database', async () => {
-    const response = await post({ bookingId: '', reason: 'LATE', message: 'short' }, 'client-1');
+    const response = await post(
+      { bookingId: '', reason: 'LATE', description: 'short' },
+      'client-1',
+    );
     const body = await response.json();
 
     expect(response.status).toBe(400);
     expect(body.error.code).toBe('VALIDATION_ERROR');
-    expect(Object.keys(body.error.fields).sort()).toEqual(['bookingId', 'message', 'reason']);
+    expect(Object.keys(body.error.fields).sort()).toEqual(['bookingId', 'description', 'reason']);
     expect(prismaMock.booking.findFirst).not.toHaveBeenCalled();
   });
 

@@ -95,7 +95,7 @@ function Body({
         </Text>
       </View>
 
-      <Text style={[typography.body, { color: colors.text }]}>{report.message}</Text>
+      <Text style={[typography.body, { color: colors.text }]}>{report.description}</Text>
 
       {report.adminNote ? (
         <View style={{ gap: spacing.xs }}>

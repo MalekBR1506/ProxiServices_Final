@@ -6,10 +6,10 @@ import { createReport } from '@/lib/reports/create';
 import { bookingNotFound, reportAlreadyExists, withNoStore } from '@/lib/reports/responses';
 import { createReportSchema } from '@/lib/validation/report';
 
-// Client route: report a problem about one of your bookings. Body { bookingId, reason, message }.
+// Client route: report a problem about one of your bookings. Body { bookingId, reason, description }.
 // The author is the logged-in user, never a value of the body, and the status starts as OPEN.
 // Answers 201 { report }, 404 NOT_FOUND (the booking does not exist or is not the caller's, the same
-// answer for both), 409 REPORT_ALREADY_EXISTS (one report per booking) or 400.
+// answer for both), 409 REPORT_ALREADY_EXISTS (one open report per booking) or 400.
 // See docs/api-contract.md, "Reports".
 export async function POST(request: Request) {
   const auth = await requireRole(request, 'CLIENT');

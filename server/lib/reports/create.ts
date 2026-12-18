@@ -9,7 +9,7 @@ export type ReportObject = {
   id: string;
   bookingId: string;
   reason: ReportReason;
-  message: string;
+  description: string;
   status: ReportStatus;
   createdAt: Date;
 };
@@ -18,7 +18,7 @@ const reportSelect = {
   id: true,
   bookingId: true,
   reason: true,
-  message: true,
+  description: true,
   status: true,
   createdAt: true,
 } as const;
@@ -28,38 +28,44 @@ export type CreateReportResult =
   | { kind: 'booking-not-found' }
   | { kind: 'already-reported' };
 
-// The code of a Prisma error that says "this value already exists" (a unique index).
-function isUniqueViolation(error: unknown): boolean {
-  return typeof error === 'object' && error !== null && 'code' in error && error.code === 'P2002';
-}
+// A report that an admin did not close yet.
+const OPEN_STATUSES: ReportStatus[] = ['OPEN', 'IN_REVIEW'];
 
 // The booking is found with BOTH its id and the id of the caller (`clientId`): a booking of somebody
 // else is "not found", like one that does not exist. The author of the report is always the caller,
-// never a value of the body. There is one report per client and booking: the unique index
-// (reporterId, bookingId) decides, so two requests at the same moment can not both create one.
-export async function createReport(
+// never a value of the body. There is one OPEN report per person and booking: the booking row is
+// locked while this is checked and the report written, so two requests at the same moment can not
+// both create one.
+export function createReport(
   reporterId: string,
   input: CreateReportInput,
 ): Promise<CreateReportResult> {
-  const booking = await prisma.booking.findFirst({
-    where: { id: input.bookingId, clientId: reporterId },
-    select: { id: true },
-  });
-  if (booking === null) return { kind: 'booking-not-found' };
+  return prisma.$transaction(
+    async (tx): Promise<CreateReportResult> => {
+      const booking = await tx.booking.findFirst({
+        where: { id: input.bookingId, clientId: reporterId },
+        select: { id: true },
+      });
+      if (booking === null) return { kind: 'booking-not-found' };
 
-  try {
-    const report = await prisma.report.create({
-      data: {
-        reporterId,
-        bookingId: booking.id,
-        reason: input.reason,
-        message: input.message,
-      },
-      select: reportSelect,
-    });
-    return { kind: 'created', report };
-  } catch (error) {
-    if (isUniqueViolation(error)) return { kind: 'already-reported' };
-    throw error;
-  }
+      await tx.$queryRaw`SELECT id FROM bookings WHERE id = ${booking.id} FOR UPDATE`;
+      const open = await tx.report.findFirst({
+        where: { reporterId, bookingId: booking.id, status: { in: OPEN_STATUSES } },
+        select: { id: true },
+      });
+      if (open !== null) return { kind: 'already-reported' };
+
+      const report = await tx.report.create({
+        data: {
+          reporterId,
+          bookingId: booking.id,
+          reason: input.reason,
+          description: input.description,
+        },
+        select: reportSelect,
+      });
+      return { kind: 'created', report };
+    },
+    { isolationLevel: 'ReadCommitted' },
+  );
 }

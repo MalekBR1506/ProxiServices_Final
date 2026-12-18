@@ -7,14 +7,14 @@ import { relativeDate } from './admin-log';
 // is tested in __tests__/reports.test.ts. The texts are French for now: they move to i18n when it is
 // added.
 
-export type ReportReason = 'NO_SHOW' | 'BAD_WORK' | 'PRICE_DISPUTE' | 'OTHER';
+export type ReportReason = 'NO_SHOW' | 'QUALITY' | 'PRICE' | 'BEHAVIOUR' | 'OTHER';
 export type ReportStatus = 'OPEN' | 'IN_REVIEW' | 'RESOLVED' | 'REJECTED';
 
 // An item of GET /api/admin/reports.
 export type AdminReport = {
   id: string;
   reason: ReportReason;
-  message: string;
+  description: string;
   status: ReportStatus;
   // What the admin wrote when handling it, and when it was closed (ISO date): null until then.
   adminNote: string | null;
@@ -45,8 +45,9 @@ export type AdminReportsPage = {
 
 export const REASONS: readonly { value: ReportReason; label: string }[] = [
   { value: 'NO_SHOW', label: "L'artisan n'est pas venu" },
-  { value: 'BAD_WORK', label: 'Travail mal fait ou non terminé' },
-  { value: 'PRICE_DISPUTE', label: 'Prix différent du devis' },
+  { value: 'QUALITY', label: 'Travail mal fait ou non terminé' },
+  { value: 'PRICE', label: 'Prix différent du devis' },
+  { value: 'BEHAVIOUR', label: 'Comportement inapproprié' },
   { value: 'OTHER', label: 'Autre problème' },
 ];
 
@@ -231,25 +232,25 @@ export function changeErrorMessage(code: string): string {
 
 // ---------- The form of the client ----------
 
-export const MESSAGE_MIN = 10;
-export const MESSAGE_MAX = 1000;
+export const DESCRIPTION_MIN = 10;
+export const DESCRIPTION_MAX = 1000;
 
-export type ReportDraft = { reason: ReportReason | null; message: string };
-export type ReportDraftErrors = { reason?: string; message?: string };
+export type ReportDraft = { reason: ReportReason | null; description: string };
+export type ReportDraftErrors = { reason?: string; description?: string };
 
-// The same rules as the server (lib/validation/report.ts): a reason, and a message of 10 to 1000
+// The same rules as the server (lib/validation/report.ts): a reason, and a description of 10 to 1000
 // characters once trimmed. An empty object means the form can be sent.
 export function validateReport(draft: ReportDraft): ReportDraftErrors {
   const errors: ReportDraftErrors = {};
   if (draft.reason === null) errors.reason = 'Choisissez un motif.';
 
-  const length = draft.message.trim().length;
+  const length = draft.description.trim().length;
   if (length === 0) {
-    errors.message = 'Décrivez le problème.';
-  } else if (length < MESSAGE_MIN) {
-    errors.message = `Écrivez au moins ${MESSAGE_MIN} caractères.`;
-  } else if (length > MESSAGE_MAX) {
-    errors.message = `Écrivez au plus ${MESSAGE_MAX} caractères.`;
+    errors.description = 'Décrivez le problème.';
+  } else if (length < DESCRIPTION_MIN) {
+    errors.description = `Écrivez au moins ${DESCRIPTION_MIN} caractères.`;
+  } else if (length > DESCRIPTION_MAX) {
+    errors.description = `Écrivez au plus ${DESCRIPTION_MAX} caractères.`;
   }
   return errors;
 }
@@ -257,9 +258,9 @@ export function validateReport(draft: ReportDraft): ReportDraftErrors {
 // The body of POST /api/reports. The caller has checked the draft first.
 export function reportBody(
   bookingId: string,
-  draft: { reason: ReportReason; message: string },
-): { bookingId: string; reason: ReportReason; message: string } {
-  return { bookingId, reason: draft.reason, message: draft.message.trim() };
+  draft: { reason: ReportReason; description: string },
+): { bookingId: string; reason: ReportReason; description: string } {
+  return { bookingId, reason: draft.reason, description: draft.description.trim() };
 }
 
 // The French message of a failed send, from the code of the ApiError.
@@ -269,7 +270,7 @@ export function sendErrorMessage(code: string): string {
     case 'NO_API_URL':
       return 'Impossible de joindre le serveur. Vérifiez votre connexion.';
     case 'REPORT_ALREADY_EXISTS':
-      return 'Vous avez déjà signalé cette réservation.';
+      return 'Vous avez déjà un signalement en cours pour cette réservation.';
     case 'NOT_FOUND':
       return 'Cette réservation est introuvable.';
     case 'FORBIDDEN':

@@ -23,7 +23,7 @@ export const TRANSITIONS = {
 const reportSelect = {
   id: true,
   reason: true,
-  message: true,
+  description: true,
   status: true,
   adminNote: true,
   resolvedAt: true,
@@ -45,7 +45,7 @@ type ReportRow = Prisma.ReportGetPayload<{ select: typeof reportSelect }>;
 export type AdminReport = {
   id: string;
   reason: ReportRow['reason'];
-  message: string;
+  description: string;
   status: ReportStatus;
   // What the admin wrote when handling it, and when it was closed (RESOLVED or REJECTED).
   adminNote: string | null;
@@ -65,7 +65,7 @@ function toAdminReport(row: ReportRow): AdminReport {
   return {
     id: row.id,
     reason: row.reason,
-    message: row.message,
+    description: row.description,
     status: row.status,
     adminNote: row.adminNote,
     resolvedAt: row.resolvedAt,

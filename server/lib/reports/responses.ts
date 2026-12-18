@@ -22,13 +22,13 @@ export function reportNotFound(): Response {
   return authJson({ error: { code: 'NOT_FOUND', message: 'Report not found.' } }, 404);
 }
 
-// 409: the client already reported this booking.
+// 409: the client already has an open report about this booking.
 export function reportAlreadyExists(): Response {
   return authJson(
     {
       error: {
         code: 'REPORT_ALREADY_EXISTS',
-        message: 'This booking has already been reported.',
+        message: 'You already have an open report about this booking.',
       },
     },
     409,

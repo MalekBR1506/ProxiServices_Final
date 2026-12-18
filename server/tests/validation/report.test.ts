@@ -4,8 +4,8 @@ import {
   adminReportsQuerySchema,
   createReportSchema,
   MAX_LIMIT,
-  MESSAGE_MAX,
-  MESSAGE_MIN,
+  DESCRIPTION_MAX,
+  DESCRIPTION_MIN,
   NOTE_MAX,
   reportIdSchema,
   reportStatusSchema,
@@ -14,7 +14,7 @@ import {
 const valid = {
   bookingId: 'booking-1',
   reason: 'NO_SHOW',
-  message: 'The provider never came.',
+  description: 'The provider never came.',
 };
 
 function fieldsOf(result: {
@@ -32,7 +32,7 @@ describe('createReportSchema', () => {
   });
 
   it('accepts each of the four reasons', () => {
-    for (const reason of ['NO_SHOW', 'BAD_WORK', 'PRICE_DISPUTE', 'OTHER']) {
+    for (const reason of ['NO_SHOW', 'QUALITY', 'PRICE', 'OTHER']) {
       expect(createReportSchema.safeParse({ ...valid, reason }).success, reason).toBe(true);
     }
   });
@@ -48,32 +48,32 @@ describe('createReportSchema', () => {
   it('says Required for a missing field', () => {
     const fields = fieldsOf(createReportSchema.safeParse({}));
 
-    expect(fields).toEqual({ bookingId: 'Required', reason: 'Required', message: 'Required' });
+    expect(fields).toEqual({ bookingId: 'Required', reason: 'Required', description: 'Required' });
   });
 
   it('trims the message and counts it after the trim', () => {
     const padded = createReportSchema.safeParse({
       ...valid,
-      message: `   ${'a'.repeat(MESSAGE_MIN)}   `,
+      description: `   ${'a'.repeat(DESCRIPTION_MIN)}   `,
     });
-    expect(padded.success && padded.data.message).toBe('a'.repeat(MESSAGE_MIN));
+    expect(padded.success && padded.data.description).toBe('a'.repeat(DESCRIPTION_MIN));
 
     const tooShort = createReportSchema.safeParse({
       ...valid,
-      message: `   ${'a'.repeat(MESSAGE_MIN - 1)}   `,
+      description: `   ${'a'.repeat(DESCRIPTION_MIN - 1)}   `,
     });
-    expect(fieldsOf(tooShort).message).toMatch(/at least/);
+    expect(fieldsOf(tooShort).description).toMatch(/at least/);
   });
 
   it('accepts a message of exactly the maximum and refuses one more character', () => {
     expect(
-      createReportSchema.safeParse({ ...valid, message: 'a'.repeat(MESSAGE_MAX) }).success,
+      createReportSchema.safeParse({ ...valid, description: 'a'.repeat(DESCRIPTION_MAX) }).success,
     ).toBe(true);
     const tooLong = createReportSchema.safeParse({
       ...valid,
-      message: 'a'.repeat(MESSAGE_MAX + 1),
+      description: 'a'.repeat(DESCRIPTION_MAX + 1),
     });
-    expect(fieldsOf(tooLong).message).toMatch(/at most/);
+    expect(fieldsOf(tooLong).description).toMatch(/at most/);
   });
 
   it('refuses a booking id that is empty, too long or not a string', () => {
@@ -94,7 +94,7 @@ describe('createReportSchema', () => {
 
     expect(result.success && Object.keys(result.data).sort()).toEqual([
       'bookingId',
-      'message',
+      'description',
       'reason',
     ]);
   });
