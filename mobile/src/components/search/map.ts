@@ -70,3 +70,20 @@ export function ratingText(
     .replace('{rating}', formatRating(marker.ratingAvg, locale))
     .replace('{n}', String(marker.ratingCount));
 }
+
+// The map shows every result, not only the first page: while the map is open and the search has more
+// pages, the next page is asked (one at a time, and not again after a failure: the retry is a button).
+export function shouldLoadMorePages(
+  state: Readonly<{ mapOpen: boolean; hasMore: boolean; loadingMore: boolean; failed: boolean }>,
+): boolean {
+  return state.mapOpen && state.hasMore && !state.loadingMore && !state.failed;
+}
+
+// How many results have no marker because the provider has not set a position.
+export function withoutPosition(
+  items: readonly Pick<ProviderListItem, 'id'>[],
+  markers: readonly Pick<MapMarker, 'id'>[],
+): number {
+  const ids = new Set(items.map((item) => item.id));
+  return Math.max(0, ids.size - markers.length);
+}

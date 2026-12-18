@@ -1,4 +1,4 @@
-import { Text, useWindowDimensions, View } from 'react-native';
+import { Text, View } from 'react-native';
 import MapView, { Callout, Marker } from 'react-native-maps';
 
 import type { AppLocale } from '@/lib/locale';
@@ -7,7 +7,7 @@ import { useTheme } from '@/lib/theme';
 import { GREATER_TUNIS_REGION, ratingText, type MapMarker } from './map';
 import type { ScreenStrings } from './screen-strings';
 
-// The map of the search: one marker per provider, starting on Greater Tunis. The markers are the
+// The map of the search (it fills the place it is given): one marker per provider, starting on Greater Tunis. The markers are the
 // providers of the list (see toMarkers), so the map and the list always agree. Tapping a marker opens a
 // callout with the name, the rating and "Voir le profil"; tapping the callout opens /provider/[id].
 export function ProviderMap({
@@ -22,12 +22,11 @@ export function ProviderMap({
   onOpenProvider: (id: string) => void;
 }>) {
   const { colors, typography, spacing, radius, isDark } = useTheme();
-  const { height } = useWindowDimensions();
 
   return (
     <View
       style={{
-        height: Math.round(height * 0.55),
+        flex: 1,
         borderRadius: radius.categoryCard,
         overflow: 'hidden',
         backgroundColor: colors.surfaceAlt,

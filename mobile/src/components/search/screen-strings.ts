@@ -22,6 +22,8 @@ export type ScreenStrings = {
     noReviews: string;
     viewProfile: string;
     openProfile: string;
+    onMap: string;
+    missing: string;
   };
   loading: string;
   emptyTitle: string;
@@ -85,6 +87,8 @@ export const searchScreenStrings: Record<AppLocale, ScreenStrings> = {
       noReviews: 'Pas encore d’avis',
       viewProfile: 'Voir le profil',
       openProfile: 'Ouvrir le profil de {name}',
+      onMap: '{count} sur la carte',
+      missing: 'dont {n} sans position',
     },
     loading: 'Recherche en cours',
     emptyTitle: 'Aucun artisan trouvé',
@@ -146,6 +150,8 @@ export const searchScreenStrings: Record<AppLocale, ScreenStrings> = {
       noReviews: 'No reviews yet',
       viewProfile: 'View profile',
       openProfile: 'Open the profile of {name}',
+      onMap: '{count} on the map',
+      missing: '{n} without a position',
     },
     loading: 'Searching',
     emptyTitle: 'No artisans found',
@@ -207,6 +213,8 @@ export const searchScreenStrings: Record<AppLocale, ScreenStrings> = {
       noReviews: 'لا توجد تقييمات بعد',
       viewProfile: 'عرض الملف',
       openProfile: 'فتح ملف {name}',
+      onMap: '{count} على الخريطة',
+      missing: 'منها {n} بدون موقع',
     },
     loading: 'جارٍ البحث',
     emptyTitle: 'لم يتم العثور على حرفيين',

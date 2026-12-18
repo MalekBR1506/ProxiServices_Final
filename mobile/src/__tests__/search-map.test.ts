@@ -1,4 +1,10 @@
-import { GREATER_TUNIS_REGION, ratingText, toMarkers } from '@/components/search/map';
+import {
+  GREATER_TUNIS_REGION,
+  ratingText,
+  shouldLoadMorePages,
+  toMarkers,
+  withoutPosition,
+} from '@/components/search/map';
 import { searchScreenStrings } from '@/components/search/screen-strings';
 import type { ProviderListItem } from '@/components/search/types';
 
@@ -76,5 +82,38 @@ describe('ratingText', () => {
     expect(ratingText({ ratingAvg: 0, ratingCount: 0 }, 'fr', searchScreenStrings.fr)).toBe(
       'Pas encore d’avis',
     );
+  });
+});
+
+describe('shouldLoadMorePages', () => {
+  const open = { mapOpen: true, hasMore: true, loadingMore: false, failed: false };
+
+  it('asks the next page while the map is open and there is one', () => {
+    expect(shouldLoadMorePages(open)).toBe(true);
+  });
+
+  it('does not ask when the list is open, nothing is left, a page is loading, or one failed', () => {
+    expect(shouldLoadMorePages({ ...open, mapOpen: false })).toBe(false);
+    expect(shouldLoadMorePages({ ...open, hasMore: false })).toBe(false);
+    expect(shouldLoadMorePages({ ...open, loadingMore: true })).toBe(false);
+    expect(shouldLoadMorePages({ ...open, failed: true })).toBe(false);
+  });
+});
+
+describe('withoutPosition', () => {
+  it('counts the results that have no marker', () => {
+    const items = [{ id: 'a' }, { id: 'b' }, { id: 'c' }];
+    expect(withoutPosition(items, [{ id: 'a' }])).toBe(2);
+    expect(withoutPosition(items, [{ id: 'a' }, { id: 'b' }, { id: 'c' }])).toBe(0);
+    expect(withoutPosition([], [])).toBe(0);
+  });
+});
+
+describe('markers follow the filters', () => {
+  it('are rebuilt from whatever list the search gives, so a new filter changes them', () => {
+    const all = [provider({ id: 'a' }), provider({ id: 'b' }), provider({ id: 'c' })];
+    const filtered = all.filter((item) => item.id !== 'b');
+    expect(toMarkers(all).map((marker) => marker.id)).toEqual(['a', 'b', 'c']);
+    expect(toMarkers(filtered).map((marker) => marker.id)).toEqual(['a', 'c']);
   });
 });
