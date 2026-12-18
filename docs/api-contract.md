@@ -127,8 +127,8 @@ Fields that are not listed are ignored.
 Success: `201` with `{ "token": "<jwt>", "user": <user object> }`. The new user is logged in.
 
 A user who registers as `PROVIDER` also gets an empty provider profile (no bio, no delegation, no
-services yet). The provider is not listed by `GET /api/providers` until the profile has at least one
-service.
+services yet). The provider is not listed by `GET /api/providers` until an admin approves it
+(`status` `APPROVED`) and the profile has at least one service.
 
 | Error                  | When                                                                               |
 | ---------------------- | ---------------------------------------------------------------------------------- |
@@ -205,6 +205,80 @@ The 403 is `{ "error": { "code": "FORBIDDEN", "message": "You don't have access 
 with `Cache-Control: no-store`. A user who is not logged in always gets the 401, never the 403. The
 role is read from the database at each request, so a role that was changed applies at once, even to
 a token that was signed before.
+
+## Public provider
+
+| Method | Path                  | Who can call it   |
+| ------ | --------------------- | ----------------- |
+| `GET`  | `/api/providers/{id}` | Anyone (no login) |
+
+The public page of one provider (`id` is the id of the provider **profile**). Success: `200` with the
+same object as an item of `GET /api/providers`, with the `description` of each service added:
+
+```json
+{
+  "id": "cm4pp0001",
+  "name": "Sami Trabelsi",
+  "bio": "Plombier depuis 10 ans.",
+  "delegation": "Ben Arous",
+  "latitude": 36.7517,
+  "longitude": 10.2245,
+  "ratingAvg": 4.67,
+  "ratingCount": 3,
+  "categories": [
+    {
+      "slug": "plumbing",
+      "nameFr": "Plomberie",
+      "nameAr": "سباكة",
+      "nameEn": "Plumbing",
+      "icon": "droplet"
+    }
+  ],
+  "services": [
+    {
+      "id": "cm4sv0001",
+      "title": "Réparation de fuite",
+      "description": "Fuite sous évier.",
+      "priceMin": 40,
+      "priceMax": 80,
+      "durationMin": 60
+    }
+  ],
+  "ratingBreakdown": [
+    { "stars": 5, "count": 2 },
+    { "stars": 4, "count": 1 },
+    { "stars": 3, "count": 0 },
+    { "stars": 2, "count": 0 },
+    { "stars": 1, "count": 0 }
+  ],
+  "reviews": [
+    {
+      "id": "cm4rv0001",
+      "rating": 5,
+      "comment": "Travail rapide et propre.",
+      "authorName": "Leila",
+      "createdAt": "2026-12-08T12:00:00.000Z"
+    }
+  ]
+}
+```
+
+- Only an `APPROVED` provider with **at least one service** is visible: the same rule as the search.
+- `ratingBreakdown` has one entry per star, from 5 to 1, with the number of reviews that gave it (0
+  when none): these are the bars of the page. `reviews` are the **10 latest** reviews, newest first
+  (`[]` when there is none). Each has only `id`, `rating`, `comment`, `authorName` and `createdAt`.
+  `authorName` is the **first name** of the client only: never the full name or the email.
+- This is a short version for the page of one provider. The full list, with pages and photos, is
+  [List a provider's reviews](#list-a-providers-reviews) (`GET /api/providers/{id}/reviews`).
+- Each service of this page has a `description` (`""` when empty). The items of `GET /api/providers`
+  do not have it.
+- `latitude` and `longitude` can be `null`. `priceMin`, `priceMax` (in DT) and `durationMin` (in
+  minutes) can be `null`. `services` are sorted by title and `categories` by French name.
+- The phone, the email and the password hash are **never** in the answer.
+
+| Error           | When                                                                                      |
+| --------------- | ----------------------------------------------------------------------------------------- |
+| 404 `NOT_FOUND` | The id does not exist, or the provider is not listed (`PENDING`, `SUSPENDED`, no service) |
 
 ## Admin
 
@@ -1007,6 +1081,38 @@ No request body. Success: `200`. `updated` is the number of notifications that w
 | Error                 | When          |
 | --------------------- | ------------- |
 | 401 `UNAUTHENTICATED` | Not logged in |
+
+## Categories
+
+| Method | Path              | Who can call it   |
+| ------ | ----------------- | ----------------- |
+| `GET`  | `/api/categories` | Anyone (no login) |
+
+### List the categories
+
+`GET /api/categories` (no login)
+
+Ordered by French name. `providerCount` is the number of providers listed for the category: the
+same providers that `GET /api/providers?category={slug}` finds. Only `APPROVED` providers are listed
+and counted: a `PENDING` or `SUSPENDED` provider is not (a provider is listed when it is approved and
+has at least one service). The answer is cached for an hour (`Cache-Control: public, s-maxage=3600`), so a
+count can be up to an hour old. No request body. Success: `200`.
+
+```json
+{
+  "items": [
+    {
+      "id": "cm4ct0001",
+      "slug": "plumbing",
+      "nameFr": "Plomberie",
+      "nameAr": "سباكة",
+      "nameEn": "Plumbing",
+      "icon": "water",
+      "providerCount": 12
+    }
+  ]
+}
+```
 
 ## Database fields
 
