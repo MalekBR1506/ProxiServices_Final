@@ -63,6 +63,13 @@ app  ──message──▶  server (POST /api/chat, planned)  ──▶  Gemini
   Free plan limits (the same for these models): 30 requests per minute, 1,000 per day, 8,000 tokens
   per minute, 200,000 per day; one request costs about 1,200 tokens, so Groq alone holds about 6
   messages per minute.
+  **Measured on 2026-12-18 for `qwen/qwen3.8-27b`:** the limit is **7,000 input tokens per minute**
+  and our system prompt alone is about **4.8k tokens**, so Groq serves about one request per minute
+  (the next one in the same minute gets HTTP 429 and the keyword fallback answers). To be handled
+  before the deployment: a shorter prompt for Groq, a model with a higher limit, or a paid plan.
+  Groq also answers **HTTP 400 `json_validate_failed`** when the model writes a plain text instead of
+  a JSON object (it copies the style of the earlier answers of the history); `groq.ts` treats it as an
+  invalid answer and asks once more, inside the same 8 s deadline.
 - **Structured output:** the request asks for `application/json` with a JSON schema generated from
   our zod schema (`z.toJSONSchema`), so the schema is written once. The exact option names depend on
   the SDK version (`responseMimeType` and a JSON-schema option today); they are checked against the
@@ -125,7 +132,7 @@ not stored and not sent to the model. Every other action has `providers: []` and
 The keyword fallback also suggests providers, like any `suggest_providers` answer.
 
 **No provider found** (`server/lib/chatbot/no-providers.ts`). The model writes its reply before the
-search runs ("Hethom plombiers 9rib lik..."), so that reply would be false when the list is empty. If the
+search runs ("Hethom el plombiers elli 9rab lik..."), so that reply would be false when the list is empty. If the
 search fails or finds nobody, the answer is still `200` with `providers: []`, the failure is logged (the
 kind of error only, never the message), and the server replaces the whole reply with a fixed text in the
 language and the letters of the answer. The `action` becomes `answer`, `summary` is `null` and
@@ -140,48 +147,81 @@ language and the letters of the answer. The `action` becomes `answer`, `summary`
 
 ## Questions
 
-Before it suggests providers, the bot asks up to **3 short questions**, **one per message**, so that the
+Before it suggests providers, the bot asks **at most 2 short questions**, **one per message**, so that the
 provider gets a clear description. The rules, which are in the system prompt:
 
-- A question is something anyone can answer by looking or listening, with no technical word: where is
-  it, what do you see, hear or smell, since when, is it getting worse. Never a part, a brand or a measure.
+- A question is only worth asking if the answer changes the **trade, the urgency, the area or the
+  summary**. Never "which room", "which tap" or "which part", and nothing the client already said: "l
+  sabbela mtblokia" is clear, so the providers are suggested at once.
+- A question is something anyone can answer by looking or listening, with no technical word: what do you
+  see, hear or smell, since when, is it getting worse. Never a part, a brand or a measure.
 - It stops as soon as the problem is clear enough to choose a trade, or when the client does not know,
-  or after 3 questions (the model counts its own questions in the conversation).
+  or after 2 questions (the model counts its own questions in the conversation).
 - **In an emergency it asks nothing**: the safety reply comes first (see "Emergencies").
 - Each question comes with 2 to 4 `quickReplies`, as the client would say them; the last one can be a way
   out ("Ma n3rafch", "Je ne sais pas"). The app (M10) shows them as chips; a tap sends the text of the
   chip as the next message.
 - With `suggest_providers` or `open_booking` the bot gives a `summary`, one line such as "Robinet de la
-  cuisine: l mee ycharcher barcha"; M10 prefills the description of the booking with it. No price, name
+  cuisine: l mee fayedh barcha"; M10 prefills the description of the booking with it. No price, name
   or personal data.
-- The prompt has 2 examples of a conversation of 3 turns (derja in Latin letters, and French).
+- The prompt has 4 examples of a conversation of 2 or 3 turns (derja in Latin letters, French, derja in
+  Arabic letters, and French then Arabic letters).
 - The route gives the app `quickReplies` (always a list) only for `ask_more` and `summary` (always there,
   `null` if none) only for `suggest_providers` and `open_booking`; the stored message keeps only the text.
 - The keyword fallback also asks: its `ask_more` has 4 quick replies, the main trades (plumbing,
   electricity, AC, locksmith) in the words of the client's language, and tapping one finds the trade.
+- **The fallback keeps the context:** when the new message names no trade ("Fl koujina", "L mee
+  fayedh barcha" after a plumbing message), it keeps the trade of the **previous message of the client**.
+  A new message with its own trade wins, a greeting or a thanks does not bring the old trade back, and the
+  danger check and the script of the reply look at the new message only.
 
 ## Derja style
 
 When the client writes derja the reply follows the style of the native speaker of the team: it starts
 with "Fhemtek" (فهمتك), writes "l" and not "el", uses short sentences, joins the negation to the verb
-(matmess, matarja3ch), says "a3mel l 7ajz" (اعمل الحجز) and "kallem" (كلّم), and keeps the French word
+(matmess, matarja3ch), closes a suggestion with "akhtar we7ed w reservi" (اختار واحد و ريزرفي) and says "kallem" (كلّم), and keeps the French word
 for technical things (disjoncteur, interrupteur, clim). The words below are fixed by Malek, in the
 prompt ("DERJA WORDS", at the top of the derja rules) and in the fallback templates:
 
-| Meaning         | Latin letters                                      | Never                                |
-| --------------- | -------------------------------------------------- | ------------------------------------ |
-| leak            | `ycharcher`                                        | `yetsarrab`                          |
-| water           | `mee`                                              | `ma`                                 |
-| tap             | `sabbela`                                          | `robinet` (for a tap)                |
-| from / in       | `ml` / `fl`                                        | `mel` / `fel`                        |
-| close the water | `Sakker l mee ml sabbela`                          | `Sakker l ma mel robinet mta3 l 7it` |
-| in the kitchen  | `fl koujina`                                       | `fel matbakh`                        |
-| in the bathroom | `fl salle de bain`, `fl toilette`, `fi bit l ra7a` | `fel 7ammem`                         |
+| Meaning                  | Latin letters                                      | Arabic letters                         | Never                                                                  |
+| ------------------------ | -------------------------------------------------- | -------------------------------------- | ---------------------------------------------------------------------- |
+| the water overflows      | `l mee fayedh`                                     | `الماء فايض`                           | `ycharcher` / `يشرشر`, `yetsarrab`                                     |
+| the water drips          | `y9atter`                                          | `يقطر`                                 | `yetna9a9`                                                             |
+| a blocked drain          | `l sabbela mtblokia`, `l mee ma7abch yahbt`        | `السبّالة مبلوكية`, `الماء ما حبش يهبط` |                                                                        |
+| water                    | `mee`                                              | `ماء` (also `ماي`)                     | `ma`                                                                   |
+| a plumbing problem is    | `fl mee`                                           | `فل ماء`                               | `fl plombier` / `فل بلومبي` (a person, not a place)                    |
+| tap, sink, drain         | `sabbela`                                          | `سبّالة`                                | `robinet` (for a tap)                                                  |
+| from / in                | `ml` / `fl`                                        | `مل` / `فل`                            | `mel` / `fel`                                                          |
+| close the water (safety) | `Sakker monguelet l mee ken tnajjem`               | `سكّر منقالة الماء`                     | `Sakker l mee ml robinet l kbir`, `Sakker l ma mel robinet mta3 l 7it` |
+| cut the power (safety)   | `Sakker monguelet l dhaw`                          | `سكّر منقالة الضو`                      |                                                                        |
+| close a suggestion       | `akhtar we7ed w reservi`                           | `اختار واحد و ريزرفي`                  | `a3mel l 7ajz` / `اعمل الحجز`, `ekhtar wa7ed`                          |
+| in the kitchen           | `fl koujina`                                       | `فل كوجينة`                            | `fel matbakh`                                                          |
+| in the bathroom          | `fl salle de bain`, `fl toilette`, `fi bit l ra7a` | `فل صال دو بان`                        | `fel 7ammem`                                                           |
 
-Also fixed: Fhemtek, a3mel l 7ajz, matmess, o93ed, kouba, kweb, dhaw, climatiseur, electromenager
+The bot talks to the client: `3andek mochkla fl mee` / `عندك مشكل فل ماء`. `3andi` / `عندي` ("I have") is
+only for the **quick replies**, because the client says it. `ycharcher` and `yetna9a9` are still understood
+when a client writes them (they stay in the keywords of the plumbing trade), but the bot never writes them.
+For the carpenter and the cleaner the fallback says `fl nejjara` and `fl nadhafa`: the trade, never the
+person.
+
+The suggestion names **what the client mentioned**, not the trade, and always closes with "akhtar we7ed
+w reservi":
+
+| Trade       | Reply (derja, Latin letters)                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| plumbing    | `Fhemtek, 3andek mochkla fl mee. Hethom el plombiers elli 9rab lik, akhtar we7ed w reservi.`                                                                                                                                                                                                                                                                                                                                                        |
+| tap / drain | `Fhemtek, 3andek mochkla fl sabbela. Hethom el plombiers elli 9rab lik, akhtar we7ed w reservi.`                                                                                                                                                                                                                                                                                                                                                    |
+| carpentry   | `Fhemtek, 3andek mochkla fl beb. Hethom el najjara elli 9rab lik, akhtar we7ed w reservi.` (`fl chobbek`, `fl lou7`...: the object the client named)                                                                                                                                                                                                                                                                                                |
+| cleaning    | `Fhemtek, t7eb tnadhef l dar. Hethom elli ynadhfou 9rab lik, akhtar we7ed w reservi.` (Arabic: `فهمتك، تحب تنظّف الدار. هذوما اللي ينظّفو القراب ليك، اختار واحد و ريزرفي.`)                                                                                                                                                                                                                                                                          |
+| the others  | the same pattern: `3andek mochkla fl dhaw / fl climatiseur / fl kouba`, `Hethom el electriciens / salle7in l climatiseur / salle7in l kweb / salle7in l frigidaire (the appliance named, else `electromenager`) elli 9rab lik, akhtar we7ed w reservi.` Painting: `t7eb tedhen l salon`. Arabic: `هذوما [البلومبية / الإلكتريسيانات / صلّاحين الكليماتيزور / صلّاحين الكوب / النجّارة / الدهّانة / صلّاحين الفريجيدار] القراب ليك، اختار واحد و ريزرفي.` |
+
+The keyword fallback finds the object of carpentry in a short list (beb, chobbek, lou7, dolab, armoire,
+placard, meuble, parquet); without one it says `fl nejjara`.
+
+Also fixed: Fhemtek, matmess, o93ed, kouba, kweb, dhaw, climatiseur, electromenager
 (électroménager in French) and الإلكترومينجي in Arabic letters, always with "ال". The
-four quick replies of the fallback in Arabic letters are: نستحق البلومبي · اليكتريسيان · صلاح كليماتيزور
-· صلاح الكوب. It is in the system prompt and in every derja example; `tests/chatbot/prompt.test.ts`
+four quick replies of the fallback in Arabic letters are: عندي مشكل فل ماء · اليكتريسيان · صلاح كليماتيزور
+· صلاح الكوب; in Latin letters the first one is `3andi mochkla fl mee`. It is in the system prompt and in every derja example; `tests/chatbot/prompt.test.ts`
 checks the examples.
 
 ## Safety

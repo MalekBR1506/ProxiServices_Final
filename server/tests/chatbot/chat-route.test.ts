@@ -542,6 +542,19 @@ describe('POST /api/chat: the answer', () => {
     ]);
   });
 
+  it('never sends or stores the private diagnosis of the model', async () => {
+    const diagnosis = 'PRIVATE NOTE: blocked drain, no advice';
+    sdk.generateContent.mockResolvedValue({ text: JSON.stringify({ diagnosis, ...GOOD }) });
+
+    const response = await send({ message: 'bonjour' });
+    const text = await response.text();
+    const body = JSON.parse(text);
+
+    expect(text).not.toContain('PRIVATE NOTE');
+    expect(body).not.toHaveProperty('diagnosis');
+    expect(JSON.stringify(stored(body.conversationId))).not.toContain('PRIVATE NOTE');
+  });
+
   it.each([
     ['client-1', 'CLIENT'],
     ['provider-1', 'PROVIDER'],
@@ -1198,6 +1211,23 @@ describe('POST /api/chat: Gemini first, Groq as the backup', () => {
     ]);
     expect(infoLog).toHaveBeenCalledTimes(1);
     expect(infoLog.mock.calls[0][1]).toEqual({ provider: 'fallback' });
+  });
+
+  it('keeps the trade of the previous message of the client when no model answers', async () => {
+    sdk.generateContent.mockRejectedValue(new TypeError('fetch failed'));
+    groq.fetch.mockImplementation(async () => new Response('{}', { status: 500 }));
+
+    const first = await (await send({ message: '3andi mochkla fl sabbela' })).json();
+    const second = await (
+      await send({ message: 'Fl koujina', conversationId: first.conversationId })
+    ).json();
+
+    expect(second).toMatchObject({
+      category: 'plumbing',
+      action: 'suggest_providers',
+      language: 'derja',
+    });
+    expect(second.reply).toMatch(/^Fhemtek, 3andek mochkla fl sabbela\./);
   });
 
   it('answers a danger first when no model can answer: urgent, no category, 198', async () => {

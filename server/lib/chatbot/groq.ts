@@ -45,11 +45,24 @@ function textOf(body: unknown): string | undefined {
   return typeof content === 'string' ? content : undefined;
 }
 
+// true when a 400 of Groq says `json_validate_failed`: the model wrote something that is not a JSON
+// object (often a plain text, in the style of the earlier answers). It is a bad answer, not a bad request,
+// so asking again can work. Only the code is read; the body, which holds the text, is never kept.
+async function isJsonValidateFailed(response: Response): Promise<boolean> {
+  try {
+    const body: unknown = await response.json();
+    return (body as { error?: { code?: unknown } } | null)?.error?.code === 'json_validate_failed';
+  } catch {
+    return false;
+  }
+}
+
 // Sends the conversation to Groq and returns its answer, valid. The answer is asked as a JSON object
 // (`json_object`: valid JSON, but no schema, so the fields are described in the system prompt) and is
 // checked with the zod schema of ChatReply: the model is never trusted. An invalid answer is asked
-// once more; a second one throws LlmError('invalid_reply'). Other failures throw at once, and the whole
-// call, retry included, ends within GROQ_TIMEOUT_MS.
+// once more; a second one throws LlmError('invalid_reply'). An HTTP 400 `json_validate_failed` (Groq itself
+// could not make a JSON object out of what the model wrote) counts as an invalid answer. Other failures
+// throw at once, and the whole call, retry included, ends within GROQ_TIMEOUT_MS.
 export async function callGroq(contents: readonly GeminiContent[]): Promise<ChatReply> {
   const apiKey = readSetting('GROQ_API_KEY');
   const model = readSetting('GROQ_MODEL');
@@ -74,7 +87,10 @@ export async function callGroq(contents: readonly GeminiContent[]): Promise<Chat
         body,
         signal,
       });
-      if (!response.ok) throw new LlmError('request_failed', response.status);
+      if (!response.ok) {
+        if (response.status === 400 && (await isJsonValidateFailed(response))) continue;
+        throw new LlmError('request_failed', response.status);
+      }
       text = textOf(await response.json());
     } catch (error) {
       if (error instanceof LlmError) throw error;

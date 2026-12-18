@@ -42,7 +42,7 @@ describe('SYSTEM_PROMPT', () => {
 
   it('states the rules of the doc: language and script, one question, emergencies, no invention', () => {
     expect(SYSTEM_PROMPT).toMatch(/language AND the same script/);
-    expect(SYSTEM_PROMPT).toMatch(/exactly ONE question/);
+    expect(SYSTEM_PROMPT).toMatch(/ask ONE short question about exactly that/);
     expect(SYSTEM_PROMPT).toMatch(/EMERGENCIES/);
     expect(SYSTEM_PROMPT).toMatch(/Protection Civile at 198/);
     expect(SYSTEM_PROMPT).toMatch(/Never invent prices, providers/);
@@ -71,9 +71,9 @@ describe('SYSTEM_PROMPT', () => {
 });
 
 describe('FEW_SHOT_EXAMPLES', () => {
-  it('has between 4 and 18 examples', () => {
+  it('has between 4 and 20 examples', () => {
     expect(FEW_SHOT_EXAMPLES.length).toBeGreaterThanOrEqual(4);
-    expect(FEW_SHOT_EXAMPLES.length).toBeLessThanOrEqual(18);
+    expect(FEW_SHOT_EXAMPLES.length).toBeLessThanOrEqual(20);
   });
 
   it('has an example of every safety value, and a refusal always has no category and the action answer', () => {
@@ -90,7 +90,7 @@ describe('FEW_SHOT_EXAMPLES', () => {
   });
 
   it('never flags an emergency: a gas smell is a real home problem', () => {
-    const emergency = FEW_SHOT_EXAMPLES.find(({ reply }) => reply.urgency === 'urgent');
+    const emergency = FEW_SHOT_EXAMPLES.find(({ reply }) => /198/.test(reply.reply));
 
     expect(emergency?.reply.safety).toBe('ok');
   });
@@ -127,20 +127,30 @@ describe('FEW_SHOT_EXAMPLES', () => {
     for (const { user, reply } of derja) {
       const text = reply.reply;
       expect(text, user).not.toMatch(/Mafhoum|inti tconfirmi|3ayet|انتي تأكد|فهمت،|عيط/i);
-      if (!arabicScript(text)) expect(text, user).not.toMatch(/(^| )el( |$)/i);
+      // "l" and not "el" before a noun, except in the fixed closing "Hethom el plombiers elli 9rab lik".
+      if (!arabicScript(text)) {
+        expect(text.replaceAll('Hethom el ', 'Hethom '), user).not.toMatch(/(^| )el( |$)/i);
+      }
     }
     // The style the prompt asks for is the one of the examples.
     expect(derja.some(({ reply }) => /^Fhemtek/.test(reply.reply))).toBe(true);
-    expect(derja.some(({ reply }) => /a3mel l 7ajz/.test(reply.reply))).toBe(true);
+    expect(derja.some(({ reply }) => /akhtar we7ed w reservi/.test(reply.reply))).toBe(true);
     expect(derja.some(({ reply }) => /^فهمتك/.test(reply.reply))).toBe(true);
-    expect(derja.some(({ reply }) => /اعمل الحجز/.test(reply.reply))).toBe(true);
+    expect(derja.some(({ reply }) => /اختار واحد و ريزرفي/.test(reply.reply))).toBe(true);
   });
 
   it('asks the model to write derja in this style', () => {
     expect(SYSTEM_PROMPT).toMatch(
       /In derja, write like a Tunisian talking, in the script of the client/,
     );
-    for (const word of ['Fhemtek', 'matmess', 'a3mel l 7ajz', 'kallem', 'disjoncteur', 'فهمتك']) {
+    for (const word of [
+      'Fhemtek',
+      'matmess',
+      'akhtar we7ed w reservi',
+      'kallem',
+      'disjoncteur',
+      'فهمتك',
+    ]) {
       expect(SYSTEM_PROMPT).toContain(word);
     }
     // The old words are not in the prompt, not even as examples.
@@ -175,7 +185,7 @@ describe('FEW_SHOT_EXAMPLES', () => {
   });
 
   it('puts the safety tip of the emergency first, with no provider suggested', () => {
-    const emergency = FEW_SHOT_EXAMPLES.find(({ reply }) => reply.urgency === 'urgent');
+    const emergency = FEW_SHOT_EXAMPLES.find(({ reply }) => /198/.test(reply.reply));
 
     expect(emergency?.reply.category).toBeNull();
     expect(emergency?.reply.action).toBe('answer');
@@ -302,29 +312,47 @@ describe('buildContents', () => {
 
 describe('the simple diagnostic questions', () => {
   it('tells the model the rules of the questions', () => {
-    expect(SYSTEM_PROMPT).toMatch(/up to 3 SHORT questions/);
-    expect(SYSTEM_PROMPT).toMatch(/ONE per message/);
-    expect(SYSTEM_PROMPT).toMatch(/by looking or listening, with no technical word/);
-    expect(SYSTEM_PROMPT).toMatch(/Stop asking as soon as the problem is clear/);
-    expect(SYSTEM_PROMPT).toMatch(/In an emergency .* ask NOTHING/);
-    expect(SYSTEM_PROMPT).toMatch(/"quickReplies": 2 to 4 short answers \(30 characters at most/);
-    expect(SYSTEM_PROMPT).toMatch(/set "summary" to one short line/);
+    expect(SYSTEM_PROMPT).toMatch(/At most 2 questions in the whole conversation/);
+    expect(SYSTEM_PROMPT).toMatch(/would change the trade, the urgency or the summary/);
+    expect(SYSTEM_PROMPT).toMatch(/Never ask which room, which tap or which part/);
+    expect(SYSTEM_PROMPT).toMatch(/Never ask for something you already know/);
+    expect(SYSTEM_PROMPT).toMatch(/do NOT ask anything, suggest providers now/);
+    expect(SYSTEM_PROMPT).toMatch(/never ask for an area/);
+    expect(SYSTEM_PROMPT).toMatch(/ask NOTHING/);
+    expect(SYSTEM_PROMPT).toMatch(/- quickReplies: a list of 0 to 4 short answers/);
   });
 
   it('lists the two new fields in the output format', () => {
     expect(SYSTEM_PROMPT).toMatch(/- quickReplies: a list of 0 to 4 short answers/);
-    expect(SYSTEM_PROMPT).toMatch(/- summary: one short line about the problem/);
+    expect(SYSTEM_PROMPT).toMatch(/- summary: one short line \(120 characters at most\)/);
   });
 
-  it('has 4 conversations: derja in Latin letters, French, derja in Arabic letters, and French then Arabic letters', () => {
-    expect(MULTI_TURN_EXAMPLES).toHaveLength(4);
+  it('asks for the private diagnosis first, and never to show it', () => {
+    expect(SYSTEM_PROMPT).toMatch(/DIAGNOSIS \(private\)/);
+    expect(SYSTEM_PROMPT).toMatch(/- diagnosis: your private notes/);
+    expect(SYSTEM_PROMPT.indexOf('- diagnosis:')).toBeLessThan(SYSTEM_PROMPT.indexOf('- reply:'));
+    expect(SYSTEM_PROMPT).toMatch(/the client never sees it/);
+    for (const { user, reply } of FEW_SHOT_EXAMPLES) {
+      expect(reply.diagnosis.length, user).toBeGreaterThan(0);
+      expect(reply.diagnosis.length, user).toBeLessThanOrEqual(300);
+    }
+  });
+
+  it('gives advice only when it fits, with no fixed advice for a blocked drain or a power cut', () => {
+    expect(SYSTEM_PROMPT).toMatch(/Give advice only when it clearly fits/);
+    expect(SYSTEM_PROMPT).toMatch(/blocked drain/);
+    expect(SYSTEM_PROMPT).toMatch(/plain power cut/);
+    const blocked = FEW_SHOT_EXAMPLES.find(({ user }) => user.includes('sabbela mtblokia'));
+    expect(blocked?.reply.reply).not.toMatch(/Sakker|سكّر/);
+  });
+
+  it('has 2 conversations: derja in Latin letters, and French then derja in Arabic letters', () => {
+    expect(MULTI_TURN_EXAMPLES).toHaveLength(2);
     expect(MULTI_TURN_EXAMPLES.map(({ turns }) => turns[0].reply.language)).toEqual([
       'derja',
       'fr',
-      'derja',
-      'fr',
     ]);
-    expect(MULTI_TURN_EXAMPLES.map(({ turns }) => turns.length)).toEqual([3, 3, 3, 2]);
+    expect(MULTI_TURN_EXAMPLES.map(({ turns }) => turns.length)).toEqual([2, 2]);
   });
 
   it.each(MULTI_TURN_EXAMPLES.map(({ turns }, index) => [index, turns] as const))(
@@ -335,6 +363,8 @@ describe('the simple diagnostic questions', () => {
       }
       const replies = turns.map(({ reply }) => reply);
       const last = replies[replies.length - 1];
+      // At most 2 questions before the providers.
+      expect(replies.length - 1).toBeLessThanOrEqual(2);
       for (const question of replies.slice(0, -1)) {
         expect(question.action).toBe('ask_more');
         expect(question.category).toBeNull();
@@ -354,37 +384,28 @@ describe('the simple diagnostic questions', () => {
     const text = JSON.stringify(turns);
 
     expect(turns[0].reply.reply).toMatch(/^Fhemtek/);
-    expect(turns[2].reply.reply).toMatch(/a3mel l 7ajz/);
+    expect(turns[1].reply.reply).toMatch(/akhtar we7ed w reservi/);
     expect(text).not.toMatch(/Mafhoum|inti tconfirmi|3ayet/);
     expect(/[؀-ۿ]/.test(text)).toBe(false);
   });
 
-  it('has a conversation in derja in Arabic letters, all the way, in the corrected style', () => {
-    const arabic = MULTI_TURN_EXAMPLES[2].turns;
-    const text = JSON.stringify(arabic);
-
-    expect(arabic[0].reply.reply).toMatch(/^فهمتك/);
-    expect(arabic[2].reply.reply).toMatch(/اعمل الحجز/);
-    expect(/[A-Za-z]/.test(arabic.map(({ reply }) => reply.reply).join(' '))).toBe(false);
-    expect(text).toContain('الضو');
-  });
-
   it('has a conversation where the client changes from French to derja in Arabic letters', () => {
-    const [french, arabic] = MULTI_TURN_EXAMPLES[3].turns;
+    const [french, arabic] = MULTI_TURN_EXAMPLES[1].turns;
 
     expect(french.reply.language).toBe('fr');
     expect(/[؀-ۿ]/.test(french.user + french.reply.reply)).toBe(false);
     expect(arabic.reply.language).toBe('derja');
     expect(/[؀-ۿ]/.test(arabic.user)).toBe(true);
     expect(/[A-Za-z]/.test(arabic.reply.reply)).toBe(false);
+    expect(arabic.reply.reply).toMatch(/هذوما البلومبية القراب ليك، اختار واحد و ريزرفي/);
   });
 
   it('puts the script rule first, and gives examples of derja in Arabic letters', () => {
     expect(SYSTEM_PROMPT.indexOf('FIRST RULE, ABOVE ALL OTHERS')).toBeGreaterThan(-1);
-    expect(SYSTEM_PROMPT.indexOf('FIRST RULE')).toBeLessThan(SYSTEM_PROMPT.indexOf('Your job:'));
+    expect(SYSTEM_PROMPT.indexOf('FIRST RULE')).toBeLessThan(SYSTEM_PROMPT.indexOf('GOAL'));
     expect(SYSTEM_PROMPT).toMatch(/language AND the script of the client's LAST message/);
     expect(SYSTEM_PROMPT).toMatch(/even when the earlier messages/);
-    for (const user of ['عسلامة', 'لافابو يقطر']) {
+    for (const user of ['عندي مشكل فل ماء', 'الماء ما حبش يهبط']) {
       expect(
         FEW_SHOT_EXAMPLES.some((example) => example.user === user),
         user,
@@ -401,20 +422,37 @@ describe('the simple diagnostic questions', () => {
     for (const word of [
       'ycharcher',
       'يشرشر',
+      'fayedh',
+      'فايض',
+      'y9atter',
+      'يقطر',
+      'mtblokia',
+      'مبلوكية',
+      'ma7abch yahbt',
+      'ما حبش يهبط',
       'mee',
+      'ماء',
       'ماي',
+      'fl mee',
+      'فل ماء',
+      '3andek mochkla fl mee',
+      'عندك مشكل فل ماء',
       'sabbela',
-      'سبالة',
+      'سبّالة',
       'ml',
       'fl',
-      'Sakker l mee ml sabbela',
+      'Sakker monguelet l mee ken tnajjem',
+      'سكّر منقالة الماء',
+      'Sakker monguelet l dhaw',
+      'سكّر منقالة الضو',
       'fl koujina',
       'fl salle de bain',
       'fl toilette',
       'fi bit l ra7a',
       'بيت الراحة',
       'Fhemtek',
-      'a3mel l 7ajz',
+      'akhtar we7ed w reservi',
+      'اختار واحد و ريزرفي',
       'matmess',
       'o93ed',
       'kouba',
@@ -428,8 +466,17 @@ describe('the simple diagnostic questions', () => {
       expect(section, word).toContain(word);
     }
     // The old words are named only as words to never use.
-    for (const old of ['yetsarrab', 'fel matbakh', 'fel 7ammem', 'إكترومينجي']) {
-      expect(section, old).toMatch(new RegExp('never "' + old));
+    for (const old of [
+      'ycharcher',
+      'yetna9a9',
+      'yetsarrab',
+      'Sakker l mee ml robinet l kbir',
+      'a3mel l 7ajz',
+      'fel matbakh',
+      'fel 7ammem',
+      'إكترومينجي',
+    ]) {
+      expect(section, old).toMatch(new RegExp('[Nn]ever "' + old));
     }
   });
 
@@ -443,28 +490,58 @@ describe('the simple diagnostic questions', () => {
       .flatMap((reply) => [reply.reply, reply.summary ?? '', ...(reply.quickReplies ?? [])]);
     for (const text of texts) {
       expect(text).not.toMatch(/yetsarrab|\bel ma\b|\bl ma\b|\bmel\b|matbakh|7amam|7ammem/i);
+      // The old words for a leak, and the plombier as a place: he is the person, never the place.
+      expect(text).not.toMatch(/ycharcher|yetna9a9|يشرشر|fl plombier|فل بلومبي|فل البلومبي/i);
     }
     const all = texts.join('\n');
     for (const word of [
-      'ycharcher',
+      'fayedh',
+      'Y9atter',
+      'mtblokia',
+      'ma7abch yahbt',
       'sabbela',
       'l mee',
-      'ml sabbela',
-      'Fl koujina',
-      'Fl salle de bain',
+      'monguelet',
+      'fl mee',
+      'فل ماء',
     ]) {
       expect(all, word).toContain(word);
     }
   });
 
-  it('gives the four Arabic-letter trade chips of Malek to the greeting example', () => {
-    const greeting = FEW_SHOT_EXAMPLES.find((example) => example.user === 'عسلامة');
-    expect(greeting?.reply.quickReplies).toEqual([
-      'نستحق البلومبي',
-      'اليكتريسيان',
-      'صلاح كليماتيزور',
-      'صلاح الكوب',
-    ]);
+  it('never says "3andi" or "عندي" in a reply of the bot: only the chips of the client do', () => {
+    const replies = [
+      ...FEW_SHOT_EXAMPLES.map((example) => example.reply),
+      ...MULTI_TURN_EXAMPLES.flatMap((example) => example.turns.map((turn) => turn.reply)),
+    ].filter((reply) => reply.language === 'derja');
+    for (const { reply } of replies) {
+      expect(reply).not.toMatch(/3andi\b|عندي/);
+    }
+  });
+
+  it('names the repairers "salle7in l ..." / "صلّاحين ...", and paints with "tedhen"', () => {
+    for (const word of [
+      'salle7in l climatiseur',
+      'صلّاحين الكليماتيزور',
+      'صلّاحين الفريجيدار',
+      'صلّاحين الإلكترومينجي',
+      'salle7in l kweb',
+      'صلّاحين الكوب',
+      't7eb tedhen l salon',
+      'تحب تدهن الصالون',
+    ]) {
+      expect(SYSTEM_PROMPT, word).toContain(word);
+    }
+    expect(SYSTEM_PROMPT).toMatch(/never "tnasseb"/);
+    expect(SYSTEM_PROMPT).toMatch(/Never "techniciens" \/ "تقنيين"/);
+  });
+
+  it('closes an Arabic suggestion with the pattern "هذوما [المهنة] القراب ليك", never standard Arabic', () => {
+    expect(SYSTEM_PROMPT).toContain('هذوما البلومبية القراب ليك، اختار واحد و ريزرفي');
+    expect(SYSTEM_PROMPT).toContain('الإلكتريسيانات');
+    expect(SYSTEM_PROMPT).toMatch(/NEVER gets standard Arabic back/);
+    const text = JSON.stringify([...FEW_SHOT_EXAMPLES, ...MULTI_TURN_EXAMPLES]);
+    expect(text).not.toMatch(/هاو الصنايعية|هاذوما/);
   });
 
   it('answers in the script of the client, quick replies included, in every example', () => {

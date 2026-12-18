@@ -61,30 +61,37 @@ function withScriptHint(contents: readonly GeminiContent[], message: string): Ge
   ];
 }
 
-function answerWithFallback(message: string, why: string): ChatReply {
+function answerWithFallback(message: string, previous: string | undefined, why: string): ChatReply {
   const provider: Provider = 'fallback';
-  const reply = keywordFallback(message);
+  const reply = keywordFallback(message, previous);
   console.info('chat: the assistant answered', { provider });
   warnFallback(why);
   return reply;
 }
 
 // `contents` is what the models read (the history and the new message). `message` is the new message
-// alone, already masked: it is all the keyword fallback reads, and the script of the answer is checked
-// against it.
+// alone, already masked: the script of the answer is checked against it. The keyword fallback reads it and,
+// when it names no trade, the previous message of the client (`previousUserMessage`, from the history).
 export async function askAssistant(
   contents: readonly GeminiContent[],
   message: string,
+  previousUserMessage?: string,
 ): Promise<ChatReply> {
   const first = await askModels(contents);
-  if (!('reply' in first)) return answerWithFallback(message, reasons(first.gemini, first.groq));
+  if (!('reply' in first)) {
+    return answerWithFallback(message, previousUserMessage, reasons(first.gemini, first.groq));
+  }
   if (replyMatchesScript(message, first.reply.reply)) return first.reply;
 
   console.warn('chat: the answer is in the wrong script, asking again once');
   const second = await askModels(withScriptHint(contents, message));
   if ('reply' in second && replyMatchesScript(message, second.reply.reply)) return second.reply;
 
-  return answerWithFallback(message, 'the AI answered in the wrong script twice');
+  return answerWithFallback(
+    message,
+    previousUserMessage,
+    'the AI answered in the wrong script twice',
+  );
 }
 
 function reasons(gemini: LlmError, groq: LlmError): string {
