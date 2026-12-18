@@ -100,7 +100,7 @@ Two tables hold when a provider can work (migration `20261218200000_add_availabi
   `DATETIME(3)`), with an optional `reason` (text). A time off is a date range, not a weekday.
 
 Both have a `providerId` (the `ProviderProfile.id`) with an index and a foreign key `ON DELETE CASCADE`,
-like the services. Nothing checks the bookings against them yet.
+like the services. The minutes are in the time zone of Tunis (`Africa/Tunis`), not in UTC, and `weekday` 0 is Sunday. The free slots route (`GET /api/providers/{id}/slots`) uses them; `POST /api/bookings` does not check them yet.
 
 ## Reset the database
 
