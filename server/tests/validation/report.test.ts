@@ -118,15 +118,16 @@ describe('reportStatusSchema', () => {
   });
 
   it('keeps an optional note, trimmed, up to the maximum', () => {
-    const noted = reportStatusSchema.safeParse({ status: 'RESOLVED', note: '  refunded  ' });
-    expect(noted.success && noted.data.note).toBe('refunded');
+    const noted = reportStatusSchema.safeParse({ status: 'RESOLVED', adminNote: '  refunded  ' });
+    expect(noted.success && noted.data.adminNote).toBe('refunded');
     expect(
-      reportStatusSchema.safeParse({ status: 'RESOLVED', note: 'a'.repeat(NOTE_MAX) }).success,
+      reportStatusSchema.safeParse({ status: 'RESOLVED', adminNote: 'a'.repeat(NOTE_MAX) }).success,
     ).toBe(true);
     expect(
-      reportStatusSchema.safeParse({ status: 'RESOLVED', note: 'a'.repeat(NOTE_MAX + 1) }).success,
+      reportStatusSchema.safeParse({ status: 'RESOLVED', adminNote: 'a'.repeat(NOTE_MAX + 1) })
+        .success,
     ).toBe(false);
-    expect(reportStatusSchema.safeParse({ status: 'RESOLVED', note: 5 }).success).toBe(false);
+    expect(reportStatusSchema.safeParse({ status: 'RESOLVED', adminNote: 5 }).success).toBe(false);
   });
 });
 

@@ -19,7 +19,7 @@ export const TRANSITIONS = {
 } as const satisfies Record<RequestableStatus, readonly ReportStatus[]>;
 
 // The only fields that are read. The password hash, the emails and the phones are not in the list, so
-// they can not leave by mistake: the author and the provider are only { id, name }.
+// they can not leave by mistake: the author, the client and the provider are only { id, name }.
 const reportSelect = {
   id: true,
   reason: true,
@@ -35,6 +35,7 @@ const reportSelect = {
       id: true,
       status: true,
       scheduledAt: true,
+      client: { select: { id: true, name: true } },
       provider: { select: { id: true, user: { select: { name: true } } } },
     },
   },
@@ -57,6 +58,7 @@ export type AdminReport = {
     id: string;
     status: ReportRow['booking']['status'];
     scheduledAt: Date;
+    client: { id: string; name: string };
     provider: { id: string; name: string };
   };
 };
@@ -76,6 +78,7 @@ function toAdminReport(row: ReportRow): AdminReport {
       id: row.booking.id,
       status: row.booking.status,
       scheduledAt: row.booking.scheduledAt,
+      client: row.booking.client,
       provider: { id: row.booking.provider.id, name: row.booking.provider.user.name },
     },
   };

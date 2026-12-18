@@ -1078,7 +1078,7 @@ the chips of the admin screen show them. An item:
 {
   "id": "clx...",
   "reason": "NO_SHOW",
-  "message": "The provider never came.",
+  "description": "The provider never came.",
   "status": "OPEN",
   "adminNote": null,
   "resolvedAt": null,
@@ -1089,20 +1089,22 @@ the chips of the admin screen show them. An item:
     "id": "clx...",
     "status": "ACCEPTED",
     "scheduledAt": "2026-12-18T09:00:00.000Z",
+    "client": { "id": "clx...", "name": "Leila Ben Salah" },
     "provider": { "id": "clx...", "name": "Sami Trabelsi" }
   }
 }
 ```
 
 `adminNote` is what the admin wrote when handling the report, and `resolvedAt` is when it was closed
-(`RESOLVED` or `REJECTED`); both are `null` until then. The author and the provider are only `{ id, name }`:
+(`RESOLVED` or `REJECTED`); both are `null` until then. The `reporter` is the client or the provider of the booking. The author, the client and the
+provider are only `{ id, name }`:
 no email, phone or password hash.
 Errors: 400 for a bad `status`, `page` or `limit`; 401 and 403 as for every admin route.
 
 ### Handle a report (admin)
 
 `PATCH /api/admin/reports/{id}` (admin only). Body `{ "status": "IN_REVIEW" | "RESOLVED" | "REJECTED",
-"note"? }`. `note` is optional (up to 500 characters): it is kept on the report (`adminNote`, a new note replaces the
+"adminNote"? }`. `adminNote` is optional (up to 500 characters): it is kept on the report (a new note replaces the
 previous one, a change without a note keeps it) and in the admin log. `OPEN` can not be
 asked for: a report never goes back to it. Success: `200` with `{ "report": <item as above> }`.
 
@@ -1118,12 +1120,12 @@ of the admin log: `action` `REPORT_STATUS_CHANGED`, `targetType` `REPORT`, `targ
 the admin when there is one. The status and its log row succeed or fail together. The change is one
 conditional update, so two admins who click at the same moment can not both win.
 
-| Error                    | When                                                                                     |
-| ------------------------ | ---------------------------------------------------------------------------------------- |
-| 400 `VALIDATION_ERROR`   | `status` is missing or not allowed, `note` is too long, or the body is not a JSON object |
-| 404 `NOT_FOUND`          | There is no report with this id                                                          |
-| 409 `INVALID_TRANSITION` | The report's status does not allow it (a closed report, or `IN_REVIEW` again)            |
-| 500 `INTERNAL_ERROR`     | The change or its log row failed: nothing was changed                                    |
+| Error                    | When                                                                                          |
+| ------------------------ | --------------------------------------------------------------------------------------------- |
+| 400 `VALIDATION_ERROR`   | `status` is missing or not allowed, `adminNote` is too long, or the body is not a JSON object |
+| 404 `NOT_FOUND`          | There is no report with this id                                                               |
+| 409 `INVALID_TRANSITION` | The report's status does not allow it (a closed report, or `IN_REVIEW` again)                 |
+| 500 `INTERNAL_ERROR`     | The change or its log row failed: nothing was changed                                         |
 
 ## Database fields
 
@@ -1141,13 +1143,14 @@ contract needs and that commit does not have yet:
   `PROVIDER_SUSPENDED`, `REPORT_STATUS_CHANGED`, `CHAT_FLAG_REVIEWED`), `targetType` (`PROVIDER`, `REPORT`,
   `CHAT_MESSAGE`), `targetId` (no foreign key), `note?`, `createdAt`; indexes on `createdAt` and on
   (`targetType`, `targetId`). It only adds a table. The routes come in the next steps of M21.
-- `Report` (task I18, migration `add_reports`, to be reviewed by Rania) is a problem that a client reports about
-  one of their bookings: `id`, `reporterId` (relation to the client `User`, `onDelete: Restrict`), `bookingId`
+- `Report` (task I18, migration `add_reports`, to be reviewed by Rania) is a problem that the client or the provider of a
+  booking reports about it: `id`, `reporterId` (relation to their `User`, `onDelete: Restrict`), `bookingId`
   (relation to `Booking`, `onDelete: Restrict`), `reason` (`NO_SHOW`, `QUALITY`, `PRICE`, `BEHAVIOUR`, `OTHER`),
-  `message` (text), `status` (`OPEN`, `IN_REVIEW`, `RESOLVED`, `REJECTED`, default `OPEN`), `adminNote?`,
+  `description` (text), `status` (`OPEN`, `IN_REVIEW`, `RESOLVED`, `REJECTED`, default `OPEN`), `adminNote?`,
   `resolvedAt?`, `createdAt`, `updatedAt`;
-  one report per (`reporterId`, `bookingId`); an index on (`status`, `createdAt`) and one on `bookingId`.
-  It only adds a table.
+  one open report per person and booking (checked by the route); indexes on (`reporterId`, `bookingId`), on
+  (`status`, `createdAt`) and on `bookingId`. `add_reports` only adds the table; `reports_task_fields` then
+  changes its reasons, its text column and one index.
 
 | Model          | Fields already in the schema                                                                                              | To add                                              |
 | -------------- | ------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |

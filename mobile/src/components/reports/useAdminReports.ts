@@ -178,7 +178,7 @@ export function useAdminReports(filter: ReportFilter) {
       const trimmed = note.trim();
       await api.patch(`/api/admin/reports/${encodeURIComponent(id)}`, {
         status,
-        ...(trimmed === '' ? {} : { note: trimmed }),
+        ...(trimmed === '' ? {} : { adminNote: trimmed }),
       });
       busy.current = false;
       setState((previous) => ({ ...previous, refreshing: true, errorCode: '', failed: null }));

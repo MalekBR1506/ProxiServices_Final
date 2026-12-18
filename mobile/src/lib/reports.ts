@@ -28,6 +28,7 @@ export type AdminReport = {
     id: string;
     status: string;
     scheduledAt: string;
+    client: { id: string; name: string };
     provider: { id: string; name: string };
   };
 };
@@ -193,9 +194,11 @@ export function bookingRef(bookingId: string): string {
   return `Réservation #${bookingId.slice(-4).toUpperCase()}`;
 }
 
-// "Leila contre Sami".
+// "Leila contre Sami": who wrote the report, against the other person of the booking.
 export function parties(report: Pick<AdminReport, 'reporter' | 'booking'>): string {
-  return `${report.reporter.name} contre ${report.booking.provider.name}`;
+  const { reporter, booking } = report;
+  const other = reporter.id === booking.client.id ? booking.provider : booking.client;
+  return `${reporter.name} contre ${other.name}`;
 }
 
 // The second line of a row: the booking and who reports whom. A closed report shows what the admin

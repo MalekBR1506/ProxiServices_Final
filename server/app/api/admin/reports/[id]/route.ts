@@ -11,7 +11,7 @@ import {
 } from '@/lib/reports/responses';
 import { reportIdSchema, reportStatusSchema } from '@/lib/validation/report';
 
-// Admin route: handle a report. Body { "status": "IN_REVIEW" | "RESOLVED" | "REJECTED", "note"? }.
+// Admin route: handle a report. Body { "status": "IN_REVIEW" | "RESOLVED" | "REJECTED", "adminNote"? }.
 // Answers 200 { report }, 404, 409 INVALID_TRANSITION, 400 or 500 (the change and its row of the admin
 // log are one transaction: if one fails, nothing changed). See docs/api-contract.md, "Admin" and
 // "Reports".
@@ -36,7 +36,12 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
 
   let result;
   try {
-    result = await changeReportStatus(id.data, parsed.data.status, parsed.data.note, auth.user.id);
+    result = await changeReportStatus(
+      id.data,
+      parsed.data.status,
+      parsed.data.adminNote,
+      auth.user.id,
+    );
   } catch (error) {
     // The transaction was rolled back: the status did not change. Nothing of the error goes out.
     console.error('admin: the report change failed', {

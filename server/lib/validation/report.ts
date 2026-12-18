@@ -94,13 +94,13 @@ export const adminReportsQuerySchema = z.object({
 
 export type AdminReportsQuery = z.infer<typeof adminReportsQuerySchema>;
 
-// PATCH /api/admin/reports/[id]  { "status": "IN_REVIEW" | "RESOLVED" | "REJECTED", "note"?: string }
+// PATCH /api/admin/reports/[id]  { "status": "IN_REVIEW" | "RESOLVED" | "REJECTED", "adminNote"?: string }
 export const reportStatusSchema = z.object({
   status: z.enum(REQUESTABLE_STATUSES, {
     error: (issue) =>
       issue.input === undefined ? 'Required' : 'Must be IN_REVIEW, RESOLVED or REJECTED',
   }),
-  note: text().trim().max(NOTE_MAX, `Must be at most ${NOTE_MAX} characters`).optional(),
+  adminNote: text().trim().max(NOTE_MAX, `Must be at most ${NOTE_MAX} characters`).optional(),
 });
 
 export type ReportStatusInput = z.infer<typeof reportStatusSchema>;

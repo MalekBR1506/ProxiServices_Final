@@ -21,6 +21,7 @@ type Report = {
     id: string;
     status: string;
     scheduledAt: Date;
+    client: { id: string; name: string };
     provider: { id: string; user: { name: string } };
   };
 };
@@ -163,6 +164,7 @@ function makeReport(number: number, status = 'OPEN', daysAgo = number): Report {
       id: `booking-${number}`,
       status: 'ACCEPTED',
       scheduledAt: new Date(NOW + DAY),
+      client: { id: 'client-1', name: 'Leila' },
       provider: { id: 'profile-1', user: { name: 'Sami' } },
     },
   };
@@ -239,7 +241,7 @@ describe('GET /api/admin/reports', () => {
     expect([body.page, body.limit, body.total]).toEqual([1, 20, 3]);
   });
 
-  it('gives the author and the provider as { id, name } and nothing private', async () => {
+  it('gives the author, the client and the provider as { id, name } and nothing private', async () => {
     db.reports = [makeReport(1)];
 
     const { items } = await (await list()).json();
@@ -258,6 +260,7 @@ describe('GET /api/admin/reports', () => {
         id: 'booking-1',
         status: 'ACCEPTED',
         scheduledAt: new Date(NOW + DAY).toISOString(),
+        client: { id: 'client-1', name: 'Leila' },
         provider: { id: 'profile-1', name: 'Sami' },
       },
     });
@@ -380,7 +383,7 @@ describe('PATCH /api/admin/reports/[id]: the status', () => {
     db.reports = [makeReport(1, 'IN_REVIEW')];
 
     const body = await (
-      await patch('report-001', { status: 'RESOLVED', note: 'Refunded 40 DT.' })
+      await patch('report-001', { status: 'RESOLVED', adminNote: 'Refunded 40 DT.' })
     ).json();
     vi.useRealTimers();
 
@@ -394,7 +397,7 @@ describe('PATCH /api/admin/reports/[id]: the status', () => {
 
     const rejected = await (await patch('report-001', { status: 'REJECTED' })).json();
     const reviewed = await (
-      await patch('report-002', { status: 'IN_REVIEW', note: 'Calling both.' })
+      await patch('report-002', { status: 'IN_REVIEW', adminNote: 'Calling both.' })
     ).json();
 
     expect(rejected.report.resolvedAt).not.toBeNull();
@@ -410,7 +413,7 @@ describe('PATCH /api/admin/reports/[id]: the status', () => {
 
     db.reports = [{ ...makeReport(1, 'IN_REVIEW'), adminNote: 'Calling both.' }];
     const replaced = await (
-      await patch('report-001', { status: 'RESOLVED', note: 'Refunded.' })
+      await patch('report-001', { status: 'RESOLVED', adminNote: 'Refunded.' })
     ).json();
     expect(replaced.report.adminNote).toBe('Refunded.');
   });
@@ -418,7 +421,7 @@ describe('PATCH /api/admin/reports/[id]: the status', () => {
   it('keeps the note of the admin in the log, after the change', async () => {
     db.reports = [makeReport(1, 'IN_REVIEW')];
 
-    await patch('report-001', { status: 'REJECTED', note: 'The booking was paid in full.' });
+    await patch('report-001', { status: 'REJECTED', adminNote: 'The booking was paid in full.' });
 
     expect(db.log[0].note).toBe('IN_REVIEW -> REJECTED: The booking was paid in full.');
   });
@@ -441,7 +444,7 @@ describe('PATCH /api/admin/reports/[id]: the status', () => {
       { status: 'OPEN' },
       { status: 'DONE' },
       {},
-      { status: 'RESOLVED', note: 5 },
+      { status: 'RESOLVED', adminNote: 5 },
     ]) {
       expect((await patch('report-001', body)).status, JSON.stringify(body)).toBe(400);
     }

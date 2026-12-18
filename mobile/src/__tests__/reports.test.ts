@@ -51,6 +51,7 @@ function makeReport(overrides: Partial<AdminReport> = {}): AdminReport {
       id: 'ckx0000000000000000001042',
       status: 'ACCEPTED',
       scheduledAt: new Date(NOW.getTime() + HOUR).toISOString(),
+      client: { id: 'client-1', name: 'Ines R.' },
       provider: { id: 'profile-1', name: 'Walid C.' },
     },
     ...overrides,
@@ -163,6 +164,12 @@ describe('rows', () => {
 
   it('says who reports whom', () => {
     expect(parties(makeReport())).toBe('Ines R. contre Walid C.');
+  });
+
+  it('names the client as the other person when the provider wrote the report', () => {
+    const report = makeReport({ reporter: { id: 'provider-user-1', name: 'Walid C.' } });
+
+    expect(parties(report)).toBe('Walid C. contre Ines R.');
   });
 
   it('shows the booking and the parties on an open report', () => {
