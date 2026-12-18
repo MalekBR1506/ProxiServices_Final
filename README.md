@@ -124,7 +124,11 @@ out of scope.
   appears in the events. Remove the test errors afterwards.
 - **Known limits:** `@sentry/nextjs` 11 (server) has no `sendDefaultPii`, so the server uses
   `dataCollection` to turn personal data off; the app (`@sentry/react-native` 8) uses
-  `sendDefaultPii: false`. Not verified on a phone yet.
+  `sendDefaultPii: false`.
+- **Tested live** with real Sentry projects, the server on a laptop and the app on an iPhone in Expo
+  Go: a test error from an API route and one from the app both arrived, with the email, phone number
+  and token removed. **Not tested:** running with an empty DSN (only unit tests cover it), Android,
+  release or development builds, native crashes.
 
 ## Quality checks
 
