@@ -21,6 +21,8 @@ import { useTabBarHidden } from './tab-bar-scroll';
 type TabItemProps = {
   focused: boolean;
   label: string;
+  // The number on the icon (unread notifications), or undefined.
+  badge?: string | number;
   accessibilityLabel: string;
   testID?: string;
   renderIcon: (color: string) => ReactNode;
@@ -31,6 +33,7 @@ type TabItemProps = {
 function TabItem({
   focused,
   label,
+  badge,
   accessibilityLabel,
   testID,
   renderIcon,
@@ -98,6 +101,40 @@ function TabItem({
           <Animated.View style={[StyleSheet.absoluteFill, activeStyle]}>
             {renderIcon(tabBarColors.activeContent)}
           </Animated.View>
+          {badge === undefined ? null : (
+            <View
+              pointerEvents="none"
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+              style={[
+                styles.badge,
+                {
+                  top: tabBar.badgeOffsetTop,
+                  end: tabBar.badgeOffsetEnd,
+                  minWidth: tabBar.badgeSize,
+                  height: tabBar.badgeSize,
+                  borderRadius: tabBar.badgeSize / 2,
+                  // On the bar the badge has the colours of the active pill; on the active pill itself
+                  // they are swapped, so it is always visible.
+                  backgroundColor: focused ? tabBarColors.activeContent : tabBarColors.activePill,
+                },
+              ]}
+            >
+              <Text
+                numberOfLines={1}
+                style={[
+                  typography.tiny,
+                  {
+                    color: focused ? tabBarColors.activePill : tabBarColors.activeContent,
+                    fontSize: tabBar.badgeFontSize,
+                    lineHeight: tabBar.badgeSize,
+                  },
+                ]}
+              >
+                {badge}
+              </Text>
+            </View>
+          )}
         </View>
         <Animated.Text
           numberOfLines={1}
@@ -211,6 +248,7 @@ export function FloatingTabBar({ state, descriptors, emitter, navigateToTab }: B
                   key={route.key}
                   focused={focused}
                   label={label}
+                  badge={options.tabBarBadge}
                   accessibilityLabel={options.tabBarAccessibilityLabel ?? label}
                   testID={options.tabBarButtonTestID}
                   renderIcon={(color) =>
@@ -239,6 +277,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     overflow: 'hidden',
+  },
+  // The count on the icon: it sits on the top corner of the icon, inside the item (which clips).
+  badge: {
+    position: 'absolute',
+    paddingHorizontal: 4,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   // A wide row, so the label keeps its natural width and can be measured.
   measure: {
