@@ -28,6 +28,7 @@ const {
   reviewAggregate,
   providerUpdate,
   queryRaw,
+  notificationCreate,
   transactionOptions,
   db,
 } = vi.hoisted(() => ({
@@ -37,12 +38,14 @@ const {
   reviewAggregate: vi.fn(),
   providerUpdate: vi.fn(),
   queryRaw: vi.fn(),
+  notificationCreate: vi.fn(),
   transactionOptions: vi.fn(),
   db: {
     users: [] as UserRow[],
     bookings: [] as BookingRow[],
     reviews: [] as ReviewRow[],
     providers: [] as ProviderRow[],
+    notifications: [] as unknown[],
   },
 }));
 vi.mock('@/lib/prisma', () => {
@@ -50,6 +53,7 @@ vi.mock('@/lib/prisma', () => {
     booking: { findFirst: bookingFindFirst },
     review: { create: reviewCreate, aggregate: reviewAggregate },
     providerProfile: { update: providerUpdate },
+    notification: { create: notificationCreate },
     $queryRaw: queryRaw,
   };
   return {
@@ -60,11 +64,13 @@ vi.mock('@/lib/prisma', () => {
         transactionOptions(options);
         const reviews = [...db.reviews];
         const providers = db.providers.map((provider) => ({ ...provider }));
+        const notifications = [...db.notifications];
         try {
           return await callback(tx);
         } catch (error) {
           db.reviews = reviews;
           db.providers = providers;
+          db.notifications = notifications;
           throw error;
         }
       },
@@ -91,6 +97,11 @@ beforeEach(() => {
   db.reviews = [];
   db.providers = [{ id: 'profile-1', ratingAvg: 0, ratingCount: 0 }];
   transactionOptions.mockReset();
+  db.notifications = [];
+  notificationCreate.mockReset().mockImplementation(async ({ data }) => {
+    db.notifications.push(data);
+    return data;
+  });
 
   queryRaw.mockReset().mockResolvedValue([]);
   reviewAggregate.mockReset().mockImplementation(async ({ where }) => {
@@ -128,6 +139,7 @@ beforeEach(() => {
       status: row.status,
       providerId: row.providerId,
       review: review ? { id: review.id } : null,
+      provider: { userId: 'provider-user-1' },
     };
   });
   reviewCreate.mockReset().mockImplementation(async ({ data }) => {
@@ -313,6 +325,7 @@ describe('POST /api/bookings/[id]/review: 409', () => {
       status: 'COMPLETED',
       providerId: 'profile-1',
       review: null,
+      provider: { userId: 'provider-user-1' },
     });
 
     const response = await asClient();
@@ -461,5 +474,45 @@ describe('POST /api/bookings/[id]/review: the rating of the provider', () => {
     expect(sql).toContain('FROM provider_profiles');
     expect(sql).toContain('FOR UPDATE');
     expect(queryRaw.mock.calls[0][1]).toBe('profile-1');
+  });
+});
+
+describe('POST /api/bookings/[id]/review: the notification of the provider', () => {
+  it('tells the provider of the new review, in the same transaction', async () => {
+    const response = await asClient({ rating: 4, comment: 'Travail rapide et propre.' });
+
+    expect(response.status).toBe(201);
+    expect(db.notifications).toEqual([
+      {
+        userId: 'provider-user-1',
+        type: 'REVIEW_RECEIVED',
+        title: 'Nouvel avis',
+        body: 'Leila K. a laissé un avis de 4/5.',
+        data: { bookingId: 'booking-1' },
+      },
+    ]);
+  });
+
+  it('creates nothing for a review that is refused', async () => {
+    expect((await asClient({ rating: 9, comment: 'x' })).status).toBe(400);
+    expect((await as('client-2', 'CLIENT')).status).toBe(404);
+    db.bookings[0].status = 'PENDING';
+    expect((await asClient()).status).toBe(409);
+    db.bookings[0].status = 'COMPLETED';
+    expect((await asClient()).status).toBe(201);
+    db.notifications = [];
+    expect((await asClient()).status).toBe(409);
+
+    expect(db.notifications).toEqual([]);
+  });
+
+  it('keeps no review and no rating when the notification could not be saved', async () => {
+    notificationCreate.mockRejectedValueOnce(new Error('notifications are down'));
+
+    await expect(asClient()).rejects.toThrow('notifications are down');
+
+    expect(db.reviews).toHaveLength(0);
+    expect(db.providers[0]).toEqual({ id: 'profile-1', ratingAvg: 0, ratingCount: 0 });
+    expect(db.notifications).toEqual([]);
   });
 });
