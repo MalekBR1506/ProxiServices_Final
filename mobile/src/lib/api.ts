@@ -33,18 +33,23 @@ export class ApiError extends Error {
   readonly code: string;
   // Only for VALIDATION_ERROR: the problem of each field, { email: 'Must be a valid email address' }.
   readonly fields?: Record<string, string>;
+  // Only for a NETWORK_ERROR in a development build: the URL that could not be reached, to read it
+  // on the phone. Never set in production.
+  readonly url?: string;
 
   constructor(details: {
     status: number;
     code: string;
     message: string;
     fields?: Record<string, string>;
+    url?: string;
   }) {
     super(details.message);
     this.name = 'ApiError';
     this.status = details.status;
     this.code = details.code;
     this.fields = details.fields;
+    this.url = details.url;
   }
 }
 
@@ -125,10 +130,11 @@ async function request<T = unknown>(path: string, options: ApiOptions = {}): Pro
   if (options.signal?.aborted) abortFromCaller();
   options.signal?.addEventListener('abort', abortFromCaller);
 
+  const url = `${apiUrl}${path.startsWith('/') ? path : `/${path}`}`;
   let response: Response;
   let text: string;
   try {
-    response = await fetch(`${apiUrl}${path.startsWith('/') ? path : `/${path}`}`, {
+    response = await fetch(url, {
       method: options.method ?? 'GET',
       headers,
       body: options.body === undefined ? undefined : JSON.stringify(options.body),
@@ -139,12 +145,19 @@ async function request<T = unknown>(path: string, options: ApiOptions = {}): Pro
     // The caller cancelled: give back the AbortError. Anything else is a network error, and a call
     // that took too long says so.
     if (options.signal?.aborted) throw error;
+    // Development only: the URL and the reason, to find out why the phone can not reach the server.
+    if (__DEV__) {
+      console.warn(
+        `[api] NETWORK_ERROR ${options.method ?? 'GET'} ${url}: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
     throw new ApiError({
       status: 0,
       code: 'NETWORK_ERROR',
       message: timedOut
         ? `The request timed out after ${Math.round(timeoutMs / 1000)} seconds`
         : 'The server could not be reached',
+      url: __DEV__ ? url : undefined,
     });
   } finally {
     clearTimeout(timer);
