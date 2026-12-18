@@ -1,4 +1,5 @@
 import { RefreshControl, Text } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ServicesSection } from '@/components/provider/ServicesSection';
 import { serviceStrings } from '@/components/provider/services';
@@ -11,6 +12,7 @@ import { useTheme } from '@/lib/theme';
 // Pulling the screen down reloads the list quietly.
 export default function ServicesScreen() {
   const { colors, typography, spacing } = useTheme();
+  const insets = useSafeAreaInsets();
   const services = useServices();
   return (
     <Screen
@@ -20,8 +22,10 @@ export default function ServicesScreen() {
         <RefreshControl
           refreshing={services.refreshing}
           onRefresh={services.refresh}
-          tintColor={colors.primary}
+          tintColor={colors.text}
           colors={[colors.primary]}
+          progressBackgroundColor={colors.surface}
+          progressViewOffset={insets.top}
         />
       }
     >

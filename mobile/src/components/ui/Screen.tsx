@@ -70,12 +70,17 @@ export function Screen({
     backdrop.set(reduceMotion ? target : withTiming(target, { duration: dur.fast, easing: ease }));
   }, [backdropOn, hasHero, reduceMotion, backdrop]);
 
-  const backdropStyle = useAnimatedStyle(() => ({ opacity: backdrop.get() }));
+  // 1 while the page is pulled down past its top (pull to refresh on iOS). The status-bar band is hidden
+  // then: the spinner sits in that area and would be covered by it.
+  const pulled = useSharedValue(0);
+
+  const backdropStyle = useAnimatedStyle(() => ({ opacity: backdrop.get() * (1 - pulled.get()) }));
 
   const handleScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
     if (tabBar) tabBarScroll.onScroll(event);
-    if (!hasHero) return;
     const y = event.nativeEvent.contentOffset.y;
+    if (refreshControl) pulled.set(y < 0 ? 1 : 0);
+    if (!hasHero) return;
     const passed = y > heroHeight - screen.heroOverlap - insets.top;
     if (passed !== backdropOn) setBackdropOn(passed);
   };

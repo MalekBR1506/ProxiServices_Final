@@ -1,4 +1,5 @@
 import { RefreshControl } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AccountSection } from '@/components/auth/AccountSection';
 import { ProfileSection } from '@/components/provider/ProfileSection';
@@ -12,6 +13,7 @@ import { useTheme } from '@/lib/theme';
 // reloads the profile quietly.
 export default function AccountScreen() {
   const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
   const profile = useProviderProfile({ refreshOnFocus: true });
   return (
     <Screen
@@ -20,8 +22,10 @@ export default function AccountScreen() {
         <RefreshControl
           refreshing={profile.refreshing}
           onRefresh={profile.refresh}
-          tintColor={colors.primary}
+          tintColor={colors.text}
           colors={[colors.primary]}
+          progressBackgroundColor={colors.surface}
+          progressViewOffset={insets.top}
         />
       }
     >
