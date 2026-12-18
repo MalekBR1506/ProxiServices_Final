@@ -421,6 +421,162 @@ export const screen = {
   statusBarOpacity: 0.85,
 } as const;
 
+// Home screen metrics, from the prototype CSS (`.hero`, `.glass`, `.dark`, `.proof`) and the screens
+// 02-home.png and 03-home-scrolled.png. The hero, the glass card and the trust section sit on dark
+// photos or dark olive in both modes, so their text uses fixed tokens (like the toast).
+export const home = {
+  // White text on the hero photo and on the deep olive section, in both modes.
+  onDark: lightColors.onPrimary,
+  // Entrance: items rise by `rise` points while fading in, `stagger` ms apart; headline lines
+  // slide up from their mask `lineStagger` ms apart (proxiservice-motion).
+  reveal: { rise: 24, stagger: 70, lineStagger: 90, startDelay: 150 },
+  hero: {
+    height: 540,
+    // The media starts this far above the hero, so the parallax never shows a gap at the top.
+    mediaOverflow: 20,
+    copyBottom: 86,
+    // Hero moves at 0.35x the scroll speed and zooms by scrollY / zoomDivisor (design-system.md, 6).
+    parallax: 0.35,
+    zoomDivisor: 2400,
+    // Dark top, clear middle, deep olive bottom. Drawn by React Native itself (no extra package).
+    shade:
+      'linear-gradient(180deg, rgba(24,19,14,0.5) 0%, rgba(24,19,14,0) 26%, rgba(24,19,14,0.15) 50%, rgba(36,40,22,0.92) 100%)',
+    greeting: '#E3D9CB',
+    greetingFontSize: 13,
+    greetingGap: 12,
+    buttonMarginTop: 18,
+    // Room under each headline line so the mask of the line reveal does not cut descenders.
+    lineMaskPadding: 8,
+    headlineMinFontScale: 0.6,
+  },
+  topBar: {
+    paddingVertical: 8,
+    rowHeight: 48,
+    locationGap: 6,
+    gap: 12,
+    iconSize: 22,
+    blurIntensity: 20,
+    // The glass of the scrolled bar is the surface colour of the mode at this opacity (0.9 is the
+    // light glass of the design). Its ink and hairline are the text and line colours of the mode.
+    glassOpacity: 0.9,
+  },
+  assistant: {
+    ink: lightColors.text,
+    inkMuted: lightColors.textMuted,
+    overlap: 64,
+    marginHorizontal: 16,
+    padding: 8,
+    paddingStart: 18,
+    radius: 22,
+    gap: 12,
+    goSize: 48,
+    goRadius: 16,
+    goIconSize: 22,
+    blurIntensity: 20,
+    titleFontSize: 15,
+    subtitleFontSize: 13,
+  },
+  // The "Métiers" rail (docs/design/screens/02-home.png): tall photo cards, 132 x 176, in a snap list.
+  trades: {
+    paddingTop: 32,
+    headingGap: 18,
+    cardWidth: 132,
+    cardHeight: 176,
+    gap: 12,
+    textPadding: 12,
+    textGap: 2,
+    nameFontSize: 15,
+    nameLineHeight: 19,
+    countFontSize: 12,
+    countLineHeight: 16,
+    // Clear on the top of the photo, dark under the text so it stays readable on any photo.
+    shade: 'linear-gradient(180deg, rgba(24,19,14,0) 38%, rgba(24,19,14,0.86) 100%)',
+    skeletonCount: 4,
+    // Cards reveal one after the other, the first six only (proxiservice-motion).
+    revealMax: 6,
+    imageFade: 300,
+    errorGap: 12,
+  },
+  trust: {
+    marginTop: 40,
+    paddingTop: 34,
+    paddingBottom: 40,
+    radius: 30,
+    leadGap: 10,
+    statsMarginTop: 22,
+    statsPaddingTop: 16,
+    divider: 'rgba(239,232,220,0.15)',
+    numberSize: 28,
+    // Count-up (design-system.md, 6): 1.2 s with `ease`, once, when the numbers come into view.
+    countUpDuration: 1200,
+    // The numbers start counting when this many points of the section are on screen.
+    revealOffset: 120,
+  },
+} as const;
+
+// Provider cards, from the prototype CSS and the screens 03-home-scrolled.png (editorial card) and
+// 12-search-results.png (provider row). The chip on the photo is dark in both modes (it sits on a photo).
+export const search = {
+  editorial: {
+    width: 276,
+    height: 350,
+    radius: radius.editorialCard,
+    gap: 12,
+    // The trade badge (top start) and the rating chip (top end) sit this far from the photo edges.
+    inset: 14,
+    chipBackground: 'rgba(24,19,14,0.66)',
+    chipPaddingVertical: 6,
+    chipPaddingHorizontal: 11,
+    chipGap: 4,
+    chipFontSize: 12,
+    textMarginTop: 14,
+    textGap: 2,
+    nameFontSize: 18,
+    nameLineHeight: 22,
+    metaFontSize: 13,
+    metaLineHeight: 19,
+  },
+  row: {
+    photoWidth: 96,
+    photoHeight: 112,
+    photoRadius: radius.icon,
+    gap: 16,
+    paddingVertical: 12,
+    textGap: 3,
+    nameFontSize: 19,
+    nameLineHeight: 23,
+    metaFontSize: 13,
+    metaGap: 10,
+    descriptionFontSize: 14,
+    descriptionLineHeight: 20,
+    priceFontSize: 16,
+    imageFade: 300,
+  },
+  // The search screen (12-search-results.png).
+  screen: {
+    headerGap: 10,
+    fieldHeight: 52,
+    fieldPaddingHorizontal: 14,
+    fieldGap: 10,
+    iconSize: 20,
+    chipsGap: 8,
+    chipsMarginTop: 14,
+    toggleMarginTop: 16,
+    countMarginTop: 18,
+    countFontSize: 14,
+    listMarginTop: 4,
+    messageGap: 12,
+    messagePadding: 24,
+    skeletonCount: 5,
+    skeletonRadius: 12,
+    skeletonLineHeight: 16,
+    placeholderHeight: 320,
+    sheetGap: 18,
+    sheetChipsGap: 8,
+    sheetMaxHeight: 460,
+  },
+} as const;
+
 // Register and login screens, from the prototype CSS (`.role`, `.circ`) and the screens
 // 10-login.png and 11-register.png.
 export const auth = {
@@ -489,6 +645,8 @@ export type Theme = {
   segmented: typeof segmented;
   chip: typeof chip;
   screen: typeof screen;
+  home: typeof home;
+  search: typeof search;
   auth: typeof auth;
   // The tab bar colours for the current mode: tabBar.light or tabBar.dark.
   tabBarColors: TabBarPalette;
@@ -516,6 +674,8 @@ const lightTheme: Theme = {
   segmented,
   chip,
   screen,
+  home,
+  search,
   auth,
   tabBarColors: tabBar.light,
 };

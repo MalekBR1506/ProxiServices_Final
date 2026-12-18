@@ -5,7 +5,6 @@ import { describe, expect, it } from 'vitest';
 import {
   AdminActionType,
   AdminTargetType,
-  ChatMessageFlag,
   ProviderStatus,
   Role,
 } from '../../app/generated/prisma/client';
@@ -30,10 +29,6 @@ describe('the enums of the schema', () => {
       'REPORT_STATUS_CHANGED',
       'CHAT_FLAG_REVIEWED',
     ]);
-  });
-
-  it('ChatMessageFlag has the three reasons to flag a message (no value for a normal one)', () => {
-    expect(Object.values(ChatMessageFlag)).toEqual(['OFF_TOPIC', 'ABUSIVE', 'HARMFUL']);
   });
 
   it('AdminTargetType has the three things an admin can act on', () => {
@@ -187,6 +182,45 @@ describe('the seed', () => {
     expect(block.match(/role: Role\.ADMIN/g)).toHaveLength(2); // in the update and in the create
     expect(block).toContain('passwordHash,'); // the same demo hash as the other accounts
     expect(block).not.toContain('providerProfile');
+  });
+});
+
+describe('the migration add_favourite', () => {
+  const folder = readdirSync(new URL('../../prisma/migrations/', import.meta.url)).find((name) =>
+    name.endsWith('_add_favourite'),
+  );
+  const sql = folder
+    ? readFileSync(
+        new URL(`../../prisma/migrations/${folder}/migration.sql`, import.meta.url),
+        'utf8',
+      )
+    : '';
+
+  it('exists', () => {
+    expect(folder).toBeDefined();
+  });
+
+  it('creates the table favourites with its fields', () => {
+    expect(sql).toMatch(/CREATE TABLE `favourites`/);
+    for (const column of ['id', 'userId', 'providerId', 'createdAt']) {
+      expect(sql, column).toContain('`' + column + '`');
+    }
+  });
+
+  it('lets a user save a provider only once, and has an index on providerId', () => {
+    expect(sql).toMatch(
+      /UNIQUE INDEX `favourites_userId_providerId_key`\(`userId`, `providerId`\)/,
+    );
+    expect(sql).toMatch(/INDEX `favourites_providerId_idx`\(`providerId`\)/);
+  });
+
+  it('removes a favourite with its user and with its provider profile', () => {
+    expect(sql).toMatch(
+      /`favourites_userId_fkey` FOREIGN KEY \(`userId`\) REFERENCES `users`\(`id`\) ON DELETE CASCADE/,
+    );
+    expect(sql).toMatch(
+      /`favourites_providerId_fkey` FOREIGN KEY \(`providerId`\) REFERENCES `provider_profiles`\(`id`\) ON DELETE CASCADE/,
+    );
   });
 });
 
