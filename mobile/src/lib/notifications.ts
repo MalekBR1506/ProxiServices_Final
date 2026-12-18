@@ -36,9 +36,6 @@ export function notificationsPath(page: number): string {
   return `/api/notifications?page=${page}&limit=${NOTIFICATIONS_PAGE_SIZE}`;
 }
 
-// Only the unread count is needed (the badge): the smallest page.
-export const UNREAD_COUNT_PATH = '/api/notifications?page=1&limit=1';
-
 export function readPath(id: string): string {
   return `/api/notifications/${encodeURIComponent(id)}/read`;
 }

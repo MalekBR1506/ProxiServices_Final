@@ -44,7 +44,7 @@ const INITIAL: ListState = {
 // `markRead` changes the row and the tab badge at once, then tells the server; if the server refuses,
 // both go back and it answers false so the screen can say so.
 export function useNotifications() {
-  const { setUnreadCount, adjustUnread } = useUnread();
+  const { arrivals, setUnreadCount, adjustUnread } = useUnread();
   const [state, setState] = useState<ListState>(INITIAL);
   const generation = useRef(0);
   const busy = useRef(false);
@@ -95,6 +95,13 @@ export function useNotifications() {
       busy.current = false;
     };
   }, [fetchFirst]);
+
+  // New notifications arrived while the app is open: show them, without a spinner. When a request is
+  // already running it is left alone (a first load brings them anyway, a pull to refresh too).
+  useEffect(() => {
+    if (arrivals === 0 || busy.current) return;
+    Promise.resolve().then(() => fetchFirst('refresh'));
+  }, [arrivals, fetchFirst]);
 
   const loadMore = useCallback(async (afterFailure = false) => {
     const current = latest.current;
