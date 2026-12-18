@@ -281,3 +281,42 @@ describe('the migration that brings the reports to the fields of the task (I18)'
     expect(sql).toContain('DROP INDEX `reports_reporterId_bookingId_key`');
   });
 });
+
+describe('the migration add_favourite', () => {
+  const folder = readdirSync(new URL('../../prisma/migrations/', import.meta.url)).find((name) =>
+    name.endsWith('_add_favourite'),
+  );
+  const sql = folder
+    ? readFileSync(
+        new URL(`../../prisma/migrations/${folder}/migration.sql`, import.meta.url),
+        'utf8',
+      )
+    : '';
+
+  it('exists', () => {
+    expect(folder).toBeDefined();
+  });
+
+  it('creates the table favourites with its fields', () => {
+    expect(sql).toMatch(/CREATE TABLE `favourites`/);
+    for (const column of ['id', 'userId', 'providerId', 'createdAt']) {
+      expect(sql, column).toContain('`' + column + '`');
+    }
+  });
+
+  it('lets a user save a provider only once, and has an index on providerId', () => {
+    expect(sql).toMatch(
+      /UNIQUE INDEX `favourites_userId_providerId_key`\(`userId`, `providerId`\)/,
+    );
+    expect(sql).toMatch(/INDEX `favourites_providerId_idx`\(`providerId`\)/);
+  });
+
+  it('removes a favourite with its user and with its provider profile', () => {
+    expect(sql).toMatch(
+      /`favourites_userId_fkey` FOREIGN KEY \(`userId`\) REFERENCES `users`\(`id`\) ON DELETE CASCADE/,
+    );
+    expect(sql).toMatch(
+      /`favourites_providerId_fkey` FOREIGN KEY \(`providerId`\) REFERENCES `provider_profiles`\(`id`\) ON DELETE CASCADE/,
+    );
+  });
+});
