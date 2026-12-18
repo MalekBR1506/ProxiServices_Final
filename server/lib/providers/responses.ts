@@ -34,3 +34,26 @@ export function unknownCategory(id: string): Response {
 export function serviceNotFound(): Response {
   return authJson({ error: { code: 'NOT_FOUND', message: 'Service not found.' } }, 404);
 }
+
+// 400: the text of a trade request is already the name of a trade of the list (`fields.text`), so the
+// app can tell the provider to pick it from the list.
+export function existingTrade(): Response {
+  return withNoStore(
+    validationErrorResponse({
+      text: 'This trade is already in the list: pick it from the list.',
+    }),
+  );
+}
+
+// 409: the provider already has a PENDING trade request with this text.
+export function tradeRequestExists(): Response {
+  return authJson(
+    {
+      error: {
+        code: 'TRADE_REQUEST_EXISTS',
+        message: 'You already have a pending request for this trade.',
+      },
+    },
+    409,
+  );
+}

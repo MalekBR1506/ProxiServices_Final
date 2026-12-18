@@ -3,6 +3,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AccountSection } from '@/components/auth/AccountSection';
 import { ProfileSection } from '@/components/provider/ProfileSection';
+import { TradeRequestsSection } from '@/components/provider/TradeRequestsSection';
+import { tradeRequestStrings } from '@/components/provider/trade-requests';
+import { useTradeRequests } from '@/components/provider/useTradeRequests';
 import { useProviderProfile } from '@/components/provider/useProviderProfile';
 import { Screen } from '@/components/ui';
 import { useTheme } from '@/lib/theme';
@@ -15,13 +18,18 @@ export default function AccountScreen() {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const profile = useProviderProfile({ refreshOnFocus: true });
+  const requests = useTradeRequests(tradeRequestStrings.failed);
+
+  const refresh = async () => {
+    await Promise.all([profile.refresh(), requests.refresh()]);
+  };
   return (
     <Screen
       tabBar
       refreshControl={
         <RefreshControl
-          refreshing={profile.refreshing}
-          onRefresh={profile.refresh}
+          refreshing={profile.refreshing || requests.refreshing}
+          onRefresh={refresh}
           tintColor={colors.text}
           colors={[colors.primary]}
           progressBackgroundColor={colors.surface}
@@ -31,6 +39,7 @@ export default function AccountScreen() {
     >
       <AccountSection identity={false}>
         <ProfileSection profile={profile} />
+        <TradeRequestsSection requests={requests} />
       </AccountSection>
     </Screen>
   );

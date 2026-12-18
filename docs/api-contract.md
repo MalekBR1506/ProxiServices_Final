@@ -1082,6 +1082,60 @@ No request body. Success: `200`. `updated` is the number of notifications that w
 | --------------------- | ------------- |
 | 401 `UNAUTHENTICATED` | Not logged in |
 
+## Provider trade requests
+
+| Method | Path                           | Who can call it |
+| ------ | ------------------------------ | --------------- |
+| `GET`  | `/api/provider/trade-requests` | Provider        |
+| `POST` | `/api/provider/trade-requests` | Provider        |
+
+A provider whose trade is not in the list of [categories](#categories) asks for it ("Autre", for
+example "pisciniste"). The request is stored in the table `trade_requests` with the status `PENDING`.
+The routes below only create and list the **logged-in** provider's own requests: the provider is found
+from the token, and a `providerId` in the body is ignored. Accepting or refusing a request is not part
+of these routes. Every answer is `Cache-Control: no-store`.
+
+```json
+{
+  "tradeRequest": {
+    "id": "cm4tr0001",
+    "text": "Pisciniste",
+    "status": "PENDING",
+    "reason": null,
+    "createdAt": "2026-12-18T10:00:00.000Z",
+    "decidedAt": null
+  }
+}
+```
+
+- `status` is `PENDING`, `ACCEPTED` or `REFUSED`.
+- `reason` is `null` when there is none (a text for a refusal). `decidedAt` is `null` until the request is
+  accepted or refused. Dates are ISO 8601 strings in UTC.
+
+- `GET /api/provider/trade-requests`: no body. `200` with `{ "tradeRequests": [ ... ] }`, the newest
+  first (`createdAt`, then `id`). An empty list is `{ "tradeRequests": [] }`.
+- `POST /api/provider/trade-requests`: `201` with `{ "tradeRequest": { ... } }`, the request that was
+  created, with the status `PENDING`.
+
+  | Field  | Type   | Rule                                   |
+  | ------ | ------ | -------------------------------------- |
+  | `text` | string | Required. 3 to 60 characters (trimmed) |
+
+  The text is refused with `400` (`fields.text`) when it is already the name of a trade of the list, in
+  French, Arabic or English, ignoring upper and lower case: the app tells the provider to pick it from
+  the list. The text is stored as it was typed (trimmed).
+
+| Error                      | When                                                                                                    |
+| -------------------------- | ------------------------------------------------------------------------------------------------------- |
+| 400 `VALIDATION_ERROR`     | `POST` only: `text` breaks a rule, is already a trade (`fields.text`), or the body is not a JSON object |
+| 401 `UNAUTHENTICATED`      | No token, or an invalid or expired token                                                                |
+| 403 `FORBIDDEN`            | The caller is not a provider                                                                            |
+| 404 `NOT_FOUND`            | The provider has no profile (an account made by hand)                                                   |
+| 409 `TRADE_REQUEST_EXISTS` | `POST` only: the provider already has a `PENDING` request with the same text (ignoring case)            |
+
+A request that was refused does not block a new one with the same text. There is no limit on the number
+of requests.
+
 ## Categories
 
 | Method | Path              | Who can call it   |
