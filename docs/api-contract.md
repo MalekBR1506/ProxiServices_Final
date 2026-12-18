@@ -667,6 +667,94 @@ like an id that does not exist: a provider can not find out which ids exist.
 | 403 `FORBIDDEN`        | The caller is not a provider                                                                     |
 | 404 `NOT_FOUND`        | The service does not exist or is not the caller's, or the provider has no profile                |
 
+## Provider availability
+
+| Method | Path                         | Who can call it |
+| ------ | ---------------------------- | --------------- |
+| `GET`  | `/api/provider/availability` | Provider        |
+| `PUT`  | `/api/provider/availability` | Provider        |
+
+The weekly opening hours of the **logged-in** provider. The owner is found from the token. Every
+answer is `Cache-Control: no-store`. One interval is a weekday and two times in **minutes since
+midnight** (9:00 is `540`, 17:30 is `1050`, the end of the day is `1440`):
+
+```json
+{
+  "availability": [
+    { "weekday": 1, "startMinute": 540, "endMinute": 1020 },
+    { "weekday": 2, "startMinute": 540, "endMinute": 1020 }
+  ]
+}
+```
+
+`GET` answers `200` with `{ "availability": [ ... ] }`, sorted by `weekday`. A provider that never set
+their week gets `{ "availability": [] }`.
+
+`PUT` **replaces the whole week** in one transaction (the old intervals are deleted and the new ones
+created, or nothing changes) and answers `200` with the new `{ "availability": [ ... ] }`. An empty
+list clears the week. The body is `{ "availability": [ ...intervals ] }`:
+
+| Field         | Type    | Rule                                                                                                    |
+| ------------- | ------- | ------------------------------------------------------------------------------------------------------- |
+| `weekday`     | integer | Required, 0 to 6. Each weekday can appear only once                                                     |
+| `startMinute` | integer | Required, 0 to 1439                                                                                     |
+| `endMinute`   | integer | Required, 1 to 1440, and greater than `startMinute`                                                     |
+| (the list)    | array   | Required, at most 7 intervals. A field of the list is named like `availability.2.endMinute` in `fields` |
+
+| Error                  | When                                                                |
+| ---------------------- | ------------------------------------------------------------------- |
+| 400 `VALIDATION_ERROR` | `PUT` only: a field breaks a rule, or the body is not a JSON object |
+| 401 `UNAUTHENTICATED`  | No token, or an invalid or expired token                            |
+| 403 `FORBIDDEN`        | The caller is not a provider                                        |
+| 404 `NOT_FOUND`        | The provider has no profile (an account made by hand)               |
+
+## Provider time off
+
+| Method   | Path                          | Who can call it      |
+| -------- | ----------------------------- | -------------------- |
+| `GET`    | `/api/provider/time-off`      | Provider             |
+| `POST`   | `/api/provider/time-off`      | Provider             |
+| `DELETE` | `/api/provider/time-off/{id}` | Provider (the owner) |
+
+The periods when the **logged-in** provider is not available (holiday, sickness...). Every answer is
+`Cache-Control: no-store`.
+
+```json
+{
+  "timeOff": {
+    "id": "cm4to0001",
+    "from": "2026-12-24T08:00:00.000Z",
+    "to": "2026-12-27T20:00:00.000Z",
+    "reason": "Vacances"
+  }
+}
+```
+
+`from` and `to` are ISO 8601 dates in UTC. `reason` is `null` when there is none.
+
+- `GET /api/provider/time-off`: `200` with `{ "timeOffs": [ ... ] }`, the first to start first. An empty
+  list is `{ "timeOffs": [] }`.
+- `POST /api/provider/time-off`: `201` with `{ "timeOff": { ... } }`, the one that was created.
+
+  | Field    | Type   | Rule                                                                            |
+  | -------- | ------ | ------------------------------------------------------------------------------- |
+  | `from`   | string | Required. An ISO 8601 date and time with `Z` or an offset                       |
+  | `to`     | string | Required. Same format, and after `from`                                         |
+  | `reason` | string | Optional, at most 200 characters (trimmed). An empty reason is stored as `null` |
+
+- `DELETE /api/provider/time-off/{id}`: no body. `200` with `{ "timeOff": { ... } }`, the one that was
+  deleted. A time off that belongs to another provider answers **`404 NOT_FOUND`**, exactly like an id
+  that does not exist.
+
+| Error                  | When                                                                                                  |
+| ---------------------- | ----------------------------------------------------------------------------------------------------- |
+| 400 `VALIDATION_ERROR` | `POST` only: a field breaks a rule, or the body is not a JSON object                                  |
+| 401 `UNAUTHENTICATED`  | No token, or an invalid or expired token                                                              |
+| 403 `FORBIDDEN`        | The caller is not a provider                                                                          |
+| 404 `NOT_FOUND`        | `DELETE`: the time off does not exist or is not the caller's. All routes: the provider has no profile |
+
+Nothing checks the bookings against the availability or the time off yet.
+
 ## Bookings
 
 | Method  | Path                        | Who can call it           |
