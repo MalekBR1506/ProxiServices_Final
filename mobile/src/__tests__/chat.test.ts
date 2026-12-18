@@ -2,6 +2,9 @@ import {
   appendMessages,
   bubbleAccessibilityLabel,
   canOpenChat,
+  CHAT_POLL_MS,
+  createPoller,
+  hasUnreadFrom,
   messageAccessibilityLabel,
   isRtlText,
   MESSAGE_MAX,
@@ -138,5 +141,67 @@ describe('unread messages', () => {
 
   it('marks a chat as read at its own address', () => {
     expect(readMessagesPath('b1')).toBe('/api/bookings/b1/messages/read');
+  });
+});
+
+describe('new messages', () => {
+  const at = (id: string, createdAt: string): ChatMessage => ({ ...message(id), createdAt });
+
+  it('asks only for the newer ones', () => {
+    expect(messagesPath('b1', 'm1')).toBe('/api/bookings/b1/messages?after=m1');
+  });
+
+  it('keeps the order of the server when an older message arrives after mine', () => {
+    const mine = at('m2', '2026-12-18T09:00:02.000Z');
+    const theirs = at('m1', '2026-12-18T09:00:01.000Z');
+    expect(appendMessages([mine], [theirs, mine]).map((item) => item.id)).toEqual(['m1', 'm2']);
+  });
+
+  it('knows when the other person wrote something unread', () => {
+    expect(hasUnreadFrom([message('m1')], 'u1')).toBe(false);
+    expect(hasUnreadFrom([message('m1')], 'u2')).toBe(true);
+    expect(hasUnreadFrom([{ ...message('m1'), readAt: '2026-12-18T09:00:00.000Z' }], 'u2')).toBe(
+      false,
+    );
+  });
+});
+
+describe('the automatic refresh', () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  it('checks at once, then every 5 s, until it is stopped', async () => {
+    const check = jest.fn(async () => {});
+    const poller = createPoller(check);
+    poller.start();
+    expect(check).toHaveBeenCalledTimes(1);
+    await jest.advanceTimersByTimeAsync(CHAT_POLL_MS * 2);
+    expect(check).toHaveBeenCalledTimes(3);
+
+    poller.stop();
+    await jest.advanceTimersByTimeAsync(CHAT_POLL_MS * 3);
+    expect(check).toHaveBeenCalledTimes(3);
+  });
+
+  it('never runs two checks at once, and cancels the running one when stopped', async () => {
+    const signals: AbortSignal[] = [];
+    const poller = createPoller((signal) => {
+      signals.push(signal);
+      return new Promise<void>(() => {});
+    });
+    poller.start();
+    await jest.advanceTimersByTimeAsync(CHAT_POLL_MS * 2);
+    expect(signals).toHaveLength(1);
+    poller.stop();
+    expect(signals[0].aborted).toBe(true);
+  });
+
+  it('goes on after a check that failed', async () => {
+    const check = jest.fn(() => Promise.reject(new Error('offline')));
+    const poller = createPoller(check);
+    poller.start();
+    await jest.advanceTimersByTimeAsync(CHAT_POLL_MS);
+    expect(check).toHaveBeenCalledTimes(2);
+    poller.stop();
   });
 });

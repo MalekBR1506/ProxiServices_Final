@@ -31,8 +31,10 @@ export function bookingPath(bookingId: string): string {
   return `/api/bookings/${encodeURIComponent(bookingId)}`;
 }
 
-export function messagesPath(bookingId: string): string {
-  return `${bookingPath(bookingId)}/messages`;
+// `after` (the id of a message) asks only for the newer ones.
+export function messagesPath(bookingId: string, after?: string): string {
+  const path = `${bookingPath(bookingId)}/messages`;
+  return after ? `${path}?after=${encodeURIComponent(after)}` : path;
 }
 
 // The other person of the conversation, shown in the header.
@@ -99,13 +101,69 @@ export function messageTime(iso: string, now: Date = new Date()): string {
   return `${date.getDate()} ${MONTHS[date.getMonth()]}${year} ${time}`;
 }
 
-// Adds messages after the ones already shown, without a duplicate.
+// Adds messages to the ones already shown, without a duplicate, oldest first as the server orders
+// them: a message of the other person can arrive after mine although it was written before it.
 export function appendMessages(
   shown: readonly ChatMessage[],
   next: readonly ChatMessage[],
 ): ChatMessage[] {
   const seen = new Set(shown.map((item) => item.id));
-  return [...shown, ...next.filter((item) => !seen.has(item.id))];
+  return [...shown, ...next.filter((item) => !seen.has(item.id))].sort(
+    (a, b) => compare(a.createdAt, b.createdAt) || compare(a.id, b.id),
+  );
+}
+
+const compare = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
+
+// True when one of these messages was written by the other person and is not read yet.
+export function hasUnreadFrom(messages: readonly ChatMessage[], userId: string): boolean {
+  return messages.some((item) => item.senderId !== userId && item.readAt === null);
+}
+
+// ---------- The automatic refresh ----------
+
+// How often the open chat asks for new messages.
+export const CHAT_POLL_MS = 5_000;
+// A request that gets no answer is cancelled, so the next one can run.
+export const CHAT_POLL_TIMEOUT_MS = 20_000;
+
+// Runs `check` at once, then every `intervalMs`, never two at the same time. stop() ends the timer and
+// cancels the request that is running (through the signal). A failed check is tried again next time.
+export function createPoller(
+  check: (signal: AbortSignal) => Promise<void>,
+  intervalMs: number = CHAT_POLL_MS,
+): { start: () => void; stop: () => void } {
+  let timer: ReturnType<typeof setInterval> | null = null;
+  let running: AbortController | null = null;
+
+  const tick = async () => {
+    if (running) return;
+    const controller = new AbortController();
+    running = controller;
+    const timeout = setTimeout(() => controller.abort(), CHAT_POLL_TIMEOUT_MS);
+    try {
+      await check(controller.signal);
+    } catch {
+      // The messages shown stay.
+    } finally {
+      clearTimeout(timeout);
+      if (running === controller) running = null;
+    }
+  };
+
+  const stop = () => {
+    if (timer !== null) clearInterval(timer);
+    timer = null;
+    running?.abort();
+    running = null;
+  };
+  const start = () => {
+    stop();
+    void tick();
+    timer = setInterval(() => void tick(), intervalMs);
+  };
+
+  return { start, stop };
 }
 
 // What a screen reader reads for a bubble.
