@@ -1,0 +1,272 @@
+import Feather from '@expo/vector-icons/Feather';
+import { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import MapView, { Callout, Circle, Marker } from 'react-native-maps';
+
+import type { AppLocale } from '@/lib/locale';
+import { minTouchTarget, useTheme, withAlpha } from '@/lib/theme';
+
+import type { Point } from './filters';
+import {
+  clusterMarkers,
+  GREATER_TUNIS_REGION,
+  isTilted,
+  nextPitch,
+  radiusCircle,
+  ratingText,
+  regionAround,
+  regionForCluster,
+  type MapMarker,
+  type MapRegion,
+} from './map';
+import type { ScreenStrings } from './screen-strings';
+import type { PositionStatus } from './useUserPosition';
+
+// The map of the search (it fills the place it is given): one marker per provider, starting on Greater Tunis. The markers are the
+// providers of the list (see toMarkers), so the map and the list always agree. Tapping a marker opens a
+// callout with the name, the rating and "Voir le profil"; tapping the callout opens /provider/[id].
+export function ProviderMap({
+  markers,
+  locale,
+  text,
+  position,
+  radiusKm,
+  onOpenProvider,
+}: Readonly<{
+  markers: readonly MapMarker[];
+  locale: AppLocale;
+  text: ScreenStrings;
+  // The position of the phone (useUserPosition): "Près de moi" asks it and centres the map on it.
+  position: Readonly<{ status: PositionStatus; point: Point | null; request: () => Promise<void> }>;
+  // The radius filter in km (or null): a circle of this radius is drawn around the position.
+  radiusKm: number | null;
+  onOpenProvider: (id: string) => void;
+}>) {
+  const { colors, typography, spacing, radius, isDark } = useTheme();
+  const mapRef = useRef<MapView>(null);
+  // The button was tapped while there was no position: the map moves when the position arrives.
+  const waiting = useRef(false);
+  const { point } = position;
+
+  useEffect(() => {
+    if (!waiting.current || point === null) return;
+    waiting.current = false;
+    mapRef.current?.animateToRegion(regionAround(point), 500);
+  }, [point]);
+
+  // A new radius (or the first position with a radius): the map shows the whole circle.
+  useEffect(() => {
+    if (point === null || radiusKm === null) return;
+    mapRef.current?.animateToRegion(regionAround(point, radiusKm), 500);
+  }, [point, radiusKm]);
+
+  const circle = radiusCircle(point, radiusKm);
+
+  // The region on screen: the clusters are made for it, and again each time the map stops moving.
+  const [region, setRegion] = useState<MapRegion>(GREATER_TUNIS_REGION);
+  const items = clusterMarkers(markers, region);
+
+  // 2D / 3D: the camera leans (pitch) or lies flat. The camera of the map is read first, so the centre,
+  // the zoom and the heading stay as they are.
+  const [tilted, setTilted] = useState(false);
+  const toggleTilt = async () => {
+    const map = mapRef.current;
+    if (map === null) return;
+    const camera = await map.getCamera();
+    const pitch = nextPitch(camera.pitch);
+    setTilted(isTilted(pitch));
+    map.animateCamera({ ...camera, pitch }, { duration: 500 });
+  };
+
+  const nearMe = () => {
+    if (point === null) waiting.current = true;
+    else mapRef.current?.animateToRegion(regionAround(point), 500);
+    void position.request();
+  };
+  const locating = position.status === 'loading';
+
+  return (
+    <View
+      style={{
+        flex: 1,
+        borderRadius: radius.categoryCard,
+        overflow: 'hidden',
+        backgroundColor: colors.surfaceAlt,
+      }}
+    >
+      <MapView
+        ref={mapRef}
+        style={{ flex: 1 }}
+        showsUserLocation={position.status === 'ready'}
+        showsMyLocationButton={false}
+        onRegionChangeComplete={(next) => setRegion(next)}
+        accessibilityLabel={text.map.label}
+        initialRegion={GREATER_TUNIS_REGION}
+        userInterfaceStyle={isDark ? 'dark' : 'light'}
+      >
+        {circle === null ? null : (
+          <Circle
+            center={circle.center}
+            radius={circle.radiusMeters}
+            strokeColor={colors.accent}
+            strokeWidth={2}
+            fillColor={withAlpha(colors.accent, 0.12)}
+          />
+        )}
+        {items.map((item) =>
+          item.kind === 'cluster' ? (
+            <Marker
+              key={item.id}
+              coordinate={{ latitude: item.latitude, longitude: item.longitude }}
+              anchor={{ x: 0.5, y: 0.5 }}
+              accessibilityLabel={text.map.cluster.replace('{n}', String(item.count))}
+              onPress={() => mapRef.current?.animateToRegion(regionForCluster(item, region), 400)}
+            >
+              <View
+                style={{
+                  width: minTouchTarget,
+                  height: minTouchTarget,
+                  borderRadius: radius.full,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  backgroundColor: colors.accent,
+                  borderWidth: 3,
+                  borderColor: colors.surface,
+                }}
+              >
+                <Text style={[typography.bodyStrong, { color: colors.onAccent }]}>
+                  {item.count}
+                </Text>
+              </View>
+            </Marker>
+          ) : (
+            <ProviderMarker
+              key={item.id}
+              marker={item.marker}
+              locale={locale}
+              text={text}
+              onOpenProvider={onOpenProvider}
+            />
+          ),
+        )}
+      </MapView>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={text.map.nearMe}
+        accessibilityState={{ busy: locating }}
+        onPress={nearMe}
+        style={{
+          position: 'absolute',
+          top: spacing.md,
+          end: spacing.md,
+          minHeight: minTouchTarget,
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: spacing.sm,
+          paddingHorizontal: spacing.lg,
+          borderRadius: radius.full,
+          backgroundColor: colors.surface,
+          borderWidth: 1,
+          borderColor: colors.line,
+        }}
+      >
+        {locating ? (
+          <ActivityIndicator color={colors.primary} />
+        ) : (
+          <Feather name="crosshair" size={20} color={colors.primary} />
+        )}
+        <Text style={[typography.small, { color: colors.text }]}>
+          {locating ? text.map.nearMeLoading : text.map.nearMe}
+        </Text>
+      </Pressable>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={tilted ? text.map.tiltTo2d : text.map.tiltTo3d}
+        accessibilityState={{ selected: tilted }}
+        onPress={() => void toggleTilt()}
+        style={{
+          position: 'absolute',
+          top: spacing.md + minTouchTarget + spacing.sm,
+          end: spacing.md,
+          minWidth: minTouchTarget,
+          minHeight: minTouchTarget,
+          alignItems: 'center',
+          justifyContent: 'center',
+          paddingHorizontal: spacing.lg,
+          borderRadius: radius.full,
+          backgroundColor: tilted ? colors.primary : colors.surface,
+          borderWidth: 1,
+          borderColor: colors.line,
+        }}
+      >
+        <Text style={[typography.small, { color: tilted ? colors.onPrimary : colors.text }]}>
+          {tilted ? '2D' : '3D'}
+        </Text>
+      </Pressable>
+    </View>
+  );
+}
+
+// A provider: the pin and its callout.
+function ProviderMarker({
+  marker,
+  locale,
+  text,
+  onOpenProvider,
+}: Readonly<{
+  marker: MapMarker;
+  locale: AppLocale;
+  text: ScreenStrings;
+  onOpenProvider: (id: string) => void;
+}>) {
+  const { colors, typography, spacing, radius } = useTheme();
+  return (
+    <Marker
+      coordinate={{ latitude: marker.latitude, longitude: marker.longitude }}
+      pinColor={colors.accent}
+    >
+      {/* The whole callout is the button: a touchable inside a callout does not get touches on
+          Android. `tooltip` draws no bubble, so the card below uses the colours of the theme. */}
+      <Callout
+        tooltip
+        onPress={() => onOpenProvider(marker.id)}
+        accessibilityLabel={text.map.openProfile.replace('{name}', marker.name)}
+      >
+        <View
+          style={{
+            minWidth: 200,
+            maxWidth: 260,
+            gap: spacing.xs,
+            padding: spacing.md,
+            borderRadius: radius.thumbnail,
+            backgroundColor: colors.surface,
+            borderWidth: 1,
+            borderColor: colors.line,
+          }}
+        >
+          <Text numberOfLines={2} style={[typography.bodyStrong, { color: colors.text }]}>
+            {marker.name}
+          </Text>
+          <Text style={[typography.small, { color: colors.textMuted }]}>
+            {ratingText(marker, locale, text)}
+          </Text>
+          <View
+            style={{
+              marginTop: spacing.xs,
+              minHeight: 44,
+              alignItems: 'center',
+              justifyContent: 'center',
+              borderRadius: radius.full,
+              backgroundColor: colors.primary,
+              paddingHorizontal: spacing.lg,
+            }}
+          >
+            <Text style={[typography.small, { color: colors.onPrimary }]}>
+              {text.map.viewProfile}
+            </Text>
+          </View>
+        </View>
+      </Callout>
+    </Marker>
+  );
+}
