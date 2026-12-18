@@ -8,13 +8,16 @@ import { minTouchTarget, useTheme, withAlpha } from '@/lib/theme';
 
 import type { Point } from './filters';
 import {
+  clusterMarkers,
   GREATER_TUNIS_REGION,
   isTilted,
   nextPitch,
   radiusCircle,
   ratingText,
   regionAround,
+  regionForCluster,
   type MapMarker,
+  type MapRegion,
 } from './map';
 import type { ScreenStrings } from './screen-strings';
 import type { PositionStatus } from './useUserPosition';
@@ -59,6 +62,10 @@ export function ProviderMap({
 
   const circle = radiusCircle(point, radiusKm);
 
+  // The region on screen: the clusters are made for it, and again each time the map stops moving.
+  const [region, setRegion] = useState<MapRegion>(GREATER_TUNIS_REGION);
+  const items = clusterMarkers(markers, region);
+
   // 2D / 3D: the camera leans (pitch) or lies flat. The camera of the map is read first, so the centre,
   // the zoom and the heading stay as they are.
   const [tilted, setTilted] = useState(false);
@@ -92,6 +99,7 @@ export function ProviderMap({
         style={{ flex: 1 }}
         showsUserLocation={position.status === 'ready'}
         showsMyLocationButton={false}
+        onRegionChangeComplete={(next) => setRegion(next)}
         accessibilityLabel={text.map.label}
         initialRegion={GREATER_TUNIS_REGION}
         userInterfaceStyle={isDark ? 'dark' : 'light'}
@@ -105,56 +113,42 @@ export function ProviderMap({
             fillColor={withAlpha(colors.accent, 0.12)}
           />
         )}
-        {markers.map((marker) => (
-          <Marker
-            key={marker.id}
-            coordinate={{ latitude: marker.latitude, longitude: marker.longitude }}
-            pinColor={colors.accent}
-          >
-            {/* The whole callout is the button: a touchable inside a callout does not get touches on
-                Android. `tooltip` draws no bubble, so the card below uses the colours of the theme. */}
-            <Callout
-              tooltip
-              onPress={() => onOpenProvider(marker.id)}
-              accessibilityLabel={text.map.openProfile.replace('{name}', marker.name)}
+        {items.map((item) =>
+          item.kind === 'cluster' ? (
+            <Marker
+              key={item.id}
+              coordinate={{ latitude: item.latitude, longitude: item.longitude }}
+              anchor={{ x: 0.5, y: 0.5 }}
+              accessibilityLabel={text.map.cluster.replace('{n}', String(item.count))}
+              onPress={() => mapRef.current?.animateToRegion(regionForCluster(item, region), 400)}
             >
               <View
                 style={{
-                  minWidth: 200,
-                  maxWidth: 260,
-                  gap: spacing.xs,
-                  padding: spacing.md,
-                  borderRadius: radius.thumbnail,
-                  backgroundColor: colors.surface,
-                  borderWidth: 1,
-                  borderColor: colors.line,
+                  width: minTouchTarget,
+                  height: minTouchTarget,
+                  borderRadius: radius.full,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  backgroundColor: colors.accent,
+                  borderWidth: 3,
+                  borderColor: colors.surface,
                 }}
               >
-                <Text numberOfLines={2} style={[typography.bodyStrong, { color: colors.text }]}>
-                  {marker.name}
+                <Text style={[typography.bodyStrong, { color: colors.onAccent }]}>
+                  {item.count}
                 </Text>
-                <Text style={[typography.small, { color: colors.textMuted }]}>
-                  {ratingText(marker, locale, text)}
-                </Text>
-                <View
-                  style={{
-                    marginTop: spacing.xs,
-                    minHeight: 44,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    borderRadius: radius.full,
-                    backgroundColor: colors.primary,
-                    paddingHorizontal: spacing.lg,
-                  }}
-                >
-                  <Text style={[typography.small, { color: colors.onPrimary }]}>
-                    {text.map.viewProfile}
-                  </Text>
-                </View>
               </View>
-            </Callout>
-          </Marker>
-        ))}
+            </Marker>
+          ) : (
+            <ProviderMarker
+              key={item.id}
+              marker={item.marker}
+              locale={locale}
+              text={text}
+              onOpenProvider={onOpenProvider}
+            />
+          ),
+        )}
       </MapView>
       <Pressable
         accessibilityRole="button"
@@ -210,5 +204,69 @@ export function ProviderMap({
         </Text>
       </Pressable>
     </View>
+  );
+}
+
+// A provider: the pin and its callout.
+function ProviderMarker({
+  marker,
+  locale,
+  text,
+  onOpenProvider,
+}: Readonly<{
+  marker: MapMarker;
+  locale: AppLocale;
+  text: ScreenStrings;
+  onOpenProvider: (id: string) => void;
+}>) {
+  const { colors, typography, spacing, radius } = useTheme();
+  return (
+    <Marker
+      coordinate={{ latitude: marker.latitude, longitude: marker.longitude }}
+      pinColor={colors.accent}
+    >
+      {/* The whole callout is the button: a touchable inside a callout does not get touches on
+          Android. `tooltip` draws no bubble, so the card below uses the colours of the theme. */}
+      <Callout
+        tooltip
+        onPress={() => onOpenProvider(marker.id)}
+        accessibilityLabel={text.map.openProfile.replace('{name}', marker.name)}
+      >
+        <View
+          style={{
+            minWidth: 200,
+            maxWidth: 260,
+            gap: spacing.xs,
+            padding: spacing.md,
+            borderRadius: radius.thumbnail,
+            backgroundColor: colors.surface,
+            borderWidth: 1,
+            borderColor: colors.line,
+          }}
+        >
+          <Text numberOfLines={2} style={[typography.bodyStrong, { color: colors.text }]}>
+            {marker.name}
+          </Text>
+          <Text style={[typography.small, { color: colors.textMuted }]}>
+            {ratingText(marker, locale, text)}
+          </Text>
+          <View
+            style={{
+              marginTop: spacing.xs,
+              minHeight: 44,
+              alignItems: 'center',
+              justifyContent: 'center',
+              borderRadius: radius.full,
+              backgroundColor: colors.primary,
+              paddingHorizontal: spacing.lg,
+            }}
+          >
+            <Text style={[typography.small, { color: colors.onPrimary }]}>
+              {text.map.viewProfile}
+            </Text>
+          </View>
+        </View>
+      </Callout>
+    </Marker>
   );
 }

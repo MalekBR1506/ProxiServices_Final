@@ -31,6 +31,7 @@ export type ScreenStrings = {
     nearFailed: string;
     tiltTo3d: string;
     tiltTo2d: string;
+    cluster: string;
   };
   loading: string;
   emptyTitle: string;
@@ -103,6 +104,7 @@ export const searchScreenStrings: Record<AppLocale, ScreenStrings> = {
       nearFailed: 'Votre position est introuvable pour le moment.',
       tiltTo3d: 'Vue 3D',
       tiltTo2d: 'Vue 2D',
+      cluster: '{n} artisans groupés, toucher pour zoomer',
     },
     loading: 'Recherche en cours',
     emptyTitle: 'Aucun artisan trouvé',
@@ -173,6 +175,7 @@ export const searchScreenStrings: Record<AppLocale, ScreenStrings> = {
       nearFailed: 'Your position cannot be found right now.',
       tiltTo3d: '3D view',
       tiltTo2d: '2D view',
+      cluster: '{n} artisans grouped, tap to zoom in',
     },
     loading: 'Searching',
     emptyTitle: 'No artisans found',
@@ -243,6 +246,7 @@ export const searchScreenStrings: Record<AppLocale, ScreenStrings> = {
       nearFailed: 'تعذّر تحديد موقعك حاليًا.',
       tiltTo3d: 'عرض 3D',
       tiltTo2d: 'عرض 2D',
+      cluster: '{n} حرفيين مجمّعين، المس للتكبير',
     },
     loading: 'جارٍ البحث',
     emptyTitle: 'لم يتم العثور على حرفيين',

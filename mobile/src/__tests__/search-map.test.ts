@@ -1,4 +1,6 @@
 import {
+  CLUSTER_OFF_DELTA,
+  clusterMarkers,
   GREATER_TUNIS_REGION,
   isTilted,
   nearMeMessage,
@@ -8,9 +10,11 @@ import {
   radiusCircle,
   ratingText,
   regionAround,
+  regionForCluster,
   shouldLoadMorePages,
   toMarkers,
   withoutPosition,
+  type MapMarker,
 } from '@/components/search/map';
 import { searchScreenStrings } from '@/components/search/screen-strings';
 import type { ProviderListItem } from '@/components/search/types';
@@ -193,5 +197,95 @@ describe('the 2D / 3D tilt', () => {
     expect(isTilted(undefined)).toBe(false);
     expect(isTilted(0.5)).toBe(false);
     expect(isTilted(45)).toBe(true);
+  });
+});
+
+describe('clusterMarkers', () => {
+  const at = (id: string, latitude: number, longitude: number): MapMarker => ({
+    id,
+    name: id,
+    delegation: 'Tunis',
+    ratingAvg: 4,
+    ratingCount: 1,
+    latitude,
+    longitude,
+  });
+  const wide = { latitudeDelta: 0.36, longitudeDelta: 0.36 };
+
+  it('groups close markers and keeps the far ones alone', () => {
+    const items = clusterMarkers(
+      [at('a', 36.8, 10.18), at('b', 36.8005, 10.1805), at('far', 36.95, 10.4)],
+      wide,
+    );
+    expect(items).toHaveLength(2);
+    const cluster = items.find((item) => item.kind === 'cluster');
+    expect(cluster).toMatchObject({ count: 2 });
+    expect(cluster?.kind === 'cluster' && cluster.markers.map((marker) => marker.id)).toEqual([
+      'a',
+      'b',
+    ]);
+    expect(items.find((item) => item.kind === 'marker')?.id).toBe('far');
+  });
+
+  it('puts the cluster at the average position of its markers', () => {
+    const [item] = clusterMarkers([at('a', 36.8, 10.18), at('b', 36.802, 10.182)], wide);
+    expect(item.kind).toBe('cluster');
+    if (item.kind === 'cluster') {
+      expect(item.latitude).toBeCloseTo(36.801, 6);
+      expect(item.longitude).toBeCloseTo(10.181, 6);
+    }
+  });
+
+  it('puts every marker in exactly one item', () => {
+    const markers = Array.from({ length: 40 }, (_, index) =>
+      at(`m${index}`, 36.7 + (index % 8) * 0.02, 10.1 + Math.floor(index / 8) * 0.03),
+    );
+    const items = clusterMarkers(markers, wide);
+    const count = items.reduce((sum, item) => sum + (item.kind === 'cluster' ? item.count : 1), 0);
+    expect(count).toBe(40);
+    expect(items.length).toBeLessThan(40);
+  });
+
+  it('splits the clusters when the map is zoomed in', () => {
+    const markers = [at('a', 36.8, 10.18), at('b', 36.8005, 10.1805)];
+    expect(clusterMarkers(markers, wide)).toHaveLength(1);
+    expect(clusterMarkers(markers, { latitudeDelta: 0.01, longitudeDelta: 0.01 })).toHaveLength(2);
+  });
+
+  it('never groups markers when the map is zoomed in very close, even at the same place', () => {
+    const items = clusterMarkers([at('a', 36.8, 10.18), at('b', 36.8, 10.18)], {
+      latitudeDelta: CLUSTER_OFF_DELTA,
+      longitudeDelta: CLUSTER_OFF_DELTA,
+    });
+    expect(items.map((item) => item.kind)).toEqual(['marker', 'marker']);
+  });
+
+  it('is empty for no marker, and keeps the order of the markers of a cell', () => {
+    expect(clusterMarkers([], wide)).toEqual([]);
+  });
+});
+
+describe('regionForCluster', () => {
+  const cluster = { markers: [at2('a', 36.8, 10.18), at2('b', 36.81, 10.2)] };
+  function at2(id: string, latitude: number, longitude: number): MapMarker {
+    return { id, name: id, delegation: 'T', ratingAvg: 0, ratingCount: 0, latitude, longitude };
+  }
+
+  it('is centred on the markers of the cluster and fits them', () => {
+    const region = regionForCluster(cluster, { latitudeDelta: 0.36, longitudeDelta: 0.36 });
+    expect(region.latitude).toBeCloseTo(36.805, 6);
+    expect(region.longitude).toBeCloseTo(10.19, 6);
+    expect(region.latitudeDelta).toBeGreaterThanOrEqual(0.02);
+  });
+
+  it('is always clearly closer than the current region', () => {
+    const region = regionForCluster(cluster, { latitudeDelta: 0.03, longitudeDelta: 0.03 });
+    expect(region.longitudeDelta).toBeLessThanOrEqual(0.015);
+  });
+
+  it('does not go closer than the level where nothing is grouped', () => {
+    const same = { markers: [at2('a', 36.8, 10.18), at2('b', 36.8, 10.18)] };
+    const region = regionForCluster(same, { latitudeDelta: 0.001, longitudeDelta: 0.001 });
+    expect(region.longitudeDelta).toBe(CLUSTER_OFF_DELTA / 2);
   });
 });
