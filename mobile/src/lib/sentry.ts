@@ -1,5 +1,7 @@
 import * as Sentry from '@sentry/react-native';
 
+import { scrubEvent } from '@/lib/scrub-event';
+
 // Error reporting is on only when EXPO_PUBLIC_SENTRY_DSN is set. With an empty or blank DSN nothing
 // is initialised and the app runs as before. Returns true when Sentry was started.
 export function initSentry(): boolean {
@@ -14,6 +16,9 @@ export function initSentry(): boolean {
     sendDefaultPii: false,
     // Errors only: no performance tracing.
     tracesSampleRate: 0,
+    // Last step before an event leaves: remove emails, phone numbers, tokens, headers and cookies.
+    // If scrubbing fails the event is dropped, never sent as it was.
+    beforeSend: (event) => scrubEvent(event),
     // No request headers or bodies in the breadcrumbs of the API calls.
     beforeBreadcrumb: (breadcrumb) => {
       if (breadcrumb.category === 'fetch' || breadcrumb.category === 'xhr') {

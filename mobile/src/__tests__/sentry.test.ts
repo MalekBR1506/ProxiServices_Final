@@ -43,6 +43,7 @@ describe('initSentry', () => {
         enableNative: false,
         sendDefaultPii: false,
         tracesSampleRate: 0,
+        beforeSend: expect.any(Function),
       }),
     );
   });
