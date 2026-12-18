@@ -12,7 +12,11 @@ import {
   DESCRIPTION_MIN,
   nextActions,
   parties,
+  canReport,
   reasonLabel,
+  reasonsFor,
+  reportAccessibilityLabel,
+  reportHref,
   REASONS,
   REPORT_FILTERS,
   reportBody,
@@ -299,8 +303,48 @@ describe('error messages', () => {
       'Vous avez déjà un signalement en cours pour cette réservation.',
     );
     expect(sendErrorMessage('NOT_FOUND')).toMatch(/introuvable/);
-    expect(sendErrorMessage('FORBIDDEN')).toMatch(/client/);
+    expect(sendErrorMessage('FORBIDDEN')).toMatch(/ne pouvez pas/);
     expect(sendErrorMessage('NETWORK_ERROR')).toMatch(/connexion/);
     expect(sendErrorMessage('UNKNOWN')).toMatch(/Réessayez/);
+  });
+});
+
+describe('the button on a booking', () => {
+  it.each(['ACCEPTED', 'IN_PROGRESS', 'COMPLETED'])('is shown when the booking is %s', (status) => {
+    expect(canReport({ status })).toBe(true);
+  });
+
+  it.each(['PENDING', 'DECLINED'])('is not shown when the booking is %s', (status) => {
+    expect(canReport({ status })).toBe(false);
+  });
+
+  it('is shown on a cancelled booking only if it had been accepted', () => {
+    expect(canReport({ status: 'CANCELLED' })).toBe(false);
+    expect(canReport({ status: 'CANCELLED', acceptedAt: null })).toBe(false);
+    expect(canReport({ status: 'CANCELLED', acceptedAt: '2026-12-18T09:00:00.000Z' })).toBe(true);
+  });
+
+  it('opens the report screen of the booking', () => {
+    expect(reportHref('b1')).toEqual({
+      pathname: '/report/[bookingId]',
+      params: { bookingId: 'b1' },
+    });
+    expect(reportAccessibilityLabel('Sami')).toBe('Signaler un problème avec Sami');
+  });
+});
+
+describe('the reasons of each role', () => {
+  const labels = (role: string) => reasonsFor(role).map((entry) => entry.label);
+
+  it('keeps the same five values for both', () => {
+    const values = REASONS.map((entry) => entry.value);
+    expect(reasonsFor('CLIENT').map((entry) => entry.value)).toEqual(values);
+    expect(reasonsFor('PROVIDER').map((entry) => entry.value)).toEqual(values);
+  });
+
+  it('words them about the other person', () => {
+    expect(labels('CLIENT')[0]).toBe("L'artisan n'est pas venu");
+    expect(labels('PROVIDER')[0]).toBe("Le client n'était pas présent");
+    expect(reasonLabel('NO_SHOW')).toBe('Absence au rendez-vous');
   });
 });

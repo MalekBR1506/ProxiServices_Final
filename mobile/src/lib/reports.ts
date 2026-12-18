@@ -1,9 +1,10 @@
 import type Feather from '@expo/vector-icons/Feather';
+import type { Href } from 'expo-router';
 
 import { relativeDate } from './admin-log';
 
-// The reports of the clients (docs/api-contract.md, "Reports"): types of the answers and the pure
-// helpers of the two screens (the admin list and the form of the client). No React here, so everything
+// The reports about bookings (docs/api-contract.md, "Reports"): types of the answers and the pure
+// helpers of the admin list, the report form and the "Signaler un problème" button. No React here, so everything
 // is tested in __tests__/reports.test.ts. The texts are French for now: they move to i18n when it is
 // added.
 
@@ -44,12 +45,55 @@ export type AdminReportsPage = {
 // ---------- Reasons ----------
 
 export const REASONS: readonly { value: ReportReason; label: string }[] = [
-  { value: 'NO_SHOW', label: "L'artisan n'est pas venu" },
+  { value: 'NO_SHOW', label: 'Absence au rendez-vous' },
   { value: 'QUALITY', label: 'Travail mal fait ou non terminé' },
   { value: 'PRICE', label: 'Prix différent du devis' },
   { value: 'BEHAVIOUR', label: 'Comportement inapproprié' },
   { value: 'OTHER', label: 'Autre problème' },
 ];
+
+// The same reasons, worded for who writes the report: the client speaks about the provider, and the
+// provider about the client.
+const WORDING: Record<'CLIENT' | 'PROVIDER', Partial<Record<ReportReason, string>>> = {
+  CLIENT: { NO_SHOW: "L'artisan n'est pas venu" },
+  PROVIDER: {
+    NO_SHOW: "Le client n'était pas présent",
+    QUALITY: 'Désaccord sur la qualité du travail',
+    PRICE: 'Désaccord sur le prix',
+  },
+};
+
+export function reasonsFor(role: string | undefined): { value: ReportReason; label: string }[] {
+  const wording = WORDING[role === 'PROVIDER' ? 'PROVIDER' : 'CLIENT'];
+  return REASONS.map(({ value, label }) => ({ value, label: wording[value] ?? label }));
+}
+
+// ---------- The button on a booking ----------
+
+export const REPORT_LABEL = 'Signaler un problème';
+
+export function reportAccessibilityLabel(name: string): string {
+  return `${REPORT_LABEL} avec ${name}`;
+}
+
+export function reportHref(bookingId: string): Href {
+  return { pathname: '/report/[bookingId]', params: { bookingId } };
+}
+
+// A booking can be reported once it was accepted: while it is accepted or in progress, after it is
+// completed, or cancelled after being accepted. A pending or declined request has nothing to report.
+export function canReport(booking: { status: string; acceptedAt?: string | null }): boolean {
+  switch (booking.status) {
+    case 'ACCEPTED':
+    case 'IN_PROGRESS':
+    case 'COMPLETED':
+      return true;
+    case 'CANCELLED':
+      return Boolean(booking.acceptedAt);
+    default:
+      return false;
+  }
+}
 
 // The title of a report in the admin list.
 export function reasonLabel(reason: string): string {
@@ -230,7 +274,7 @@ export function changeErrorMessage(code: string): string {
   }
 }
 
-// ---------- The form of the client ----------
+// ---------- The report form ----------
 
 export const DESCRIPTION_MIN = 10;
 export const DESCRIPTION_MAX = 1000;
@@ -274,7 +318,7 @@ export function sendErrorMessage(code: string): string {
     case 'NOT_FOUND':
       return 'Cette réservation est introuvable.';
     case 'FORBIDDEN':
-      return 'Seul le client de la réservation peut la signaler.';
+      return 'Vous ne pouvez pas signaler cette réservation.';
     default:
       return "Le signalement n'a pas pu être envoyé. Réessayez.";
   }

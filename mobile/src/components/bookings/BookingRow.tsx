@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Text, View } from 'react-native';
 
+import { ReportButton } from '@/components/reports/ReportButton';
 import { Badge, Button, Card } from '@/components/ui';
 import {
   bookingSpoken,
@@ -21,6 +22,7 @@ import {
   STATUS_LABELS,
   type ClientBooking,
 } from '@/lib/bookings';
+import { canReport } from '@/lib/reports';
 import { useTheme } from '@/lib/theme';
 
 type BookingRowProps = Readonly<{
@@ -104,6 +106,13 @@ export function BookingRow({ booking, onCancel }: BookingRowProps) {
           onPress={() => router.push(reviewHref(booking.id))}
           style={{ marginTop: spacing.md }}
           testID={`review-${booking.id}`}
+        />
+      ) : null}
+      {canReport(booking) ? (
+        <ReportButton
+          bookingId={booking.id}
+          name={booking.provider.name}
+          style={{ marginTop: spacing.md }}
         />
       ) : null}
     </Card>

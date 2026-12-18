@@ -6,13 +6,13 @@ import { ReportForm } from '@/components/reports/ReportForm';
 import { EmptyState, Screen } from '@/components/ui';
 import { minTouchTarget, useTheme } from '@/lib/theme';
 
-// "Signaler un problème": a client reports one of their bookings. The route is
-// /report-problem?bookingId=<id>; the booking screens (I7, I8) link to it. Open to any logged-in user
-// like every screen of (app)/, but the server only accepts a client, and only for their own booking.
+// "Signaler un problème" (/report/<bookingId>): the client or the provider of a booking reports it.
+// Opened from the booking screens. Open to any logged-in user like every screen of (app)/, but the
+// server only accepts the two parties of the booking.
 export default function ReportProblemScreen() {
   const router = useRouter();
   const { colors, typography, spacing, radius } = useTheme();
-  const { bookingId } = useLocalSearchParams<{ bookingId?: string }>();
+  const { bookingId } = useLocalSearchParams<{ bookingId: string }>();
 
   const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
@@ -49,7 +49,7 @@ export default function ReportProblemScreen() {
       </View>
 
       {bookingId ? (
-        <ReportForm bookingId={bookingId} onDone={goBack} />
+        <ReportForm key={bookingId} bookingId={bookingId} onDone={goBack} />
       ) : (
         <EmptyState
           icon="flag"

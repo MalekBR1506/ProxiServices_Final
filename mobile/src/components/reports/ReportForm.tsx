@@ -4,10 +4,11 @@ import { Text, View } from 'react-native';
 
 import { Button, Card, Select, TextField, useToast } from '@/components/ui';
 import { api, ApiError } from '@/lib/api';
+import { useAuth } from '@/lib/auth';
 import {
   DESCRIPTION_MAX,
   reportBody,
-  REASONS,
+  reasonsFor,
   sendErrorMessage,
   validateReport,
   type ReportDraftErrors,
@@ -15,7 +16,7 @@ import {
 } from '@/lib/reports';
 import { useTheme } from '@/lib/theme';
 
-// The form "Signaler un problème" of a client for one of their bookings (POST /api/reports): a reason,
+// The form "Signaler un problème" of a client or a provider for one of their bookings (POST /api/reports): a reason,
 // a few words (text only, no photo), then a confirmation. The same rules as the server are checked
 // first (lib/reports.ts), and the problems the server finds are shown under the fields.
 export function ReportForm({
@@ -24,6 +25,7 @@ export function ReportForm({
 }: Readonly<{ bookingId: string; onDone: () => void }>) {
   const { colors, typography, spacing } = useTheme();
   const toast = useToast();
+  const { user } = useAuth();
   const [reason, setReason] = useState<ReportReason | null>(null);
   const [description, setDescription] = useState('');
   const [errors, setErrors] = useState<ReportDraftErrors>({});
@@ -85,7 +87,7 @@ export function ReportForm({
       <Select
         label="Motif"
         placeholder="Choisir un motif"
-        options={REASONS}
+        options={reasonsFor(user?.role)}
         value={reason}
         onValueChange={(value) => {
           setReason(value);

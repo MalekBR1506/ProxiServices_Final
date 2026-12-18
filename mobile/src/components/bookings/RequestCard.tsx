@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { BookingActions } from '@/components/bookings/BookingActions';
+import { ReportButton } from '@/components/reports/ReportButton';
 import { Avatar, Badge, Card } from '@/components/ui';
 import {
   bookingWhen,
@@ -22,6 +23,7 @@ import {
   type ProviderBooking,
   type RequestAnswer,
 } from '@/lib/provider-bookings';
+import { canReport } from '@/lib/reports';
 import { useTheme } from '@/lib/theme';
 
 // One request or job of the provider (docs/design/screens/15-provider-requests.png): the client, the
@@ -91,6 +93,13 @@ export function RequestCard({
         </View>
       </Pressable>
       <BookingActions booking={booking} onAnswer={onAnswer} onAdvance={onAdvance} />
+      {canReport(booking) ? (
+        <ReportButton
+          bookingId={booking.id}
+          name={booking.client.name}
+          style={{ marginTop: spacing.md }}
+        />
+      ) : null}
     </Card>
   );
 }
