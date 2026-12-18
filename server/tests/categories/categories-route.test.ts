@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { GET } from '@/app/api/categories/route';
-import { listedProvider } from '@/lib/search/listed';
+import { listedWhere } from '@/lib/search/listed';
 
 // No database: the Prisma module is replaced by a fake with one method, category.findMany.
 const { findMany } = vi.hoisted(() => ({ findMany: vi.fn() }));
@@ -73,8 +73,8 @@ describe('GET /api/categories', () => {
     await GET();
 
     const { select, orderBy } = findMany.mock.calls[0][0];
-    expect(select._count).toEqual({ select: { providers: { where: listedProvider } } });
-    expect(listedProvider).toEqual({ status: 'APPROVED', services: { some: {} } });
+    expect(select._count).toEqual({ select: { providers: { where: listedWhere } } });
+    expect(listedWhere).toEqual({ status: 'APPROVED', services: { some: {} } });
     expect(orderBy).toEqual({ nameFr: 'asc' });
   });
 

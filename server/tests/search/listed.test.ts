@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { GET as listCategoriesRoute } from '@/app/api/categories/route';
-import { listedProvider } from '@/lib/search/listed';
+import { listedWhere } from '@/lib/search/listed';
 import { searchProviders } from '@/lib/search/query';
 
 // No database: the Prisma module is replaced by a fake that applies the `where` of the query to
@@ -35,7 +35,7 @@ vi.mock('@/lib/prisma', () => ({
           icon: 'water',
           _count: {
             providers: (state.providers as FakeProvider[]).filter((provider) =>
-              matches(provider, listedProvider),
+              matches(provider, listedWhere),
             ).length,
           },
         },
@@ -79,9 +79,9 @@ beforeEach(() => {
   ];
 });
 
-describe('listedProvider', () => {
+describe('listedWhere', () => {
   it('is approved AND at least one service', () => {
-    expect(listedProvider).toEqual({ status: 'APPROVED', services: { some: {} } });
+    expect(listedWhere).toEqual({ status: 'APPROVED', services: { some: {} } });
   });
 });
 

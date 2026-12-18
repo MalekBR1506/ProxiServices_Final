@@ -1,10 +1,13 @@
-import type { Prisma } from '../../app/generated/prisma/client';
+import type { Prisma } from '@/app/generated/prisma/client';
 
-// What "listed" means for a provider: it is APPROVED by an admin and has at least one service. Search
-// (searchProviders) and the provider count of each category (GET /api/categories) both use this one
-// rule, so the number shown on a category is the number of providers that search finds for it. A
-// PENDING or SUSPENDED provider is never listed or counted.
-export const listedProvider = {
+// THE rule of which providers the public can see (docs/api-contract.md): an `APPROVED` provider with
+// at least one service. The search (`GET /api/providers`) and the public page of one provider
+// (`GET /api/providers/{id}`) both use it, so a provider that is not in the search can not be opened
+// by its id either. A `PENDING` or `SUSPENDED` provider, one without a service, and an id that does
+// not exist are all the same for the public: not found. The provider count of each category
+// (`GET /api/categories`) uses it too, so the number shown on a category is the number of providers
+// that the search finds for it.
+export const listedWhere = {
   status: 'APPROVED',
   services: { some: {} },
 } satisfies Prisma.ProviderProfileWhereInput;

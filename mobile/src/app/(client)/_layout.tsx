@@ -1,6 +1,9 @@
 import { RoleTabs, type TabConfig } from '@/components/navigation/RoleTabs';
 import { getAppLocale, type AppLocale } from '@/lib/locale';
 
+// A screen of this group that throws shows ErrorState with "Réessayer" instead of a white screen.
+export { RouteErrorBoundary as ErrorBoundary } from '@/components/ui';
+
 // The tab titles in the three languages of the app. They move to i18n when it is added. The Arabic
 // texts should be read by a native speaker before release.
 const tabTitles: Record<AppLocale, Record<'home' | 'search' | 'bookings' | 'profile', string>> = {

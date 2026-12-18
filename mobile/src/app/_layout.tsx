@@ -10,16 +10,19 @@ import {
   Manrope_800ExtraBold,
 } from '@expo-google-fonts/manrope';
 import { useFonts } from 'expo-font';
-import { Stack } from 'expo-router';
+import { Stack, useRouter } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 
-import { ToastProvider } from '@/components/ui';
+import { OfflineBanner, ToastProvider } from '@/components/ui';
 import { AuthProvider, useAuth } from '@/lib/auth';
-import { canOpenGroup } from '@/lib/auth-routes';
+import { canOpenGroup, homeHref } from '@/lib/auth-routes';
 import { applyDevRtl } from '@/lib/locale';
 import { fontFamilies, useTheme } from '@/lib/theme';
+
+// A crash in the root layout or a screen outside the groups shows ErrorState instead of a white screen.
+export { RouteErrorBoundary as ErrorBoundary } from '@/components/ui';
 
 // Dev-only language override (EXPO_PUBLIC_DEV_LOCALE): set the text direction before the first render.
 applyDevRtl();
@@ -46,7 +49,9 @@ export default function RootLayout() {
     <ToastProvider>
       <AuthProvider>
         <StatusBar style="auto" />
-        <RootNavigator />
+        <OfflineBanner>
+          <RootNavigator />
+        </OfflineBanner>
       </AuthProvider>
     </ToastProvider>
   );
@@ -60,10 +65,27 @@ export default function RootLayout() {
 function RootNavigator() {
   const { colors } = useTheme();
   const { user, loading } = useAuth();
+  const router = useRouter();
+  const userKey = user === null ? 'none' : `${user.id}:${user.role}`;
+  const lastUserKey = useRef<string | null>(null);
 
   useEffect(() => {
     if (!loading) SplashScreen.hideAsync();
   }, [loading]);
+
+  // After a login, a logout or a change of role the groups open and close at once. Expo Router 58.1 does
+  // not choose a screen on its own then (it showed an empty screen after a logout), so go to the right
+  // home explicitly. The first value after the app starts is skipped: the index route handles it.
+  useEffect(() => {
+    if (loading) return;
+    if (lastUserKey.current === null) {
+      lastUserKey.current = userKey;
+      return;
+    }
+    if (lastUserKey.current === userKey) return;
+    lastUserKey.current = userKey;
+    router.replace(homeHref(user));
+  }, [loading, userKey, user, router]);
 
   // The splash screen is still showing: the saved login is being read (a few milliseconds).
   if (loading) return null;
@@ -72,22 +94,22 @@ function RootNavigator() {
     <Stack
       screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}
     >
-      <Stack.Protected guard={canOpenGroup(user, 'auth')}>
+      <Stack.Protected guard={canOpenGroup(user, 'auth')} redirectTo="index">
         <Stack.Screen name="(auth)" />
       </Stack.Protected>
-      <Stack.Protected guard={canOpenGroup(user, 'client')}>
+      <Stack.Protected guard={canOpenGroup(user, 'client')} redirectTo="index">
         <Stack.Screen name="(client)" />
       </Stack.Protected>
-      <Stack.Protected guard={canOpenGroup(user, 'provider')}>
+      <Stack.Protected guard={canOpenGroup(user, 'provider')} redirectTo="index">
         <Stack.Screen name="(provider)" />
       </Stack.Protected>
-      <Stack.Protected guard={canOpenGroup(user, 'admin')}>
+      <Stack.Protected guard={canOpenGroup(user, 'admin')} redirectTo="index">
         <Stack.Screen name="(admin)" />
       </Stack.Protected>
-      <Stack.Protected guard={canOpenGroup(user, 'admin-screens')}>
+      <Stack.Protected guard={canOpenGroup(user, 'admin-screens')} redirectTo="index">
         <Stack.Screen name="(admin-screens)" />
       </Stack.Protected>
-      <Stack.Protected guard={canOpenGroup(user, 'app')}>
+      <Stack.Protected guard={canOpenGroup(user, 'app')} redirectTo="index">
         <Stack.Screen name="(app)" />
       </Stack.Protected>
     </Stack>

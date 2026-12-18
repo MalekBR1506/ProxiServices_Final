@@ -1,5 +1,5 @@
 import { prisma } from '../prisma';
-import { listedProvider } from './listed';
+import { listedWhere } from './listed';
 
 // The service categories with the number of providers listed for each (same rule as the search),
 // ordered by French name. Only public fields leave the server.
@@ -12,7 +12,7 @@ export async function listCategories() {
       nameAr: true,
       nameEn: true,
       icon: true,
-      _count: { select: { providers: { where: listedProvider } } },
+      _count: { select: { providers: { where: listedWhere } } },
     },
     orderBy: { nameFr: 'asc' },
   });
