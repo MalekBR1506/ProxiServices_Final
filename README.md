@@ -101,6 +101,31 @@ If the phone cannot connect, use a tunnel instead: `npx expo start --tunnel` (Ex
 browser. If it does not load, Windows Firewall is probably blocking port 3000 (common when the
 Wi-Fi is set to "Public"). Allow inbound TCP port 3000 in Windows Defender Firewall.
 
+## Error reporting (Sentry)
+
+Sentry reports **errors only** (no tracing): the errors of the API routes (`server/`) and the
+JavaScript errors of the app in Expo Go (`mobile/`). Native crashes need a development build and are
+out of scope.
+
+- **Two Sentry projects**, one for the server and one for the mobile app. Each person puts their own
+  DSN in their local `.env`: `SENTRY_DSN` in `server/.env` and `EXPO_PUBLIC_SENTRY_DSN` in
+  `mobile/.env` (names are in both `.env.example` files). **An empty DSN turns Sentry off** and
+  everything runs normally.
+- **Never commit a DSN or an auth token.** Source map upload comes later with M13 (the token will be
+  a GitHub secret).
+- **What is removed before an event is sent** (`scrubEvent`, in `server/lib/monitoring/` and
+  `mobile/src/lib/`; the two copies must stay the same): the `Authorization`, `Cookie` and
+  `Set-Cookie` headers, request cookies and body, the user, emails, Tunisian phone numbers (8 digits,
+  with or without `+216`), JWT and `Bearer` tokens, and any field named like `token`, `secret`,
+  `password` or `key`. If the scrubber fails, the event is dropped. **Names and addresses are not
+  detected.**
+- **Check it works:** put your DSN in your `.env`, restart, throw a test error in an API route and one
+  in the app, and see both in Sentry within a minute. Check that no email, phone number or token
+  appears in the events. Remove the test errors afterwards.
+- **Known limits:** `@sentry/nextjs` 11 (server) has no `sendDefaultPii`, so the server uses
+  `dataCollection` to turn personal data off; the app (`@sentry/react-native` 8) uses
+  `sendDefaultPii: false`. Not verified on a phone yet.
+
 ## Quality checks
 
 Run these before every push (there is no CI yet):
