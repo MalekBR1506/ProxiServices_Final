@@ -25,18 +25,23 @@ export class ApiError extends Error {
   readonly code: string;
   // Only for VALIDATION_ERROR: the problem of each field, { email: 'Must be a valid email address' }.
   readonly fields?: Record<string, string>;
+  // Only for a NETWORK_ERROR in a development build: the URL that could not be reached, to read it
+  // on the phone. Never set in production.
+  readonly url?: string;
 
   constructor(details: {
     status: number;
     code: string;
     message: string;
     fields?: Record<string, string>;
+    url?: string;
   }) {
     super(details.message);
     this.name = 'ApiError';
     this.status = details.status;
     this.code = details.code;
     this.fields = details.fields;
+    this.url = details.url;
   }
 }
 
@@ -102,10 +107,11 @@ async function request<T = unknown>(path: string, options: ApiOptions = {}): Pro
   if (token) headers.Authorization = `Bearer ${token}`;
   if (options.body !== undefined) headers['Content-Type'] = 'application/json';
 
+  const url = `${apiUrl}${path.startsWith('/') ? path : `/${path}`}`;
   let response: Response;
   let text: string;
   try {
-    response = await fetch(`${apiUrl}${path.startsWith('/') ? path : `/${path}`}`, {
+    response = await fetch(url, {
       method: options.method ?? 'GET',
       headers,
       body: options.body === undefined ? undefined : JSON.stringify(options.body),
@@ -114,10 +120,17 @@ async function request<T = unknown>(path: string, options: ApiOptions = {}): Pro
     text = await response.text();
   } catch (error) {
     if (options.signal?.aborted) throw error;
+    // Development only: the URL and the reason, to find out why the phone can not reach the server.
+    if (__DEV__) {
+      console.warn(
+        `[api] NETWORK_ERROR ${options.method ?? 'GET'} ${url}: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
     throw new ApiError({
       status: 0,
       code: 'NETWORK_ERROR',
       message: 'The server could not be reached',
+      url: __DEV__ ? url : undefined,
     });
   }
 
