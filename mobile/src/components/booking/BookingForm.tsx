@@ -6,6 +6,7 @@ import type { AppLocale } from '@/lib/locale';
 import type { PublicProvider } from '@/lib/providers';
 import { useTheme } from '@/lib/theme';
 
+import { BookingSummary } from './BookingSummary';
 import { DateTimeField } from './DateTimeField';
 import {
   ADDRESS_MAX,
@@ -20,7 +21,8 @@ import { TextArea } from './TextArea';
 import { useBookingForm } from './useBookingForm';
 
 // The booking form of one provider (docs/design/screens/06-booking-sheet.png): who is booked, the
-// service, the day and the time, the address, the problem, then the price and "Confirmer".
+// service, the day and the time, the address, the problem, then the price and "Continuer", which
+// opens the summary (BookingSummary).
 export function BookingForm({
   provider,
   askedServiceId,
@@ -58,6 +60,33 @@ export function BookingForm({
       : '';
   // Only to show the chosen time in the picker.
   const timeValue = scheduledAt(form.day ?? new Date(), form.time);
+
+  if (form.reviewing && form.day && form.time) {
+    return (
+      <BookingSummary
+        rows={[
+          { label: strings.provider, value: provider.name },
+          {
+            label: strings.service,
+            value: service
+              ? `${service.title} · ${providerStrings.price(service)}`
+              : strings.noService,
+          },
+          {
+            label: strings.when,
+            value: `${formatDay(form.day, locale)} · ${formatTime(form.time)}`,
+          },
+          { label: strings.address, value: form.address.trim() },
+          { label: strings.problem, value: form.description.trim() },
+        ]}
+        strings={strings}
+        sending={form.sending}
+        sent={form.sent}
+        onConfirm={form.confirm}
+        onEdit={form.edit}
+      />
+    );
+  }
 
   return (
     <View style={{ gap: auth.fieldGap }}>
@@ -156,13 +185,7 @@ export function BookingForm({
           </Text>
         </View>
       ) : null}
-      <Button
-        label={form.sent ? strings.sent : strings.confirm}
-        variant="action"
-        loading={form.sending}
-        disabled={form.sent}
-        onPress={form.submit}
-      />
+      <Button label={strings.next} variant="action" onPress={form.review} />
     </View>
   );
 }

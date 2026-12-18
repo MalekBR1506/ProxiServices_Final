@@ -21,6 +21,12 @@ export type BookingStrings = {
   addressPlaceholder: string;
   description: string;
   descriptionPlaceholder: string;
+  next: string;
+  summaryTitle: string;
+  provider: string;
+  when: string;
+  problem: string;
+  edit: string;
   confirm: string;
   sent: string;
   failures: Record<SubmitFailure, string>;
@@ -54,6 +60,12 @@ export const bookingStringsByLocale: Record<AppLocale, BookingStrings> = {
     addressPlaceholder: 'Rue, numéro, ville',
     description: 'Décrivez le problème',
     descriptionPlaceholder: 'Ex. : fuite au chauffe-eau, la vanne est fermée.',
+    next: 'Continuer',
+    summaryTitle: 'Vérifiez votre demande',
+    provider: 'Artisan',
+    when: 'Date et heure',
+    problem: 'Problème',
+    edit: 'Modifier',
     confirm: 'Confirmer',
     sent: 'Demande envoyée',
     failures: {
@@ -99,6 +111,12 @@ export const bookingStringsByLocale: Record<AppLocale, BookingStrings> = {
     addressPlaceholder: 'النهج، الرقم، المدينة',
     description: 'صف المشكلة',
     descriptionPlaceholder: 'مثال: تسرب في سخان الماء، الصمام مغلق.',
+    next: 'متابعة',
+    summaryTitle: 'تحقق من طلبك',
+    provider: 'الحرفي',
+    when: 'التاريخ والساعة',
+    problem: 'المشكلة',
+    edit: 'تعديل',
     confirm: 'تأكيد',
     sent: 'تم إرسال الطلب',
     failures: {
@@ -144,6 +162,12 @@ export const bookingStringsByLocale: Record<AppLocale, BookingStrings> = {
     addressPlaceholder: 'Street, number, town',
     description: 'Describe the problem',
     descriptionPlaceholder: 'E.g. the water heater leaks, the valve is closed.',
+    next: 'Continue',
+    summaryTitle: 'Check your request',
+    provider: 'Provider',
+    when: 'Date and time',
+    problem: 'Problem',
+    edit: 'Edit',
     confirm: 'Confirm',
     sent: 'Request sent',
     failures: {

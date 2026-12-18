@@ -9,7 +9,7 @@ import { validateBooking, type BookingDraft, type Time } from './form';
 import type { BookingStrings } from './strings';
 import { buildBookingBody, readSubmitError, type ServerErrors } from './submit';
 
-// State of the booking form and its sending to POST /api/bookings. Errors show once the user tried
+// State of the booking form, its summary and its sending to POST /api/bookings. Errors show once the user tried
 // to confirm, then follow what they type; an error of the server stays until its field changes.
 // Every hook is called on its own line (React Compiler).
 export function useBookingForm(
@@ -27,7 +27,7 @@ export function useBookingForm(
   // The moment of the last try: null until "Confirmer" was pressed once.
   const [triedAt, setTriedAt] = useState<Date | null>(null);
   const [serverErrors, setServerErrors] = useState<ServerErrors>({});
-  const [status, setStatus] = useState<'editing' | 'sending' | 'sent'>('editing');
+  const [status, setStatus] = useState<'editing' | 'review' | 'sending' | 'sent'>('editing');
   // Set at once, unlike the state: a second tap before the next render sends nothing.
   const busy = useRef(false);
 
@@ -57,14 +57,33 @@ export function useBookingForm(
     }
   };
 
-  const submit = () => {
-    Keyboard.dismiss();
-    if (busy.current) return;
+  // True when the draft can be sent now. If not, the form shows why.
+  const check = () => {
     const now = new Date();
     setTriedAt(now);
     setServerErrors({});
-    if (Object.keys(validateBooking(draft, now)).length === 0) void send();
+    return Object.keys(validateBooking(draft, now)).length === 0;
   };
+
+  // "Continuer": nothing is sent, the summary opens.
+  const review = () => {
+    Keyboard.dismiss();
+    if (check()) setStatus('review');
+  };
+
+  // "Confirmer" on the summary. Checked again: the chosen hour may have passed while reading.
+  const confirm = () => {
+    if (busy.current) return;
+    if (check()) {
+      void send();
+      return;
+    }
+    setStatus('editing');
+    toast.show(strings.failures.fields, 'error');
+  };
+
+  // "Modifier". Ignored while sending.
+  const edit = () => setStatus((current) => (current === 'review' ? 'editing' : current));
 
   return {
     serviceId,
@@ -94,8 +113,11 @@ export function useBookingForm(
     },
     errors,
     serverErrors,
+    reviewing: status !== 'editing',
     sending: status === 'sending',
     sent: status === 'sent',
-    submit,
+    review,
+    confirm,
+    edit,
   };
 }
