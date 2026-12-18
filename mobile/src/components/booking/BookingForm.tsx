@@ -1,0 +1,144 @@
+import { Text, View } from 'react-native';
+
+import type { ProviderStrings } from '@/components/provider/strings';
+import { Avatar, Button, Card, Select, TextField } from '@/components/ui';
+import type { AppLocale } from '@/lib/locale';
+import type { PublicProvider } from '@/lib/providers';
+import { useTheme } from '@/lib/theme';
+
+import { DateTimeField } from './DateTimeField';
+import { ADDRESS_MAX, DESCRIPTION_MAX, initialServiceId, scheduledAt } from './form';
+import { errorText, formatDay, formatTime, type BookingStrings } from './strings';
+import { TextArea } from './TextArea';
+import { useBookingForm } from './useBookingForm';
+
+// The booking form of one provider (docs/design/screens/06-booking-sheet.png): who is booked, the
+// service, the day and the time, the address, the problem, then the price and "Confirmer".
+export function BookingForm({
+  provider,
+  askedServiceId,
+  askedDescription,
+  locale,
+  strings,
+  providerStrings,
+}: Readonly<{
+  provider: PublicProvider;
+  askedServiceId: string;
+  askedDescription: string;
+  locale: AppLocale;
+  strings: BookingStrings;
+  providerStrings: ProviderStrings;
+}>) {
+  const { colors, typography, spacing, auth } = useTheme();
+  const form = useBookingForm(
+    {
+      serviceId: initialServiceId(askedServiceId, provider.services),
+      description: askedDescription.slice(0, DESCRIPTION_MAX),
+    },
+    strings,
+  );
+
+  const service = provider.services.find((item) => item.id === form.serviceId);
+  const trade = provider.categories.map(providerStrings.categoryName).join(' · ');
+  const where = [trade, provider.delegation].filter(Boolean).join(' · ');
+  const rating =
+    provider.ratingCount > 0
+      ? `★ ${providerStrings.rating(provider.ratingAvg)} (${provider.ratingCount})`
+      : '';
+  // Only to show the chosen time in the picker.
+  const timeValue = scheduledAt(form.day ?? new Date(), form.time);
+
+  return (
+    <View style={{ gap: auth.fieldGap }}>
+      <Text accessibilityRole="header" style={[typography.title, { color: colors.text }]}>
+        {strings.title(provider.name.split(' ')[0])}
+      </Text>
+
+      <Card>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+          <Avatar name={provider.name} size="lg" />
+          <View style={{ flex: 1, gap: auth.titleGap / 2 }}>
+            <Text style={[typography.heading, { color: colors.text }]}>{provider.name}</Text>
+            {where ? (
+              <Text style={[typography.small, { color: colors.textMuted }]}>{where}</Text>
+            ) : null}
+            {rating ? (
+              <Text style={[typography.small, { color: colors.textMuted }]}>{rating}</Text>
+            ) : null}
+          </View>
+        </View>
+      </Card>
+
+      <Select
+        label={strings.service}
+        placeholder={strings.servicePlaceholder}
+        closeLabel={strings.close}
+        value={form.serviceId}
+        onValueChange={form.setServiceId}
+        options={[
+          { value: '', label: strings.noService },
+          ...provider.services.map((item) => ({
+            value: item.id,
+            label: item.title,
+            description: providerStrings.price(item),
+          })),
+        ]}
+      />
+
+      <DateTimeField
+        label={strings.day}
+        mode="date"
+        value={form.day}
+        text={form.day ? formatDay(form.day, locale) : ''}
+        placeholder={strings.dayPlaceholder}
+        doneLabel={strings.done}
+        error={errorText(strings, 'day', form.errors.day)}
+        onChange={form.setDay}
+      />
+      <DateTimeField
+        label={strings.time}
+        mode="time"
+        value={timeValue}
+        text={form.time ? formatTime(form.time) : ''}
+        placeholder={strings.timePlaceholder}
+        doneLabel={strings.done}
+        error={errorText(strings, 'time', form.errors.time)}
+        onChange={(picked) =>
+          form.setTime({ hours: picked.getHours(), minutes: picked.getMinutes() })
+        }
+      />
+
+      <TextField
+        label={strings.address}
+        placeholder={strings.addressPlaceholder}
+        leftIcon="map-pin"
+        autoComplete="street-address"
+        textContentType="fullStreetAddress"
+        maxLength={ADDRESS_MAX}
+        value={form.address}
+        onChangeText={form.setAddress}
+        error={errorText(strings, 'address', form.errors.address)}
+      />
+      <TextArea
+        label={strings.description}
+        placeholder={strings.descriptionPlaceholder}
+        maxLength={DESCRIPTION_MAX}
+        value={form.description}
+        onChangeText={form.setDescription}
+        error={errorText(strings, 'description', form.errors.description)}
+      />
+
+      {service ? (
+        <View accessible style={{ flexDirection: 'row', alignItems: 'baseline', gap: spacing.md }}>
+          <Text style={[typography.body, { flex: 1, color: colors.textMuted }]}>
+            {service.title}
+          </Text>
+          <Text style={[typography.heading, { color: colors.text }]}>
+            {providerStrings.price(service)}
+          </Text>
+        </View>
+      ) : null}
+      <Button label={strings.confirm} variant="action" onPress={form.submit} />
+    </View>
+  );
+}
