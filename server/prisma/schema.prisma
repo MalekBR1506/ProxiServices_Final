@@ -41,6 +41,7 @@ model User {
   conversations   ChatConversation[]
   adminActions    AdminAction[]
   bookingMessages BookingMessage[]
+  favourites      Favourite[]
 
   @@map("users")
 }
@@ -57,11 +58,12 @@ model ProviderProfile {
   ratingCount Int            @default(0)
   status      ProviderStatus @default(PENDING)
 
-  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
   categories Category[]
   services   Service[]
   bookings   Booking[]
   reviews    Review[]
+  favourites Favourite[]
 
   @@index([latitude, longitude])
   @@index([delegation])
@@ -168,6 +170,23 @@ model Review {
   provider ProviderProfile @relation(fields: [providerId], references: [id], onDelete: Restrict)
 
   @@map("reviews")
+}
+
+// A client's favourite provider. `providerId` is the id of the provider PROFILE (the same id that
+// /api/providers/{id} takes), not the id of the user. A client can favourite a provider only once.
+// It is only a link: it goes away with the user or with the provider profile.
+model Favourite {
+  id         String   @id @default(cuid())
+  userId     String
+  providerId String
+  createdAt  DateTime @default(now())
+
+  user     User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  provider ProviderProfile @relation(fields: [providerId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, providerId])
+  @@index([providerId])
+  @@map("favourites")
 }
 
 model Notification {
