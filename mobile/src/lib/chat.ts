@@ -3,7 +3,7 @@ import { api } from '@/lib/api';
 // The chat with the assistant (M10): the types of POST /api/chat (docs/api-contract.md, "Chat") and the
 // small rules of the screen that do not need React, so they are tested alone (__tests__/chat.test.ts).
 
-// A provider suggested by the assistant (only shown from step 4).
+// A provider suggested by the assistant (shown as a card under its message).
 export type ChatProvider = {
   id: string;
   name: string;
@@ -96,4 +96,25 @@ export function quickRepliesToShow(
   const last = messages[messages.length - 1];
   if (last?.role !== 'assistant') return [];
   return last.answer?.quickReplies ?? [];
+}
+
+// The list follows the conversation only while the reader is at the bottom. "Near" is this many points
+// from the end: a long bubble, a card or a chip row under the thumb is still "at the bottom".
+export const NEAR_BOTTOM_PX = 120;
+
+// The part of a scroll event that tells where the reader is.
+export type ScrollPosition = {
+  contentOffset: { y: number };
+  contentSize: { height: number };
+  layoutMeasurement: { height: number };
+};
+
+// true when the end of the list is within `threshold` points of the bottom of the screen. A list shorter
+// than the screen is always "at the bottom".
+export function isNearBottom(
+  position: ScrollPosition,
+  threshold: number = NEAR_BOTTOM_PX,
+): boolean {
+  const { contentOffset, contentSize, layoutMeasurement } = position;
+  return contentSize.height - (contentOffset.y + layoutMeasurement.height) <= threshold;
 }

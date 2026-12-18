@@ -5,6 +5,8 @@ import {
   assistantMessage,
   cleanMessage,
   conversationAfterError,
+  NEAR_BOTTOM_PX,
+  isNearBottom,
   isRtlText,
   quickRepliesToShow,
   sendChatMessage,
@@ -132,5 +134,37 @@ describe('quickRepliesToShow', () => {
     expect(quickRepliesToShow([], false, null)).toEqual([]);
     expect(quickRepliesToShow([assistantMessage('m1', ANSWER)], false, null)).toEqual([]);
     expect(quickRepliesToShow([...asked, assistantMessage('m3', ANSWER)], false, null)).toEqual([]);
+  });
+});
+
+describe('isNearBottom', () => {
+  // A screen 600 high over a list 2000 high: the end is in view at an offset of 1400.
+  const at = (y: number, content = 2000, screen = 600) => ({
+    contentOffset: { y },
+    contentSize: { height: content },
+    layoutMeasurement: { height: screen },
+  });
+
+  it('is true at the very end', () => {
+    expect(isNearBottom(at(1400))).toBe(true);
+  });
+
+  it('is true within the threshold, so a tall new bubble under the thumb still follows', () => {
+    expect(isNearBottom(at(1400 - NEAR_BOTTOM_PX))).toBe(true);
+    expect(isNearBottom(at(1400 - NEAR_BOTTOM_PX - 1))).toBe(false);
+  });
+
+  it('is false when the reader scrolled up to reread', () => {
+    expect(isNearBottom(at(300))).toBe(false);
+    expect(isNearBottom(at(0))).toBe(false);
+  });
+
+  it('is true for a list shorter than the screen, and while it bounces past the end', () => {
+    expect(isNearBottom(at(0, 400, 600))).toBe(true);
+    expect(isNearBottom(at(1450))).toBe(true);
+  });
+
+  it('is false when the keyboard shrinks the screen and the reader was not at the end', () => {
+    expect(isNearBottom(at(1000, 2000, 300))).toBe(false);
   });
 });

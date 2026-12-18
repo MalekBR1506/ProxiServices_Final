@@ -95,6 +95,9 @@ describe('chatPalette', () => {
       ['typed text in the input', palette.inputText, mix(palette.inputBackground, screen)],
       ['placeholder in the input', palette.inputPlaceholder, mix(palette.inputBackground, screen)],
       ['send icon on the send button', palette.sendIcon, palette.sendBackground],
+      ['provider name on its card', palette.cardText, palette.cardBackground],
+      ['provider rating and distance on its card', palette.cardMuted, palette.cardBackground],
+      ['provider price on its card', palette.cardPrice, palette.cardBackground],
     ];
 
     for (const [name, foreground, background] of pairs) {

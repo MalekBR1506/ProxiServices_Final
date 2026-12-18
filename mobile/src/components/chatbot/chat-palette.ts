@@ -25,6 +25,12 @@ export type ChatPalette = {
   chipBorder: string;
   chipText: string;
   typingDot: string;
+  // The provider cards under an answer: cream in both modes (like the design), ink and olive text.
+  cardBackground: string;
+  cardBorder: string;
+  cardText: string;
+  cardMuted: string;
+  cardPrice: string;
   // The input pill.
   inputBackground: string;
   inputBorder: string;
@@ -59,6 +65,11 @@ export function chatPalette(colors: Colors, isDark: boolean): ChatPalette {
       chipBorder: colors.primary,
       chipText: colors.text,
       typingDot: colors.textMuted,
+      cardBackground: colors.surface,
+      cardBorder: colors.line,
+      cardText: colors.text,
+      cardMuted: colors.textMuted,
+      cardPrice: colors.accentText,
       inputBackground: colors.surface,
       inputBorder: colors.line,
       inputBorderFocused: colors.primary,
@@ -91,6 +102,11 @@ export function chatPalette(colors: Colors, isDark: boolean): ChatPalette {
     chipBorder: withAlpha(lightColors.surface, 0.5),
     chipText: lightColors.surface,
     typingDot: colors.onDarkMuted,
+    cardBackground: lightColors.surface,
+    cardBorder: lightColors.surface,
+    cardText: lightColors.text,
+    cardMuted: lightColors.textMuted,
+    cardPrice: lightColors.accentText,
     inputBackground: withAlpha(lightColors.surface, 0.12),
     inputBorder: withAlpha(lightColors.surface, 0.25),
     inputBorderFocused: withAlpha(lightColors.surface, 0.6),
