@@ -60,8 +60,9 @@ Demo accounts (password for both: `Demo1234`):
 
 What the seed creates:
 
-- 8 categories (plumbing, electricity, ac-repair, carpentry, painting, cleaning, locksmith, appliances)
-  with names in French, Arabic and English.
+- 16 categories (plumbing, electricity, ac-repair, carpentry, painting, cleaning, locksmith, appliances,
+  gardening, masonry, tiling, heating, ironwork, aluminium-joinery, moving, satellite-tv) with names
+  in French, Arabic and English and an Ionicons icon. They are in `server/prisma/data/categories.ts`.
 - 22 users and 21 provider profiles: the 2 demo accounts and 20 sample providers
   (`provider01@proxiservice.tn` to `provider20@proxiservice.tn`, same password), spread over 19
   delegations of Greater Tunis, each with 1 to 3 categories.
@@ -75,6 +76,28 @@ What the seed creates:
 Coordinates of the sample providers are random points within about 2 km of a delegation centre. The
 27 delegations of Greater Tunis (Tunis, Ariana, Ben Arous and Manouba) and their centre coordinates
 are in `server/prisma/data/delegations.ts`. The sample phone numbers are random and not real.
+
+## Trade requests
+
+A trade request is a provider asking for a trade that is not in the list of categories yet. It is the
+table `trade_requests` (migration `20261218190000_add_trade_request`, model `TradeRequest`):
+
+| Field                    | Meaning                                            |
+| ------------------------ | -------------------------------------------------- |
+| `id`                     | cuid                                               |
+| `providerId`             | the `ProviderProfile.id` of the provider who asks  |
+| `text`                   | what the provider wrote (the trade they want)      |
+| `status`                 | `PENDING` (default), `ACCEPTED` or `REFUSED`       |
+| `reason`                 | optional text, for a refusal                       |
+| `createdAt`, `updatedAt` | set by the database and Prisma                     |
+| `decidedAt`              | optional: when the request was accepted or refused |
+
+There is an index on `status` and one on `providerId`. The foreign key to `provider_profiles` is
+`ON DELETE CASCADE`, like the services. The schema only stores the request: it does not create a
+category when a request is accepted.
+
+Account deletion (R17, PR #91, not merged yet) anonymises the user and keeps the row, so the cascade
+does not fire and the `TradeRequest` rows of a deleted provider stay in the table.
 
 ## Reset the database
 

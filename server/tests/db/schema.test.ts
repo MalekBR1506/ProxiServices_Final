@@ -7,7 +7,9 @@ import {
   AdminTargetType,
   ProviderStatus,
   Role,
+  TradeRequestStatus,
 } from '../../app/generated/prisma/client';
+import { categories, newCategories } from '../../prisma/data/categories';
 import { registerSchema } from '../../lib/validation/auth';
 
 // The things of the database that the code relies on and that a migration must not break by accident.
@@ -29,6 +31,10 @@ describe('the enums of the schema', () => {
       'REPORT_STATUS_CHANGED',
       'CHAT_FLAG_REVIEWED',
     ]);
+  });
+
+  it('TradeRequestStatus has the three states of a trade request', () => {
+    expect(Object.values(TradeRequestStatus)).toEqual(['PENDING', 'ACCEPTED', 'REFUSED']);
   });
 
   it('AdminTargetType has the three things an admin can act on', () => {
@@ -182,5 +188,95 @@ describe('the seed', () => {
     expect(block.match(/role: Role\.ADMIN/g)).toHaveLength(2); // in the update and in the create
     expect(block).toContain('passwordHash,'); // the same demo hash as the other accounts
     expect(block).not.toContain('providerProfile');
+  });
+});
+
+describe('the migration add_trade_request', () => {
+  const folder = readdirSync(new URL('../../prisma/migrations/', import.meta.url)).find((name) =>
+    name.endsWith('_add_trade_request'),
+  );
+  const sql = folder
+    ? readFileSync(
+        new URL(`../../prisma/migrations/${folder}/migration.sql`, import.meta.url),
+        'utf8',
+      )
+    : '';
+
+  it('exists and is dated after the favourites migration', () => {
+    expect(folder).toBeDefined();
+    expect(folder! > '20261218170000').toBe(true);
+  });
+
+  it('creates the table trade_requests with the status PENDING by default', () => {
+    expect(sql).toMatch(/CREATE TABLE `trade_requests`/);
+    expect(sql).toMatch(
+      /`status` ENUM\('PENDING', 'ACCEPTED', 'REFUSED'\) NOT NULL DEFAULT 'PENDING'/,
+    );
+    expect(sql).toMatch(/`reason` TEXT NULL/);
+    expect(sql).toMatch(/`decidedAt` DATETIME\(3\) NULL/);
+  });
+
+  it('indexes the status and the provider', () => {
+    expect(sql).toMatch(/INDEX `trade_requests_status_idx`\(`status`\)/);
+    expect(sql).toMatch(/INDEX `trade_requests_providerId_idx`\(`providerId`\)/);
+  });
+
+  it('links the provider profile and deletes the requests with it', () => {
+    expect(sql).toMatch(
+      /FOREIGN KEY \(`providerId`\) REFERENCES `provider_profiles`\(`id`\) ON DELETE CASCADE/,
+    );
+  });
+
+  it('only adds the new table: no change to existing tables or data', () => {
+    const statements = sql
+      .replace(/^--.*$/gm, '')
+      .split(';')
+      .map((statement) => statement.trim())
+      .filter((statement) => statement !== '');
+
+    expect(statements).toHaveLength(2);
+    expect(statements[0]).toMatch(/^CREATE TABLE `trade_requests`/);
+    expect(statements[1]).toMatch(/^ALTER TABLE `trade_requests` ADD CONSTRAINT/);
+    expect(sql).not.toMatch(/\b(INSERT|TRUNCATE|DROP|RENAME|MODIFY)\b|^UPDATE |^DELETE /im);
+  });
+});
+
+describe('the trades of the seed', () => {
+  const NEW_SLUGS = [
+    'gardening',
+    'masonry',
+    'tiling',
+    'heating',
+    'ironwork',
+    'aluminium-joinery',
+    'moving',
+    'satellite-tv',
+  ];
+
+  it('has the 8 new trades', () => {
+    expect(newCategories.map((category) => category.slug)).toEqual(NEW_SLUGS);
+  });
+
+  it('has 16 trades with a slug that is unique (the seed upserts by slug)', () => {
+    const slugs = categories.map((category) => category.slug);
+    expect(slugs).toHaveLength(16);
+    expect(new Set(slugs).size).toBe(slugs.length);
+  });
+
+  it('gives every trade a name in French, Arabic and English and an icon', () => {
+    for (const category of categories) {
+      expect(category.nameFr.trim()).not.toBe('');
+      expect(category.nameEn.trim()).not.toBe('');
+      expect(category.nameAr).toMatch(/[\u0600-\u06FF]/);
+      expect(category.icon).toMatch(/^[a-z][a-z-]*$/);
+      expect(category.slug).toMatch(/^[a-z]+(-[a-z]+)*$/);
+    }
+  });
+
+  it('is what the seed upserts, by slug, and the seed deletes nothing', () => {
+    const seed = readFileSync(new URL('../../prisma/seed.ts', import.meta.url), 'utf8');
+    expect(seed).toContain("from './data/categories'");
+    expect(seed).toMatch(/prisma\.category\.upsert\(\{\s*where: \{ slug \}/);
+    expect(seed).not.toMatch(/\.delete(Many)?\(|TRUNCATE/i);
   });
 });

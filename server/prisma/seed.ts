@@ -5,6 +5,7 @@ import { PrismaMariaDb } from '@prisma/adapter-mariadb';
 import bcrypt from 'bcryptjs';
 
 import { PrismaClient, ProviderStatus, Role } from '../app/generated/prisma/client';
+import { categories } from './data/categories';
 import { delegations } from './data/delegations';
 import { createSampleBookings } from './data/sample-bookings';
 import { createSampleProviders, serviceTemplates } from './data/sample-providers';
@@ -15,47 +16,6 @@ if (!url) {
 }
 
 const prisma = new PrismaClient({ adapter: new PrismaMariaDb(url) });
-
-const categories = [
-  { slug: 'plumbing', nameFr: 'Plomberie', nameAr: 'سباكة', nameEn: 'Plumbing', icon: 'water' },
-  {
-    slug: 'electricity',
-    nameFr: 'Électricité',
-    nameAr: 'كهرباء',
-    nameEn: 'Electricity',
-    icon: 'flash',
-  },
-  {
-    slug: 'ac-repair',
-    nameFr: 'Réparation de climatiseur',
-    nameAr: 'إصلاح المكيفات',
-    nameEn: 'AC repair',
-    icon: 'snow',
-  },
-  { slug: 'carpentry', nameFr: 'Menuiserie', nameAr: 'نجارة', nameEn: 'Carpentry', icon: 'hammer' },
-  {
-    slug: 'painting',
-    nameFr: 'Peinture',
-    nameAr: 'دهان',
-    nameEn: 'Painting',
-    icon: 'color-palette',
-  },
-  { slug: 'cleaning', nameFr: 'Nettoyage', nameAr: 'تنظيف', nameEn: 'Cleaning', icon: 'sparkles' },
-  {
-    slug: 'locksmith',
-    nameFr: 'Serrurerie',
-    nameAr: 'حدادة وأقفال',
-    nameEn: 'Locksmith',
-    icon: 'key',
-  },
-  {
-    slug: 'appliances',
-    nameFr: 'Électroménager',
-    nameAr: 'أجهزة منزلية',
-    nameEn: 'Appliances',
-    icon: 'tv',
-  },
-];
 
 async function main() {
   console.log(`Loaded ${delegations.length} delegations`);

@@ -4,8 +4,9 @@ import { z } from 'zod';
 // The same schema is used twice: it is turned into a JSON schema that tells Gemini what to answer,
 // and it validates what Gemini answered (the model is never trusted).
 
-// The slugs of the categories of prisma/seed.ts, in the same order. The bot never invents one:
-// tests/chatbot/types.test.ts fails if this list and the seed differ.
+// The slugs of the first 8 categories of prisma/data/categories.ts (baseCategories), in the same
+// order. The bot never invents one: tests/chatbot/types.test.ts fails if this list and the seed
+// differ. The trades added later (newCategories) are not known by the bot yet.
 export const CATEGORY_SLUGS = [
   'plumbing',
   'electricity',

@@ -56,11 +56,12 @@ model ProviderProfile {
   ratingCount Int            @default(0)
   status      ProviderStatus @default(PENDING)
 
-  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
-  categories Category[]
-  services   Service[]
-  bookings   Booking[]
-  reviews    Review[]
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  categories    Category[]
+  services      Service[]
+  bookings      Booking[]
+  reviews       Review[]
+  tradeRequests TradeRequest[]
 
   @@index([latitude, longitude])
   @@index([delegation])
@@ -97,6 +98,31 @@ model Service {
   bookings Booking[]
 
   @@map("services")
+}
+
+// A request of a provider for a trade that is not in the list yet. It starts PENDING; a decision sets
+// ACCEPTED or REFUSED, with an optional reason, and decidedAt.
+enum TradeRequestStatus {
+  PENDING
+  ACCEPTED
+  REFUSED
+}
+
+model TradeRequest {
+  id         String             @id @default(cuid())
+  providerId String
+  text       String             @db.Text
+  status     TradeRequestStatus @default(PENDING)
+  reason     String?            @db.Text
+  createdAt  DateTime           @default(now())
+  updatedAt  DateTime           @updatedAt
+  decidedAt  DateTime?
+
+  provider ProviderProfile @relation(fields: [providerId], references: [id], onDelete: Cascade)
+
+  @@index([status])
+  @@index([providerId])
+  @@map("trade_requests")
 }
 
 enum BookingStatus {

@@ -21,9 +21,12 @@ const valid = {
 };
 
 describe('category slugs', () => {
-  it('are exactly the categories of prisma/seed.ts (no category invented, none forgotten)', () => {
-    const seed = readFileSync(new URL('../../prisma/seed.ts', import.meta.url), 'utf8');
-    const block = seed.slice(seed.indexOf('const categories = ['), seed.indexOf('\n];'));
+  it('are exactly the first 8 categories of the seed, prisma/data/categories.ts (no category invented, none forgotten)', () => {
+    // The 8 trades that the bot has keywords for (lib/chatbot/categories.ts). The trades added later
+    // (newCategories) are not known by the bot yet.
+    const seed = readFileSync(new URL('../../prisma/data/categories.ts', import.meta.url), 'utf8');
+    const start = seed.indexOf('baseCategories = [');
+    const block = seed.slice(start, seed.indexOf('\n];', start));
     const seeded = [...block.matchAll(/slug: '([a-z-]+)'/g)].map((match) => match[1]);
 
     expect(seeded.length).toBeGreaterThan(0);
