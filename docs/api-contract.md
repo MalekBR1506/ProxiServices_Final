@@ -792,6 +792,62 @@ asked for (`to`), so the app can tell the user why:
 A person who is not the client or the provider of the booking always gets `404`, never `409`, so the
 answer does not reveal that the booking exists.
 
+## Booking messages
+
+The chat between the client and the provider of a booking. Only those two can use it; anybody else
+gets `404`, as for a booking that does not exist.
+
+| Method | Path                          | Who can call it           |
+| ------ | ----------------------------- | ------------------------- |
+| `GET`  | `/api/bookings/{id}/messages` | The booking's two parties |
+| `POST` | `/api/bookings/{id}/messages` | The booking's two parties |
+
+A message can be **sent** only while the booking is `ACCEPTED` or `IN_PROGRESS`. It can be **read**
+in any status, so the history stays after the booking is cancelled or completed.
+
+### The message object
+
+```json
+{
+  "id": "cm4ms0001",
+  "senderId": "cm4us0001",
+  "text": "J'arrive à 9 h.",
+  "createdAt": "2026-12-01T08:51:00.000Z",
+  "readAt": null
+}
+```
+
+`senderId` is the id of the user account of the sender.
+
+### List the messages of a booking
+
+`GET /api/bookings/{id}/messages?after=<message id>`
+
+Success: `200` with `{ "items": [...], "canSend": true }`, **oldest first**. Without `after` the answer
+holds the latest 200 messages. With `after` (the id of the last message the app has) it holds only the
+newer ones. `canSend` says if a message can be sent now.
+
+| Error                  | When                                              |
+| ---------------------- | ------------------------------------------------- |
+| 400 `VALIDATION_ERROR` | `after` is not a message of this booking          |
+| 401 `UNAUTHENTICATED`  | Not logged in                                     |
+| 403 `FORBIDDEN`        | An admin                                          |
+| 404 `NOT_FOUND`        | The booking does not exist or is not the caller's |
+
+### Send a message
+
+`POST /api/bookings/{id}/messages` with `{ "text": "..." }`: 1 to 2000 characters after trimming.
+
+Success: `201` with `{ "message": { ... } }`. The sender is the logged-in user.
+
+| Error                  | When                                              |
+| ---------------------- | ------------------------------------------------- |
+| 400 `VALIDATION_ERROR` | Invalid body                                      |
+| 401 `UNAUTHENTICATED`  | Not logged in                                     |
+| 403 `FORBIDDEN`        | An admin                                          |
+| 404 `NOT_FOUND`        | The booking does not exist or is not the caller's |
+| 409 `CHAT_CLOSED`      | The booking is not `ACCEPTED` or `IN_PROGRESS`    |
+
 ## Reviews
 
 | Method | Path                          | Who can call it      |
