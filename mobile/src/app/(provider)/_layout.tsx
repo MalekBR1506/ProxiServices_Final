@@ -7,6 +7,7 @@ export { RouteErrorBoundary as ErrorBoundary } from '@/components/ui';
 const tabs: readonly TabConfig[] = [
   { name: 'requests', title: 'Demandes', icon: 'inbox' },
   { name: 'agenda', title: 'Agenda', icon: 'calendar' },
+  { name: 'calendar', title: 'Calendrier', icon: 'clock' },
   { name: 'services', title: 'Services', icon: 'tool' },
   { name: 'account', title: 'Profil', icon: 'user' },
 ];
