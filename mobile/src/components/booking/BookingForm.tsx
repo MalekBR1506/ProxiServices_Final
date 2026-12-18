@@ -14,6 +14,7 @@ import {
   DESCRIPTION_MAX,
   initialDescription,
   initialServiceId,
+  initialSlot,
   scheduledAt,
 } from './form';
 import { errorText, formatDay, formatTime, type BookingStrings } from './strings';
@@ -28,6 +29,7 @@ export function BookingForm({
   askedServiceId,
   askedDescription,
   askedCategorySlug,
+  askedSlot,
   locale,
   strings,
   providerStrings,
@@ -36,6 +38,7 @@ export function BookingForm({
   askedServiceId: string;
   askedDescription: string;
   askedCategorySlug: string;
+  askedSlot: string;
   locale: AppLocale;
   strings: BookingStrings;
   providerStrings: ProviderStrings;
@@ -46,6 +49,7 @@ export function BookingForm({
     {
       serviceId: initialServiceId(askedServiceId, provider.services),
       description: initialDescription(askedDescription),
+      slot: initialSlot(askedSlot, new Date()),
     },
     strings,
   );

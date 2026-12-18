@@ -3,6 +3,7 @@ import {
   firstParam,
   initialDescription,
   initialServiceId,
+  initialSlot,
   scheduledAt,
   validateBooking,
   type BookingDraft,
@@ -188,5 +189,33 @@ describe('prefill from the chatbot', () => {
   it('trims the description and cuts it to the field', () => {
     expect(initialDescription('  Fuite chauffe-eau  ')).toBe('Fuite chauffe-eau');
     expect(initialDescription('a'.repeat(1200))).toHaveLength(1000);
+  });
+});
+
+describe('initialSlot', () => {
+  const moment = new Date(2026, 11, 22, 9, 30);
+
+  it('reads a future slot as the day and time of the phone', () => {
+    expect(initialSlot(moment.toISOString(), now)).toEqual({
+      day: moment,
+      time: { hours: 9, minutes: 30 },
+    });
+  });
+
+  it('accepts an offset', () => {
+    expect(initialSlot('2026-12-22T09:30:00+01:00', now)?.day).toEqual(
+      new Date('2026-12-22T08:30:00.000Z'),
+    );
+  });
+
+  it.each([
+    '',
+    'demain',
+    '2026-12-22',
+    '2026-12-22T09:30',
+    '2026-13-45T09:30:00Z',
+    '2020-01-01T09:00:00Z',
+  ])('ignores "%s"', (asked) => {
+    expect(initialSlot(asked, now)).toBeNull();
   });
 });

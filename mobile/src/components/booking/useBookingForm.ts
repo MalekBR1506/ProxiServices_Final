@@ -14,14 +14,18 @@ import { buildBookingBody, readSubmitError, type ServerErrors } from './submit';
 // Every hook is called on its own line (React Compiler).
 export function useBookingForm(
   providerId: string,
-  initial: Readonly<{ serviceId: string | null; description: string }>,
+  initial: Readonly<{
+    serviceId: string | null;
+    description: string;
+    slot?: Readonly<{ day: Date; time: Time }> | null;
+  }>,
   strings: BookingStrings,
 ) {
   const toast = useToast();
   const router = useRouter();
   const [serviceId, setServiceId] = useState(initial.serviceId);
-  const [day, setDay] = useState<Date | null>(null);
-  const [time, setTime] = useState<Time | null>(null);
+  const [day, setDay] = useState<Date | null>(initial.slot?.day ?? null);
+  const [time, setTime] = useState<Time | null>(initial.slot?.time ?? null);
   const [address, setAddress] = useState('');
   const [description, setDescription] = useState(initial.description);
   // The moment of the last try: null until "Confirmer" was pressed once.

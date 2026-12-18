@@ -81,3 +81,16 @@ export function askedCategory(
 export function initialDescription(asked: string): string {
   return asked.trim().slice(0, DESCRIPTION_MAX);
 }
+
+// The same shape as the server accepts: a date, a time and a zone ("Z" or an offset).
+const ISO_MOMENT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/;
+
+// The slot sent in the link (`scheduledAt`), as the day and the time of the phone. Null when it is
+// missing, unreadable or past: the client then picks one.
+export function initialSlot(asked: string, now: Date): { day: Date; time: Time } | null {
+  if (!ISO_MOMENT.test(asked)) return null;
+  const moment = new Date(asked);
+  // NaN (an impossible date) is not later than now either.
+  if (!(moment.getTime() > now.getTime())) return null;
+  return { day: moment, time: { hours: moment.getHours(), minutes: moment.getMinutes() } };
+}
