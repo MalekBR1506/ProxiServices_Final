@@ -115,3 +115,16 @@ export function radiusCircle(
   if (point === null || radiusKm === null || !(radiusKm > 0)) return null;
   return { center: { latitude: point.lat, longitude: point.lng }, radiusMeters: radiusKm * 1000 };
 }
+
+// The tilt of the camera: flat (2D) or leaning (3D). The button says what it will do: when the map is
+// flat it offers the 3D view, and the other way round.
+export const PITCH_2D = 0;
+export const PITCH_3D = 60;
+
+export function isTilted(pitch: number | undefined): boolean {
+  return (pitch ?? 0) > 1;
+}
+
+export function nextPitch(pitch: number | undefined): number {
+  return isTilted(pitch) ? PITCH_2D : PITCH_3D;
+}

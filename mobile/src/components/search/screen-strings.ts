@@ -29,6 +29,8 @@ export type ScreenStrings = {
     nearDenied: string;
     nearBlocked: string;
     nearFailed: string;
+    tiltTo3d: string;
+    tiltTo2d: string;
   };
   loading: string;
   emptyTitle: string;
@@ -99,6 +101,8 @@ export const searchScreenStrings: Record<AppLocale, ScreenStrings> = {
       nearDenied: 'Position refusée : la carte reste utilisable.',
       nearBlocked: 'Position bloquée : activez-la dans les réglages pour utiliser « Près de moi ».',
       nearFailed: 'Votre position est introuvable pour le moment.',
+      tiltTo3d: 'Vue 3D',
+      tiltTo2d: 'Vue 2D',
     },
     loading: 'Recherche en cours',
     emptyTitle: 'Aucun artisan trouvé',
@@ -167,6 +171,8 @@ export const searchScreenStrings: Record<AppLocale, ScreenStrings> = {
       nearDenied: 'Position refused: the map still works.',
       nearBlocked: 'Position blocked: turn it on in the settings to use “Near me”.',
       nearFailed: 'Your position cannot be found right now.',
+      tiltTo3d: '3D view',
+      tiltTo2d: '2D view',
     },
     loading: 'Searching',
     emptyTitle: 'No artisans found',
@@ -235,6 +241,8 @@ export const searchScreenStrings: Record<AppLocale, ScreenStrings> = {
       nearDenied: 'تم رفض الموقع: الخريطة تعمل مع ذلك.',
       nearBlocked: 'الموقع محظور: فعّله من الإعدادات لاستعمال «بالقرب مني».',
       nearFailed: 'تعذّر تحديد موقعك حاليًا.',
+      tiltTo3d: 'عرض 3D',
+      tiltTo2d: 'عرض 2D',
     },
     loading: 'جارٍ البحث',
     emptyTitle: 'لم يتم العثور على حرفيين',

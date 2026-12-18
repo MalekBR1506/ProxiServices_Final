@@ -1,6 +1,10 @@
 import {
   GREATER_TUNIS_REGION,
+  isTilted,
   nearMeMessage,
+  nextPitch,
+  PITCH_2D,
+  PITCH_3D,
   radiusCircle,
   ratingText,
   regionAround,
@@ -173,5 +177,21 @@ describe('radiusCircle', () => {
     expect(radiusCircle(point, null)).toBeNull();
     expect(radiusCircle(point, 0)).toBeNull();
     expect(radiusCircle(point, Number.NaN)).toBeNull();
+  });
+});
+
+describe('the 2D / 3D tilt', () => {
+  it('goes to 3D from a flat map and back to 2D from a tilted one', () => {
+    expect(nextPitch(0)).toBe(PITCH_3D);
+    expect(nextPitch(undefined)).toBe(PITCH_3D);
+    expect(nextPitch(PITCH_3D)).toBe(PITCH_2D);
+    expect(nextPitch(30)).toBe(PITCH_2D);
+  });
+
+  it('counts a tiny tilt as flat', () => {
+    expect(isTilted(0)).toBe(false);
+    expect(isTilted(undefined)).toBe(false);
+    expect(isTilted(0.5)).toBe(false);
+    expect(isTilted(45)).toBe(true);
   });
 });

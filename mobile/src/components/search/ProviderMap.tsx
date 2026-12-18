@@ -1,5 +1,5 @@
 import Feather from '@expo/vector-icons/Feather';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import MapView, { Callout, Circle, Marker } from 'react-native-maps';
 
@@ -9,6 +9,8 @@ import { minTouchTarget, useTheme, withAlpha } from '@/lib/theme';
 import type { Point } from './filters';
 import {
   GREATER_TUNIS_REGION,
+  isTilted,
+  nextPitch,
   radiusCircle,
   ratingText,
   regionAround,
@@ -56,6 +58,18 @@ export function ProviderMap({
   }, [point, radiusKm]);
 
   const circle = radiusCircle(point, radiusKm);
+
+  // 2D / 3D: the camera leans (pitch) or lies flat. The camera of the map is read first, so the centre,
+  // the zoom and the heading stay as they are.
+  const [tilted, setTilted] = useState(false);
+  const toggleTilt = async () => {
+    const map = mapRef.current;
+    if (map === null) return;
+    const camera = await map.getCamera();
+    const pitch = nextPitch(camera.pitch);
+    setTilted(isTilted(pitch));
+    map.animateCamera({ ...camera, pitch }, { duration: 500 });
+  };
 
   const nearMe = () => {
     if (point === null) waiting.current = true;
@@ -169,6 +183,30 @@ export function ProviderMap({
         )}
         <Text style={[typography.small, { color: colors.text }]}>
           {locating ? text.map.nearMeLoading : text.map.nearMe}
+        </Text>
+      </Pressable>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={tilted ? text.map.tiltTo2d : text.map.tiltTo3d}
+        accessibilityState={{ selected: tilted }}
+        onPress={() => void toggleTilt()}
+        style={{
+          position: 'absolute',
+          top: spacing.md + minTouchTarget + spacing.sm,
+          end: spacing.md,
+          minWidth: minTouchTarget,
+          minHeight: minTouchTarget,
+          alignItems: 'center',
+          justifyContent: 'center',
+          paddingHorizontal: spacing.lg,
+          borderRadius: radius.full,
+          backgroundColor: tilted ? colors.primary : colors.surface,
+          borderWidth: 1,
+          borderColor: colors.line,
+        }}
+      >
+        <Text style={[typography.small, { color: tilted ? colors.onPrimary : colors.text }]}>
+          {tilted ? '2D' : '3D'}
         </Text>
       </Pressable>
     </View>
