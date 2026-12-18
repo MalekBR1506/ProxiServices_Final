@@ -1,6 +1,8 @@
 import {
   appendMessages,
   bubbleAccessibilityLabel,
+  canOpenChat,
+  messageAccessibilityLabel,
   isRtlText,
   MESSAGE_MAX,
   messagesPath,
@@ -102,5 +104,22 @@ describe('bubbleAccessibilityLabel', () => {
     expect(bubbleAccessibilityLabel(message('a'), false, 'Sami', NOW)).toBe(
       'Sami, 09:05 : Texte a',
     );
+  });
+});
+
+describe('canOpenChat', () => {
+  it.each(['ACCEPTED', 'IN_PROGRESS', 'COMPLETED'] as const)('is open for %s', (status) => {
+    expect(canOpenChat({ status })).toBe(true);
+  });
+  it.each(['PENDING', 'DECLINED'] as const)('has no chat for %s', (status) => {
+    expect(canOpenChat({ status, acceptedAt: null })).toBe(false);
+  });
+  it('keeps the history of a booking cancelled after it was accepted', () => {
+    expect(canOpenChat({ status: 'CANCELLED', acceptedAt: '2026-12-01T09:00:00.000Z' })).toBe(true);
+    expect(canOpenChat({ status: 'CANCELLED', acceptedAt: null })).toBe(false);
+    expect(canOpenChat({ status: 'CANCELLED' })).toBe(false);
+  });
+  it('says who the button writes to', () => {
+    expect(messageAccessibilityLabel('Sami')).toBe('Envoyer un message à Sami');
   });
 });

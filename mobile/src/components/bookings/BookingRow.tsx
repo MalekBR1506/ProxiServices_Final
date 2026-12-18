@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Text, View } from 'react-native';
 
+import { MessageButton } from '@/components/chat/MessageButton';
 import { Badge, Button, Card } from '@/components/ui';
 import {
   bookingSpoken,
@@ -21,6 +22,7 @@ import {
   STATUS_LABELS,
   type ClientBooking,
 } from '@/lib/bookings';
+import { canOpenChat } from '@/lib/chat';
 import { useTheme } from '@/lib/theme';
 
 type BookingRowProps = Readonly<{
@@ -82,6 +84,13 @@ export function BookingRow({ booking, onCancel }: BookingRowProps) {
           ) : null}
         </View>
       </View>
+      {canOpenChat(booking) ? (
+        <MessageButton
+          bookingId={booking.id}
+          name={booking.provider.name}
+          style={{ marginTop: spacing.md }}
+        />
+      ) : null}
       {canCancel(booking.status) ? (
         <Button
           label={CANCEL_LABEL}

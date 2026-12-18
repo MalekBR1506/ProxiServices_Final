@@ -117,3 +117,30 @@ export function bubbleAccessibilityLabel(
 ): string {
   return `${mine ? 'Vous' : partner}, ${messageTime(message.createdAt, now)} : ${message.text}`;
 }
+
+// ---------- Opening the chat ----------
+
+export const MESSAGE_LABEL = 'Message';
+
+export function messageAccessibilityLabel(name: string): string {
+  return `Envoyer un message à ${name}`;
+}
+
+// A booking has a chat once it was accepted: while it is accepted or in progress (both can write), and
+// after it is completed, or cancelled after being accepted (read only, the history stays). A pending or
+// declined request has none.
+export function canOpenChat(booking: {
+  status: BookingStatus;
+  acceptedAt?: string | null;
+}): boolean {
+  switch (booking.status) {
+    case 'ACCEPTED':
+    case 'IN_PROGRESS':
+    case 'COMPLETED':
+      return true;
+    case 'CANCELLED':
+      return Boolean(booking.acceptedAt);
+    default:
+      return false;
+  }
+}
