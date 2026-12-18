@@ -1,5 +1,9 @@
 import { GREATER_TUNIS, isValidCoordinates } from '@/components/provider/location';
 
+import type { AppLocale } from '@/lib/locale';
+
+import { formatRating } from './format';
+import type { ScreenStrings } from './screen-strings';
 import type { ProviderListItem } from './types';
 
 // The map of the search ("Carte"): which providers become markers, and where the map starts. Without
@@ -53,4 +57,16 @@ export function toMarkers(items: readonly ProviderListItem[]): MapMarker[] {
     });
   }
   return markers;
+}
+
+// The line under the name in the callout: "4,8 · 12 avis", or "Pas encore d’avis" when there is none.
+export function ratingText(
+  marker: Pick<MapMarker, 'ratingAvg' | 'ratingCount'>,
+  locale: AppLocale,
+  text: ScreenStrings,
+): string {
+  if (marker.ratingCount <= 0) return text.map.noReviews;
+  return text.map.rating
+    .replace('{rating}', formatRating(marker.ratingAvg, locale))
+    .replace('{n}', String(marker.ratingCount));
 }

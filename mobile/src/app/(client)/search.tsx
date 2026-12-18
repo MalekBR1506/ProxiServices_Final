@@ -22,6 +22,7 @@ import { searchScreenStrings } from '@/components/search/screen-strings';
 import { cleanSearch } from '@/components/search/recent';
 import { useDebouncedValue } from '@/components/search/useDebouncedValue';
 import { useProviderSearch } from '@/components/search/useProviderSearch';
+import { useOpenProvider } from '@/components/search/useOpenProvider';
 import { useRecentSearches } from '@/components/search/useRecentSearches';
 import { useUserPosition } from '@/components/search/useUserPosition';
 import { Button, SegmentedControl } from '@/components/ui';
@@ -38,6 +39,7 @@ export default function SearchScreen() {
   const { screen } = search;
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const openProvider = useOpenProvider();
   const locale = getAppLocale();
   const text = searchScreenStrings[locale];
   const params = useLocalSearchParams<{ category?: string }>();
@@ -209,7 +211,12 @@ export default function SearchScreen() {
         items={result.items}
         placeholder={
           view === 'map' ? (
-            <ProviderMap markers={toMarkers(result.items ?? [])} locale={locale} text={text} />
+            <ProviderMap
+              markers={toMarkers(result.items ?? [])}
+              locale={locale}
+              text={text}
+              onOpenProvider={openProvider}
+            />
           ) : null
         }
         error={result.error}

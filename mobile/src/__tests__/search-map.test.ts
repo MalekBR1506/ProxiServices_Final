@@ -1,4 +1,5 @@
-import { GREATER_TUNIS_REGION, toMarkers } from '@/components/search/map';
+import { GREATER_TUNIS_REGION, ratingText, toMarkers } from '@/components/search/map';
+import { searchScreenStrings } from '@/components/search/screen-strings';
 import type { ProviderListItem } from '@/components/search/types';
 
 // The providers that become markers on the map of the search.
@@ -59,5 +60,21 @@ describe('the starting region', () => {
     expect(GREATER_TUNIS_REGION.latitude).toBeCloseTo(36.8065, 3);
     expect(GREATER_TUNIS_REGION.longitude).toBeCloseTo(10.1815, 3);
     expect(GREATER_TUNIS_REGION.latitudeDelta).toBeGreaterThanOrEqual(0.3);
+  });
+});
+
+describe('ratingText', () => {
+  const marker = { ratingAvg: 4.8, ratingCount: 12 };
+
+  it('shows the rating and the number of reviews in each language', () => {
+    expect(ratingText(marker, 'fr', searchScreenStrings.fr)).toBe('4,8 · 12 avis');
+    expect(ratingText(marker, 'en', searchScreenStrings.en)).toBe('4.8 · 12 reviews');
+    expect(ratingText(marker, 'ar', searchScreenStrings.ar)).toBe('4,8 · 12 تقييم');
+  });
+
+  it('says there is no review yet when there is none', () => {
+    expect(ratingText({ ratingAvg: 0, ratingCount: 0 }, 'fr', searchScreenStrings.fr)).toBe(
+      'Pas encore d’avis',
+    );
   });
 });

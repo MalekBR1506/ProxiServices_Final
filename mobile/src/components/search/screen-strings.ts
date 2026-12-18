@@ -20,6 +20,8 @@ export type ScreenStrings = {
     label: string;
     rating: string;
     noReviews: string;
+    viewProfile: string;
+    openProfile: string;
   };
   loading: string;
   emptyTitle: string;
@@ -81,6 +83,8 @@ export const searchScreenStrings: Record<AppLocale, ScreenStrings> = {
       label: 'Carte des artisans',
       rating: '{rating} · {n} avis',
       noReviews: 'Pas encore d’avis',
+      viewProfile: 'Voir le profil',
+      openProfile: 'Ouvrir le profil de {name}',
     },
     loading: 'Recherche en cours',
     emptyTitle: 'Aucun artisan trouvé',
@@ -140,6 +144,8 @@ export const searchScreenStrings: Record<AppLocale, ScreenStrings> = {
       label: 'Map of artisans',
       rating: '{rating} · {n} reviews',
       noReviews: 'No reviews yet',
+      viewProfile: 'View profile',
+      openProfile: 'Open the profile of {name}',
     },
     loading: 'Searching',
     emptyTitle: 'No artisans found',
@@ -199,6 +205,8 @@ export const searchScreenStrings: Record<AppLocale, ScreenStrings> = {
       label: 'خريطة الحرفيين',
       rating: '{rating} · {n} تقييم',
       noReviews: 'لا توجد تقييمات بعد',
+      viewProfile: 'عرض الملف',
+      openProfile: 'فتح ملف {name}',
     },
     loading: 'جارٍ البحث',
     emptyTitle: 'لم يتم العثور على حرفيين',
