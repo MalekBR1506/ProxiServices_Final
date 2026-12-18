@@ -23,3 +23,13 @@ export async function markNotificationRead(
     return row ? serializeNotification(row) : null;
   });
 }
+
+// Marks every unread notification of the caller as read (docs/api-contract.md, "Mark all as read").
+// The ones already read keep their `readAt`. Answers how many were unread.
+export async function markAllNotificationsRead(userId: string): Promise<number> {
+  const { count } = await prisma.notification.updateMany({
+    where: { userId, readAt: null },
+    data: { readAt: new Date() },
+  });
+  return count;
+}

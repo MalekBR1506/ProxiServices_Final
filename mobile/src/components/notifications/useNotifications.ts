@@ -5,10 +5,13 @@ import {
   appendItems,
   hasMore,
   isUnread,
+  markAllReadLocally,
   markReadLocally,
   notificationsPath,
+  READ_ALL_PATH,
   readPath,
   restoreReadAt,
+  restoreUnread,
   type AppNotification,
   type NotificationsPage,
 } from '@/lib/notifications';
@@ -44,7 +47,8 @@ const INITIAL: ListState = {
 // `markRead` changes the row and the tab badge at once, then tells the server; if the server refuses,
 // both go back and it answers false so the screen can say so.
 export function useNotifications() {
-  const { arrivals, setUnreadCount, adjustUnread } = useUnread();
+  const { arrivals, unreadCount, setUnreadCount, adjustUnread } = useUnread();
+  const [markingAll, setMarkingAll] = useState(false);
   const [state, setState] = useState<ListState>(INITIAL);
   const generation = useRef(0);
   const busy = useRef(false);
@@ -177,5 +181,38 @@ export function useNotifications() {
     [adjustUnread],
   );
 
-  return { ...state, loadMore, refresh, retry, markRead };
+  // Marks everything as read, also the notifications of the pages not loaded yet. The rows and the
+  // badge change at once; false when the server refused, and then they go back.
+  const markAllRead = useCallback(async (): Promise<boolean> => {
+    const ids = new Set(latest.current.items.filter(isUnread).map((entry) => entry.id));
+    const before = unreadCount;
+
+    setMarkingAll(true);
+    setState((previous) => ({
+      ...previous,
+      items: markAllReadLocally(previous.items, new Date().toISOString()),
+    }));
+    setUnreadCount(0);
+    try {
+      await api.post(READ_ALL_PATH);
+      return true;
+    } catch {
+      setState((previous) => ({ ...previous, items: restoreUnread(previous.items, ids) }));
+      setUnreadCount(before);
+      return false;
+    } finally {
+      setMarkingAll(false);
+    }
+  }, [unreadCount, setUnreadCount]);
+
+  return {
+    ...state,
+    unreadCount,
+    markingAll,
+    loadMore,
+    refresh,
+    retry,
+    markRead,
+    markAllRead,
+  };
 }

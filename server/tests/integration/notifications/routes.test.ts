@@ -2,6 +2,7 @@ import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { GET as listRoute } from '@/app/api/notifications/route';
 import { PATCH as readRoute } from '@/app/api/notifications/[id]/read/route';
+import { POST as readAllRoute } from '@/app/api/notifications/read-all/route';
 import { signToken } from '@/lib/auth/session';
 import { prisma } from '@/lib/prisma';
 
@@ -82,5 +83,20 @@ describe('notification routes (real database)', () => {
 
     const list = await (await listRoute(call(myToken, '/api/notifications'))).json();
     expect(list.unreadCount).toBe(0);
+  });
+
+  it('marks all of mine as read and leaves the others unread', async () => {
+    const { me, other, myToken } = await world();
+    for (const userId of [me.id, me.id, other.id]) {
+      await prisma.notification.create({
+        data: { userId, type: 'BOOKING_ACCEPTED', title: 't', body: 'b' },
+      });
+    }
+    const path = '/api/notifications/read-all';
+
+    expect(await (await readAllRoute(call(myToken, path, 'POST'))).json()).toEqual({ updated: 2 });
+    expect(await (await readAllRoute(call(myToken, path, 'POST'))).json()).toEqual({ updated: 0 });
+    expect(await prisma.notification.count({ where: { userId: me.id, readAt: null } })).toBe(0);
+    expect(await prisma.notification.count({ where: { userId: other.id, readAt: null } })).toBe(1);
   });
 });

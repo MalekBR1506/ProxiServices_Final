@@ -4,12 +4,14 @@ import {
   describeNotification,
   hasMore,
   isUnread,
+  markAllReadLocally,
   markReadLocally,
   notificationBookingId,
   notificationHref,
   notificationsPath,
   readPath,
   restoreReadAt,
+  restoreUnread,
   rowAccessibilityLabel,
   tabAccessibilityLabel,
   type AppNotification,
@@ -110,6 +112,26 @@ describe('read state', () => {
   it('puts a notification back as unread', () => {
     const read = markReadLocally([item('a')], 'a', '2026-12-02T00:00:00.000Z');
     expect(restoreReadAt(read, 'a', null)[0].readAt).toBeNull();
+  });
+});
+
+describe('mark all', () => {
+  const first = '2026-12-01T09:00:00.000Z';
+  const list = [item('a'), item('b', { readAt: first }), item('c')];
+
+  it('marks the unread ones and keeps the first readAt of the others', () => {
+    const next = markAllReadLocally(list, '2026-12-02T00:00:00.000Z');
+    expect(next.map((entry) => entry.readAt)).toEqual([
+      '2026-12-02T00:00:00.000Z',
+      first,
+      '2026-12-02T00:00:00.000Z',
+    ]);
+  });
+
+  it('puts back only those it had marked', () => {
+    const next = markAllReadLocally(list, '2026-12-02T00:00:00.000Z');
+    const back = restoreUnread(next, new Set(['a', 'c']));
+    expect(back.map((entry) => entry.readAt)).toEqual([null, first, null]);
   });
 });
 

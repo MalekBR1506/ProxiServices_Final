@@ -40,6 +40,9 @@ export function readPath(id: string): string {
   return `/api/notifications/${encodeURIComponent(id)}/read`;
 }
 
+// POST: marks every unread notification of the user as read.
+export const READ_ALL_PATH = '/api/notifications/read-all';
+
 // ---------- Type -> look ----------
 
 type TypeLook = { title: string; icon: keyof typeof Feather.glyphMap };
@@ -109,6 +112,22 @@ export function markReadLocally(
   readAt: string,
 ): AppNotification[] {
   return items.map((item) => (item.id === id && item.readAt === null ? { ...item, readAt } : item));
+}
+
+// The list with every notification marked as read (the ones already read keep their `readAt`).
+export function markAllReadLocally(
+  items: readonly AppNotification[],
+  readAt: string,
+): AppNotification[] {
+  return items.map((item) => (item.readAt === null ? { ...item, readAt } : item));
+}
+
+// The list with the given notifications unread again (when the server refused "mark all").
+export function restoreUnread(
+  items: readonly AppNotification[],
+  ids: ReadonlySet<string>,
+): AppNotification[] {
+  return items.map((item) => (ids.has(item.id) ? { ...item, readAt: null } : item));
 }
 
 // The list with one notification put back as it was (when the server refused the change).

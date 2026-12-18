@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { GET as listRoute } from '@/app/api/notifications/route';
 import { PATCH as readRoute } from '@/app/api/notifications/[id]/read/route';
+import { POST as readAllRoute } from '@/app/api/notifications/read-all/route';
 import { signToken } from '@/lib/auth/session';
 
 // No database: Prisma is replaced by a small fake with in-memory tables of users and notifications.
@@ -232,5 +233,42 @@ describe('PATCH /api/notifications/{id}/read', () => {
   it('answers the same 404 for an unknown id and for an absurdly long one', async () => {
     expect((await read('nope')).status).toBe(404);
     expect((await read('x'.repeat(200))).status).toBe(404);
+  });
+});
+
+describe('POST /api/notifications/read-all', () => {
+  const readAll = async (userId = 'client-1') =>
+    readAllRoute(
+      await authed('http://localhost/api/notifications/read-all', userId, { method: 'POST' }),
+    );
+
+  it('answers 401 without a login, and changes nothing', async () => {
+    const response = await readAllRoute(
+      new Request('http://localhost/api/notifications/read-all', { method: 'POST' }),
+    );
+    expect(response.status).toBe(401);
+    expect(db.notifications.every((n) => n.readAt === null)).toBe(true);
+  });
+
+  it('marks all my unread ones and says how many', async () => {
+    const response = await readAll();
+    expect(response.status).toBe(200);
+    expect(response.headers.get('Cache-Control')).toBe('no-store');
+    expect(await response.json()).toEqual({ updated: 25 });
+    expect((await (await list()).json()).unreadCount).toBe(0);
+  });
+
+  it('leaves the notifications of the others unread', async () => {
+    await readAll();
+    const others = db.notifications.filter((n) => n.userId !== 'client-1');
+    expect(others).toHaveLength(2);
+    expect(others.every((n) => n.readAt === null)).toBe(true);
+  });
+
+  it('keeps the readAt of the ones already read, and answers 0 the second time', async () => {
+    db.notifications[0].readAt = new Date('2026-12-01T09:00:00.000Z');
+    expect(await (await readAll()).json()).toEqual({ updated: 24 });
+    expect(db.notifications[0].readAt?.toISOString()).toBe('2026-12-01T09:00:00.000Z');
+    expect(await (await readAll()).json()).toEqual({ updated: 0 });
   });
 });
