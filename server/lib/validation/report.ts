@@ -75,6 +75,14 @@ const wholeNumber = z
   .regex(/^[1-9]\d*$/, 'Must be an integer of 1 or more')
   .transform(Number);
 
+// GET /api/reports/mine?page=&limit=
+export const myReportsQuerySchema = z.object({
+  page: wholeNumber.optional(),
+  limit: wholeNumber.pipe(z.number().max(MAX_LIMIT, `Must be at most ${MAX_LIMIT}`)).optional(),
+});
+
+export type MyReportsQuery = z.infer<typeof myReportsQuerySchema>;
+
 // GET /api/admin/reports?status=&page=&limit=
 export const adminReportsQuerySchema = z.object({
   status: z

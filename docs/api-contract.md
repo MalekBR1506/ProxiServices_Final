@@ -1014,8 +1014,8 @@ No request body. Success: `200`. `updated` is the number of notifications that w
 
 ## Reports
 
-A client can report a problem about one of their bookings (a provider who did not come, bad work, a
-price dispute). An admin reads the reports and handles them. A report is **text only**: there is no
+The client and the provider of a booking can report a problem about it (somebody who did not come,
+bad work, a price dispute, their behaviour). An admin reads the reports and handles them. A report is **text only**: there is no
 photo. Every answer of these routes is `Cache-Control: no-store`.
 
 A report has a `reason` (`NO_SHOW`, `QUALITY`, `PRICE`, `BEHAVIOUR` or `OTHER`) and a `status`:
@@ -1026,16 +1026,16 @@ A report has a `reason` (`NO_SHOW`, `QUALITY`, `PRICE`, `BEHAVIOUR` or `OTHER`) 
 
 ### Report a problem
 
-`POST /api/reports` (client only). Body:
+`POST /api/reports` (a client or a provider). Body:
 
 | Field         | Type   | Rule                                                          |
 | ------------- | ------ | ------------------------------------------------------------- |
-| `bookingId`   | string | Required. A booking of the logged-in client                   |
+| `bookingId`   | string | Required. A booking of the logged-in user                     |
 | `reason`      | string | Required. `NO_SHOW`, `QUALITY`, `PRICE`, `BEHAVIOUR`, `OTHER` |
 | `description` | string | Required. 10 to 1000 characters, trimmed                      |
 
 The author is the logged-in user and the status always starts as `OPEN`: a `status` or a `reporterId`
-in the body is ignored. A client has one open report (`OPEN` or `IN_REVIEW`) per
+in the body is ignored. A user has one open report (`OPEN` or `IN_REVIEW`) per
 booking; once it is closed they can report it again. Success: `201` with
 `{ "report": { "id", "bookingId", "reason", "description", "status", "createdAt" } }`.
 
@@ -1043,9 +1043,22 @@ booking; once it is closed they can report it again. Success: `201` with
 | --------------------------- | -------------------------------------------------------------------------------- |
 | 400 `VALIDATION_ERROR`      | A field is missing or breaks a rule, or the body is not a JSON object            |
 | 401 `UNAUTHENTICATED`       | Not logged in                                                                    |
-| 403 `FORBIDDEN`             | The caller is a provider or an admin                                             |
-| 404 `NOT_FOUND`             | The booking does not exist, or it is not the client's (the same answer for both) |
-| 409 `REPORT_ALREADY_EXISTS` | The client already has an open report about this booking                         |
+| 403 `FORBIDDEN`             | The caller is an admin                                                           |
+| 404 `NOT_FOUND`             | The booking does not exist, or it is not the caller's (the same answer for both) |
+| 409 `REPORT_ALREADY_EXISTS` | The caller already has an open report about this booking                         |
+
+### List my reports
+
+`GET /api/reports/mine?page=1&limit=20` (a client or a provider). Only the caller's own reports,
+newest first; `page` and `limit` follow [Pagination](#pagination). Success: `200` with
+`{ "items": [...], "page", "limit", "total" }`, each item like the `report` above. The admin's note
+is not part of it.
+
+| Error                  | When                    |
+| ---------------------- | ----------------------- |
+| 400 `VALIDATION_ERROR` | Invalid query parameter |
+| 401 `UNAUTHENTICATED`  | Not logged in           |
+| 403 `FORBIDDEN`        | An admin                |
 
 ### List the reports (admin)
 

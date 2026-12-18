@@ -7,19 +7,29 @@ import { signToken } from '@/lib/auth/session';
 // so the real filter (the booking AND its client) and open-report check are really exercised.
 const db = vi.hoisted(() => ({
   users: [] as Record<string, unknown>[],
-  bookings: [] as { id: string; clientId: string }[],
+  bookings: [] as { id: string; clientId: string; providerUserId: string }[],
   reports: [] as Record<string, unknown>[],
 }));
 
 const prismaMock = vi.hoisted(() => ({
   user: { findUnique: vi.fn() },
   booking: {
-    findFirst: vi.fn(async ({ where }: { where: { id: string; clientId: string } }) => {
-      const found = db.bookings.find(
-        (booking) => booking.id === where.id && booking.clientId === where.clientId,
-      );
-      return found ? { id: found.id } : null;
-    }),
+    findFirst: vi.fn(
+      async ({
+        where,
+      }: {
+        where: { id: string; clientId?: string; provider?: { userId: string } };
+      }) => {
+        const found = db.bookings.find(
+          (booking) =>
+            booking.id === where.id &&
+            (where.clientId !== undefined
+              ? booking.clientId === where.clientId
+              : booking.providerUserId === where.provider?.userId),
+        );
+        return found ? { id: found.id } : null;
+      },
+    ),
   },
   report: {
     findFirst: vi.fn(
@@ -82,11 +92,12 @@ beforeEach(() => {
     person('client-1', 'CLIENT'),
     person('client-2', 'CLIENT'),
     person('provider-1', 'PROVIDER'),
+    person('provider-2', 'PROVIDER'),
     person('admin-1', 'ADMIN'),
   ];
   db.bookings = [
-    { id: 'booking-1', clientId: 'client-1' },
-    { id: 'booking-2', clientId: 'client-2' },
+    { id: 'booking-1', clientId: 'client-1', providerUserId: 'provider-1' },
+    { id: 'booking-2', clientId: 'client-2', providerUserId: 'provider-2' },
   ];
   db.reports = [];
   prismaMock.booking.findFirst.mockClear();
@@ -130,8 +141,18 @@ describe('POST /api/reports: who can call it', () => {
     expect(prismaMock.report.create).not.toHaveBeenCalled();
   });
 
-  it('answers 403 to a provider and to an admin: only a client reports a booking', async () => {
-    expect((await post(VALID, 'provider-1', 'PROVIDER')).status).toBe(403);
+  it('lets the provider of the booking report it, with their own open report', async () => {
+    expect((await post(VALID, 'client-1')).status).toBe(201);
+    expect((await post(VALID, 'provider-1', 'PROVIDER')).status).toBe(201);
+    expect(db.reports.map((report) => report.reporterId)).toEqual(['client-1', 'provider-1']);
+  });
+
+  it('answers 404 to another provider, and writes nothing', async () => {
+    expect((await post(VALID, 'provider-2', 'PROVIDER')).status).toBe(404);
+    expect(prismaMock.report.create).not.toHaveBeenCalled();
+  });
+
+  it('answers 403 to an admin', async () => {
     expect((await post(VALID, 'admin-1', 'ADMIN')).status).toBe(403);
     expect(prismaMock.report.create).not.toHaveBeenCalled();
   });
