@@ -2,7 +2,7 @@ import type { ProviderService } from '@/lib/providers';
 
 // The rules of the booking form, the same as the server's (server/lib/validation/booking.ts and
 // docs/api-contract.md, "Create a booking"). Pure functions: tested in __tests__/booking-form.test.ts.
-// Step 2 sends the draft to POST /api/bookings.
+// The draft is sent to POST /api/bookings by submit.ts.
 
 export const ADDRESS_MIN = 5;
 export const ADDRESS_MAX = 191;

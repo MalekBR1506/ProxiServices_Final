@@ -31,6 +31,7 @@ export function BookingForm({
 }>) {
   const { colors, typography, spacing, auth } = useTheme();
   const form = useBookingForm(
+    provider.id,
     {
       serviceId: initialServiceId(askedServiceId, provider.services),
       description: askedDescription.slice(0, DESCRIPTION_MAX),
@@ -75,6 +76,7 @@ export function BookingForm({
         closeLabel={strings.close}
         value={form.serviceId}
         onValueChange={form.setServiceId}
+        error={form.serverErrors.serviceId ? strings.errors.service : undefined}
         options={[
           { value: '', label: strings.noService },
           ...provider.services.map((item) => ({
@@ -102,7 +104,7 @@ export function BookingForm({
         text={form.time ? formatTime(form.time) : ''}
         placeholder={strings.timePlaceholder}
         doneLabel={strings.done}
-        error={errorText(strings, 'time', form.errors.time)}
+        error={errorText(strings, 'time', form.errors.time, form.serverErrors.time)}
         onChange={(picked) =>
           form.setTime({ hours: picked.getHours(), minutes: picked.getMinutes() })
         }
@@ -117,7 +119,7 @@ export function BookingForm({
         maxLength={ADDRESS_MAX}
         value={form.address}
         onChangeText={form.setAddress}
-        error={errorText(strings, 'address', form.errors.address)}
+        error={errorText(strings, 'address', form.errors.address, form.serverErrors.address)}
       />
       <TextArea
         label={strings.description}
@@ -125,7 +127,12 @@ export function BookingForm({
         maxLength={DESCRIPTION_MAX}
         value={form.description}
         onChangeText={form.setDescription}
-        error={errorText(strings, 'description', form.errors.description)}
+        error={errorText(
+          strings,
+          'description',
+          form.errors.description,
+          form.serverErrors.description,
+        )}
       />
 
       {service ? (
@@ -138,7 +145,13 @@ export function BookingForm({
           </Text>
         </View>
       ) : null}
-      <Button label={strings.confirm} variant="action" onPress={form.submit} />
+      <Button
+        label={form.sent ? strings.sent : strings.confirm}
+        variant="action"
+        loading={form.sending}
+        disabled={form.sent}
+        onPress={form.submit}
+      />
     </View>
   );
 }

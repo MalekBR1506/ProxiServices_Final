@@ -11,6 +11,8 @@ import {
   formatDay,
   formatTime,
 } from '@/components/booking/strings';
+import { buildBookingBody, readSubmitError } from '@/components/booking/submit';
+import { ApiError } from '@/lib/api';
 
 const now = new Date(2026, 11, 18, 12, 0);
 const valid: BookingDraft = {
@@ -95,5 +97,73 @@ describe('the texts', () => {
   it('shows the day and a 24 hour time', () => {
     expect(formatDay(new Date(2026, 11, 4), 'fr')).toMatch(/4/);
     expect(formatTime({ hours: 9, minutes: 5 })).toBe('09:05');
+  });
+});
+
+describe('buildBookingBody', () => {
+  const draft = {
+    serviceId: 'service-1',
+    day: new Date(2026, 11, 22),
+    time: { hours: 9, minutes: 30 },
+    address: '  Rue de la République  ',
+    description: '  Fuite au chauffe-eau  ',
+  };
+
+  it('sends one ISO moment and trimmed texts', () => {
+    expect(buildBookingBody('provider-1', draft)).toEqual({
+      providerId: 'provider-1',
+      serviceId: 'service-1',
+      scheduledAt: new Date(2026, 11, 22, 9, 30).toISOString(),
+      address: 'Rue de la République',
+      description: 'Fuite au chauffe-eau',
+    });
+  });
+
+  it('leaves out the service when none is chosen', () => {
+    for (const serviceId of [null, '']) {
+      expect(buildBookingBody('provider-1', { ...draft, serviceId })).not.toHaveProperty(
+        'serviceId',
+      );
+    }
+  });
+
+  it('is null while the time is missing', () => {
+    expect(buildBookingBody('provider-1', { ...draft, time: null })).toBeNull();
+  });
+});
+
+describe('readSubmitError', () => {
+  const apiError = (status: number, code: string, fields?: Record<string, string>) =>
+    new ApiError({ status, code, message: 'for developers', fields });
+
+  it('puts the server field errors under the fields of the form', () => {
+    const fields = { scheduledAt: 'x', serviceId: 'x', address: 'x', description: 'x' };
+    expect(readSubmitError(apiError(400, 'VALIDATION_ERROR', fields))).toEqual({
+      fields: {
+        time: 'invalid',
+        serviceId: 'invalid',
+        address: 'invalid',
+        description: 'invalid',
+      },
+      failure: 'fields',
+    });
+  });
+
+  it('shows a taken slot under the time', () => {
+    expect(readSubmitError(apiError(409, 'SLOT_TAKEN'))).toEqual({
+      fields: { time: 'slotTaken' },
+      failure: 'slotTaken',
+    });
+  });
+
+  it.each([
+    [apiError(404, 'NOT_FOUND'), 'unavailable'],
+    [apiError(0, 'NETWORK_ERROR'), 'network'],
+    [apiError(500, 'INTERNAL_ERROR'), 'generic'],
+    [apiError(400, 'VALIDATION_ERROR', { providerId: 'x' }), 'generic'],
+    [new Error('boom'), 'generic'],
+    [apiError(401, 'UNAUTHENTICATED'), null],
+  ])('%s gives %s', (error, failure) => {
+    expect(readSubmitError(error)).toEqual({ fields: {}, failure });
   });
 });

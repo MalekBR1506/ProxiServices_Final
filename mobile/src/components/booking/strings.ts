@@ -1,6 +1,7 @@
 import type { AppLocale } from '@/lib/locale';
 
 import { ADDRESS_MIN, DESCRIPTION_MIN, type BookingError, type Time } from './form';
+import type { ServerFieldError, SubmitFailure } from './submit';
 
 // Texts of the booking screen in the three languages of the app, like the provider page. When i18n
 // lands, each entry becomes a key in fr.json, ar.json, en.json. The Arabic texts should be read by a
@@ -21,12 +22,15 @@ export type BookingStrings = {
   description: string;
   descriptionPlaceholder: string;
   confirm: string;
-  // Until step 2 sends the booking.
-  notSentYet: string;
+  sent: string;
+  failures: Record<SubmitFailure, string>;
   close: string;
   notClientTitle: string;
   notClientMessage: string;
   errors: {
+    service: string;
+    invalid: string;
+    slotTaken: string;
     day: string;
     time: string;
     past: string;
@@ -51,11 +55,21 @@ export const bookingStringsByLocale: Record<AppLocale, BookingStrings> = {
     description: 'Décrivez le problème',
     descriptionPlaceholder: 'Ex. : fuite au chauffe-eau, la vanne est fermée.',
     confirm: 'Confirmer',
-    notSentYet: 'Formulaire complet. L’envoi arrive à l’étape suivante.',
+    sent: 'Demande envoyée',
+    failures: {
+      fields: 'Vérifiez les champs en rouge',
+      slotTaken: 'Ce créneau est déjà pris',
+      unavailable: 'Cet artisan ne prend plus de réservations',
+      network: 'Impossible de joindre le serveur. Vérifiez votre connexion.',
+      generic: 'Envoi impossible. Réessayez.',
+    },
     close: 'Fermer',
     notClientTitle: 'Réservation réservée aux clients',
     notClientMessage: 'Connectez-vous avec un compte client pour réserver.',
     errors: {
+      service: 'Ce service n’est plus proposé',
+      invalid: 'Vérifiez ce champ',
+      slotTaken: 'Ce créneau est déjà pris, choisissez-en un autre',
       day: 'Choisissez une date',
       time: 'Choisissez une heure',
       past: 'Choisissez une heure à venir',
@@ -86,11 +100,21 @@ export const bookingStringsByLocale: Record<AppLocale, BookingStrings> = {
     description: 'صف المشكلة',
     descriptionPlaceholder: 'مثال: تسرب في سخان الماء، الصمام مغلق.',
     confirm: 'تأكيد',
-    notSentYet: 'الاستمارة مكتملة. الإرسال يأتي في الخطوة التالية.',
+    sent: 'تم إرسال الطلب',
+    failures: {
+      fields: 'تحقق من الحقول باللون الأحمر',
+      slotTaken: 'هذا الموعد محجوز',
+      unavailable: 'هذا الحرفي لم يعد يقبل الحجوزات',
+      network: 'تعذر الاتصال بالخادم. تحقق من اتصالك.',
+      generic: 'تعذر الإرسال. حاول مرة أخرى.',
+    },
     close: 'إغلاق',
     notClientTitle: 'الحجز للحرفاء فقط',
     notClientMessage: 'سجّل الدخول بحساب حريف للحجز.',
     errors: {
+      service: 'هذه الخدمة لم تعد متوفرة',
+      invalid: 'تحقق من هذا الحقل',
+      slotTaken: 'هذا الموعد محجوز، اختر موعدًا آخر',
       day: 'اختر تاريخًا',
       time: 'اختر ساعة',
       past: 'اختر وقتًا قادمًا',
@@ -121,11 +145,21 @@ export const bookingStringsByLocale: Record<AppLocale, BookingStrings> = {
     description: 'Describe the problem',
     descriptionPlaceholder: 'E.g. the water heater leaks, the valve is closed.',
     confirm: 'Confirm',
-    notSentYet: 'The form is complete. Sending comes in the next step.',
+    sent: 'Request sent',
+    failures: {
+      fields: 'Check the fields in red',
+      slotTaken: 'That time is already taken',
+      unavailable: 'This provider no longer takes bookings',
+      network: 'The server could not be reached. Check your connection.',
+      generic: 'The request could not be sent. Try again.',
+    },
     close: 'Close',
     notClientTitle: 'Booking is for clients',
     notClientMessage: 'Log in with a client account to book.',
     errors: {
+      service: 'This service is no longer offered',
+      invalid: 'Check this field',
+      slotTaken: 'That time is already taken, choose another',
       day: 'Choose a date',
       time: 'Choose a time',
       past: 'Choose a time in the future',
@@ -147,8 +181,13 @@ export function errorText(
   strings: BookingStrings,
   field: 'day' | 'time' | 'address' | 'description',
   error: BookingError | undefined,
+  server?: ServerFieldError,
 ): string | undefined {
-  if (!error) return undefined;
+  // The app's own rules first, then what the server refused.
+  if (!error) {
+    if (!server) return undefined;
+    return server === 'slotTaken' ? strings.errors.slotTaken : strings.errors.invalid;
+  }
   if (field === 'day') return strings.errors.day;
   if (field === 'time') return error === 'past' ? strings.errors.past : strings.errors.time;
   return error === 'past' ? undefined : strings.errors[field][error];
