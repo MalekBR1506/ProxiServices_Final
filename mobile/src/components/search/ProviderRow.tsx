@@ -1,6 +1,7 @@
 import { Image } from 'expo-image';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { FavouriteButton } from '@/components/favourites/FavouriteButton';
 import { tradePhoto } from '@/components/home/trade-photos';
 import { Badge } from '@/components/ui';
 import { type AppLocale } from '@/lib/locale';
@@ -73,15 +74,23 @@ export function ProviderRow({
           ) : null}
         </View>
         <View style={{ flex: 1, gap: row.textGap }}>
-          <Text
-            numberOfLines={1}
-            style={[
-              typography.heading,
-              { fontSize: row.nameFontSize, lineHeight: row.nameLineHeight, color: colors.text },
-            ]}
-          >
-            {summary.name}
-          </Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: row.metaGap }}>
+            <Text
+              numberOfLines={1}
+              style={[
+                typography.heading,
+                {
+                  flex: 1,
+                  fontSize: row.nameFontSize,
+                  lineHeight: row.nameLineHeight,
+                  color: colors.text,
+                },
+              ]}
+            >
+              {summary.name}
+            </Text>
+            <FavouriteButton providerId={provider.id} name={summary.name} />
+          </View>
           <View
             style={{
               flexDirection: 'row',
