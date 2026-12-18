@@ -3,7 +3,7 @@ import { Text, View } from 'react-native';
 
 import { FormError } from '@/components/auth/FormError';
 import { LoginHero } from '@/components/auth/LoginHero';
-import { authStrings } from '@/components/auth/strings';
+import { authStrings, resetStrings } from '@/components/auth/strings';
 import { useLoginForm } from '@/components/auth/useLoginForm';
 import { Button, Screen, TextField } from '@/components/ui';
 import { minTouchTarget, useTheme } from '@/lib/theme';
@@ -46,6 +46,20 @@ export default function LoginScreen() {
           textContentType="password"
           {...form.fieldProps('password')}
         />
+        <Link
+          href="/forgot-password"
+          accessibilityRole="link"
+          style={[
+            typography.bodyStrong,
+            {
+              color: colors.text,
+              alignSelf: 'flex-end',
+              paddingVertical: (minTouchTarget - typography.bodyStrong.lineHeight) / 2,
+            },
+          ]}
+        >
+          {resetStrings.link}
+        </Link>
         <FormError message={form.formError} />
         <Button
           label={authStrings.loginSubmit}

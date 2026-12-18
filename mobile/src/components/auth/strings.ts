@@ -44,6 +44,30 @@ export const authStrings = {
   close: 'Fermer',
 } as const;
 
+// The "forgot password" screen: email, code, new password.
+export const resetStrings = {
+  link: 'Mot de passe oublié ?',
+  emailTitle: 'Mot de passe oublié',
+  emailLead: 'Entrez votre e-mail : nous vous envoyons un code à 6 chiffres.',
+  sendCode: 'Envoyer le code',
+  codeTitle: 'Entrez le code',
+  codeLead: (email: string) =>
+    `Si un compte existe pour ${email}, un code vient de lui être envoyé. Il est valable 15 minutes.`,
+  codeLabel: 'Code à 6 chiffres',
+  continue: 'Continuer',
+  incomplete: 'Entrez les 6 chiffres du code',
+  invalidCode: 'Code incorrect ou expiré. Vérifiez-le ou demandez-en un nouveau.',
+  resend: 'Renvoyer le code',
+  resendIn: (seconds: number) => `Renvoyer le code dans ${seconds} s`,
+  resent: 'Si un compte existe, un nouveau code a été envoyé.',
+  tooMany: 'Trop d’essais. Réessayez dans quelques minutes.',
+  passwordTitle: 'Nouveau mot de passe',
+  passwordLead: 'Choisissez-le, puis vous serez connecté.',
+  passwordLabel: 'Nouveau mot de passe',
+  save: 'Enregistrer',
+  done: 'Mot de passe modifié.',
+} as const;
+
 // The banner that asks for the code sent by email (VerifyEmailBanner).
 export const verifyStrings = {
   title: 'Vérifiez votre e-mail',

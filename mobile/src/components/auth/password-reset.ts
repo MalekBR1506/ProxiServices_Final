@@ -1,0 +1,81 @@
+import { api, ApiError } from '@/lib/api';
+import { isUser } from '@/lib/session';
+
+import type { AuthAnswer } from './requests';
+import { authErrors, authRequestErrors, resetStrings } from './strings';
+
+// Forgot password (docs/api-contract.md, "Forgot password" and "Reset password"): the email gets a
+// 6-digit code, then the code and the new password are sent together. No route checks the code alone,
+// so a wrong code is only known when the new password is sent.
+
+// The app waits this long before it offers "Renvoyer le code" (the server also limits it: 5 requests
+// in 15 minutes).
+export const RESET_RESEND_SECONDS = 60;
+
+export type ResetStep = 'email' | 'code' | 'password';
+
+// The step a "back" goes to, or null to leave the screen.
+export function previousStep(step: ResetStep): ResetStep | null {
+  if (step === 'password') return 'code';
+  return step === 'code' ? 'email' : null;
+}
+
+// Seconds left before the deadline, never below 0. Counted from the clock and not from the ticks:
+// timers stop while the user is away reading the email.
+export function secondsUntil(deadline: number, now: number): number {
+  return Math.max(0, Math.ceil((deadline - now) / 1000));
+}
+
+export async function forgotPasswordRequest(email: string): Promise<void> {
+  // French until the app has its languages (R9).
+  await api.post('/api/auth/forgot-password', { email: email.trim(), language: 'fr' });
+}
+
+export async function resetPasswordRequest(
+  email: string,
+  code: string,
+  newPassword: string,
+): Promise<AuthAnswer> {
+  const answer = await api.post<{ token?: unknown; user?: unknown }>('/api/auth/reset-password', {
+    email: email.trim(),
+    code,
+    newPassword,
+  });
+  if (typeof answer.token !== 'string' || !isUser(answer.user)) {
+    throw new ApiError({
+      status: 200,
+      code: 'INVALID_RESPONSE',
+      message: 'Unexpected answer of the server',
+    });
+  }
+  return { token: answer.token, user: answer.user };
+}
+
+// What to show after a failed request, and on which step. `field` means under the field of that step;
+// otherwise the message goes above the button. Without `step` the user stays where they are.
+export type ResetFailure = Readonly<{ step?: ResetStep; message: string; field: boolean }>;
+
+export function describeResetFailure(error: unknown): ResetFailure {
+  const general = (message: string): ResetFailure => ({ message, field: false });
+  if (!(error instanceof ApiError)) return general(authRequestErrors.generic);
+
+  switch (error.code) {
+    case 'INVALID_CODE':
+      return { step: 'code', message: resetStrings.invalidCode, field: true };
+    case 'RATE_LIMITED':
+      return general(resetStrings.tooMany);
+    case 'VALIDATION_ERROR':
+      if (error.fields && 'email' in error.fields) {
+        return { step: 'email', message: authErrors.email.invalid, field: true };
+      }
+      if (error.fields && 'newPassword' in error.fields) {
+        return { step: 'password', message: authRequestErrors.field.password, field: true };
+      }
+      return general(authRequestErrors.generic);
+    case 'NETWORK_ERROR':
+    case 'NO_API_URL':
+      return general(authRequestErrors.network);
+    default:
+      return general(authRequestErrors.generic);
+  }
+}
