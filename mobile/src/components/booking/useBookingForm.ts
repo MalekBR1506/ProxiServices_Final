@@ -1,3 +1,4 @@
+import { useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Keyboard } from 'react-native';
 
@@ -17,6 +18,7 @@ export function useBookingForm(
   strings: BookingStrings,
 ) {
   const toast = useToast();
+  const router = useRouter();
   const [serviceId, setServiceId] = useState(initial.serviceId);
   const [day, setDay] = useState<Date | null>(null);
   const [time, setTime] = useState<Time | null>(null);
@@ -44,6 +46,8 @@ export function useBookingForm(
       await api.post('/api/bookings', body);
       setStatus('sent');
       toast.show(strings.sent);
+      // The form is replaced: going back can not show it again. The toast stays over the new screen.
+      router.replace('/bookings');
     } catch (error) {
       const { fields, failure } = readSubmitError(error);
       setServerErrors(fields);
