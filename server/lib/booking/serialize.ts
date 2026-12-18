@@ -70,7 +70,8 @@ export type BookingObject = {
   acceptedAt: string | null;
   startedAt: string | null;
   completedAt: string | null;
-  client: { id: string; name: string; phone: string };
+  // The phone of the client is null until the provider has accepted the booking.
+  client: { id: string; name: string; phone: string | null };
   provider: { id: string; name: string; phone: string; ratingAvg: number; ratingCount: number };
   service: {
     id: string;
@@ -87,6 +88,9 @@ const iso = (date: Date | null): string | null => (date ? date.toISOString() : n
 // Prices are in Tunisian dinars with three decimals, sent as strings so that no precision is lost.
 const price = (value: Prisma.Decimal | null): string | null => (value ? value.toFixed(3) : null);
 
+// The statuses of a booking the provider has accepted and that still goes on, or is done.
+const SHOWS_CLIENT_PHONE: readonly BookingStatus[] = ['ACCEPTED', 'IN_PROGRESS', 'COMPLETED'];
+
 export function serializeBooking(row: BookingRow): BookingObject {
   return {
     id: row.id,
@@ -99,7 +103,11 @@ export function serializeBooking(row: BookingRow): BookingObject {
     acceptedAt: iso(row.acceptedAt),
     startedAt: iso(row.startedAt),
     completedAt: iso(row.completedAt),
-    client: { id: row.client.id, name: row.client.name, phone: row.client.phone },
+    client: {
+      id: row.client.id,
+      name: row.client.name,
+      phone: SHOWS_CLIENT_PHONE.includes(row.status) ? row.client.phone : null,
+    },
     provider: {
       id: row.provider.id,
       name: row.provider.user.name,
