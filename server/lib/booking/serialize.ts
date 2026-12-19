@@ -1,4 +1,5 @@
 import type { BookingStatus, Prisma } from '@/app/generated/prisma/client';
+import { reviewSelect, serializeReview, type ReviewObject } from '@/lib/review/serialize';
 
 // The booking object of docs/api-contract.md ("The booking object"), shared by the booking routes.
 
@@ -26,6 +27,7 @@ export const bookingSelect = {
     },
   },
   service: { select: { id: true, title: true, priceMin: true, priceMax: true } },
+  review: { select: reviewSelect },
 } satisfies Prisma.BookingSelect;
 
 export type BookingRow = Prisma.BookingGetPayload<{ select: typeof bookingSelect }>;
@@ -57,6 +59,7 @@ export const bookingWithPartiesSelect = {
     },
   },
   service: { select: { id: true, title: true, priceMin: true, priceMax: true } },
+  review: { select: reviewSelect },
 } satisfies Prisma.BookingSelect;
 
 export type BookingObject = {
@@ -78,8 +81,8 @@ export type BookingObject = {
     priceMin: string | null;
     priceMax: string | null;
   } | null;
-  // Always null for now: the review (and its photos) is added with the reviews task (I17).
-  review: null;
+  // null while the client has not reviewed the booking.
+  review: ReviewObject | null;
 };
 
 const iso = (date: Date | null): string | null => (date ? date.toISOString() : null);
@@ -115,6 +118,6 @@ export function serializeBooking(row: BookingRow): BookingObject {
           priceMax: price(row.service.priceMax),
         }
       : null,
-    review: null,
+    review: row.review ? serializeReview(row.review) : null,
   };
 }
