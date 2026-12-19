@@ -1021,6 +1021,8 @@ local notifications.
 | `BOOKING_EXPIRED`   | Client   | Nobody answered in time         |
 | `REVIEW_RECEIVED`   | Provider | The client posts a review       |
 
+`data` holds `bookingId`; `REVIEW_RECEIVED` also holds `providerId`, the profile that was reviewed.
+
 The app builds the translated text from `type`. `title` and `body` are a French fallback.
 
 ### List my notifications

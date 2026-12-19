@@ -1,5 +1,6 @@
 import Feather from '@expo/vector-icons/Feather';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useEffect } from 'react';
 import { Linking, I18nManager, Pressable, Text, View } from 'react-native';
 
 import { BookingActions } from '@/components/bookings/BookingActions';
@@ -77,6 +78,15 @@ export default function BookingDetailScreen() {
 
   const goBack = () =>
     router.canGoBack() ? router.back() : router.replace(isProvider ? '/requests' : '/bookings');
+
+  // A booking that is gone (an old notification for example): back to the list, with a word.
+  const gone = detail.state.status === 'error' && detail.state.errorCode === 'NOT_FOUND';
+  const { show } = toast;
+  useEffect(() => {
+    if (!gone) return;
+    show(detailErrorMessage('NOT_FOUND'), 'error');
+    router.replace(isProvider ? '/requests' : '/bookings');
+  }, [gone, isProvider, router, show]);
 
   const open = async (url: string | null) => {
     if (url === null) return;
@@ -273,7 +283,7 @@ export default function BookingDetailScreen() {
       <ErrorState
         message={detailErrorMessage(detail.state.errorCode)}
         code={detail.state.errorCode}
-        onRetry={detail.state.errorCode === 'NOT_FOUND' ? undefined : detail.retry}
+        onRetry={gone ? undefined : detail.retry}
       />
     );
   } else {

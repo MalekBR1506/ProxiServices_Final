@@ -1,4 +1,7 @@
 import type Feather from '@expo/vector-icons/Feather';
+import type { Href } from 'expo-router';
+
+import { bookingDetailHref } from './booking-detail';
 
 // The in-app notifications (docs/api-contract.md, "Notifications"): types of the answers of
 // GET /api/notifications and PATCH /api/notifications/{id}/read, and the pure helpers of the screen and
@@ -13,8 +16,8 @@ export type AppNotification = {
   // French fallback text written by the server.
   title: string;
   body: string;
-  // { bookingId } for the booking and review events.
-  data: { bookingId?: string } | null;
+  // { bookingId } for the booking and review events, plus { providerId } for a review.
+  data: { bookingId?: string; providerId?: string } | null;
   // ISO date, or null while the notification is unread.
   readAt: string | null;
   createdAt: string;
@@ -78,12 +81,15 @@ export function notificationBookingId(item: Pick<AppNotification, 'data'>): stri
   return typeof id === 'string' && id.length > 0 ? id : null;
 }
 
-// The screen a tap opens, or null when there is none yet. The booking detail screen (/booking/[id]) is
-// built in I8 (PR #96) and does not exist on this branch (a typed route to it would not compile), so
-// until it is merged a tap only marks the notification as read. Once it is there, take the item and
-// return `/booking/${notificationBookingId(item)}` here (one line).
-export function notificationHref(): null {
-  return null;
+// The screen a tap opens: the profile of the provider for a new review, else the booking (the same
+// screen for the client and for the provider). null when the notification is about nothing.
+export function notificationHref(item: Pick<AppNotification, 'type' | 'data'>): Href | null {
+  const providerId = item.data?.providerId;
+  if (item.type === 'REVIEW_RECEIVED' && typeof providerId === 'string' && providerId !== '') {
+    return { pathname: '/provider/[id]', params: { id: providerId } };
+  }
+  const bookingId = notificationBookingId(item);
+  return bookingId === null ? null : bookingDetailHref(bookingId);
 }
 
 // ---------- The tab badge ----------

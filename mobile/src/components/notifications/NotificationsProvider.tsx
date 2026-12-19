@@ -8,18 +8,29 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { useRouter } from 'expo-router';
 import { AppState } from 'react-native';
 
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
-import { prepareLocalNotifications, showLocalNotifications } from '@/lib/local-notifications';
+import {
+  onLocalNotificationTap,
+  prepareLocalNotifications,
+  showLocalNotifications,
+} from '@/lib/local-notifications';
 import {
   alertsFor,
   collectNew,
   POLL_INTERVAL_MS,
   POLL_TIMEOUT_MS,
+  tappedNotification,
 } from '@/lib/notification-alerts';
-import { notificationsPath, type NotificationsPage } from '@/lib/notifications';
+import {
+  notificationHref,
+  notificationsPath,
+  readPath,
+  type NotificationsPage,
+} from '@/lib/notifications';
 
 // The number of unread notifications of the logged-in user, shared by the tab badge and the
 // notifications screen:  const { unreadCount, arrivals, setUnreadCount, adjustUnread } = useUnread();
@@ -48,6 +59,7 @@ export function useUnread(): UnreadValue {
 
 export function NotificationsProvider({ children }: Readonly<{ children: ReactNode }>) {
   const { token } = useAuth();
+  const router = useRouter();
   const [unreadCount, setCount] = useState(0);
   const [arrivals, setArrivals] = useState(0);
   // The count of an answer that is older than a newer change is dropped.
@@ -120,6 +132,22 @@ export function NotificationsProvider({ children }: Readonly<{ children: ReactNo
       subscription.remove();
     };
   }, [token]);
+
+  // A tap on an alert of the phone does what a tap in the list does: mark as read, and open.
+  useEffect(() => {
+    if (!token) return;
+    return onLocalNotificationTap((data) => {
+      const tapped = tappedNotification(data);
+      if (tapped === null) return;
+      api.patch(readPath(tapped.id)).then(
+        () => adjustUnread(-1),
+        // It stays unread: the next check keeps the badge right.
+        () => undefined,
+      );
+      const href = notificationHref(tapped);
+      if (href !== null) router.push(href);
+    });
+  }, [token, router, adjustUnread]);
 
   const value = useMemo(
     () => ({ unreadCount, arrivals, setUnreadCount, adjustUnread }),

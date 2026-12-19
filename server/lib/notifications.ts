@@ -154,9 +154,12 @@ export function notifyReviewReceived(
   review: { bookingId: string; rating: number },
   clientName: string,
   providerUserId: string,
+  // The id of the provider PROFILE: the app opens it to show the review.
+  providerId: string,
 ) {
   const { title, body } = reviewNotificationText(clientName, review.rating);
   return notify(db, providerUserId, 'REVIEW_RECEIVED', title, body, {
     bookingId: review.bookingId,
+    providerId,
   });
 }

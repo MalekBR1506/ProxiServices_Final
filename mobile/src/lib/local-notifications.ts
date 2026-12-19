@@ -36,6 +36,16 @@ export async function prepareLocalNotifications(): Promise<void> {
   }
 }
 
+// Calls `onTap` with the data of an alert the user taps. Returns the function that stops listening.
+export function onLocalNotificationTap(
+  onTap: (data: Record<string, unknown> | undefined) => void,
+): () => void {
+  const subscription = Notifications.addNotificationResponseReceivedListener((response) => {
+    onTap(response.notification.request.content.data);
+  });
+  return () => subscription.remove();
+}
+
 // Shows each alert now. Does nothing without the permission.
 export async function showLocalNotifications(alerts: readonly LocalAlert[]): Promise<void> {
   try {

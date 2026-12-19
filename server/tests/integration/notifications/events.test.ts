@@ -109,7 +109,11 @@ describe('notifications of the booking events (real database)', () => {
       'BOOKING_COMPLETED',
     ]);
     for (const item of [...forProvider, ...forClient]) {
-      expect(item.data).toEqual({ bookingId });
+      expect(item.data).toEqual(
+        item.type === 'REVIEW_RECEIVED'
+          ? { bookingId, providerId: world.profile.id }
+          : { bookingId },
+      );
       expect(item.readAt).toBeNull();
       expect(item.title).not.toBe('');
       expect(item.body).not.toBe('');

@@ -14,8 +14,8 @@ const MARK_FAILED = 'Impossible de marquer la notification comme lue. Réessayez
 const MARK_ALL_FAILED = 'Impossible de tout marquer comme lu. Réessayez.';
 
 // The notifications tab of the client and of the provider (GET /api/notifications). Unread ones are in
-// bold; a tap marks the notification as read (the tab badge goes down at once) and opens the booking
-// when there is a screen for it (lib/notifications.ts, notificationHref).
+// bold; a tap marks the notification as read (the tab badge goes down at once) and opens what it is
+// about (lib/notifications.ts, notificationHref).
 export function NotificationsScreen() {
   const router = useRouter();
   const toast = useToast();
@@ -31,10 +31,9 @@ export function NotificationsScreen() {
   }, [markAllRead, toast]);
   const onPressItem = useCallback(
     async (item: AppNotification) => {
-      const href = notificationHref();
-      const ok = await markRead(item.id);
-      if (!ok) toast.show(MARK_FAILED, 'error');
-      else if (href) router.push(href);
+      const href = notificationHref(item);
+      if (href !== null) router.push(href);
+      if (!(await markRead(item.id))) toast.show(MARK_FAILED, 'error');
     },
     [markRead, router, toast],
   );
