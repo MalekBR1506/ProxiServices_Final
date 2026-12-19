@@ -11,9 +11,10 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { dur, ease, spring, useReduceMotion } from '@/lib/motion';
+import { tabBarBottom, tabBarClearance } from '@/lib/tab-bar';
 import { useTheme } from '@/lib/theme';
 
-import { useTabBarHidden } from './tab-bar-scroll';
+import { useReportTabBarHeight, useTabBarHeight, useTabBarHidden } from './tab-bar-scroll';
 
 // The floating pill of the Atelier design (docs/design/screens/02-home.png): the active tab is a
 // pill with icon + label, the others are icon only. Its colours come from theme.tabBar.light / .dark.
@@ -162,22 +163,26 @@ function TabItem({
   );
 }
 
-// Bottom padding a screen needs so its last content is not hidden behind the floating bar.
+// Bottom padding a screen needs so its last content is not hidden behind the floating bar: the real
+// height of the bar (measured by FloatingTabBar), where the bar sits, and a small gap. Before the bar is
+// measured, and outside the tabs, the height the theme expects is used (lib/tab-bar.ts).
 export function useTabBarClearance(): number {
   const { tabBar, spacing } = useTheme();
   const insets = useSafeAreaInsets();
-  return (
-    Math.max(insets.bottom, tabBar.bottomOffset) +
-    tabBar.itemHeight +
-    tabBar.padding * 2 +
-    spacing.lg
-  );
+  const measuredHeight = useTabBarHeight();
+  return tabBarClearance({
+    measuredHeight,
+    insetBottom: insets.bottom,
+    metrics: tabBar,
+    gap: spacing.lg,
+  });
 }
 
 export function FloatingTabBar({ state, descriptors, emitter, navigateToTab }: BottomTabBarProps) {
   const { radius, shadows, tabBar, tabBarColors } = useTheme();
   const insets = useSafeAreaInsets();
   const reduceMotion = useReduceMotion();
+  const reportHeight = useReportTabBarHeight();
   const sharedHidden = useTabBarHidden();
   const fallbackHidden = useSharedValue(0);
   const hidden = sharedHidden ?? fallbackHidden;
@@ -201,7 +206,13 @@ export function FloatingTabBar({ state, descriptors, emitter, navigateToTab }: B
   return (
     <Animated.View
       pointerEvents="box-none"
-      style={[styles.wrapper, { bottom: Math.max(insets.bottom, tabBar.bottomOffset) }, hideStyle]}
+      style={[
+        styles.wrapper,
+        { bottom: tabBarBottom(insets.bottom, tabBar.bottomOffset) },
+        hideStyle,
+      ]}
+      // The real height of the bar, for useTabBarClearance (the screens keep that room free).
+      onLayout={(event) => reportHeight?.(Math.ceil(event.nativeEvent.layout.height))}
     >
       <View
         style={[
