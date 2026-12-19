@@ -76,40 +76,48 @@ docs/                      database, API contract, bookings, chatbot, design (do
 scripts/                   commit-message check, skills sync, tracker issues
 ```
 
-## Run the server
+## Set up from zero
 
-Requirements: Node 24 LTS and npm. We all use Node 24 LTS (`nvm use` / nvm-windows; the version is
-pinned in `.nvmrc`).
+Follow the sections in this order: install, database, server, then the app.
 
-```bash
-cd server
-cp .env.example .env     # on Windows cmd: copy .env.example .env
-npm install
-npx next dev -H 0.0.0.0
-```
-
-`-H 0.0.0.0` makes the API reachable from your phone, not only from your laptop. Fill in `.env`
-with your own values (never commit it): `DATABASE_URL` and a `JWT_SECRET` of at least 32
-characters. `GET /api/health` answers without the database, but every other route needs it: set it
-up first (next section).
-
-Check it works:
+You need [Git](https://git-scm.com/), Node 24 LTS with npm (pinned in `.nvmrc`: `nvm use`, or
+nvm-windows), [XAMPP](https://www.apachefriends.org/) and **Expo Go** on your phone.
 
 ```bash
-curl http://localhost:3000/api/health
-# {"ok":true}
+git clone https://github.com/MalekBR1506/ProxiServices_Final.git
+cd ProxiServices_Final
+npm install              # at the root: activates the git hooks
+cd server && npm install && cd ..
+cd mobile && npm install && cd ..
 ```
 
 ## Database (XAMPP)
 
-1. Install XAMPP and start **MySQL** in the XAMPP Control Panel.
-2. Open <http://localhost/phpmyadmin> and run:
+1. Start **MySQL** in the XAMPP Control Panel. It must show port `3306`.
+2. Open <http://localhost/phpmyadmin>, go to the **SQL** tab and run:
    `CREATE DATABASE proxiservice CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;`
-3. In `server/`, copy `.env.example` to `.env`, run `npm install` (it generates the Prisma client
-   automatically; `npx prisma generate` is the manual fallback), then run `npx prisma migrate dev`
-   and `npx prisma db seed` (demo accounts and sample data, local development only).
+3. Create the server's environment file:
 
-Full steps and troubleshooting (port 3306 busy, MySQL not starting): [docs/database.md](docs/database.md).
+   ```bash
+   cd server
+   cp .env.example .env   # on Windows cmd: copy .env.example .env
+   ```
+
+4. In `server/.env`, keep `DATABASE_URL` as it is for XAMPP, and replace `JWT_SECRET` with your own
+   value. This prints one:
+
+   ```bash
+   node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
+   ```
+
+5. Still in `server/`, create the tables, then add the demo data:
+
+   ```bash
+   npx prisma migrate deploy
+   npx prisma db seed
+   ```
+
+Troubleshooting (port 3306 busy, MySQL not starting): [docs/database.md](docs/database.md).
 
 ### Demo accounts (seed)
 
@@ -125,7 +133,35 @@ sample bookings and reviews, and these accounts. The password of every account i
 The seed can run twice without creating duplicates. Local development only: these passwords are
 public, never seed a production database.
 
+## Run the server
+
+```bash
+cd server
+npx next dev -H 0.0.0.0
+```
+
+`-H 0.0.0.0` makes the API reachable from your phone, not only from your laptop. Keep this terminal
+open.
+
+Check it works, in another terminal:
+
+```bash
+curl http://localhost:3000/api/health
+# {"ok":true}
+```
+
+`/api/health` answers even without the database. To check the database too, log in with a demo
+account (on Windows PowerShell, use Git Bash for this command):
+
+```bash
+curl -X POST http://localhost:3000/api/auth/login -H "Content-Type: application/json" \
+  -d '{"email":"client@proxiservice.tn","password":"Demo1234"}'
+# {"token":"...","user":{...}}
+```
+
 ## Run the app with Expo Go
+
+Keep the server running (previous section), then:
 
 1. Install **Expo Go** on your phone (Android: Play Store, iPhone: App Store).
 2. Put your phone and your laptop on the **same Wi-Fi**.
@@ -141,12 +177,15 @@ public, never seed a production database.
    Edit `mobile/.env` and set `EXPO_PUBLIC_API_URL="http://<your-laptop-wifi-ip>:3000"`. Do not use
    `localhost`: on the phone it points to the phone itself.
 
-5. Start it and scan the QR code (Expo Go on Android, the Camera app on iPhone):
+5. Start it (still in `mobile/`) and scan the QR code (Expo Go on Android, the Camera app on
+   iPhone):
 
    ```bash
-   npm install
    npx expo start
    ```
+
+The laptop's IP changes from one Wi-Fi to another. When it does, update `mobile/.env` and restart
+with `npx expo start -c`.
 
 If the phone cannot connect, use a tunnel instead: `npx expo start --tunnel` (Expo asks to install
 `@expo/ngrok` the first time).
@@ -163,6 +202,37 @@ warns that `expo-notifications` is not fully supported: that is about remote pus
 
 **Remote push** (a notification while the app is closed) needs a development build. It is out of
 scope.
+
+## Environment variables
+
+Each `.env` file is local and never committed. Copy it from the `.env.example` next to it.
+
+### Server: `server/.env`
+
+| Variable       | Required          | What it does                                                                                   |
+| -------------- | ----------------- | ---------------------------------------------------------------------------------------------- |
+| `DATABASE_URL` | Yes               | Address of the MariaDB database. XAMPP default: `mysql://root:@localhost:3306/proxiservice`.   |
+| `JWT_SECRET`   | Yes               | Signs the login tokens (valid 7 days). At least 32 characters. Changing it logs everybody out. |
+| `LLM_API_KEY`  | No (not used yet) | Key of the AI provider of the chatbot, which is not on `develop` yet. Leave it empty.          |
+
+### App: `mobile/.env`
+
+Everything starting with `EXPO_PUBLIC_` is bundled into the app and readable by anyone who has it:
+never put a secret there. Restart with `npx expo start -c` after a change.
+
+| Variable                 | Required | What it does                                                                                                                                         |
+| ------------------------ | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `EXPO_PUBLIC_API_URL`    | Yes      | Address of the API: `http://<your-laptop-wifi-ip>:3000`.                                                                                             |
+| `EXPO_PUBLIC_DEV_LOCALE` | No       | Development only: forces the language (`fr`, `ar` or `en`). In Expo Go it changes the text, not the right-to-left layout: use a phone set to Arabic. |
+
+### Integration tests: `server/.env.test`
+
+Only needed for `npm run test:integration` (see [Tests](#tests)).
+
+| Variable       | Required | What it does                                                                          |
+| -------------- | -------- | ------------------------------------------------------------------------------------- |
+| `DATABASE_URL` | Yes      | A **separate** database whose name ends in `_test`. The tests delete every row in it. |
+| `JWT_SECRET`   | Yes      | A made-up secret of at least 32 characters, only for the tests.                       |
 
 ## Tests
 
