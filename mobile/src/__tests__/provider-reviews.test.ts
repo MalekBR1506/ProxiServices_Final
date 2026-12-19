@@ -16,7 +16,9 @@ const review = (id: string): ProviderReview => ({
 
 describe('the pages of reviews', () => {
   it('asks the public route for one page of the provider', () => {
-    expect(reviewsPath('a b', 2)).toBe(`/api/providers/a%20b/reviews?page=2&limit=${REVIEWS_PAGE}`);
+    expect(reviewsPath('a b', 'best', 2)).toBe(
+      `/api/providers/a%20b/reviews?sort=best&page=2&limit=${REVIEWS_PAGE}`,
+    );
   });
 
   it('adds the next page at the end and never shows a review twice', () => {

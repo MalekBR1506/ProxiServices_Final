@@ -7,6 +7,8 @@ import { I18nManager } from 'react-native';
 
 import type { ProviderCategory, ProviderService } from '@/lib/providers';
 
+import type { ReviewSort } from './reviews';
+
 export type ProviderLocale = 'fr' | 'ar' | 'en';
 
 // 'ar-TN' -> 'ar', 'en-US' -> 'en', 'fr-FR' and anything else -> 'fr' (French is the default).
@@ -52,6 +54,7 @@ export type ProviderStrings = {
   noReviews: string;
   noReviewsHint: string;
   // The paginated list of reviews.
+  reviewSort: (sort: ReviewSort) => string;
   moreReviews: string;
   reviewsLoading: string;
   reviewsError: string;
@@ -168,6 +171,8 @@ export const providerStringsByLocale: Record<ProviderLocale, ProviderStrings> = 
     reviewsTitle: "Ce qu'en disent les voisins",
     noReviews: "Pas encore d'avis",
     noReviewsHint: 'Les avis des clients apparaîtront ici après les premières interventions.',
+    reviewSort: (sort) =>
+      ({ recent: 'Plus récents', best: 'Meilleures notes', worst: 'Moins bonnes' })[sort],
     moreReviews: 'Voir plus',
     reviewsLoading: 'Chargement des avis',
     reviewsError: 'Impossible de charger les avis.',
@@ -221,6 +226,8 @@ export const providerStringsByLocale: Record<ProviderLocale, ProviderStrings> = 
     reviewsTitle: 'What neighbours say',
     noReviews: 'No reviews yet',
     noReviewsHint: 'Client reviews will appear here after the first jobs.',
+    reviewSort: (sort) =>
+      ({ recent: 'Newest', best: 'Highest rated', worst: 'Lowest rated' })[sort],
     moreReviews: 'See more',
     reviewsLoading: 'Loading the reviews',
     reviewsError: 'The reviews could not be loaded.',
@@ -263,6 +270,8 @@ export const providerStringsByLocale: Record<ProviderLocale, ProviderStrings> = 
     reviewsTitle: 'ماذا يقول الجيران',
     noReviews: 'لا توجد تقييمات بعد',
     noReviewsHint: 'ستظهر تقييمات العملاء هنا بعد الخدمات الأولى.',
+    reviewSort: (sort) =>
+      ({ recent: 'الأحدث', best: 'الأعلى تقييمًا', worst: 'الأقل تقييمًا' })[sort],
     moreReviews: 'عرض المزيد',
     reviewsLoading: 'جارٍ تحميل التقييمات',
     reviewsError: 'تعذّر تحميل التقييمات.',
