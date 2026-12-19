@@ -163,3 +163,11 @@ describe('reportIdSchema', () => {
     expect(reportIdSchema.safeParse('x'.repeat(65)).success).toBe(false);
   });
 });
+
+describe('reportStatusSchema: a note of only spaces', () => {
+  it('counts as no note, so the previous one is kept', () => {
+    expect(
+      reportStatusSchema.parse({ status: 'RESOLVED', adminNote: '   ' }).adminNote,
+    ).toBeUndefined();
+  });
+});

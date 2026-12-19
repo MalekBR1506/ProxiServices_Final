@@ -100,7 +100,12 @@ export const reportStatusSchema = z.object({
     error: (issue) =>
       issue.input === undefined ? 'Required' : 'Must be IN_REVIEW, RESOLVED or REJECTED',
   }),
-  adminNote: text().trim().max(NOTE_MAX, `Must be at most ${NOTE_MAX} characters`).optional(),
+  // A note of only spaces is no note: the previous one is kept.
+  adminNote: text()
+    .trim()
+    .max(NOTE_MAX, `Must be at most ${NOTE_MAX} characters`)
+    .transform((note) => note || undefined)
+    .optional(),
 });
 
 export type ReportStatusInput = z.infer<typeof reportStatusSchema>;
