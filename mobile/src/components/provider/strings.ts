@@ -51,6 +51,10 @@ export type ProviderStrings = {
   reviewsTitle: string;
   noReviews: string;
   noReviewsHint: string;
+  // The paginated list of reviews.
+  moreReviews: string;
+  reviewsLoading: string;
+  reviewsError: string;
   // "4,7 out of 5" for screen readers, "5 stars" for a bar, and a review date.
   ratingOutOf: (rating: string) => string;
   starsLabel: (stars: number) => string;
@@ -164,6 +168,9 @@ export const providerStringsByLocale: Record<ProviderLocale, ProviderStrings> = 
     reviewsTitle: "Ce qu'en disent les voisins",
     noReviews: "Pas encore d'avis",
     noReviewsHint: 'Les avis des clients apparaîtront ici après les premières interventions.',
+    moreReviews: 'Voir plus',
+    reviewsLoading: 'Chargement des avis',
+    reviewsError: 'Impossible de charger les avis.',
     ratingOutOf: (rating) => `${rating} sur 5`,
     starsLabel: (stars) => (stars > 1 ? `${stars} étoiles` : `${stars} étoile`),
     months: [
@@ -214,6 +221,9 @@ export const providerStringsByLocale: Record<ProviderLocale, ProviderStrings> = 
     reviewsTitle: 'What neighbours say',
     noReviews: 'No reviews yet',
     noReviewsHint: 'Client reviews will appear here after the first jobs.',
+    moreReviews: 'See more',
+    reviewsLoading: 'Loading the reviews',
+    reviewsError: 'The reviews could not be loaded.',
     ratingOutOf: (rating) => `${rating} out of 5`,
     starsLabel: (stars) => (stars === 1 ? '1 star' : `${stars} stars`),
     months: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
@@ -253,6 +263,9 @@ export const providerStringsByLocale: Record<ProviderLocale, ProviderStrings> = 
     reviewsTitle: 'ماذا يقول الجيران',
     noReviews: 'لا توجد تقييمات بعد',
     noReviewsHint: 'ستظهر تقييمات العملاء هنا بعد الخدمات الأولى.',
+    moreReviews: 'عرض المزيد',
+    reviewsLoading: 'جارٍ تحميل التقييمات',
+    reviewsError: 'تعذّر تحميل التقييمات.',
     ratingOutOf: (rating) => `${rating} من 5`,
     starsLabel: (stars) => (stars === 1 ? 'نجمة واحدة' : stars === 2 ? 'نجمتان' : `${stars} نجوم`),
     months: [

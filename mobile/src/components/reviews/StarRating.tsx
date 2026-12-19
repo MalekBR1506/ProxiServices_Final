@@ -9,11 +9,13 @@ type StarRatingProps = Readonly<{
   value: number;
   // With onChange the stars are buttons, without it the rating is only shown.
   onChange?: (rating: number) => void;
+  // Smaller stars, for a read-only rating inside a card.
+  compact?: boolean;
 }>;
 
 // The five stars of a rating, editable or read-only. A filled or an outlined star, so the rating is not
 // shown by the colour alone.
-export function StarRating({ value, onChange }: StarRatingProps) {
+export function StarRating({ value, onChange, compact = false }: StarRatingProps) {
   const { colors, spacing } = useTheme();
   const filled = filledStars(value);
 
@@ -35,7 +37,7 @@ export function StarRating({ value, onChange }: StarRatingProps) {
         style={{ flexDirection: 'row', alignSelf: 'flex-start', gap: spacing.xs }}
       >
         {RATINGS.map((rating) => (
-          <View key={rating}>{star(rating, spacing.xl)}</View>
+          <View key={rating}>{star(rating, compact ? spacing.lg : spacing.xl)}</View>
         ))}
       </View>
     );
