@@ -13,6 +13,7 @@ export const NOTIFICATION_TYPES = [
   'BOOKING_STARTED',
   'BOOKING_COMPLETED',
   'BOOKING_CANCELLED',
+  'BOOKING_EXPIRED',
   'REVIEW_RECEIVED',
   'REPORT_STATUS_CHANGED',
   'MESSAGE_RECEIVED',
@@ -95,6 +96,11 @@ export function bookingNotificationText(
       return { title: 'Travail terminé', body: `${names.provider} a terminé le travail.` };
     case 'BOOKING_CANCELLED':
       return { title: 'Réservation annulée', body: `${client} a annulé la réservation.` };
+    case 'BOOKING_EXPIRED':
+      return {
+        title: 'Demande expirée',
+        body: `${names.provider} n'a pas répondu à temps. Réservez un autre prestataire.`,
+      };
   }
 }
 
@@ -176,6 +182,12 @@ export function notifyMessageReceived(
     `Nouveau message de ${sender}`,
     { bookingId: booking.id },
   );
+}
+
+// A request that nobody answered in time: tell the client.
+export function notifyBookingExpired(db: NotificationDb, booking: BookingParties) {
+  const { title, body } = bookingNotificationText('BOOKING_EXPIRED', names(booking));
+  return notify(db, booking.clientId, 'BOOKING_EXPIRED', title, body, { bookingId: booking.id });
 }
 
 // A client reviewed a booking: tell the provider.
