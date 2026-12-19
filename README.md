@@ -51,6 +51,11 @@ Anything marked _(planned)_ below is not in the repo yet.
 | CI/CD  | GitHub Actions; deployment (server on Vercel, app via EAS Update) _(planned)_ |
 | Style  | Prettier + ESLint in both folders                                             |
 
+## Architecture
+
+App (Expo Go) ↔ API (Next.js) ↔ MariaDB. The component and database diagrams are in
+[docs/architecture.md](docs/architecture.md).
+
 ## Folder structure
 
 ```
