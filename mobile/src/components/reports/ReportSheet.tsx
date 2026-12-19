@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Keyboard, ScrollView, Text, View } from 'react-native';
 
 import { Badge, Button, Sheet, TextField, useToast } from '@/components/ui';
 import { ApiError } from '@/lib/api';
@@ -65,6 +65,7 @@ function Body({
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState<RequestableStatus | null>(null);
   const [error, setError] = useState('');
+  const keyboardHeight = useKeyboardHeight();
 
   const look = describeStatus(report.status);
   const actions = nextActions(report.status);
@@ -84,60 +85,85 @@ function Body({
   };
 
   return (
-    <View style={{ gap: spacing.lg }}>
-      <View style={{ gap: spacing.sm, alignItems: 'flex-start' }}>
-        <Badge label={look.label} variant={look.variant} icon={look.icon} />
-        <Text accessibilityRole="header" style={[typography.heading, { color: colors.text }]}>
-          {reasonLabel(report.reason)}
-        </Text>
-        <Text style={[typography.small, { color: colors.textMuted }]}>
-          {bookingRef(report.booking.id)} · {parties(report)}
-        </Text>
-      </View>
-
-      <Text style={[typography.body, { color: colors.text }]}>{report.description}</Text>
-
-      {report.adminNote ? (
-        <View style={{ gap: spacing.xs }}>
-          <Text style={[typography.bodyStrong, { color: colors.text }]}>
-            Note de l&apos;administrateur
+    // The room kept under the scroll view is the keyboard: the note and the buttons stay above it.
+    <View style={{ flexShrink: 1 }}>
+      <ScrollView
+        style={{ flexShrink: 1 }}
+        contentContainerStyle={{ gap: spacing.lg }}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={{ gap: spacing.sm, alignItems: 'flex-start' }}>
+          <Badge label={look.label} variant={look.variant} icon={look.icon} />
+          <Text accessibilityRole="header" style={[typography.heading, { color: colors.text }]}>
+            {reasonLabel(report.reason)}
           </Text>
-          <Text style={[typography.body, { color: colors.textMuted }]}>{report.adminNote}</Text>
+          <Text style={[typography.small, { color: colors.textMuted }]}>
+            {bookingRef(report.booking.id)} · {parties(report)}
+          </Text>
         </View>
-      ) : null}
 
-      {actions.length === 0 ? (
-        <Text style={[typography.small, { color: colors.textMuted }]}>
-          Ce signalement est clos : il ne peut plus être modifié.
-        </Text>
-      ) : (
-        <View style={{ gap: spacing.md }}>
-          <TextField
-            label="Note (facultative)"
-            value={note}
-            onChangeText={setNote}
-            maxLength={NOTE_MAX}
-            multiline
-            editable={busy === null}
-            placeholder="Par exemple : remboursé 40 DT"
-          />
-          {error ? (
-            <Text accessibilityRole="alert" style={[typography.small, { color: colors.error }]}>
-              {error}
+        <Text style={[typography.body, { color: colors.text }]}>{report.description}</Text>
+
+        {report.adminNote ? (
+          <View style={{ gap: spacing.xs }}>
+            <Text style={[typography.bodyStrong, { color: colors.text }]}>
+              Note de l&apos;administrateur
             </Text>
-          ) : null}
-          {actions.map((status) => (
-            <Button
-              key={status}
-              label={ACTION_LABELS[status]}
-              variant={ACTION_VARIANT[status]}
-              loading={busy === status}
-              disabled={busy !== null}
-              onPress={() => void run(status)}
+            <Text style={[typography.body, { color: colors.textMuted }]}>{report.adminNote}</Text>
+          </View>
+        ) : null}
+
+        {actions.length === 0 ? (
+          <Text style={[typography.small, { color: colors.textMuted }]}>
+            Ce signalement est clos : il ne peut plus être modifié.
+          </Text>
+        ) : (
+          <View style={{ gap: spacing.md }}>
+            <TextField
+              label="Note (facultative)"
+              value={note}
+              onChangeText={setNote}
+              maxLength={NOTE_MAX}
+              multiline
+              editable={busy === null}
+              placeholder="Par exemple : artisan rappelé, problème réglé"
             />
-          ))}
-        </View>
-      )}
+            {error ? (
+              <Text accessibilityRole="alert" style={[typography.small, { color: colors.error }]}>
+                {error}
+              </Text>
+            ) : null}
+            {actions.map((status) => (
+              <Button
+                key={status}
+                label={ACTION_LABELS[status]}
+                variant={ACTION_VARIANT[status]}
+                loading={busy === status}
+                disabled={busy !== null}
+                onPress={() => void run(status)}
+              />
+            ))}
+          </View>
+        )}
+      </ScrollView>
+      <View style={{ height: keyboardHeight }} />
     </View>
   );
+}
+
+// The height of the keyboard, 0 while it is closed. The sheet is a Modal, which does not move for it.
+function useKeyboardHeight(): number {
+  const [height, setHeight] = useState(0);
+  useEffect(() => {
+    const shown = Keyboard.addListener('keyboardDidShow', (event) =>
+      setHeight(event.endCoordinates.height),
+    );
+    const hidden = Keyboard.addListener('keyboardDidHide', () => setHeight(0));
+    return () => {
+      shown.remove();
+      hidden.remove();
+    };
+  }, []);
+  return height;
 }

@@ -96,7 +96,7 @@ export default function ReportsScreen() {
           </Text>
           <Text style={[typography.body, { color: colors.textMuted, textAlign: 'center' }]}>
             {filter === 'all'
-              ? 'Les problèmes signalés par les clients apparaîtront ici.'
+              ? 'Les problèmes signalés par les clients et les artisans apparaîtront ici.'
               : 'Aucun signalement dans cette catégorie.'}
           </Text>
         </View>
