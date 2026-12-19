@@ -223,3 +223,29 @@ describe('the migration add_favourite', () => {
     );
   });
 });
+
+describe('the migration make_chat_message_flag_enum', () => {
+  const folder = readdirSync(new URL('../../prisma/migrations/', import.meta.url)).find((name) =>
+    name.endsWith('_make_chat_message_flag_enum'),
+  );
+  const sql = folder
+    ? readFileSync(
+        new URL(`../../prisma/migrations/${folder}/migration.sql`, import.meta.url),
+        'utf8',
+      )
+    : '';
+
+  it('exists', () => {
+    expect(folder).toBeDefined();
+  });
+
+  it('only changes the type of the column, with the lowercase values the code already wrote', () => {
+    const statements = sql
+      .split('\n')
+      .filter((line) => !line.trim().startsWith('--'))
+      .join('\n');
+    expect(statements.trim()).toBe(
+      "ALTER TABLE `chat_messages` MODIFY `flag` ENUM('off_topic', 'abusive', 'harmful') NULL;",
+    );
+  });
+});
