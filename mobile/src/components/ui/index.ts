@@ -8,6 +8,8 @@ export { Card } from './Card';
 export type { CardProps, CardSize } from './Card';
 export { Chip } from './Chip';
 export type { ChipProps } from './Chip';
+export { ChipTabs } from './ChipTabs';
+export type { ChipTab, ChipTabsProps } from './ChipTabs';
 export { Screen } from './Screen';
 export type { ScreenProps } from './Screen';
 export { SegmentedControl } from './SegmentedControl';

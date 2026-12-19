@@ -34,6 +34,9 @@ const {
     calls: [] as string[],
   },
 }));
+// Expiry has its own tests (expire.test.ts).
+vi.mock('@/lib/booking/expire', () => ({ expireRequests: vi.fn() }));
+
 vi.mock('@/lib/prisma', () => ({
   prisma: { user: { findUnique }, $transaction: transaction },
 }));
@@ -95,6 +98,7 @@ beforeEach(() => {
       title: 'Réparation chauffe-eau',
       priceMin: new Prisma.Decimal('40'),
       priceMax: new Prisma.Decimal('90.5'),
+      category: { slug: 'plumbing' },
     },
     {
       id: 'service-2',
@@ -102,6 +106,7 @@ beforeEach(() => {
       title: 'Peinture',
       priceMin: null,
       priceMax: null,
+      category: { slug: 'plumbing' },
     },
   ];
   db.bookings = [];
@@ -166,6 +171,7 @@ beforeEach(() => {
         ratingAvg: provider.ratingAvg,
         ratingCount: provider.ratingCount,
         user: { name: 'Sami Trabelsi' },
+        categories: [],
       },
       service: service ?? null,
     };
@@ -248,7 +254,8 @@ describe('POST /api/bookings: success', () => {
         acceptedAt: null,
         startedAt: null,
         completedAt: null,
-        client: { id: 'client-1', name: 'Leila Karoui', phone: '+21620000001' },
+        // No phone before the provider accepts.
+        client: { id: 'client-1', name: 'Leila Karoui', phone: null },
         provider: {
           id: 'provider-1',
           name: 'Sami Trabelsi',
@@ -256,6 +263,7 @@ describe('POST /api/bookings: success', () => {
           ratingAvg: 4.9,
           ratingCount: 32,
         },
+        categorySlug: 'plumbing',
         service: {
           id: 'service-1',
           title: 'Réparation chauffe-eau',

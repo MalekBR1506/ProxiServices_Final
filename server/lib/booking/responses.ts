@@ -55,3 +55,29 @@ export function invalidTransition(from: BookingStatus, to: BookingStatus): Respo
     409,
   );
 }
+
+// 409: the request was not answered in time (lib/booking/expire.ts).
+export function requestExpired(): Response {
+  return authJson(
+    {
+      error: {
+        code: 'REQUEST_EXPIRED',
+        message: 'This request has expired and can no longer be answered.',
+      },
+    },
+    409,
+  );
+}
+
+// 409: a job can not be started before the day of the visit (docs/bookings.md).
+export function bookingTooEarly(): Response {
+  return authJson(
+    {
+      error: {
+        code: 'BOOKING_TOO_EARLY',
+        message: 'The job can only be started from the day of the booking.',
+      },
+    },
+    409,
+  );
+}

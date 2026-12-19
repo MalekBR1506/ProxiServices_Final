@@ -58,6 +58,12 @@ async function book(world: World): Promise<string> {
   return (await response.json()).booking.id;
 }
 
+// A booking is always made in the future, and a job can only be started from the day of the visit:
+// this is that day arriving.
+async function dayOfVisit(bookingId: string) {
+  await prisma.booking.update({ where: { id: bookingId }, data: { scheduledAt: new Date() } });
+}
+
 async function change(token: string, bookingId: string, status: string) {
   return statusRoute(
     new Request(`http://localhost/api/bookings/${bookingId}/status`, {
@@ -89,6 +95,7 @@ describe('notifications of the booking events (real database)', () => {
 
     const bookingId = await book(world);
     expect((await change(world.providerToken, bookingId, 'ACCEPTED')).status).toBe(200);
+    await dayOfVisit(bookingId);
     expect((await change(world.providerToken, bookingId, 'IN_PROGRESS')).status).toBe(200);
     expect((await change(world.providerToken, bookingId, 'COMPLETED')).status).toBe(200);
     expect((await review(world.clientToken, bookingId, 5)).status).toBe(201);
@@ -142,7 +149,9 @@ describe('notifications of the booking events (real database)', () => {
   it('creates no second review notification for a second review of the same booking', async () => {
     const world = await setup();
     const bookingId = await book(world);
-    for (const status of ['ACCEPTED', 'IN_PROGRESS', 'COMPLETED']) {
+    await change(world.providerToken, bookingId, 'ACCEPTED');
+    await dayOfVisit(bookingId);
+    for (const status of ['IN_PROGRESS', 'COMPLETED']) {
       await change(world.providerToken, bookingId, status);
     }
     expect((await review(world.clientToken, bookingId, 4)).status).toBe(201);
@@ -153,5 +162,43 @@ describe('notifications of the booking events (real database)', () => {
     );
     expect(reviews).toHaveLength(1);
     expect(reviews[0].body).toBe('Leila K. a laissé un avis de 4/5.');
+  });
+});
+
+describe('a request that nobody answered (real database)', () => {
+  it('expires, refuses a late answer, tells the client once and frees the slot', async () => {
+    const world = await setup();
+    const bookingId = await book(world);
+    const { scheduledAt } = await prisma.booking.update({
+      where: { id: bookingId },
+      data: { createdAt: new Date(Date.now() - 25 * 3600 * 1000) },
+    });
+
+    const late = await change(world.providerToken, bookingId, 'ACCEPTED');
+    expect(late.status).toBe(409);
+    expect((await late.json()).error.code).toBe('REQUEST_EXPIRED');
+    await change(world.providerToken, bookingId, 'DECLINED');
+
+    const booking = await prisma.booking.findUniqueOrThrow({ where: { id: bookingId } });
+    expect(booking.status).toBe('EXPIRED');
+    const forClient = await notificationsOf(world.client.id);
+    expect(forClient.map((item) => item.type)).toEqual(['BOOKING_EXPIRED']);
+
+    const again = await createBookingRoute(
+      new Request('http://localhost/api/bookings', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${world.clientToken}`,
+        },
+        body: JSON.stringify({
+          providerId: world.profile.id,
+          scheduledAt: scheduledAt.toISOString(),
+          address: 'Rue de la République, Ben Arous',
+          description: 'Fuite chauffe-eau. Vanne déjà fermée.',
+        }),
+      }),
+    );
+    expect(again.status).toBe(201);
   });
 });

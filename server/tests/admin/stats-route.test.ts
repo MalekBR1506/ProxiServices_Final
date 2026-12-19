@@ -187,6 +187,7 @@ describe('GET /api/admin/stats: the answer', () => {
           IN_PROGRESS: 0,
           COMPLETED: 0,
           CANCELLED: 0,
+          EXPIRED: 0,
         },
       },
       bookingsPerWeek: [
@@ -239,7 +240,7 @@ describe('GET /api/admin/stats: the answer', () => {
     expect(result.providers).toEqual({ pending: 2, approved: 21, suspended: 1 });
   });
 
-  it('counts the bookings by status, all six statuses always present', async () => {
+  it('counts the bookings by status, all seven statuses always present', async () => {
     const at = new Date('2026-12-08T10:00:00Z');
     db.bookings = [
       { status: 'PENDING', createdAt: at },
@@ -257,6 +258,7 @@ describe('GET /api/admin/stats: the answer', () => {
       IN_PROGRESS: 0,
       COMPLETED: 1,
       CANCELLED: 1,
+      EXPIRED: 0,
     });
   });
 

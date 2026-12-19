@@ -3,9 +3,11 @@ import { prisma } from '@/lib/prisma';
 import type { RequestableStatus } from '@/lib/validation/booking';
 
 import { ownBookings } from './access';
+import { expireRequests } from './expire';
 import { notifyStatusChanged } from '@/lib/notifications';
 
 import { bookingWithPartiesSelect, serializeBooking, type BookingObject } from './serialize';
+import { canStartOn } from './start-day';
 import { canTransition } from './transitions';
 
 // Changing the status of a booking (docs/api-contract.md, "Change the status"; the lifecycle is in
@@ -14,29 +16,44 @@ import { canTransition } from './transitions';
 export type ChangeStatusResult =
   | { kind: 'updated'; booking: BookingObject }
   | { kind: 'not-found' }
+  | { kind: 'too-early' }
+  | { kind: 'expired' }
   | { kind: 'invalid-transition'; from: BookingStatus; to: BookingStatus };
 
 // Everything happens in ONE transaction:
 //  1. read the booking with the ownership filter (a booking that is not the caller's is "not found");
-//  2. check the change against the lifecycle (canTransition);
+//  2. check the change against the lifecycle (canTransition), and that a job is not started before
+//     its day (canStartOn);
 //  3. write it only if the status is STILL the one that was read: the update is
 //     `WHERE id = ? AND status = <the status that was read>`, so it is atomic. If somebody changed the
 //     booking in between (for example the client cancelled while the provider accepted), no row is
 //     updated and the answer is INVALID_TRANSITION, never a change that the lifecycle forbids.
-export function changeBookingStatus(
+export async function changeBookingStatus(
   user: { id: string; role: Role },
   id: string,
   to: RequestableStatus,
 ): Promise<ChangeStatusResult> {
+  // Before anything else: an answer that comes too late must not be accepted. Outside the
+  // transaction, so the expiry is kept even though the answer is refused.
+  await expireRequests({ id, ...ownBookings(user) });
+
   return prisma.$transaction(async (tx): Promise<ChangeStatusResult> => {
     const current = await tx.booking.findFirst({
       where: { id, ...ownBookings(user) },
-      select: { status: true },
+      select: { status: true, scheduledAt: true },
     });
     if (!current) return { kind: 'not-found' };
 
+    if (current.status === 'EXPIRED' && (to === 'ACCEPTED' || to === 'DECLINED')) {
+      return { kind: 'expired' };
+    }
+
     if (!canTransition(current.status, to, user.role)) {
       return { kind: 'invalid-transition', from: current.status, to };
+    }
+
+    if (to === 'IN_PROGRESS' && !canStartOn(current.scheduledAt, new Date())) {
+      return { kind: 'too-early' };
     }
 
     // The date of the moment, for the three changes that have one (the table of the contract).
