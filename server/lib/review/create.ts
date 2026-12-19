@@ -68,7 +68,13 @@ export async function createReview(
         });
         await refreshProviderRating(tx, booking.providerId);
         // The provider is told in the same transaction: no review without its notification.
-        await notifyReviewReceived(tx, row, row.client.name, booking.provider.userId);
+        await notifyReviewReceived(
+          tx,
+          row,
+          row.client.name,
+          booking.provider.userId,
+          booking.providerId,
+        );
         return { kind: 'created', review: serializeReview(row) };
       },
       { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted },

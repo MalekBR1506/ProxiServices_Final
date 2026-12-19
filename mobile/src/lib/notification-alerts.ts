@@ -11,7 +11,12 @@ export const POLL_TIMEOUT_MS = 20_000;
 // More than this many at once are shown as one summary, so the phone is not flooded.
 const MAX_ALERTS = 3;
 
-export type LocalAlert = { title: string; body: string };
+export type LocalAlert = {
+  title: string;
+  body: string;
+  // What a tap on the alert needs: the id of the notification, its type and its data.
+  data?: Record<string, string>;
+};
 
 // `seen` is null on the first check after the login: what already exists is only remembered, so old
 // unread notifications do not all pop up. After that, an unread notification that was never seen is new.
@@ -30,7 +35,26 @@ export function alertsFor(fresh: readonly AppNotification[]): LocalAlert[] {
   if (fresh.length > MAX_ALERTS) {
     return [{ title: 'ProxiService', body: `Vous avez ${fresh.length} nouvelles notifications.` }];
   }
-  return [...fresh]
-    .reverse()
-    .map((item) => ({ title: describeNotification(item).title, body: item.body }));
+  return [...fresh].reverse().map((item) => ({
+    title: describeNotification(item).title,
+    body: item.body,
+    data: { ...item.data, id: item.id, type: item.type },
+  }));
+}
+
+// The notification behind a tapped alert, from the data the phone gives back. null for an alert that
+// is not about one notification (the summary).
+export function tappedNotification(
+  data: Record<string, unknown> | undefined,
+): Pick<AppNotification, 'id' | 'type' | 'data'> | null {
+  const { id, type, bookingId, providerId } = data ?? {};
+  if (typeof id !== 'string' || typeof type !== 'string') return null;
+  return {
+    id,
+    type,
+    data: {
+      ...(typeof bookingId === 'string' ? { bookingId } : {}),
+      ...(typeof providerId === 'string' ? { providerId } : {}),
+    },
+  };
 }

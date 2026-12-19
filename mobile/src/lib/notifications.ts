@@ -1,4 +1,7 @@
 import type Feather from '@expo/vector-icons/Feather';
+import type { Href } from 'expo-router';
+
+import { bookingDetailHref } from './booking-detail';
 
 // The in-app notifications (docs/api-contract.md, "Notifications"): types of the answers of
 // GET /api/notifications and PATCH /api/notifications/{id}/read, and the pure helpers of the screen and
@@ -13,8 +16,8 @@ export type AppNotification = {
   // French fallback text written by the server.
   title: string;
   body: string;
-  // { bookingId } for the booking and review events.
-  data: { bookingId?: string } | null;
+  // { bookingId } for the booking and review events, plus { providerId } for a review.
+  data: { bookingId?: string; providerId?: string } | null;
   // ISO date, or null while the notification is unread.
   readAt: string | null;
   createdAt: string;
@@ -79,12 +82,19 @@ export function notificationBookingId(item: Pick<AppNotification, 'data'>): stri
   return typeof id === 'string' && id.length > 0 ? id : null;
 }
 
-// The screen a tap opens: the chat for a new message. null for the others: a tap only marks them as
-// read (opening the booking belongs to I11).
-export function notificationHref(item: Pick<AppNotification, 'type' | 'data'>) {
+// The screen a tap opens: the chat for a new message, the profile of the provider for a new review,
+// else the booking (the same screen for the client and for the provider). null when the notification
+// is about nothing.
+export function notificationHref(item: Pick<AppNotification, 'type' | 'data'>): Href | null {
   const bookingId = notificationBookingId(item);
-  if (item.type !== 'MESSAGE_RECEIVED' || !bookingId) return null;
-  return { pathname: '/chat/[bookingId]' as const, params: { bookingId } };
+  if (item.type === 'MESSAGE_RECEIVED') {
+    return bookingId === null ? null : { pathname: '/chat/[bookingId]', params: { bookingId } };
+  }
+  const providerId = item.data?.providerId;
+  if (item.type === 'REVIEW_RECEIVED' && typeof providerId === 'string' && providerId !== '') {
+    return { pathname: '/provider/[id]', params: { id: providerId } };
+  }
+  return bookingId === null ? null : bookingDetailHref(bookingId);
 }
 
 // ---------- The tab badge ----------
