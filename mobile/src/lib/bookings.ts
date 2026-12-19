@@ -2,6 +2,7 @@ import type { Href } from 'expo-router';
 
 import type { BadgeProps } from '@/components/ui';
 import { errorMessage } from '@/lib/error-messages';
+import type { AppLocale } from '@/lib/locale';
 
 // What the client bookings screen needs (docs/api-contract.md, "The booking object" and "List my
 // bookings"): the types of the API, the path of the list and the French texts of a row.
@@ -85,17 +86,21 @@ export const STATUS_BADGES: Record<
   EXPIRED: { variant: 'neutral', icon: 'clock' },
 };
 
-// The filter of the screen: which statuses each tab shows.
-export type BookingTab = 'upcoming' | 'done' | 'cancelled';
+// The filter of the screen: which statuses each chip shows, in the order of the life of a booking.
+export type BookingTab = 'pending' | 'accepted' | 'active' | 'done' | 'cancelled';
 
-export const BOOKING_TABS: readonly { value: BookingTab; label: string }[] = [
-  { value: 'upcoming', label: 'À venir' },
-  { value: 'done', label: 'Terminées' },
-  { value: 'cancelled', label: 'Annulées' },
+export const BOOKING_TABS: readonly BookingTab[] = [
+  'pending',
+  'accepted',
+  'active',
+  'done',
+  'cancelled',
 ];
 
 const TAB_STATUSES: Record<BookingTab, readonly BookingStatus[]> = {
-  upcoming: ['PENDING', 'ACCEPTED', 'IN_PROGRESS'],
+  pending: ['PENDING'],
+  accepted: ['ACCEPTED'],
+  active: ['IN_PROGRESS'],
   done: ['COMPLETED'],
   cancelled: ['CANCELLED', 'DECLINED', 'EXPIRED'],
 };
@@ -105,18 +110,98 @@ export function filterBookings(items: ClientBooking[], tab: BookingTab): ClientB
   return items.filter((booking) => statuses.includes(booking.status));
 }
 
-export const TAB_EMPTY: Record<BookingTab, { title: string; text: string }> = {
-  upcoming: {
-    title: 'Aucune réservation à venir',
-    text: 'Vos prochaines réservations apparaîtront ici.',
+// The chip the screen opens on: the first one with a booking.
+export function firstTab(items: ClientBooking[]): BookingTab {
+  return BOOKING_TABS.find((tab) => filterBookings(items, tab).length > 0) ?? 'pending';
+}
+
+type TabTexts = { label: string; emptyTitle: string; emptyText: string };
+export type BookingTabStrings = Record<BookingTab, TabTexts> & { filter: string };
+
+export const BOOKING_TAB_STRINGS: Record<AppLocale, BookingTabStrings> = {
+  fr: {
+    filter: 'Filtrer les réservations',
+    pending: {
+      label: 'En attente',
+      emptyTitle: 'Aucune demande en attente',
+      emptyText: 'Les demandes sans réponse apparaîtront ici.',
+    },
+    accepted: {
+      label: 'Acceptées',
+      emptyTitle: 'Aucune réservation acceptée',
+      emptyText: 'Vos prochains rendez-vous apparaîtront ici.',
+    },
+    active: {
+      label: 'En cours',
+      emptyTitle: 'Aucune intervention en cours',
+      emptyText: 'Le travail commencé apparaîtra ici.',
+    },
+    done: {
+      label: 'Terminées',
+      emptyTitle: 'Aucune réservation terminée',
+      emptyText: 'Les interventions terminées apparaîtront ici.',
+    },
+    cancelled: {
+      label: 'Annulées',
+      emptyTitle: 'Aucune réservation annulée',
+      emptyText: 'Les réservations annulées, refusées ou expirées apparaîtront ici.',
+    },
   },
-  done: {
-    title: 'Aucune réservation terminée',
-    text: 'Les interventions terminées apparaîtront ici.',
+  ar: {
+    filter: 'تصفية الحجوزات',
+    pending: {
+      label: 'في الانتظار',
+      emptyTitle: 'لا توجد طلبات في الانتظار',
+      emptyText: 'ستظهر هنا الطلبات التي لم يتم الرد عليها.',
+    },
+    accepted: {
+      label: 'مقبولة',
+      emptyTitle: 'لا توجد حجوزات مقبولة',
+      emptyText: 'ستظهر هنا مواعيدك القادمة.',
+    },
+    active: {
+      label: 'جارية',
+      emptyTitle: 'لا توجد أشغال جارية',
+      emptyText: 'سيظهر هنا العمل الذي بدأ.',
+    },
+    done: {
+      label: 'منتهية',
+      emptyTitle: 'لا توجد حجوزات منتهية',
+      emptyText: 'ستظهر هنا الأشغال المنتهية.',
+    },
+    cancelled: {
+      label: 'ملغاة',
+      emptyTitle: 'لا توجد حجوزات ملغاة',
+      emptyText: 'ستظهر هنا الحجوزات الملغاة أو المرفوضة أو منتهية الصلاحية.',
+    },
   },
-  cancelled: {
-    title: 'Aucune réservation annulée',
-    text: 'Les réservations annulées, refusées ou expirées apparaîtront ici.',
+  en: {
+    filter: 'Filter bookings',
+    pending: {
+      label: 'Pending',
+      emptyTitle: 'No pending request',
+      emptyText: 'Requests waiting for an answer will appear here.',
+    },
+    accepted: {
+      label: 'Accepted',
+      emptyTitle: 'No accepted booking',
+      emptyText: 'Your next appointments will appear here.',
+    },
+    active: {
+      label: 'In progress',
+      emptyTitle: 'No job in progress',
+      emptyText: 'Work that has started will appear here.',
+    },
+    done: {
+      label: 'Completed',
+      emptyTitle: 'No completed booking',
+      emptyText: 'Finished jobs will appear here.',
+    },
+    cancelled: {
+      label: 'Cancelled',
+      emptyTitle: 'No cancelled booking',
+      emptyText: 'Cancelled, declined or expired bookings will appear here.',
+    },
   },
 };
 
@@ -185,7 +270,6 @@ export function bookingSpoken(booking: ClientBooking): string {
 }
 
 export const BOOKINGS_LOADING_LABEL = 'Chargement des réservations';
-export const BOOKINGS_FILTER_LABEL = 'Filtrer les réservations';
 
 // ---------- Cancel ----------
 
@@ -261,10 +345,13 @@ export const NO_BOOKINGS_EMPTY = {
 };
 
 // What an empty list says. A client with no booking at all gets the button that fixes it (search for a
-// provider); a client who has bookings but none in this tab only gets the text of the tab.
+// provider); a client who has bookings but none in this chip only gets the text of the chip.
 export function emptyContent(
   hasBookings: boolean,
   tab: BookingTab,
+  locale: AppLocale = 'fr',
 ): { title: string; text: string; actionLabel?: string } {
-  return hasBookings ? TAB_EMPTY[tab] : NO_BOOKINGS_EMPTY;
+  if (!hasBookings) return NO_BOOKINGS_EMPTY;
+  const { emptyTitle, emptyText } = BOOKING_TAB_STRINGS[locale][tab];
+  return { title: emptyTitle, text: emptyText };
 }

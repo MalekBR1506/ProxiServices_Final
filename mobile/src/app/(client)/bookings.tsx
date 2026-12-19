@@ -5,37 +5,39 @@ import { ActivityIndicator, FlatList, RefreshControl, Text, View } from 'react-n
 import { BookingRow } from '@/components/bookings/BookingRow';
 import { useBookings } from '@/components/bookings/useBookings';
 import { useTabBarClearance } from '@/components/navigation/FloatingTabBar';
-import {
-  EmptyState,
-  ErrorState,
-  LoadingState,
-  Screen,
-  SegmentedControl,
-  useToast,
-} from '@/components/ui';
+import { ChipTabs, EmptyState, ErrorState, LoadingState, Screen, useToast } from '@/components/ui';
 import { ApiError } from '@/lib/api';
 import {
+  BOOKING_TAB_STRINGS,
   BOOKING_TABS,
   CANCEL_SUCCESS,
   cancelErrorMessage,
   emptyContent,
-  BOOKINGS_FILTER_LABEL,
   BOOKINGS_LOADING_LABEL,
   filterBookings,
+  firstTab,
   type BookingTab,
   type ClientBooking,
 } from '@/lib/bookings';
+import { getAppLocale } from '@/lib/locale';
 import { useTheme } from '@/lib/theme';
 
 // "Réservations" tab of a client (docs/design/screens/13-bookings.png): the bookings of the client
-// (GET /api/bookings), the latest visit first, with a filter: À venir, Terminées, Annulées.
+// (GET /api/bookings), the latest visit first, with one chip per step: En attente, Acceptées, En cours, Terminées, Annulées.
 export default function BookingsScreen() {
   const { colors, typography, spacing } = useTheme();
   const clearance = useTabBarClearance();
   const bookings = useBookings();
   const toast = useToast();
   const router = useRouter();
-  const [tab, setTab] = useState<BookingTab>('upcoming');
+  const locale = getAppLocale();
+  const tabText = BOOKING_TAB_STRINGS[locale];
+  // null until the bookings are there: the screen then opens on the first chip that has one.
+  const [picked, setPicked] = useState<BookingTab | null>(null);
+  if (picked === null && bookings.status === 'ready' && !bookings.loadingMore) {
+    if (bookings.items.length > 0) setPicked(firstTab(bookings.items));
+  }
+  const tab = picked ?? (bookings.status === 'ready' ? firstTab(bookings.items) : 'pending');
 
   // Back on this screen (after a review for example): the list is read again. Not the first time,
   // the screen is already loading then.
@@ -68,11 +70,15 @@ export default function BookingsScreen() {
       <Text accessibilityRole="header" style={[typography.title, { color: colors.text }]}>
         Réservations
       </Text>
-      <SegmentedControl
-        options={BOOKING_TABS}
+      <ChipTabs
+        options={BOOKING_TABS.map((value) => ({
+          value,
+          label: tabText[value].label,
+          count: bookings.status === 'ready' ? filterBookings(bookings.items, value).length : 0,
+        }))}
         value={tab}
-        onChange={setTab}
-        accessibilityLabel={BOOKINGS_FILTER_LABEL}
+        onChange={setPicked}
+        accessibilityLabel={tabText.filter}
       />
     </View>
   );
@@ -86,7 +92,7 @@ export default function BookingsScreen() {
     // The other pages are still coming: this tab may get rows, so it is not "empty" yet.
     empty = <LoadingState label={BOOKINGS_LOADING_LABEL} />;
   } else {
-    const content = emptyContent(bookings.items.length > 0, tab);
+    const content = emptyContent(bookings.items.length > 0, tab, locale);
     empty = (
       <EmptyState
         icon="calendar"
