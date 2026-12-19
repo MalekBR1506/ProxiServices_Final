@@ -137,7 +137,7 @@ async function seedDemoAccounts(passwordHash: string, categoryIds: Map<string, s
   });
 
   const profile = {
-    bio: 'Plombier et électricien avec 10 ans d’expérience à Ben Arous et dans le Grand Tunis.',
+    bio: 'Plombier et électricien avec 10 ans d’expérience à Ben Arous et ses environs.',
     phone: '+21698765432',
     delegation: benArous.name,
     latitude: benArous.latitude,
