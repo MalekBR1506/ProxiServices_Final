@@ -5,7 +5,7 @@ import { Keyboard } from 'react-native';
 import { useToast } from '@/components/ui';
 import { api } from '@/lib/api';
 
-import { validateBooking, type BookingDraft, type Time } from './form';
+import { sameTime, slotsFor, validateBooking, type BookingDraft, type Time } from './form';
 import type { BookingStrings } from './strings';
 import { buildBookingBody, readSubmitError, type ServerErrors } from './submit';
 
@@ -17,14 +17,14 @@ export function useBookingForm(
   initial: Readonly<{
     serviceId: string | null;
     description: string;
-    slot?: Readonly<{ day: Date; time: Time }> | null;
+    slot?: Readonly<{ day: string; time: Time }> | null;
   }>,
   strings: BookingStrings,
 ) {
   const toast = useToast();
   const router = useRouter();
   const [serviceId, setServiceId] = useState(initial.serviceId);
-  const [day, setDay] = useState<Date | null>(initial.slot?.day ?? null);
+  const [day, setDay] = useState<string | null>(initial.slot?.day ?? null);
   const [time, setTime] = useState<Time | null>(initial.slot?.time ?? null);
   const [address, setAddress] = useState('');
   const [description, setDescription] = useState(initial.description);
@@ -96,8 +96,11 @@ export function useBookingForm(
       forget('serviceId');
     },
     day,
-    setDay: (value: Date) => {
+    // A time that the new day does not offer is dropped.
+    setDay: (value: string) => {
       setDay(value);
+      if (time && !slotsFor(value, new Date()).some((slot) => sameTime(slot, time))) setTime(null);
+      forget('day');
       forget('time');
     },
     time,

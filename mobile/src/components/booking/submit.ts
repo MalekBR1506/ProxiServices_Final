@@ -26,10 +26,10 @@ export function buildBookingBody(providerId: string, draft: BookingDraft): Booki
   };
 }
 
-export type ServerFieldError = 'invalid' | 'slotTaken';
+export type ServerFieldError = 'invalid' | 'slotTaken' | 'invalidSlot' | 'outOfRange';
 
 export type ServerErrors = Partial<
-  Record<'serviceId' | 'time' | 'address' | 'description', ServerFieldError>
+  Record<'serviceId' | 'day' | 'time' | 'address' | 'description', ServerFieldError>
 >;
 
 export type SubmitFailure = 'fields' | 'slotTaken' | 'unavailable' | 'network' | 'generic';
@@ -51,6 +51,8 @@ export function readSubmitError(error: unknown): {
   if (!(error instanceof ApiError)) return { fields: {}, failure: 'generic' };
   if (error.code === 'UNAUTHENTICATED') return { fields: {}, failure: null };
   if (error.code === 'SLOT_TAKEN') return { fields: { time: 'slotTaken' }, failure: 'slotTaken' };
+  if (error.code === 'INVALID_SLOT') return { fields: { time: 'invalidSlot' }, failure: 'fields' };
+  if (error.code === 'OUT_OF_RANGE') return { fields: { day: 'outOfRange' }, failure: 'fields' };
   if (error.code === 'NETWORK_ERROR') return { fields: {}, failure: 'network' };
   if (error.status === 404) return { fields: {}, failure: 'unavailable' };
 

@@ -1,10 +1,14 @@
 import {
   askedCategory,
+  calendarWeeks,
   firstParam,
   initialDescription,
   initialServiceId,
   initialSlot,
+  isSelectableDay,
   scheduledAt,
+  slotsFor,
+  todayInTunis,
   validateBooking,
   type BookingDraft,
 } from '@/components/booking/form';
@@ -17,22 +21,56 @@ import {
 import { buildBookingBody, readSubmitError } from '@/components/booking/submit';
 import { ApiError } from '@/lib/api';
 
-const now = new Date(2026, 11, 18, 12, 0);
+// 18 December 2026, 12:00 in Tunisia.
+const now = new Date('2026-12-18T11:00:00.000Z');
 const valid: BookingDraft = {
   serviceId: null,
-  day: new Date(2026, 11, 20),
+  day: '2026-12-20',
   time: { hours: 9, minutes: 30 },
   address: 'Rue de la République, Ben Arous',
   description: 'Fuite au chauffe-eau.',
 };
 
 describe('scheduledAt', () => {
-  it('puts the day and the time together in the clock of the phone', () => {
-    expect(scheduledAt(new Date(2026, 11, 20, 23, 59), { hours: 9, minutes: 30 })).toEqual(
-      new Date(2026, 11, 20, 9, 30),
+  it('puts the day and the time together in Tunisia time', () => {
+    expect(scheduledAt('2026-12-20', { hours: 9, minutes: 30 })).toEqual(
+      new Date('2026-12-20T08:30:00.000Z'),
     );
     expect(scheduledAt(null, { hours: 9, minutes: 30 })).toBeNull();
-    expect(scheduledAt(new Date(), null)).toBeNull();
+    expect(scheduledAt('2026-12-20', null)).toBeNull();
+  });
+});
+
+describe('the bookable slots', () => {
+  const labels = (day: string) => slotsFor(day, now).map(formatTime);
+
+  it('go from 07:00 to 20:00 every 30 minutes', () => {
+    const slots = labels('2026-12-20');
+    expect(slots).toHaveLength(27);
+    expect([slots[0], slots[1], slots[26]]).toEqual(['07:00', '07:30', '20:00']);
+  });
+
+  it('offer only the future ones today', () => {
+    expect(labels('2026-12-18')[0]).toBe('12:30');
+    expect(isSelectableDay('2026-12-18', new Date('2026-12-18T19:00:00.000Z'))).toBe(false);
+  });
+
+  it('stop 28 days ahead, and nothing is in the past', () => {
+    expect(isSelectableDay('2027-01-15', now)).toBe(true);
+    expect(isSelectableDay('2027-01-16', now)).toBe(false);
+    expect(isSelectableDay('2026-12-17', now)).toBe(false);
+  });
+
+  it('counts the day in Tunisia around midnight', () => {
+    expect(todayInTunis(new Date('2026-12-18T23:30:00.000Z'))).toBe('2026-12-19');
+  });
+
+  it('fills whole weeks from Monday that cover the window', () => {
+    const weeks = calendarWeeks(now);
+    expect(weeks).toHaveLength(5);
+    expect(weeks[0][0]).toBe('2026-12-14');
+    expect(weeks.every((week) => week.length === 7)).toBe(true);
+    expect(weeks.flat()).toContain('2027-01-15');
   });
 });
 
@@ -52,7 +90,7 @@ describe('validateBooking', () => {
   });
 
   it('refuses a moment that is not in the future', () => {
-    const today = { ...valid, day: new Date(2026, 11, 18) };
+    const today = { ...valid, day: '2026-12-18' };
     expect(validateBooking({ ...today, time: { hours: 12, minutes: 0 } }, now).time).toBe('past');
     expect(validateBooking({ ...today, time: { hours: 12, minutes: 1 } }, now)).toEqual({});
   });
@@ -98,7 +136,7 @@ describe('the texts', () => {
   });
 
   it('shows the day and a 24 hour time', () => {
-    expect(formatDay(new Date(2026, 11, 4), 'fr')).toMatch(/4/);
+    expect(formatDay('2026-12-04', 'fr')).toMatch(/4/);
     expect(formatTime({ hours: 9, minutes: 5 })).toBe('09:05');
   });
 });
@@ -106,7 +144,7 @@ describe('the texts', () => {
 describe('buildBookingBody', () => {
   const draft = {
     serviceId: 'service-1',
-    day: new Date(2026, 11, 22),
+    day: '2026-12-22',
     time: { hours: 9, minutes: 30 },
     address: '  Rue de la République  ',
     description: '  Fuite au chauffe-eau  ',
@@ -116,7 +154,7 @@ describe('buildBookingBody', () => {
     expect(buildBookingBody('provider-1', draft)).toEqual({
       providerId: 'provider-1',
       serviceId: 'service-1',
-      scheduledAt: new Date(2026, 11, 22, 9, 30).toISOString(),
+      scheduledAt: '2026-12-22T08:30:00.000Z',
       address: 'Rue de la République',
       description: 'Fuite au chauffe-eau',
     });
@@ -193,19 +231,15 @@ describe('prefill from the chatbot', () => {
 });
 
 describe('initialSlot', () => {
-  const moment = new Date(2026, 11, 22, 9, 30);
-
-  it('reads a future slot as the day and time of the phone', () => {
-    expect(initialSlot(moment.toISOString(), now)).toEqual({
-      day: moment,
+  it('reads a bookable slot as a day and a time in Tunisia', () => {
+    expect(initialSlot('2026-12-22T08:30:00.000Z', now)).toEqual({
+      day: '2026-12-22',
       time: { hours: 9, minutes: 30 },
     });
   });
 
   it('accepts an offset', () => {
-    expect(initialSlot('2026-12-22T09:30:00+01:00', now)?.day).toEqual(
-      new Date('2026-12-22T08:30:00.000Z'),
-    );
+    expect(initialSlot('2026-12-22T09:30:00+01:00', now)?.time).toEqual({ hours: 9, minutes: 30 });
   });
 
   it.each([
@@ -215,7 +249,19 @@ describe('initialSlot', () => {
     '2026-12-22T09:30',
     '2026-13-45T09:30:00Z',
     '2020-01-01T09:00:00Z',
+    '2026-12-22T09:15:00Z',
+    '2026-12-22T22:00:00Z',
+    '2027-03-01T09:00:00Z',
   ])('ignores "%s"', (asked) => {
     expect(initialSlot(asked, now)).toBeNull();
+  });
+});
+
+describe('the refusals of the slot rules', () => {
+  it('shows them under the time or the day', () => {
+    const refused = (code: string) =>
+      readSubmitError(new ApiError({ status: 400, code, message: 'for developers' })).fields;
+    expect(refused('INVALID_SLOT')).toEqual({ time: 'invalidSlot' });
+    expect(refused('OUT_OF_RANGE')).toEqual({ day: 'outOfRange' });
   });
 });

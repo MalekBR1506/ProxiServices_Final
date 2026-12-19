@@ -1,6 +1,6 @@
 import type { AppLocale } from '@/lib/locale';
 
-import { ADDRESS_MIN, DESCRIPTION_MIN, type BookingError, type Time } from './form';
+import { ADDRESS_MIN, dayDate, DESCRIPTION_MIN, type BookingError, type Time } from './form';
 import type { ServerFieldError, SubmitFailure } from './submit';
 
 // Texts of the booking screen in the three languages of the app, like the provider page. When i18n
@@ -13,10 +13,10 @@ export type BookingStrings = {
   servicePlaceholder: string;
   noService: string;
   day: string;
-  dayPlaceholder: string;
   time: string;
-  timePlaceholder: string;
-  done: string;
+  pickDay: string;
+  invalidSlot: string;
+  outOfRange: string;
   address: string;
   addressPlaceholder: string;
   description: string;
@@ -52,10 +52,10 @@ export const bookingStringsByLocale: Record<AppLocale, BookingStrings> = {
     servicePlaceholder: 'Choisir un service',
     noService: 'Aucun service précis',
     day: 'Quel jour ?',
-    dayPlaceholder: 'Choisir la date',
     time: 'À quelle heure ?',
-    timePlaceholder: 'Choisir l’heure',
-    done: 'OK',
+    pickDay: 'Choisissez d’abord un jour.',
+    invalidSlot: 'Créneaux de 07:00 à 20:00, toutes les 30 minutes',
+    outOfRange: 'Réservez entre aujourd’hui et dans 28 jours',
     address: 'Adresse',
     addressPlaceholder: 'Rue, numéro, ville',
     description: 'Décrivez le problème',
@@ -103,10 +103,10 @@ export const bookingStringsByLocale: Record<AppLocale, BookingStrings> = {
     servicePlaceholder: 'اختر خدمة',
     noService: 'دون خدمة محددة',
     day: 'في أي يوم؟',
-    dayPlaceholder: 'اختر التاريخ',
     time: 'في أي ساعة؟',
-    timePlaceholder: 'اختر الساعة',
-    done: 'تم',
+    pickDay: 'اختر يومًا أولاً.',
+    invalidSlot: 'المواعيد من 07:00 إلى 20:00 كل 30 دقيقة',
+    outOfRange: 'احجز من اليوم إلى 28 يومًا',
     address: 'العنوان',
     addressPlaceholder: 'النهج، الرقم، المدينة',
     description: 'صف المشكلة',
@@ -154,10 +154,10 @@ export const bookingStringsByLocale: Record<AppLocale, BookingStrings> = {
     servicePlaceholder: 'Choose a service',
     noService: 'No specific service',
     day: 'Which day?',
-    dayPlaceholder: 'Choose the date',
     time: 'What time?',
-    timePlaceholder: 'Choose the time',
-    done: 'OK',
+    pickDay: 'Choose a day first.',
+    invalidSlot: 'Slots are from 07:00 to 20:00, every 30 minutes',
+    outOfRange: 'Book from today to 28 days ahead',
     address: 'Address',
     addressPlaceholder: 'Street, number, town',
     description: 'Describe the problem',
@@ -210,7 +210,9 @@ export function errorText(
   // The app's own rules first, then what the server refused.
   if (!error) {
     if (!server) return undefined;
-    return server === 'slotTaken' ? strings.errors.slotTaken : strings.errors.invalid;
+    if (server === 'slotTaken') return strings.errors.slotTaken;
+    if (server === 'invalidSlot') return strings.invalidSlot;
+    return server === 'outOfRange' ? strings.outOfRange : strings.errors.invalid;
   }
   if (field === 'day') return strings.errors.day;
   if (field === 'time') return error === 'past' ? strings.errors.past : strings.errors.time;
@@ -219,13 +221,25 @@ export function errorText(
 
 const DATE_TAGS: Record<AppLocale, string> = { fr: 'fr-TN', ar: 'ar-TN', en: 'en-GB' };
 
+const formatKey = (day: string, locale: AppLocale, options: Intl.DateTimeFormatOptions): string =>
+  new Intl.DateTimeFormat(DATE_TAGS[locale], { ...options, timeZone: 'UTC' }).format(dayDate(day));
+
 // "ven. 4 déc." in the language of the app.
-export function formatDay(day: Date, locale: AppLocale): string {
-  return new Intl.DateTimeFormat(DATE_TAGS[locale], {
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-  }).format(day);
+export function formatDay(day: string, locale: AppLocale): string {
+  return formatKey(day, locale, { weekday: 'short', day: 'numeric', month: 'short' });
+}
+
+// What a screen reader says for a day of the calendar: "jeudi 24 décembre".
+export function spokenDay(day: string, locale: AppLocale): string {
+  return formatKey(day, locale, { weekday: 'long', day: 'numeric', month: 'long' });
+}
+
+export function weekdayName(day: string, locale: AppLocale): string {
+  return formatKey(day, locale, { weekday: 'short' });
+}
+
+export function monthName(day: string, locale: AppLocale): string {
+  return formatKey(day, locale, { month: 'long', year: 'numeric' });
 }
 
 // "09:30", 24 hours in every language.

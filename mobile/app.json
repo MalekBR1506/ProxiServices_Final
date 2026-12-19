@@ -43,8 +43,7 @@
           "locationWhenInUsePermission": "ProxiService utilise votre position pour trouver les artisans proches de vous et placer votre repère sur la carte."
         }
       ],
-      "expo-secure-store",
-      "@react-native-community/datetimepicker"
+      "expo-secure-store"
     ],
     "experiments": {
       "typedRoutes": true,

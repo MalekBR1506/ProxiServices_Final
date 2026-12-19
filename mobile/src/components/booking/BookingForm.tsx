@@ -7,7 +7,7 @@ import type { PublicProvider } from '@/lib/providers';
 import { useTheme } from '@/lib/theme';
 
 import { BookingSummary } from './BookingSummary';
-import { DateTimeField } from './DateTimeField';
+import { DayCalendar } from './DayCalendar';
 import {
   ADDRESS_MAX,
   askedCategory,
@@ -15,8 +15,8 @@ import {
   initialDescription,
   initialServiceId,
   initialSlot,
-  scheduledAt,
 } from './form';
+import { SlotPicker } from './SlotPicker';
 import { errorText, formatDay, formatTime, type BookingStrings } from './strings';
 import { TextArea } from './TextArea';
 import { useBookingForm } from './useBookingForm';
@@ -62,9 +62,6 @@ export function BookingForm({
     provider.ratingCount > 0
       ? `★ ${providerStrings.rating(provider.ratingAvg)} (${provider.ratingCount})`
       : '';
-  // Only to show the chosen time in the picker.
-  const timeValue = scheduledAt(form.day ?? new Date(), form.time);
-
   if (form.reviewing && form.day && form.time) {
     return (
       <BookingSummary
@@ -131,27 +128,20 @@ export function BookingForm({
         ]}
       />
 
-      <DateTimeField
+      <DayCalendar
         label={strings.day}
-        mode="date"
         value={form.day}
-        text={form.day ? formatDay(form.day, locale) : ''}
-        placeholder={strings.dayPlaceholder}
-        doneLabel={strings.done}
-        error={errorText(strings, 'day', form.errors.day)}
+        locale={locale}
+        error={errorText(strings, 'day', form.errors.day, form.serverErrors.day)}
         onChange={form.setDay}
       />
-      <DateTimeField
+      <SlotPicker
         label={strings.time}
-        mode="time"
-        value={timeValue}
-        text={form.time ? formatTime(form.time) : ''}
-        placeholder={strings.timePlaceholder}
-        doneLabel={strings.done}
+        hint={strings.pickDay}
+        day={form.day}
+        value={form.time}
         error={errorText(strings, 'time', form.errors.time, form.serverErrors.time)}
-        onChange={(picked) =>
-          form.setTime({ hours: picked.getHours(), minutes: picked.getMinutes() })
-        }
+        onChange={form.setTime}
       />
 
       <TextField
