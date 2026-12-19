@@ -37,7 +37,7 @@ Every error has the same shape. `fields` is present only for validation errors.
     "message": "Some fields are invalid.",
     "fields": {
       "address": "Required",
-      "scheduledAt": "Must be in the future"
+      "scheduledAt": "Must be a valid ISO 8601 date"
     }
   }
 }
@@ -46,6 +46,8 @@ Every error has the same shape. `fields` is present only for validation errors.
 | HTTP | `code`                  | When                                                                                       |
 | ---- | ----------------------- | ------------------------------------------------------------------------------------------ |
 | 400  | `VALIDATION_ERROR`      | The body or a query parameter is missing, has the wrong type or breaks a rule              |
+| 400  | `INVALID_SLOT`          | A booking time that is not a bookable slot (see Create a booking)                          |
+| 400  | `OUT_OF_RANGE`          | A booking day in the past or more than 28 days ahead                                       |
 | 401  | `UNAUTHENTICATED`       | No token, or the token is invalid or expired                                               |
 | 401  | `INVALID_CREDENTIALS`   | Login with a wrong email or a wrong password                                               |
 | 403  | `FORBIDDEN`             | The user's role is not allowed to do this                                                  |
@@ -727,7 +729,7 @@ Every booking route returns this object.
 | ------------- | ------ | -------- | ---------------------------------- |
 | `providerId`  | string | yes      | An existing provider profile       |
 | `serviceId`   | string | no       | A service of that provider         |
-| `scheduledAt` | string | yes      | ISO 8601 date, in the future       |
+| `scheduledAt` | string | yes      | ISO 8601 date, a bookable slot     |
 | `address`     | string | yes      | 5 to 191 characters                |
 | `description` | string | yes      | The problem, 10 to 1000 characters |
 
@@ -743,6 +745,10 @@ Every booking route returns this object.
 
 Success: `201` with `{ "booking": <booking object> }`. The status is `PENDING`.
 
+Bookable slots, in Tunisia time (`Africa/Tunis`, UTC+1): from today to 28 days ahead (the last day
+included), from 07:00 to 20:00 (both included), every 30 minutes with no seconds, and never in the
+past.
+
 A time slot is taken when the same provider already has a `PENDING`, `ACCEPTED` or `IN_PROGRESS`
 booking with the same `scheduledAt`. The check and the creation must happen together, so that two
 clients cannot take one slot at the same moment.
@@ -753,6 +759,8 @@ clients cannot take one slot at the same moment.
 | 401 `UNAUTHENTICATED`  | Not logged in                                                        |
 | 403 `FORBIDDEN`        | The user is not a client                                             |
 | 404 `NOT_FOUND`        | The provider does not exist or is not `APPROVED`                     |
+| 400 `INVALID_SLOT`     | Not a slot: outside 07:00 to 20:00, off the half hour, or passed     |
+| 400 `OUT_OF_RANGE`     | The day is in the past or more than 28 days ahead                    |
 | 409 `SLOT_TAKEN`       | The slot is taken                                                    |
 
 ### List my bookings
