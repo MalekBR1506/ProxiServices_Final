@@ -101,6 +101,15 @@ If the phone cannot connect, use a tunnel instead: `npx expo start --tunnel` (Ex
 browser. If it does not load, Windows Firewall is probably blocking port 3000 (common when the
 Wi-Fi is set to "Public"). Allow inbound TCP port 3000 in Windows Defender Firewall.
 
+### Notifications
+
+While the app is open, it asks the server for new notifications every 30 seconds and shows them as
+**local notifications** (allow them when the phone asks). This works in Expo Go. Expo Go on Android
+warns that `expo-notifications` is not fully supported: that is about remote push only.
+
+**Remote push** (a notification while the app is closed) needs a development build. It is out of
+scope.
+
 ## Quality checks
 
 Run these before every push (there is no CI yet):

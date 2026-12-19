@@ -28,6 +28,7 @@ const row: BookingRow = {
     priceMin: new Prisma.Decimal('40'),
     priceMax: new Prisma.Decimal('90'),
   },
+  review: null,
 };
 
 describe('serializeBooking', () => {
@@ -82,6 +83,23 @@ describe('serializeBooking', () => {
 
   it('has a null service when the booking has none', () => {
     expect(serializeBooking({ ...row, service: null }).service).toBeNull();
+  });
+
+  it('sends the review once the client has written one', () => {
+    const review = {
+      id: 'cm4rv0001',
+      bookingId: 'cm4bk0001',
+      rating: 5,
+      comment: 'Travail rapide et propre.',
+      createdAt: new Date('2026-12-09T08:00:00.000Z'),
+      client: { name: 'Leila Karoui' },
+    };
+
+    expect(serializeBooking({ ...row, review }).review).toMatchObject({
+      id: 'cm4rv0001',
+      rating: 5,
+      authorName: 'Leila K.',
+    });
   });
 
   it('copies only the documented fields, whatever else the row holds', () => {
