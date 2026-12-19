@@ -245,6 +245,11 @@ export const tabBar = {
   itemGap: 8,
   labelFontSize: 14,
   iconSize: 22,
+  // The count on a tab icon (unread notifications): its height, and how far it sticks out of the icon.
+  badgeSize: 16,
+  badgeFontSize: 11,
+  badgeOffsetTop: -8,
+  badgeOffsetEnd: -10,
   blurIntensity: 20,
   hideOffset: 120,
 } as const satisfies { light: TabBarPalette; dark: TabBarPalette; [metric: string]: unknown };
