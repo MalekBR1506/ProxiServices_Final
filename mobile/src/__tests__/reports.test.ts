@@ -13,6 +13,7 @@ import {
   nextActions,
   parties,
   canReport,
+  openReportIds,
   reasonLabel,
   reasonsFor,
   reportAccessibilityLabel,
@@ -354,5 +355,17 @@ describe('the reasons of each role', () => {
     expect(labels('CLIENT')[0]).toBe("L'artisan n'est pas venu");
     expect(labels('PROVIDER')[0]).toBe("Le client n'était pas présent");
     expect(reasonLabel('NO_SHOW')).toBe('Absence au rendez-vous');
+  });
+});
+
+describe('openReportIds', () => {
+  it('keeps the bookings whose report is not closed', () => {
+    const ids = openReportIds([
+      { bookingId: 'a', status: 'OPEN' },
+      { bookingId: 'b', status: 'IN_REVIEW' },
+      { bookingId: 'c', status: 'RESOLVED' },
+      { bookingId: 'd', status: 'REJECTED' },
+    ]);
+    expect([...ids]).toEqual(['a', 'b']);
   });
 });

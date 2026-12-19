@@ -57,6 +57,7 @@ import {
   type ProviderBooking,
   type RequestAnswer,
 } from '@/lib/provider-bookings';
+import { useOpenReports } from '@/components/reports/useOpenReports';
 import { canReport } from '@/lib/reports';
 import { minTouchTarget, useTheme } from '@/lib/theme';
 
@@ -70,6 +71,7 @@ export default function BookingDetailScreen() {
   const toast = useToast();
   const { user } = useAuth();
   const detail = useBookingDetail(id);
+  const reported = useOpenReports();
   const isProvider = user?.role === 'PROVIDER';
 
   const goBack = () =>
@@ -241,7 +243,9 @@ export default function BookingDetailScreen() {
           </View>,
         )}
 
-        {canReport(booking) ? <ReportButton bookingId={booking.id} name={other.name} /> : null}
+        {canReport(booking) ? (
+          <ReportButton bookingId={booking.id} name={other.name} open={reported.has(booking.id)} />
+        ) : null}
       </View>
     );
   };

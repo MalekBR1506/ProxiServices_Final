@@ -4,6 +4,7 @@ import { ActivityIndicator, FlatList, RefreshControl, Text, View } from 'react-n
 
 import { BookingRow } from '@/components/bookings/BookingRow';
 import { useBookings } from '@/components/bookings/useBookings';
+import { useOpenReports } from '@/components/reports/useOpenReports';
 import { useTabBarClearance } from '@/components/navigation/FloatingTabBar';
 import {
   EmptyState,
@@ -33,6 +34,7 @@ export default function BookingsScreen() {
   const { colors, typography, spacing } = useTheme();
   const clearance = useTabBarClearance();
   const bookings = useBookings();
+  const reported = useOpenReports();
   const toast = useToast();
   const router = useRouter();
   const [tab, setTab] = useState<BookingTab>('upcoming');
@@ -107,7 +109,9 @@ export default function BookingsScreen() {
         // The list can be pulled down even when it is short (iPhone).
         alwaysBounceVertical
         keyExtractor={(item) => item.id}
-        renderItem={({ item }) => <BookingRow booking={item} onCancel={cancelBooking} />}
+        renderItem={({ item }) => (
+          <BookingRow booking={item} onCancel={cancelBooking} reported={reported.has(item.id)} />
+        )}
         ListHeaderComponent={header}
         ListEmptyComponent={empty}
         ListFooterComponent={footer}

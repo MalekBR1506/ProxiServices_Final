@@ -34,10 +34,12 @@ export function RequestCard({
   booking,
   onAnswer,
   onAdvance,
+  reported = false,
 }: Readonly<{
   booking: ProviderBooking;
   onAnswer: (booking: ProviderBooking, answer: RequestAnswer) => Promise<void>;
   onAdvance: (booking: ProviderBooking, action: JobAction) => Promise<void>;
+  reported?: boolean;
 }>) {
   const { colors, typography, spacing } = useTheme();
   const router = useRouter();
@@ -95,6 +97,7 @@ export function RequestCard({
       <BookingActions booking={booking} onAnswer={onAnswer} onAdvance={onAdvance} />
       {canReport(booking) ? (
         <ReportButton
+          open={reported}
           bookingId={booking.id}
           name={booking.client.name}
           style={{ marginTop: spacing.md }}

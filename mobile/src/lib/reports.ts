@@ -96,6 +96,20 @@ export function canReport(booking: { status: string; acceptedAt?: string | null 
   }
 }
 
+export const OPEN_REPORT_LABEL = 'Signalement en cours';
+export const MY_REPORTS_PATH = '/api/reports/mine?limit=50';
+
+// The bookings the caller already reported and that the admins have not closed yet.
+export function openReportIds(
+  reports: readonly { bookingId: string; status: string }[],
+): ReadonlySet<string> {
+  return new Set(
+    reports
+      .filter((report) => report.status === 'OPEN' || report.status === 'IN_REVIEW')
+      .map((report) => report.bookingId),
+  );
+}
+
 // The title of a report in the admin list.
 export function reasonLabel(reason: string): string {
   return REASONS.find((entry) => entry.value === reason)?.label ?? 'Problème signalé';

@@ -29,11 +29,13 @@ type BookingRowProps = Readonly<{
   booking: ClientBooking;
   // Cancels the booking. It never throws: the screen shows the error.
   onCancel: (booking: ClientBooking) => Promise<void>;
+  // The client already has an open report on this booking.
+  reported?: boolean;
 }>;
 
 // One booking of the client: the provider, the service, when, the price, the status, and the cancel
 // button while the booking can still be cancelled, or the review button once it is finished.
-export function BookingRow({ booking, onCancel }: BookingRowProps) {
+export function BookingRow({ booking, onCancel, reported = false }: BookingRowProps) {
   const { colors, typography, spacing } = useTheme();
   const price = priceRange(booking);
   const router = useRouter();
@@ -110,6 +112,7 @@ export function BookingRow({ booking, onCancel }: BookingRowProps) {
       ) : null}
       {canReport(booking) ? (
         <ReportButton
+          open={reported}
           bookingId={booking.id}
           name={booking.provider.name}
           style={{ marginTop: spacing.md }}
