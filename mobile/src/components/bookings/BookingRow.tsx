@@ -36,7 +36,6 @@ export function BookingRow({ booking, onCancel }: BookingRowProps) {
   const { colors, typography, spacing } = useTheme();
   const router = useRouter();
   const price = priceRange(booking);
-  const router = useRouter();
   const [cancelling, setCancelling] = useState(false);
 
   const confirmCancel = () => {
