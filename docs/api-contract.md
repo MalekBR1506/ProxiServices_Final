@@ -937,10 +937,11 @@ and `ratingCount` at the same time.
 
 ### List a provider's reviews
 
-`GET /api/providers/{id}/reviews?page=1&limit=20` (no login)
+`GET /api/providers/{id}/reviews?page=1&limit=20&sort=recent` (no login)
 
-`{id}` is the provider profile ID. Newest first. `page` and `limit` follow
-[Pagination](#pagination). Photos are listed by ID only, without their data. No request body.
+`{id}` is the provider profile ID. `sort` is `recent` (newest first, the default), `best` (highest
+rating first) or `worst` (lowest rating first); equal ratings stay newest first. `page` and `limit`
+follow [Pagination](#pagination). Photos are listed by ID only, without their data. No request body.
 Success: `200`.
 
 ```json
