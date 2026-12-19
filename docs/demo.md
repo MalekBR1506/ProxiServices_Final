@@ -1,6 +1,6 @@
 # Demo script
 
-One story, about 8 minutes: a client has a leak, asks the assistant, books a plumber; the plumber
+One story, under 5 minutes: a client has a leak, asks the assistant, books a plumber; the plumber
 accepts, they chat, the job is done, the client reviews it; the admin checks what happened.
 
 Parts of the app are not on `develop` yet. Each step says what it needs:
@@ -38,6 +38,22 @@ To start again from clean data, follow [Reset the database](database.md#reset-th
 
 ## The story
 
+To stay under 5 minutes: have both phones already logged in (and the admin account ready on the one
+you finish with), say only the **Say** line of each step, and do not wait for a notification: move on
+and show it when it arrives.
+
+| Step                    | Time     |
+| ----------------------- | -------- |
+| 1. The client arrives   | 0:20     |
+| 2. The assistant        | 0:45     |
+| 3. The booking          | 1:00     |
+| 4. The provider accepts | 0:25     |
+| 5. The chat             | 0:40     |
+| 6. The job              | 0:30     |
+| 7. The review           | 0:45     |
+| 8. The admin            | 0:20     |
+| **Total**               | **4:45** |
+
 ### 1. The client arrives (Today)
 
 - **Account:** client. Log in with **Se connecter**.
@@ -73,7 +89,7 @@ To start again from clean data, follow [Reset the database](database.md#reset-th
 - **Expected:** "Demande acceptée.", and the job moves to **Travaux en cours**.
 - **Say:** "Sami is told in the app, and only Sami can answer this request."
 - **Then on the client's phone:** open **Alertes**: "Réservation acceptée" arrives within 30
-  seconds.
+  seconds. Do not wait for it.
 
 ### 5. They chat (Needs #99)
 
