@@ -14,7 +14,14 @@ type Profile = {
   ratingAvg: number;
   ratingCount: number;
   servicesCount: number;
-  user: { name: string; email: string; phone: string; createdAt: Date; passwordHash: string };
+  user: {
+    name: string;
+    email: string;
+    phone: string;
+    createdAt: Date;
+    emailVerifiedAt: Date | null;
+    passwordHash: string;
+  };
   categories: { slug: string; nameFr: string; nameAr: string; nameEn: string }[];
 };
 
@@ -47,9 +54,15 @@ function applySelect(row: Record<string, unknown>, select: Record<string, unknow
   return result;
 }
 
-type Where = { id?: string; status?: string | { in: string[] } };
+type Where = {
+  id?: string;
+  status?: string | { in: string[] };
+  // Approving: the email of the provider must be verified.
+  user?: { emailVerifiedAt: { not: null } };
+};
 function matches(profile: Profile, where: Where = {}) {
   if (where.id !== undefined && profile.id !== where.id) return false;
+  if (where.user && !(profile.user.emailVerifiedAt instanceof Date)) return false;
   if (typeof where.status === 'string') return profile.status === where.status;
   if (where.status) return where.status.in.includes(profile.status);
   return true;
@@ -175,6 +188,8 @@ function makeProfile(number: number, status: string, daysAgo = number): Profile 
       email: `provider${number}@proxiservice.tn`,
       phone: '+21698765432',
       createdAt: new Date(NOW - daysAgo * DAY),
+      // The email is verified by default: the provider has done the first step of the validation.
+      emailVerifiedAt: new Date(NOW - daysAgo * DAY + DAY / 2),
       passwordHash: 'must-never-leave-the-server',
     },
     categories: [{ slug: 'plumbing', nameFr: 'Plomberie', nameAr: 'سباكة', nameEn: 'Plumbing' }],
@@ -576,7 +591,13 @@ describe('PATCH /api/admin/providers/[id]: the transitions', () => {
 
     expect(prismaMock.providerProfile.updateMany).toHaveBeenCalledTimes(1);
     expect(prismaMock.providerProfile.updateMany).toHaveBeenCalledWith({
-      where: { id: 'profile-001', status: { in: ['PENDING', 'SUSPENDED'] } },
+      where: {
+        id: 'profile-001',
+        status: { in: ['PENDING', 'SUSPENDED'] },
+        // Part of the same update: the email must be verified, so it can not change between a check
+        // and the write.
+        user: { emailVerifiedAt: { not: null } },
+      },
       data: { status: 'APPROVED' },
     });
     expect(profiles().map((profile) => profile.status)).toEqual(['APPROVED', 'PENDING']);
@@ -629,6 +650,90 @@ describe('PATCH /api/admin/providers/[id]: the transitions', () => {
     }
 
     expect(statuses).toEqual(['APPROVED', 'SUSPENDED', 'APPROVED']);
+  });
+});
+
+describe('PATCH /api/admin/providers/[id]: the email must be verified to approve', () => {
+  const EMAIL_NOT_VERIFIED = {
+    error: {
+      code: 'EMAIL_NOT_VERIFIED',
+      message: 'The email of this provider is not verified yet.',
+    },
+  };
+  const unverified = (number: number, status: string) => {
+    const profile = makeProfile(number, status);
+    profile.user.emailVerifiedAt = null;
+    return profile;
+  };
+
+  it('refuses to approve a PENDING provider whose email is not verified: 409 EMAIL_NOT_VERIFIED', async () => {
+    db.profiles = [unverified(1, 'PENDING')];
+
+    const response = await change('profile-001', { action: 'approve' });
+
+    expect(response.status).toBe(409);
+    expect(response.headers.get('cache-control')).toBe('no-store');
+    expect(await response.json()).toEqual(EMAIL_NOT_VERIFIED);
+    expect(profiles()[0].status).toBe('PENDING');
+    expect(db.log).toHaveLength(0);
+  });
+
+  it('refuses to reinstate a SUSPENDED provider whose email is not verified', async () => {
+    db.profiles = [unverified(1, 'SUSPENDED')];
+
+    const response = await change('profile-001', { action: 'approve' });
+
+    expect(response.status).toBe(409);
+    expect((await response.json()).error.code).toBe('EMAIL_NOT_VERIFIED');
+    expect(profiles()[0].status).toBe('SUSPENDED');
+  });
+
+  it('approves the same provider once the email is verified', async () => {
+    db.profiles = [unverified(1, 'PENDING')];
+    expect((await change('profile-001', { action: 'approve' })).status).toBe(409);
+
+    profiles()[0].user.emailVerifiedAt = new Date('2026-12-04T11:00:00Z');
+    const response = await change('profile-001', { action: 'approve' });
+
+    expect(response.status).toBe(200);
+    expect((await response.json()).provider.status).toBe('APPROVED');
+    expect(db.log).toHaveLength(1);
+  });
+
+  it('can still suspend a provider whose email is not verified (rejecting a sign-up)', async () => {
+    db.profiles = [unverified(1, 'PENDING')];
+
+    const response = await change('profile-001', { action: 'suspend' });
+
+    expect(response.status).toBe(200);
+    expect((await response.json()).provider.status).toBe('SUSPENDED');
+    expect(prismaMock.providerProfile.updateMany).toHaveBeenCalledWith({
+      where: { id: 'profile-001', status: { in: ['PENDING', 'APPROVED'] } },
+      data: { status: 'SUSPENDED' },
+    });
+  });
+
+  it('says INVALID_TRANSITION, not EMAIL_NOT_VERIFIED, when the status does not allow the action anyway', async () => {
+    db.profiles = [unverified(1, 'APPROVED')];
+
+    const response = await change('profile-001', { action: 'approve' });
+
+    expect(response.status).toBe(409);
+    expect((await response.json()).error.code).toBe('INVALID_TRANSITION');
+  });
+
+  it('answers 404 for a provider that does not exist, not EMAIL_NOT_VERIFIED', async () => {
+    db.profiles = [unverified(1, 'PENDING')];
+
+    expect((await change('profile-999', { action: 'approve' })).status).toBe(404);
+  });
+
+  it('does not touch the other providers: only the one that is not verified is refused', async () => {
+    db.profiles = [unverified(1, 'PENDING'), makeProfile(2, 'PENDING')];
+
+    expect((await change('profile-001', { action: 'approve' })).status).toBe(409);
+    expect((await change('profile-002', { action: 'approve' })).status).toBe(200);
+    expect(profiles().map((profile) => profile.status)).toEqual(['PENDING', 'APPROVED']);
   });
 });
 

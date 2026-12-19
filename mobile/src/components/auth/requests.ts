@@ -49,6 +49,9 @@ export function registerRequest(values: RegisterValues, role: Role): Promise<Aut
     phone: values.phone.trim(),
     password: values.password,
     role,
+    // The language of the email that carries the verification code: French until the app has its
+    // languages (R9).
+    language: 'fr',
   });
 }
 

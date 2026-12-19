@@ -30,6 +30,7 @@ beforeEach(async () => {
       passwordHash,
       role: 'CLIENT',
       createdAt: new Date('2026-12-01T10:00:00Z'),
+      emailVerifiedAt: new Date('2026-12-02T08:00:00Z'),
       updatedAt: new Date('2026-12-01T10:00:00Z'),
     },
   ];
@@ -75,7 +76,7 @@ async function tokenWith(secret: string, claims: { sub?: string; role?: string }
 }
 
 describe('GET /api/auth/me: 200', () => {
-  it('answers with the six safe fields of the user, never the hash', async () => {
+  it('answers with the safe fields of the user and emailVerified, never the hash', async () => {
     const token = await signToken({ userId: 'user-1', role: 'CLIENT' });
 
     const response = await me(`Bearer ${token}`);
@@ -92,8 +93,10 @@ describe('GET /api/auth/me: 200', () => {
       phone: '+21622123456',
       role: 'CLIENT',
       createdAt: '2026-12-01T10:00:00.000Z',
+      emailVerified: true,
     });
     expect(text).not.toContain('passwordHash');
+    expect(text).not.toContain('emailVerifiedAt');
     expect(text).not.toContain('updatedAt');
   });
 
@@ -122,7 +125,7 @@ describe('GET /api/auth/me: 200', () => {
     expect(body.user.role).toBe('CLIENT');
   });
 
-  it('answers for an admin, with the six safe fields', async () => {
+  it('answers for an admin, with the safe fields', async () => {
     rows.push({
       id: 'admin-1',
       name: 'Admin ProxiService',
@@ -131,6 +134,7 @@ describe('GET /api/auth/me: 200', () => {
       passwordHash: 'must-not-leave-the-server',
       role: 'ADMIN',
       createdAt: new Date('2026-12-04T10:00:00Z'),
+      emailVerifiedAt: new Date('2026-12-04T10:00:00Z'),
       updatedAt: new Date('2026-12-04T10:00:00Z'),
     });
     const token = await signToken({ userId: 'admin-1', role: 'ADMIN' });
@@ -146,6 +150,7 @@ describe('GET /api/auth/me: 200', () => {
       phone: '+21620123456',
       role: 'ADMIN',
       createdAt: '2026-12-04T10:00:00.000Z',
+      emailVerified: true,
     });
     expect(text).not.toContain('must-not-leave-the-server');
   });

@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 
 import { validationError } from '@/lib/api-error';
 import { hashPassword, signToken, verifyPassword } from '@/lib/auth';
-import { currentUserSelect } from '@/lib/auth/current-user';
+import { currentUserSelect, toUserObject } from '@/lib/auth/current-user';
 import { readJsonObject } from '@/lib/auth/request';
 import { accountSuspended, authJson, invalidCredentials } from '@/lib/auth/responses';
 import { prisma } from '@/lib/prisma';
@@ -52,15 +52,9 @@ export async function POST(request: Request) {
     return accountSuspended();
   }
 
-  // The user is built field by field: passwordHash can not be copied into the answer by accident.
-  const user = {
-    id: found.id,
-    name: found.name,
-    email: found.email,
-    phone: found.phone,
-    role: found.role,
-    createdAt: found.createdAt,
-  };
+  // The user is built field by field (toUserObject): passwordHash can not be copied into the answer by
+  // accident.
+  const user = toUserObject(found);
   const token = await signToken({ userId: user.id, role: user.role });
 
   return authJson({ token, user }, 200);

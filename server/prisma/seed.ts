@@ -16,6 +16,10 @@ if (!url) {
 
 const prisma = new PrismaClient({ adapter: new PrismaMariaDb(url) });
 
+// The demo accounts and the sample providers have a verified email, so they can log in without a
+// verification code. A user who registers through the app starts unverified.
+const EMAIL_VERIFIED_AT = new Date();
+
 const categories = [
   { slug: 'plumbing', nameFr: 'Plomberie', nameAr: 'سباكة', nameEn: 'Plumbing', icon: 'water' },
   {
@@ -101,38 +105,56 @@ async function seedDemoAccounts(passwordHash: string, categoryIds: Map<string, s
   // The hash is only set on create, so running the seed again keeps the same password hash.
   await prisma.user.upsert({
     where: { email: 'client@proxiservice.tn' },
-    update: { name: 'Amine Gharbi', phone: '+21622123456', role: Role.CLIENT },
+    update: {
+      name: 'Amine Gharbi',
+      phone: '+21622123456',
+      role: Role.CLIENT,
+      emailVerifiedAt: EMAIL_VERIFIED_AT,
+    },
     create: {
       name: 'Amine Gharbi',
       email: 'client@proxiservice.tn',
       phone: '+21622123456',
       passwordHash,
       role: Role.CLIENT,
+      emailVerifiedAt: EMAIL_VERIFIED_AT,
     },
   });
 
   // The demo admin: validates the providers (M15). It has no provider profile.
   await prisma.user.upsert({
     where: { email: 'admin@proxiservice.tn' },
-    update: { name: 'Admin ProxiService', phone: '+21620123456', role: Role.ADMIN },
+    update: {
+      name: 'Admin ProxiService',
+      phone: '+21620123456',
+      role: Role.ADMIN,
+      emailVerifiedAt: EMAIL_VERIFIED_AT,
+    },
     create: {
       name: 'Admin ProxiService',
       email: 'admin@proxiservice.tn',
       phone: '+21620123456',
       passwordHash,
       role: Role.ADMIN,
+      emailVerifiedAt: EMAIL_VERIFIED_AT,
     },
   });
 
   const provider = await prisma.user.upsert({
     where: { email: 'provider@proxiservice.tn' },
-    update: { name: 'Sami Trabelsi', phone: '+21698765432', role: Role.PROVIDER },
+    update: {
+      name: 'Sami Trabelsi',
+      phone: '+21698765432',
+      role: Role.PROVIDER,
+      emailVerifiedAt: EMAIL_VERIFIED_AT,
+    },
     create: {
       name: 'Sami Trabelsi',
       email: 'provider@proxiservice.tn',
       phone: '+21698765432',
       passwordHash,
       role: Role.PROVIDER,
+      emailVerifiedAt: EMAIL_VERIFIED_AT,
     },
   });
 
@@ -187,7 +209,12 @@ async function seedSampleProviders(passwordHash: string, categoryIds: Map<string
   for (const sample of providers) {
     const user = await prisma.user.upsert({
       where: { email: sample.email },
-      update: { name: sample.name, phone: sample.phone, role: Role.PROVIDER },
+      update: {
+        name: sample.name,
+        phone: sample.phone,
+        role: Role.PROVIDER,
+        emailVerifiedAt: EMAIL_VERIFIED_AT,
+      },
       create: {
         id: sample.id,
         name: sample.name,
@@ -195,6 +222,7 @@ async function seedSampleProviders(passwordHash: string, categoryIds: Map<string
         phone: sample.phone,
         passwordHash,
         role: Role.PROVIDER,
+        emailVerifiedAt: EMAIL_VERIFIED_AT,
       },
     });
 

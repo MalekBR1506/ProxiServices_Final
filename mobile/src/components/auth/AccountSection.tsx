@@ -1,3 +1,4 @@
+import { useRouter } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { Text, View } from 'react-native';
 
@@ -5,7 +6,7 @@ import { Avatar, Button, Card, Sheet } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { useTheme } from '@/lib/theme';
 
-import { authStrings } from './strings';
+import { authStrings, changeStrings } from './strings';
 
 // Top of the Profil tab of a client and of the Compte tab of a provider: who is logged in (name and
 // email) and the "Se déconnecter" button, which asks for a confirmation first. There is no logout
@@ -21,6 +22,7 @@ export function AccountSection({
 }: Readonly<{ title?: string; children?: ReactNode; identity?: boolean }>) {
   const { colors, typography, spacing, auth } = useTheme();
   const { user, signOut } = useAuth();
+  const router = useRouter();
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -55,6 +57,15 @@ export function AccountSection({
       ) : null}
 
       {children}
+
+      {user && user.role !== 'ADMIN' ? (
+        <Button
+          label={changeStrings.link}
+          variant="secondary"
+          icon="lock"
+          onPress={() => router.push('/change-password')}
+        />
+      ) : null}
 
       <Button
         label={authStrings.logout}

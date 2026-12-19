@@ -35,13 +35,82 @@ export const authStrings = {
   loginNoAccount: 'Pas encore de compte ?',
   loginCreateAccount: 'Créer un compte',
   logo: 'ProxiService',
-  registerWelcome: 'Compte créé. Bienvenue !',
+  registerWelcome: 'Compte créé. Un code vous a été envoyé par e-mail.',
   profileTitle: 'Profil',
   logout: 'Se déconnecter',
   logoutTitle: 'Se déconnecter ?',
   logoutText: 'Vous devrez saisir à nouveau votre e-mail et votre mot de passe.',
   logoutCancel: 'Annuler',
   close: 'Fermer',
+} as const;
+
+// The countdown of a code sent by email (CodeTimer).
+export const codeTimerStrings = {
+  validFor: (clock: string) => `Code valable encore ${clock}`,
+  expired: 'Ce code a expiré',
+  newCode: 'Recevoir un nouveau code',
+  slow: 'Vérifiez l’adresse ou vos spams.',
+} as const;
+
+export const passwordFieldStrings = {
+  confirmLabel: 'Confirmer le mot de passe',
+  mismatch: 'Les deux mots de passe ne correspondent pas',
+  same: 'Choisissez un mot de passe différent',
+} as const;
+
+// The "forgot password" screen: email, code, new password.
+export const resetStrings = {
+  link: 'Mot de passe oublié ?',
+  emailTitle: 'Mot de passe oublié',
+  emailLead: 'Entrez votre e-mail : nous vous envoyons un code à 6 chiffres.',
+  sendCode: 'Envoyer le code',
+  codeTitle: 'Entrez le code',
+  codeLead: 'Si un compte existe pour cette adresse, un code vient de lui être envoyé à :',
+  changeEmail: 'Ce n’est pas mon adresse ? Modifier',
+  codeLabel: 'Code à 6 chiffres',
+  continue: 'Continuer',
+  incomplete: 'Entrez les 6 chiffres du code',
+  invalidCode: 'Code incorrect ou expiré. Vérifiez-le ou demandez-en un nouveau.',
+  resend: 'Renvoyer le code',
+  resendIn: (seconds: number) => `Renvoyer le code dans ${seconds} s`,
+  resent: 'Si un compte existe, un nouveau code a été envoyé.',
+  tooMany: 'Trop d’essais. Réessayez dans quelques minutes.',
+  passwordTitle: 'Nouveau mot de passe',
+  passwordLead: 'Choisissez-le, puis vous serez connecté.',
+  passwordLabel: 'Nouveau mot de passe',
+  save: 'Enregistrer',
+  done: 'Mot de passe modifié.',
+} as const;
+
+// The "change password" screen, opened from the Profil / Compte tab.
+export const changeStrings = {
+  link: 'Changer le mot de passe',
+  title: 'Changer le mot de passe',
+  lead: 'Vos autres appareils seront déconnectés.',
+  currentLabel: 'Mot de passe actuel',
+  currentRequired: 'Entrez votre mot de passe actuel',
+  newLabel: 'Nouveau mot de passe',
+  save: 'Enregistrer',
+  done: 'Mot de passe modifié.',
+  wrongPassword: 'Mot de passe actuel incorrect',
+  tooMany: 'Trop d’essais. Réessayez dans quelques minutes.',
+} as const;
+
+// The code screen shown until the email is verified (app/(verify)/verify-email.tsx).
+export const verifyStrings = {
+  title: 'Vérifiez votre e-mail',
+  text: 'Entrez le code à 6 chiffres envoyé à :',
+  providerNote: 'Votre profil artisan pourra être validé une fois votre e-mail vérifié.',
+  codeLabel: 'Code de vérification',
+  logout: 'Se déconnecter',
+  submit: 'Vérifier',
+  resend: 'Renvoyer le code',
+  resendIn: (seconds: number) => `Renvoyer le code dans ${seconds} s`,
+  resent: 'Un nouveau code vous a été envoyé.',
+  verified: 'E-mail vérifié. Merci !',
+  incomplete: 'Entrez les 6 chiffres du code',
+  invalidCode: 'Code incorrect ou expiré. Vérifiez-le ou demandez-en un nouveau.',
+  tooMany: 'Trop d’essais. Réessayez dans quelques minutes.',
 } as const;
 
 // Texts for what the server or the network answers (chosen from the error code, never from the

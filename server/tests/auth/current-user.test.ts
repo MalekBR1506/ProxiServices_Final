@@ -19,6 +19,7 @@ const row = {
   passwordHash: '$2a$10$' + 'x'.repeat(53),
   role: 'CLIENT',
   createdAt: new Date('2026-12-01T10:00:00Z'),
+  emailVerifiedAt: null,
   updatedAt: new Date('2026-12-01T10:00:00Z'),
 };
 
@@ -67,6 +68,8 @@ describe('getCurrentUser', () => {
       phone: '+21622123456',
       role: 'CLIENT',
       createdAt: new Date('2026-12-01T10:00:00Z'),
+      // The date is read to tell whether the email is verified; toUserObject turns it into a boolean.
+      emailVerifiedAt: null,
     });
     expect(user).not.toHaveProperty('passwordHash');
     expect(user).not.toHaveProperty('updatedAt');
@@ -85,13 +88,16 @@ describe('getCurrentUser', () => {
     expect(Object.keys(userFields).sort()).toEqual([
       'createdAt',
       'email',
+      'emailVerifiedAt',
       'id',
       'name',
+      'passwordChangedAt',
       'phone',
       'role',
     ]);
     expect(Object.values(userFields).every((picked) => picked === true)).toBe(true);
-    // Besides the user, only the status of the provider profile is read, to refuse suspended providers.
+    // Besides the user, the status of the provider profile is read (to refuse suspended providers) and
+    // the date of the last password change (to end the sessions that began before it): both only read.
     expect(providerProfile).toEqual({ select: { status: true } });
   });
 
@@ -198,12 +204,13 @@ describe('getCurrentUser: providers and their status', () => {
     expect((await getCurrentUser(requestWith(`Bearer ${token}`)))?.id).toBe('user-123');
   });
 
-  it('never returns the provider profile: only the six safe fields, even for a provider', async () => {
+  it('never returns the provider profile: only the safe fields, even for a provider', async () => {
     const user = await userWithStatus('APPROVED');
 
     expect(Object.keys(user ?? {}).sort()).toEqual([
       'createdAt',
       'email',
+      'emailVerifiedAt',
       'id',
       'name',
       'phone',
@@ -223,5 +230,189 @@ describe('getCurrentUser: providers and their status', () => {
 
     fakeFindUnique([{ ...provider, providerProfile: { status: 'APPROVED' } }]); // reinstated
     expect(await request()).not.toBeNull();
+  });
+});
+
+describe('getCurrentUser: sessions that began before a password change', () => {
+  const CHANGED = new Date('2026-12-09T10:00:00.000Z');
+  const SECOND = 1000;
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  // The user as the database holds it, with the date of the last password change.
+  const userChangedAt = (changedAt: Date | null, over: Record<string, unknown> = {}) =>
+    fakeFindUnique([{ ...row, passwordChangedAt: changedAt, ...over }]);
+
+  // A token signed at `issuedAt`, used at `usedAt`.
+  async function currentUserWithToken(
+    issuedAt: Date,
+    usedAt: Date,
+    userId = 'user-123',
+    role = 'CLIENT',
+  ) {
+    vi.setSystemTime(issuedAt);
+    const token = await signToken({ userId, role: role as 'CLIENT' });
+    vi.setSystemTime(usedAt);
+    return getCurrentUser(requestWith(`Bearer ${token}`));
+  }
+  const after = (date: Date, ms: number) => new Date(date.getTime() + ms);
+
+  it('refuses a token that was issued before the password change: null, so a 401', async () => {
+    userChangedAt(CHANGED);
+
+    const user = await currentUserWithToken(
+      after(CHANGED, -5 * SECOND),
+      after(CHANGED, 10 * SECOND),
+    );
+
+    expect(user).toBeNull();
+  });
+
+  it('accepts a token that was issued after the password change (a new login, or the one the change returns)', async () => {
+    userChangedAt(CHANGED);
+
+    const user = await currentUserWithToken(
+      after(CHANGED, 5 * SECOND),
+      after(CHANGED, 10 * SECOND),
+    );
+
+    expect(user?.id).toBe('user-123');
+  });
+
+  it('accepts the token that the change itself returns: issued in the same second, after it', async () => {
+    // The change at 10:00:00.250, the token signed at 10:00:00.600 (iat = 10:00:00).
+    userChangedAt(after(CHANGED, 250));
+
+    const user = await currentUserWithToken(after(CHANGED, 600), after(CHANGED, 2 * SECOND));
+
+    expect(user?.id).toBe('user-123');
+  });
+
+  it('compares in whole seconds: a token of the same second is accepted even if it is a few ms older (known limit)', async () => {
+    // The change at 10:00:00.900, a token signed at 10:00:00.100: both are in the second 10:00:00.
+    userChangedAt(after(CHANGED, 900));
+
+    const user = await currentUserWithToken(after(CHANGED, 100), after(CHANGED, 2 * SECOND));
+
+    expect(user?.id).toBe('user-123');
+  });
+
+  it('refuses a token from the second before the change, even by one millisecond', async () => {
+    userChangedAt(CHANGED);
+
+    const user = await currentUserWithToken(after(CHANGED, -1), after(CHANGED, 2 * SECOND));
+
+    expect(user).toBeNull();
+  });
+
+  it('refuses an old token however long ago it was issued, as long as it is still valid', async () => {
+    userChangedAt(CHANGED);
+    const sixDaysBefore = after(CHANGED, -6 * 24 * 60 * 60 * SECOND);
+
+    expect(await currentUserWithToken(sixDaysBefore, after(CHANGED, SECOND))).toBeNull();
+  });
+
+  it('does not concern a user who never changed their password: every valid token works', async () => {
+    userChangedAt(null);
+    const sixDaysBefore = after(CHANGED, -6 * 24 * 60 * 60 * SECOND);
+
+    expect((await currentUserWithToken(sixDaysBefore, CHANGED))?.id).toBe('user-123');
+  });
+
+  it('refuses a token that has no issue date once the password was changed: its age is unknown', async () => {
+    userChangedAt(CHANGED);
+    vi.setSystemTime(after(CHANGED, 10 * SECOND));
+    const noIat = await new SignJWT({ role: 'CLIENT' })
+      .setProtectedHeader({ alg: 'HS256' })
+      .setSubject('user-123')
+      .setExpirationTime('7d')
+      .sign(new TextEncoder().encode(SECRET));
+
+    expect(await getCurrentUser(requestWith(`Bearer ${noIat}`))).toBeNull();
+  });
+
+  it('accepts a token that has no issue date when the password was never changed', async () => {
+    userChangedAt(null);
+    const noIat = await new SignJWT({ role: 'CLIENT' })
+      .setProtectedHeader({ alg: 'HS256' })
+      .setSubject('user-123')
+      .setExpirationTime('7d')
+      .sign(new TextEncoder().encode(SECRET));
+
+    expect((await getCurrentUser(requestWith(`Bearer ${noIat}`)))?.id).toBe('user-123');
+  });
+
+  it('ends the sessions of a provider and of an admin the same way', async () => {
+    for (const role of ['PROVIDER', 'ADMIN']) {
+      userChangedAt(CHANGED, { id: `user-${role}`, role });
+
+      const old = await currentUserWithToken(
+        after(CHANGED, -SECOND),
+        after(CHANGED, 5 * SECOND),
+        `user-${role}`,
+        role,
+      );
+      const fresh = await currentUserWithToken(
+        after(CHANGED, SECOND),
+        after(CHANGED, 5 * SECOND),
+        `user-${role}`,
+        role,
+      );
+
+      expect(old).toBeNull();
+      expect(fresh?.role).toBe(role);
+    }
+  });
+
+  it('only concerns the user who changed their password: the token of another user still works', async () => {
+    fakeFindUnique([
+      { ...row, passwordChangedAt: CHANGED },
+      { ...row, id: 'user-456', email: 'other@proxiservice.tn', passwordChangedAt: null },
+    ]);
+
+    expect(
+      await currentUserWithToken(after(CHANGED, -SECOND), after(CHANGED, 5 * SECOND)),
+    ).toBeNull();
+    expect(
+      (await currentUserWithToken(after(CHANGED, -SECOND), after(CHANGED, 5 * SECOND), 'user-456'))
+        ?.id,
+    ).toBe('user-456');
+  });
+
+  it('never returns the date of the change, nor the hash: only the safe fields', async () => {
+    userChangedAt(CHANGED);
+
+    const user = await currentUserWithToken(after(CHANGED, SECOND), after(CHANGED, 5 * SECOND));
+
+    expect(Object.keys(user ?? {}).sort()).toEqual([
+      'createdAt',
+      'email',
+      'emailVerifiedAt',
+      'id',
+      'name',
+      'phone',
+      'role',
+    ]);
+  });
+
+  it('is decided with ONE query: the date comes with the user', async () => {
+    userChangedAt(CHANGED);
+
+    await currentUserWithToken(after(CHANGED, -SECOND), after(CHANGED, 5 * SECOND));
+
+    expect(findUnique).toHaveBeenCalledTimes(1);
+  });
+
+  it('a forged or expired token is still refused before the database is asked', async () => {
+    userChangedAt(null);
+
+    expect(await getCurrentUser(requestWith('Bearer garbage'))).toBeNull();
+    expect(findUnique).not.toHaveBeenCalled();
   });
 });
