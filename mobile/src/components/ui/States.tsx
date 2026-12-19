@@ -8,21 +8,15 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
-import Animated, {
-  useAnimatedStyle,
-  useSharedValue,
-  withRepeat,
-  withSequence,
-  withTiming,
-} from 'react-native-reanimated';
-
 import { emptyStateLabel, hasEmptyAction } from '@/lib/empty-state';
 import { ERROR_TITLE, errorMessage, isNetworkError } from '@/lib/error-messages';
-import { dur, ease, useReduceMotion } from '@/lib/motion';
+import { useReduceMotion } from '@/lib/motion';
+import { skeletonRowCount } from '@/lib/skeleton';
 import { useTheme } from '@/lib/theme';
 
 import { Button } from './Button';
 import { Card } from './Card';
+import { Skeleton, SkeletonBlock } from './Skeleton';
 
 // The states of a screen that loads data (docs: skill proxiservice-screen, "Required states").
 //  - LoadingState: while the first load runs. A spinner with a label, or a skeleton that has the
@@ -30,8 +24,6 @@ import { Card } from './Card';
 //  - ErrorState: when a load failed. What went wrong, in French, and a "Réessayer" button.
 //  - EmptyState: when the load worked but there is nothing to show. A short title, an optional
 //    sentence and the action that fixes it ("Aucune réservation" -> "Trouver un artisan").
-
-const MAX_SKELETON_ROWS = 6;
 
 // ---------- LoadingState ----------
 
@@ -97,47 +89,24 @@ function Spinner({ accessibilityLabel, label, style, testID }: PartProps & { lab
 }
 
 function SkeletonRows({ accessibilityLabel, rows, style, testID }: PartProps & { rows: number }) {
-  const { colors, spacing, radius } = useTheme();
-  const reduceMotion = useReduceMotion();
-  const pulse = useSharedValue(1);
-
-  // The rows breathe (opacity only). With reduce motion they stay still.
-  useEffect(() => {
-    if (reduceMotion) {
-      pulse.set(1);
-      return;
-    }
-    const step = { duration: dur.slow, easing: ease };
-    pulse.set(withRepeat(withSequence(withTiming(0.55, step), withTiming(1, step)), -1));
-  }, [reduceMotion, pulse]);
-
-  const pulseStyle = useAnimatedStyle(() => ({ opacity: pulse.get() }));
-
-  const block = { backgroundColor: colors.surfaceAlt, borderRadius: radius.thumbnail } as const;
-  const count = Math.min(Math.max(Math.floor(rows), 1), MAX_SKELETON_ROWS);
+  const { spacing } = useTheme();
+  const count = skeletonRowCount(rows);
 
   return (
-    <Animated.View
-      accessible
-      accessibilityRole="progressbar"
-      accessibilityLabel={accessibilityLabel}
-      accessibilityState={{ busy: true }}
-      testID={testID}
-      style={[{ gap: spacing.md }, style, pulseStyle]}
-    >
+    <Skeleton label={accessibilityLabel} testID={testID} style={[{ gap: spacing.md }, style]}>
       {Array.from({ length: count }, (_unused, index) => (
         <Card key={index} size="sm">
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-            <View style={[block, { width: spacing.xxxl, height: spacing.xxxl }]} />
+            <SkeletonBlock width={spacing.xxxl} height={spacing.xxxl} />
             <View style={{ flex: 1, gap: spacing.sm }}>
-              <View style={[block, { width: '60%', height: spacing.lg }]} />
-              <View style={[block, { width: '30%', height: spacing.lg }]} />
-              <View style={[block, { width: '45%', height: spacing.md }]} />
+              <SkeletonBlock width="60%" />
+              <SkeletonBlock width="30%" />
+              <SkeletonBlock width="45%" height={spacing.md} />
             </View>
           </View>
         </Card>
       ))}
-    </Animated.View>
+    </Skeleton>
   );
 }
 
