@@ -6,6 +6,8 @@ import { MessageButton } from '@/components/chat/MessageButton';
 import { ReportButton } from '@/components/reports/ReportButton';
 import { Badge, Button, Card } from '@/components/ui';
 import {
+  BOOK_AGAIN_LABEL,
+  bookAgainHref,
   bookingSpoken,
   bookingWhen,
   canCancel,
@@ -113,6 +115,17 @@ export function BookingRow({ booking, onCancel, reported = false }: BookingRowPr
           onPress={confirmCancel}
           style={{ marginTop: spacing.md }}
           testID={`cancel-${booking.id}`}
+        />
+      ) : null}
+      {booking.status === 'EXPIRED' ? (
+        <Button
+          label={BOOK_AGAIN_LABEL}
+          variant="primary"
+          size="sm"
+          icon="search"
+          onPress={() => router.navigate(bookAgainHref(booking))}
+          style={{ marginTop: spacing.md }}
+          testID={`book-again-${booking.id}`}
         />
       ) : null}
       {canReview(booking) ? (

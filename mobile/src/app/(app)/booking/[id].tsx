@@ -42,6 +42,8 @@ import {
   type BookingDetail,
 } from '@/lib/booking-detail';
 import {
+  BOOK_AGAIN_LABEL,
+  bookAgainHref,
   bookingWhen,
   priceRange,
   serviceTitle,
@@ -54,6 +56,7 @@ import { useAuth } from '@/lib/auth';
 import {
   ACCEPT_SUCCESS,
   answerErrorMessage,
+  isOutdated,
   DECLINE_SUCCESS,
   JOB_SUCCESS,
   jobErrorMessage,
@@ -99,7 +102,7 @@ export default function BookingDetailScreen() {
       toast.show(choice === 'ACCEPTED' ? ACCEPT_SUCCESS : DECLINE_SUCCESS, 'success');
     } catch (error) {
       toast.show(answerErrorMessage(code(error)), 'error');
-      if (code(error) === 'INVALID_TRANSITION' || code(error) === 'NOT_FOUND') detail.reload();
+      if (isOutdated(code(error))) detail.reload();
     }
   };
   const advanceBooking = async (_booking: ProviderBooking, action: JobAction) => {
@@ -153,6 +156,15 @@ export default function BookingDetailScreen() {
         ) : null}
 
         {canOpenChat(booking) ? <MessageButton bookingId={booking.id} name={other.name} /> : null}
+
+        {!isProvider && booking.status === 'EXPIRED' ? (
+          <Button
+            label={BOOK_AGAIN_LABEL}
+            variant="primary"
+            icon="search"
+            onPress={() => router.navigate(bookAgainHref(booking))}
+          />
+        ) : null}
 
         <Card size="sm">
           <View style={{ gap: spacing.lg }}>

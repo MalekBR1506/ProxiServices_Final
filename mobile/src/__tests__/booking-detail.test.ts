@@ -129,3 +129,11 @@ describe('canShowClientPhone', () => {
     );
   });
 });
+
+describe('the history of an expired request', () => {
+  it('stops at the expiry', () => {
+    const steps = historySteps({ ...dates, status: 'EXPIRED', acceptedAt: null });
+    expect(steps.map((step) => step.label)).toEqual(['Demande envoyée', 'Demande expirée']);
+    expect(steps[1].at).toBe(dates.updatedAt);
+  });
+});
