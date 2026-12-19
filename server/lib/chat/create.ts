@@ -40,7 +40,7 @@ export function createMessage(
         data: { bookingId, senderId: user.id, text },
         select: messageSelect,
       });
-      await notifyMessageReceived(tx, own, user.id, text);
+      await notifyMessageReceived(tx, own, user.id);
       return { kind: 'created', message: serializeMessage(row) };
     },
     { isolationLevel: 'ReadCommitted' },

@@ -137,23 +137,11 @@ export function notifyStatusChanged(
   return notify(db, userId, type, title, body, { bookingId: booking.id });
 }
 
-// The most characters of a message that are repeated in its notification.
-export const MESSAGE_PREVIEW_MAX = 100;
-
-// The start of a message, on one line. Cut between characters, never inside an emoji.
-export function messagePreview(text: string): string {
-  const characters = Array.from(text.replace(/\s+/g, ' ').trim());
-  return characters.length > MESSAGE_PREVIEW_MAX
-    ? `${characters.slice(0, MESSAGE_PREVIEW_MAX - 1).join('')}…`
-    : characters.join('');
-}
-
-// One of the two parties of a booking wrote in its chat: tell the other one.
+// One of the two parties of a booking wrote in its chat: tell the other one who, not what.
 export function notifyMessageReceived(
   db: NotificationDb,
   booking: BookingParties,
   senderId: string,
-  text: string,
 ) {
   const fromClient = senderId === booking.clientId;
   const { client, provider } = names(booking);
@@ -164,7 +152,8 @@ export function notifyMessageReceived(
     userId,
     'MESSAGE_RECEIVED',
     'Nouveau message',
-    `${sender} : ${messagePreview(text)}`,
+    // Never the text of the message: a notification can be read on a locked phone.
+    `Nouveau message de ${sender}`,
     { bookingId: booking.id },
   );
 }

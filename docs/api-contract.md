@@ -1045,6 +1045,9 @@ shortened.
 | --------------- | ------------------------- |
 | 404 `NOT_FOUND` | The review does not exist |
 
+The chats are private: an admin has no access to them (403 on every chat route), also when the booking
+has a report. The notification of a message only says who wrote, never the text.
+
 ### Mark the messages as read
 
 `POST /api/bookings/{id}/messages/read`, when the chat is opened. No request body. It sets `readAt` on

@@ -290,8 +290,8 @@ describe('POST a message', () => {
   });
 
   it.each([
-    ['client-1', 'provider-user-1', 'Leila K. : Bonjour'],
-    ['provider-user-1', 'client-1', 'Sami Trabelsi : Bonjour'],
+    ['client-1', 'provider-user-1', 'Nouveau message de Leila K.'],
+    ['provider-user-1', 'client-1', 'Nouveau message de Sami Trabelsi'],
   ])('tells the other party when %s writes', async (sender, recipient, body) => {
     await post(sender, { text: 'Bonjour' });
     expect(db.notifications).toEqual([
@@ -305,10 +305,9 @@ describe('POST a message', () => {
     ]);
   });
 
-  it('cuts a long message in the notification, not in the chat', async () => {
-    const text = `${'a'.repeat(98)}🙂🙂🙂`;
-    expect((await (await post('client-1', { text })).json()).message.text).toBe(text);
-    expect(db.notifications[0].body).toBe(`Leila K. : ${'a'.repeat(98)}🙂…`);
+  it('keeps the text of the message out of the notification', async () => {
+    await post('client-1', { text: 'Le code de la porte est 4512' });
+    expect(JSON.stringify(db.notifications)).not.toContain('4512');
   });
 
   it('notifies nobody when the message is refused', async () => {
