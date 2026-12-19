@@ -3,7 +3,7 @@ import { Text, View, type TextInput } from 'react-native';
 
 import { BackButton } from '@/components/auth/BackButton';
 import { FormError } from '@/components/auth/FormError';
-import { authStrings, changeStrings } from '@/components/auth/strings';
+import { authStrings, changeStrings, passwordFieldStrings } from '@/components/auth/strings';
 import { useChangePassword } from '@/components/auth/useChangePassword';
 import { Button, Screen, TextField } from '@/components/ui';
 import { useTheme } from '@/lib/theme';
@@ -14,6 +14,7 @@ export default function ChangePasswordScreen() {
   const { colors, typography, spacing, auth } = useTheme();
   const form = useChangePassword();
   const newPasswordRef = useRef<ComponentRef<typeof TextInput>>(null);
+  const confirmationRef = useRef<ComponentRef<typeof TextInput>>(null);
 
   return (
     <Screen>
@@ -56,13 +57,31 @@ export default function ChangePasswordScreen() {
           autoCorrect={false}
           autoComplete="new-password"
           textContentType="newPassword"
-          returnKeyType="done"
-          onSubmitEditing={form.submit}
+          returnKeyType="next"
+          submitBehavior="submit"
+          onSubmitEditing={() => confirmationRef.current?.focus()}
           value={form.newPassword}
           onChangeText={form.changeNew}
           strength={form.strength}
           strengthLabel={form.strengthLabel}
           error={form.newError}
+        />
+        <TextField
+          ref={confirmationRef}
+          label={passwordFieldStrings.confirmLabel}
+          leftIcon="lock"
+          secure
+          showPasswordLabel={authStrings.showPassword}
+          hidePasswordLabel={authStrings.hidePassword}
+          autoCapitalize="none"
+          autoCorrect={false}
+          autoComplete="new-password"
+          textContentType="newPassword"
+          returnKeyType="done"
+          onSubmitEditing={form.submit}
+          value={form.confirmation}
+          onChangeText={form.changeConfirmation}
+          error={form.confirmationError}
         />
         <FormError message={form.formError} />
         <Button

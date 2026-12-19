@@ -4,12 +4,12 @@ import { isUser, type User } from '@/lib/session';
 import { authRequestErrors, verifyStrings } from './strings';
 
 // Email verification (docs/api-contract.md, "Verify email" and "Resend the code"): at registration a
-// code of 6 digits is sent to the email; the user types it in the banner of the Profil / Compte tab.
+// code of 6 digits is sent to the email; the user types it before they can use the app.
 
 export const CODE_LENGTH = 6;
 // The app waits this long before it offers "Renvoyer le code" again (the server also limits it:
 // 5 requests in 15 minutes).
-export const RESEND_COOLDOWN_SECONDS = 30;
+export const RESEND_COOLDOWN_SECONDS = 59;
 
 // Keeps the digits of what was typed or pasted, at most 6. Arabic-Indic digits (٠١٢٣٤٥٦٧٨٩ and
 // ۰۱۲۳۴۵۶۷۸۹), which an Arabic keyboard can type, become 0-9. A code with spaces ("482 913") works.

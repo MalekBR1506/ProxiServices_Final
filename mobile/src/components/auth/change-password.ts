@@ -2,7 +2,7 @@ import { api, ApiError } from '@/lib/api';
 import { isUser } from '@/lib/session';
 
 import type { AuthAnswer } from './requests';
-import { authRequestErrors, changeStrings } from './strings';
+import { authRequestErrors, changeStrings, passwordFieldStrings } from './strings';
 
 // POST /api/auth/change-password (docs/api-contract.md, "Change password"): answers a new token, which
 // replaces the one of this phone. The other sessions are over.
@@ -41,7 +41,7 @@ export function describeChangeFailure(error: unknown): ChangeFailure {
         return { currentPassword: changeStrings.wrongPassword };
       }
       if (error.fields && 'newPassword' in error.fields) {
-        return { newPassword: authRequestErrors.field.password };
+        return { newPassword: passwordFieldStrings.same };
       }
       return { general: authRequestErrors.generic };
     case 'RATE_LIMITED':

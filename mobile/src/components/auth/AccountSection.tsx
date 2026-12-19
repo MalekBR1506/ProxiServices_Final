@@ -7,7 +7,6 @@ import { useAuth } from '@/lib/auth';
 import { useTheme } from '@/lib/theme';
 
 import { authStrings, changeStrings } from './strings';
-import { VerifyEmailBanner } from './VerifyEmailBanner';
 
 // Top of the Profil tab of a client and of the Compte tab of a provider: who is logged in (name and
 // email) and the "Se déconnecter" button, which asks for a confirmation first. There is no logout
@@ -56,9 +55,6 @@ export function AccountSection({
           </View>
         </Card>
       ) : null}
-
-      {/* Only while the email is not verified. A user who did not verify can still use the app. */}
-      <VerifyEmailBanner />
 
       {children}
 

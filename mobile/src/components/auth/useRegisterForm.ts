@@ -1,9 +1,11 @@
+import { useRouter } from 'expo-router';
 import { useRef, useState, type ComponentRef } from 'react';
 import { Keyboard, type TextInput } from 'react-native';
 
 import { useToast } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 
+import { markCodeSent } from './code-timer';
 import { describeFailure, registerRequest, type AuthField } from './requests';
 import { authErrors, authStrings } from './strings';
 import {
@@ -33,6 +35,7 @@ const NO_TOUCH: Record<Field, boolean> = {
 // (formError); a refused field is shown under its field. Only the success message is a toast.
 export function useRegisterForm() {
   const toast = useToast();
+  const router = useRouter();
   const { signIn } = useAuth();
   const [busy, setBusy] = useState(false);
   // What the server refused, under the field; it goes away when the user edits that field.
@@ -92,6 +95,10 @@ export function useRegisterForm() {
     setBusy(true);
     try {
       const answer = await registerRequest(values, role);
+      markCodeSent(answer.user.email);
+      // Back to the login first: (auth) closes at the sign in, and with a screen still on top of it
+      // Expo Router showed an empty screen.
+      if (router.canDismiss()) router.dismissAll();
       await signIn(answer.token, answer.user);
       toast.show(authStrings.registerWelcome, 'success');
     } catch (error) {

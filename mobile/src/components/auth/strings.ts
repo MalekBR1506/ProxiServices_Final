@@ -44,6 +44,20 @@ export const authStrings = {
   close: 'Fermer',
 } as const;
 
+// The countdown of a code sent by email (CodeTimer).
+export const codeTimerStrings = {
+  validFor: (clock: string) => `Code valable encore ${clock}`,
+  expired: 'Ce code a expiré',
+  newCode: 'Recevoir un nouveau code',
+  slow: 'Vérifiez l’adresse ou vos spams.',
+} as const;
+
+export const passwordFieldStrings = {
+  confirmLabel: 'Confirmer le mot de passe',
+  mismatch: 'Les deux mots de passe ne correspondent pas',
+  same: 'Choisissez un mot de passe différent',
+} as const;
+
 // The "forgot password" screen: email, code, new password.
 export const resetStrings = {
   link: 'Mot de passe oublié ?',
@@ -51,8 +65,8 @@ export const resetStrings = {
   emailLead: 'Entrez votre e-mail : nous vous envoyons un code à 6 chiffres.',
   sendCode: 'Envoyer le code',
   codeTitle: 'Entrez le code',
-  codeLead: (email: string) =>
-    `Si un compte existe pour ${email}, un code vient de lui être envoyé. Il est valable 15 minutes.`,
+  codeLead: 'Si un compte existe pour cette adresse, un code vient de lui être envoyé à :',
+  changeEmail: 'Ce n’est pas mon adresse ? Modifier',
   codeLabel: 'Code à 6 chiffres',
   continue: 'Continuer',
   incomplete: 'Entrez les 6 chiffres du code',
@@ -82,14 +96,13 @@ export const changeStrings = {
   tooMany: 'Trop d’essais. Réessayez dans quelques minutes.',
 } as const;
 
-// The banner that asks for the code sent by email (VerifyEmailBanner).
+// The code screen shown until the email is verified (app/(verify)/verify-email.tsx).
 export const verifyStrings = {
   title: 'Vérifiez votre e-mail',
-  text: (email: string) =>
-    `Nous avons envoyé un code à 6 chiffres à ${email}. Il est valable 15 minutes.`,
+  text: 'Entrez le code à 6 chiffres envoyé à :',
   providerNote: 'Votre profil artisan pourra être validé une fois votre e-mail vérifié.',
   codeLabel: 'Code de vérification',
-  codePlaceholder: '6 chiffres',
+  logout: 'Se déconnecter',
   submit: 'Vérifier',
   resend: 'Renvoyer le code',
   resendIn: (seconds: number) => `Renvoyer le code dans ${seconds} s`,

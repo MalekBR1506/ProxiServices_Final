@@ -2,8 +2,9 @@ import { Text, View } from 'react-native';
 
 import { BackButton } from '@/components/auth/BackButton';
 import { CodeBoxes } from '@/components/auth/CodeBoxes';
+import { CodeTimer } from '@/components/auth/CodeTimer';
 import { FormError } from '@/components/auth/FormError';
-import { authStrings, resetStrings } from '@/components/auth/strings';
+import { authStrings, passwordFieldStrings, resetStrings } from '@/components/auth/strings';
 import { useForgotPassword } from '@/components/auth/useForgotPassword';
 import { Button, Screen, TextField } from '@/components/ui';
 import { useTheme } from '@/lib/theme';
@@ -16,7 +17,7 @@ export default function ForgotPasswordScreen() {
 
   const titles = {
     email: { title: resetStrings.emailTitle, lead: resetStrings.emailLead },
-    code: { title: resetStrings.codeTitle, lead: resetStrings.codeLead(form.email.trim()) },
+    code: { title: resetStrings.codeTitle, lead: resetStrings.codeLead },
     password: { title: resetStrings.passwordTitle, lead: resetStrings.passwordLead },
   }[form.step];
   const submitLabel = {
@@ -36,6 +37,9 @@ export default function ForgotPasswordScreen() {
           {titles.title}
         </Text>
         <Text style={[typography.body, { color: colors.textMuted }]}>{titles.lead}</Text>
+        {form.step === 'code' ? (
+          <Text style={[typography.bodyStrong, { color: colors.text }]}>{form.email.trim()}</Text>
+        ) : null}
       </View>
 
       <View style={{ gap: auth.fieldGap }}>
@@ -68,6 +72,14 @@ export default function ForgotPasswordScreen() {
             error={form.fieldError}
           />
         ) : null}
+        {form.step === 'code' && form.sentAt !== null ? (
+          <CodeTimer
+            key={form.sentAt}
+            sentAt={form.sentAt}
+            loading={form.resending}
+            onResend={form.resend}
+          />
+        ) : null}
 
         {form.step === 'password' ? (
           <TextField
@@ -90,6 +102,25 @@ export default function ForgotPasswordScreen() {
             strength={form.strength}
             strengthLabel={form.strengthLabel}
             error={form.fieldError}
+          />
+        ) : null}
+        {form.step === 'password' ? (
+          <TextField
+            key="confirmation"
+            label={passwordFieldStrings.confirmLabel}
+            leftIcon="lock"
+            secure
+            showPasswordLabel={authStrings.showPassword}
+            hidePasswordLabel={authStrings.hidePassword}
+            autoCapitalize="none"
+            autoCorrect={false}
+            autoComplete="new-password"
+            textContentType="newPassword"
+            returnKeyType="done"
+            value={form.confirmation}
+            onChangeText={form.changeConfirmation}
+            onSubmitEditing={form.submit}
+            error={form.mismatch}
           />
         ) : null}
 
@@ -117,6 +148,9 @@ export default function ForgotPasswordScreen() {
             disabled={form.secondsLeft > 0}
             onPress={form.resend}
           />
+        ) : null}
+        {form.step === 'code' ? (
+          <Button label={resetStrings.changeEmail} variant="ghost" onPress={form.changeAddress} />
         ) : null}
       </View>
     </Screen>

@@ -5,7 +5,9 @@ import { BackHandler, Keyboard } from 'react-native';
 import { useToast } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 
+import { markCodeSent } from './code-timer';
 import {
+  confirmError,
   describeResetFailure,
   forgotPasswordRequest,
   previousStep,
@@ -29,6 +31,9 @@ export function useForgotPassword() {
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmation, setConfirmation] = useState('');
+  const [mismatch, setMismatch] = useState<string | undefined>(undefined);
+  const [sentAt, setSentAt] = useState<number | null>(null);
   // Under the field of the current step.
   const [fieldError, setFieldError] = useState<string | undefined>(undefined);
   // Above the button: no network, too many tries...
@@ -86,6 +91,8 @@ export function useForgotPassword() {
   };
 
   const startCooldown = () => {
+    markCodeSent(email);
+    setSentAt(Date.now());
     setResendAt(Date.now() + RESET_RESEND_SECONDS * 1000);
     setSecondsLeft(RESET_RESEND_SECONDS);
   };
@@ -123,6 +130,9 @@ export function useForgotPassword() {
       setFieldError(authErrors.password[invalid]);
       return;
     }
+    const different = confirmError(password, confirmation);
+    setMismatch(different);
+    if (different) return;
     setBusy(true);
     try {
       const answer = await resetPasswordRequest(email, code, password);
@@ -177,8 +187,17 @@ export function useForgotPassword() {
     password,
     changePassword: (text: string) => {
       setPassword(text);
+      setMismatch(undefined);
       clearMessages();
     },
+    confirmation,
+    changeConfirmation: (text: string) => {
+      setConfirmation(text);
+      setMismatch(undefined);
+    },
+    mismatch,
+    sentAt,
+    changeAddress: () => goTo('email'),
     strength,
     strengthLabel,
     fieldError,

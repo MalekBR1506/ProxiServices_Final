@@ -2,7 +2,7 @@ import { api, ApiError } from '@/lib/api';
 import { isUser } from '@/lib/session';
 
 import type { AuthAnswer } from './requests';
-import { authErrors, authRequestErrors, resetStrings } from './strings';
+import { authErrors, authRequestErrors, passwordFieldStrings, resetStrings } from './strings';
 
 // Forgot password (docs/api-contract.md, "Forgot password" and "Reset password"): the email gets a
 // 6-digit code, then the code and the new password are sent together. No route checks the code alone,
@@ -13,6 +13,11 @@ import { authErrors, authRequestErrors, resetStrings } from './strings';
 export const RESET_RESEND_SECONDS = 60;
 
 export type ResetStep = 'email' | 'code' | 'password';
+
+// What is wrong with the second typing of the new password, or undefined.
+export function confirmError(password: string, confirmation: string): string | undefined {
+  return password === confirmation ? undefined : passwordFieldStrings.mismatch;
+}
 
 // The step a "back" goes to, or null to leave the screen.
 export function previousStep(step: ResetStep): ResetStep | null {
@@ -69,7 +74,8 @@ export function describeResetFailure(error: unknown): ResetFailure {
         return { step: 'email', message: authErrors.email.invalid, field: true };
       }
       if (error.fields && 'newPassword' in error.fields) {
-        return { step: 'password', message: authRequestErrors.field.password, field: true };
+        // The screen checked the rules already: the server refuses the current password.
+        return { step: 'password', message: passwordFieldStrings.same, field: true };
       }
       return general(authRequestErrors.generic);
     case 'NETWORK_ERROR':

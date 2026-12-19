@@ -10,7 +10,8 @@ import {
   describeChangeFailure,
   type ChangeFailure,
 } from './change-password';
-import { authErrors, authStrings, changeStrings } from './strings';
+import { confirmError } from './password-reset';
+import { authErrors, authStrings, changeStrings, passwordFieldStrings } from './strings';
 import { passwordStrength, validatePassword } from './validation';
 
 // State of the "change password" screen. After a good answer, signIn stores the new token (this phone
@@ -21,6 +22,7 @@ export function useChangePassword() {
   const { signIn } = useAuth();
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
+  const [confirmation, setConfirmation] = useState('');
   const [submitted, setSubmitted] = useState(false);
   const [failure, setFailure] = useState<ChangeFailure>({});
   const [busy, setBusy] = useState(false);
@@ -29,13 +31,15 @@ export function useChangePassword() {
 
   const newCode = validatePassword(newPassword);
   const missingCurrent = submitted && currentPassword.length === 0;
+  const same = newPassword.length > 0 && newPassword === currentPassword;
+  const different = confirmError(newPassword, confirmation);
 
   const submit = async () => {
     if (busy) return;
     Keyboard.dismiss();
     setSubmitted(true);
     setFailure({});
-    if (currentPassword.length === 0 || newCode) return;
+    if (currentPassword.length === 0 || newCode || same || different) return;
 
     setBusy(true);
     try {
@@ -63,7 +67,18 @@ export function useChangePassword() {
       setFailure({});
     },
     currentError: missingCurrent ? changeStrings.currentRequired : failure.currentPassword,
-    newError: submitted && newCode ? authErrors.password[newCode] : failure.newPassword,
+    newError:
+      submitted && newCode
+        ? authErrors.password[newCode]
+        : submitted && same
+          ? passwordFieldStrings.same
+          : failure.newPassword,
+    confirmation,
+    changeConfirmation: (text: string) => {
+      setConfirmation(text);
+      setFailure({});
+    },
+    confirmationError: submitted ? different : undefined,
     formError: failure.general,
     strength,
     strengthLabel: strength ? authStrings.strength[strength as 1 | 2 | 3 | 4] : undefined,
