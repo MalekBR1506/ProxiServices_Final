@@ -14,6 +14,7 @@ const booking = (patch: Partial<ClientBooking>): ClientBooking => ({
   address: 'Ariana',
   description: 'Fuite',
   provider: { id: 'p1', name: 'Sami' },
+  categorySlug: null,
   review: null,
   service: null,
   ...patch,
