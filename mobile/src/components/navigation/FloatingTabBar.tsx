@@ -201,7 +201,7 @@ export function FloatingTabBar({ state, descriptors, emitter, navigateToTab }: B
         { translateY: withTiming(target * tabBar.hideOffset, { duration, easing: ease }) },
       ],
     };
-  }, [reduceMotion]);
+  });
 
   return (
     <Animated.View
