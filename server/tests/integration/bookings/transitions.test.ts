@@ -1,16 +1,17 @@
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 
 import type { BookingStatus } from '@/app/generated/prisma/client';
+import { POST as createBookingRoute } from '@/app/api/bookings/route';
 import { PATCH as statusRoute } from '@/app/api/bookings/[id]/status/route';
 import { signToken } from '@/lib/auth/session';
 import { prisma } from '@/lib/prisma';
 
 import { createUser, disconnectDb, resetDb } from '../../helpers/db';
 
-// Every allowed change of status (docs/bookings.md, "Who can do each change") through the PATCH route,
-// with a real token of the right role, against the real test database (npm run test:integration). The
+// Every change of status (docs/bookings.md, "Who can do each change"), allowed and forbidden, through
+// the PATCH route with a real token, against the real test database (npm run test:integration). The
 // rules alone are in tests/bookings/transitions.test.ts, and the route with a fake database in
-// tests/bookings/status-route.test.ts; these check what is really written.
+// tests/bookings/status-route.test.ts and cancel.test.ts; these check what is really written.
 
 beforeEach(resetDb);
 afterAll(disconnectDb);
@@ -118,5 +119,127 @@ describe('PATCH /api/bookings/[id]/status: every allowed change (real database)'
     expect(saved.status).toBe('COMPLETED');
     expect(DATES.filter((field) => saved[field] === null)).toEqual([]);
     expect(await prisma.notification.count({ where: { userId: world.users.CLIENT.id } })).toBe(3);
+  });
+});
+
+// The expected answers are written out here, not read from lib/booking/transitions.ts: a mistake in the
+// rules must make a test fail.
+const STATUSES = [
+  'PENDING',
+  'ACCEPTED',
+  'IN_PROGRESS',
+  'DECLINED',
+  'CANCELLED',
+  'COMPLETED',
+] as const;
+const REQUESTABLE = ['ACCEPTED', 'DECLINED', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED'] as const;
+const ALLOWED = [
+  'PENDING>ACCEPTED>PROVIDER',
+  'PENDING>DECLINED>PROVIDER',
+  'PENDING>CANCELLED>CLIENT',
+  'ACCEPTED>IN_PROGRESS>PROVIDER',
+  'ACCEPTED>CANCELLED>CLIENT',
+  'IN_PROGRESS>COMPLETED>PROVIDER',
+];
+// What a role may ask for at all. Anything else is 403, whatever the booking is.
+const MAY_ASK: Record<Role, readonly string[]> = {
+  CLIENT: ['CANCELLED'],
+  PROVIDER: ['ACCEPTED', 'DECLINED', 'IN_PROGRESS', 'COMPLETED'],
+};
+
+const FORBIDDEN = STATUSES.flatMap((from) =>
+  REQUESTABLE.flatMap((to) =>
+    (['CLIENT', 'PROVIDER'] as const)
+      .filter((role) => !ALLOWED.includes(`${from}>${to}>${role}`))
+      .map((role) => [from, to, role, MAY_ASK[role].includes(to) ? 409 : 403] as const),
+  ),
+);
+
+// The booking is exactly as it was, and nobody was told anything.
+async function expectUntouched(before: { id: string }) {
+  expect(await prisma.booking.findUniqueOrThrow({ where: { id: before.id } })).toEqual(before);
+  expect(await prisma.notification.count()).toBe(0);
+}
+
+describe('PATCH /api/bookings/[id]/status: every forbidden change (real database)', () => {
+  it('has 54 of them: every status, target and role, without the 6 allowed ones', () => {
+    expect(FORBIDDEN).toHaveLength(6 * 5 * 2 - 6);
+  });
+
+  it.each(FORBIDDEN)('%s to %s by the %s: %i, nothing changes', async (from, to, role, code) => {
+    const world = await setup();
+    const before = await createBooking(world, from);
+
+    const response = await change(world, role, before.id, to);
+
+    expect(response.status).toBe(code);
+    const { error } = await response.json();
+    if (code === 409) expect(error).toMatchObject({ code: 'INVALID_TRANSITION', from, to });
+    else expect(error.code).toBe('FORBIDDEN');
+    await expectUntouched(before);
+  });
+
+  it.each(REQUESTABLE)('refuses %s from an admin with 403', async (to) => {
+    const world = await setup();
+    const before = await createBooking(world, 'PENDING');
+    const { user: admin } = await createUser({ role: 'ADMIN' });
+    const token = await signToken({ userId: admin.id, role: 'ADMIN' });
+
+    const response = await change(
+      { ...world, tokens: { ...world.tokens, CLIENT: token } },
+      'CLIENT',
+      before.id,
+      to,
+    );
+
+    expect(response.status).toBe(403);
+    await expectUntouched(before);
+  });
+
+  it.each(['CLIENT', 'PROVIDER'] as const)(
+    'never goes back to PENDING: 400 for the %s',
+    async (role) => {
+      const world = await setup();
+      const before = await createBooking(world, 'ACCEPTED');
+
+      const response = await change(world, role, before.id, 'PENDING');
+
+      expect(response.status).toBe(400);
+      await expectUntouched(before);
+    },
+  );
+});
+
+describe('a cancelled booking (real database)', () => {
+  it('frees its time slot: the same time can be booked again', async () => {
+    const world = await setup();
+    const scheduledAt = new Date(Date.now() + 10 * DAY).toISOString();
+    const book = () =>
+      createBookingRoute(
+        new Request('http://localhost/api/bookings', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${world.tokens.CLIENT}`,
+          },
+          body: JSON.stringify({
+            providerId: world.profile.id,
+            scheduledAt,
+            address: 'Rue de la République, Ben Arous',
+            description: 'Fuite chauffe-eau. Vanne déjà fermée.',
+          }),
+        }),
+      );
+
+    const first = await book();
+    expect(first.status).toBe(201);
+    const taken = await book();
+    expect(taken.status).toBe(409);
+    expect((await taken.json()).error.code).toBe('SLOT_TAKEN');
+
+    const { id } = (await first.json()).booking;
+    expect((await change(world, 'CLIENT', id, 'CANCELLED')).status).toBe(200);
+
+    expect((await book()).status).toBe(201);
   });
 });
