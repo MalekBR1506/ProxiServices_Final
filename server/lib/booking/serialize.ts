@@ -24,9 +24,18 @@ export const bookingSelect = {
       ratingAvg: true,
       ratingCount: true,
       user: { select: { name: true } },
+      categories: { select: { slug: true }, orderBy: { slug: 'asc' }, take: 1 },
     },
   },
-  service: { select: { id: true, title: true, priceMin: true, priceMax: true } },
+  service: {
+    select: {
+      id: true,
+      title: true,
+      priceMin: true,
+      priceMax: true,
+      category: { select: { slug: true } },
+    },
+  },
   review: { select: reviewSelect },
 } satisfies Prisma.BookingSelect;
 
@@ -56,9 +65,18 @@ export const bookingWithPartiesSelect = {
       ratingAvg: true,
       ratingCount: true,
       user: { select: { name: true } },
+      categories: { select: { slug: true }, orderBy: { slug: 'asc' }, take: 1 },
     },
   },
-  service: { select: { id: true, title: true, priceMin: true, priceMax: true } },
+  service: {
+    select: {
+      id: true,
+      title: true,
+      priceMin: true,
+      priceMax: true,
+      category: { select: { slug: true } },
+    },
+  },
   review: { select: reviewSelect },
 } satisfies Prisma.BookingSelect;
 
@@ -76,6 +94,8 @@ export type BookingObject = {
   // The phone of the client is null until the provider has accepted the booking.
   client: { id: string; name: string; phone: string | null };
   provider: { id: string; name: string; phone: string; ratingAvg: number; ratingCount: number };
+  // The slug of the trade of the booking: the service's, else the provider's first one.
+  categorySlug: string | null;
   service: {
     id: string;
     title: string;
@@ -118,6 +138,7 @@ export function serializeBooking(row: BookingRow): BookingObject {
       ratingAvg: row.provider.ratingAvg,
       ratingCount: row.provider.ratingCount,
     },
+    categorySlug: row.service?.category.slug ?? row.provider.categories[0]?.slug ?? null,
     service: row.service
       ? {
           id: row.service.id,

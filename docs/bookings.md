@@ -12,6 +12,7 @@ How a booking moves from the client's request to the finished job, and who can c
 | `IN_PROGRESS` | The provider started the work.                                  | No    |
 | `COMPLETED`   | The provider finished the work.                                 | Yes   |
 | `CANCELLED`   | The client cancelled the booking.                               | Yes   |
+| `EXPIRED`     | The provider did not answer in time.                            | Yes   |
 
 ## Lifecycle
 
@@ -22,6 +23,7 @@ stateDiagram-v2
     PENDING --> ACCEPTED: provider accepts
     PENDING --> DECLINED: provider declines
     PENDING --> CANCELLED: client cancels
+    PENDING --> EXPIRED: no answer in time
 
     ACCEPTED --> IN_PROGRESS: provider starts the work
     ACCEPTED --> CANCELLED: client cancels
@@ -30,6 +32,7 @@ stateDiagram-v2
 
     DECLINED --> [*]
     CANCELLED --> [*]
+    EXPIRED --> [*]
     COMPLETED --> [*]
 ```
 
@@ -54,7 +57,7 @@ sent to.
 2. Only the changes in the table above are allowed. Any other change is rejected, for example
    `PENDING` to `COMPLETED`.
 3. Only the booking's own client or provider can change it. Nobody else can.
-4. `DECLINED`, `CANCELLED` and `COMPLETED` are final: the status never changes again.
+4. `DECLINED`, `CANCELLED`, `COMPLETED` and `EXPIRED` are final: the status never changes again.
 5. The provider cannot cancel a booking. Before accepting, they can decline it.
 6. Nobody can cancel a booking once it is `IN_PROGRESS`.
 7. A review is allowed only after the booking is `COMPLETED`.
@@ -64,6 +67,14 @@ sent to.
 9. The provider can start a job (`IN_PROGRESS`) from 00:00 of the day of the booking, Tunisia time
    (UTC+1), not before. The API answers `409 BOOKING_TOO_EARLY`.
 10. The provider sees the client's phone number only after accepting the request.
+
+## Expiry
+
+A `PENDING` request expires 24 h after it was sent, or 2 h before the visit, whichever comes first.
+A request sent less than 2 h before the visit stays open until the time of the visit. There is no
+scheduled job: the server expires the due requests when bookings are read, created or answered, and
+sends the client a `BOOKING_EXPIRED` notification. Answering an expired request gives
+`409 REQUEST_EXPIRED`. An expired request no longer holds its time slot.
 
 ## Tracking screen
 

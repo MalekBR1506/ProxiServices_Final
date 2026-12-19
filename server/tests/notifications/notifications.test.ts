@@ -53,7 +53,7 @@ describe('notify', () => {
 });
 
 describe('the types of the contract', () => {
-  it('are the seven of docs/api-contract.md', () => {
+  it('are the eight of docs/api-contract.md', () => {
     expect([...NOTIFICATION_TYPES]).toEqual([
       'BOOKING_REQUESTED',
       'BOOKING_ACCEPTED',
@@ -61,6 +61,7 @@ describe('the types of the contract', () => {
       'BOOKING_STARTED',
       'BOOKING_COMPLETED',
       'BOOKING_CANCELLED',
+      'BOOKING_EXPIRED',
       'REVIEW_RECEIVED',
     ]);
   });
