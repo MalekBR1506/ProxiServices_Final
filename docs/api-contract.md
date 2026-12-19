@@ -238,8 +238,9 @@ user must ask for a new one.
 | Error                  | When                                                                                   |
 | ---------------------- | -------------------------------------------------------------------------------------- |
 | 400 `VALIDATION_ERROR` | A field is missing or malformed (the code is not 6 digits, the password breaks a rule) |
+| 400 `VALIDATION_ERROR` | `fields.newPassword`: it is the current password (right code, not used up)             |
 | 400 `INVALID_CODE`     | The code is wrong, expired, already used, dead (5 tries), or there is none             |
-| 429 `RATE_LIMITED`     | More than 5 requests in 15 minutes from the same IP address or for the same email      |
+| 429 `RATE_LIMITED`     | More than 5 requests in 15 minutes from the same IP address                            |
 
 ### Change password
 
@@ -254,11 +255,11 @@ Success: `200` with `{ "token": "<jwt>", "user": <user object> }`. `passwordChan
 token issued before is refused: the app replaces its token with this one. A pending reset code is
 cancelled.
 
-| Error                  | When                                                                          |
-| ---------------------- | ----------------------------------------------------------------------------- |
-| 400 `VALIDATION_ERROR` | A field is missing or breaks a rule, or `fields.currentPassword`: it is wrong |
-| 401 `UNAUTHENTICATED`  | Not logged in                                                                 |
-| 429 `RATE_LIMITED`     | More than 5 requests in 15 minutes for the same account                       |
+| Error                  | When                                                                                                                    |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| 400 `VALIDATION_ERROR` | A field is missing or breaks a rule, `fields.currentPassword` (wrong) or `fields.newPassword` (same as the current one) |
+| 401 `UNAUTHENTICATED`  | Not logged in                                                                                                           |
+| 429 `RATE_LIMITED`     | More than 5 requests in 15 minutes for the same account                                                                 |
 
 ### Verify email
 

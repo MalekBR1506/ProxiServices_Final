@@ -11,6 +11,9 @@ export function invalidCode(): Response {
   );
 }
 
+// The message of fields.newPassword when the new password is the current one.
+export const SAME_PASSWORD = 'Must be different from the current password';
+
 // 429: too many requests. `Retry-After` says in how many seconds to try again.
 export function rateLimited(retryAfterSeconds: number): Response {
   return Response.json(

@@ -8,7 +8,8 @@ import { hashPassword, verifyPassword } from './password';
 // the current password. In memory, per server instance (see lib/rate-limit.ts).
 export const changePasswordLimiter = createRateLimiter({ limit: 5, windowMs: 15 * 60 * 1000 });
 
-export type ChangePasswordResult = { kind: 'changed' } | { kind: 'wrong-password' };
+export type ChangePasswordResult =
+  { kind: 'changed' } | { kind: 'wrong-password' } | { kind: 'same-password' };
 
 export async function changePassword(
   userId: string,
@@ -21,6 +22,9 @@ export async function changePassword(
   if (!stored || !(await verifyPassword(input.currentPassword, stored.passwordHash))) {
     return { kind: 'wrong-password' };
   }
+
+  // The current password was right, so comparing the two texts is enough.
+  if (input.newPassword === input.currentPassword) return { kind: 'same-password' };
 
   // Slow (bcrypt): done before the transaction.
   const passwordHash = await hashPassword(input.newPassword);

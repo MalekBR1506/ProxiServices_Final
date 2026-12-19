@@ -589,8 +589,8 @@ describe('POST /api/auth/reset-password: every failure is the same INVALID_CODE'
     const code = await requestCode();
     for (let i = 0; i < 5; i++) {
       await reset({ email: EMAIL, code: wrongOf(code), newPassword: NEW_PASSWORD });
-      // The limit per email is not what stops the next try here: the counter of the code is.
-      resetLimiters.resetByEmail.reset();
+      // The limit per IP is not what stops the next try here: the counter of the code is.
+      resetLimiters.resetByIp.reset();
     }
 
     const response = await reset({ email: EMAIL, code, newPassword: NEW_PASSWORD });
@@ -746,20 +746,28 @@ describe('POST /api/auth/reset-password: the body', () => {
 });
 
 describe('POST /api/auth/reset-password: the rate limit', () => {
-  it('refuses the 6th request for an email in 15 minutes: 429 RATE_LIMITED', async () => {
+  it('has no limit per email: requests of somebody else do not block the right code', async () => {
     const code = await requestCode();
-    for (let i = 0; i < 5; i++) {
-      const wrong = await reset({ email: EMAIL, code: wrongOf(code), newPassword: NEW_PASSWORD });
-      expect(wrong.status).toBe(400);
+    for (let i = 0; i < 6; i++) {
+      await reset({ email: EMAIL, code: 'abc', newPassword: NEW_PASSWORD }, `41.226.2.${i}`);
     }
 
-    // Even the right code: the limit is checked first, and the code is not consumed.
-    const response = await reset({ email: EMAIL, code, newPassword: NEW_PASSWORD });
+    const response = await reset({ email: EMAIL, code, newPassword: NEW_PASSWORD }, '41.226.3.1');
 
-    expect(response.status).toBe(429);
-    expect(response.headers.get('Retry-After')).toBe('900');
-    expect((await response.json()).error.code).toBe('RATE_LIMITED');
-    expect(db.users[0].passwordHash).toBe(oldHash);
+    expect(response.status).toBe(200);
+  });
+
+  it('refuses the current password as the new one, without using the code up', async () => {
+    const code = await requestCode();
+    const changed = await reset({ email: EMAIL, code, newPassword: NEW_PASSWORD });
+    expect(changed.status).toBe(200);
+    const next = await requestCode();
+
+    const response = await reset({ email: EMAIL, code: next, newPassword: NEW_PASSWORD });
+
+    expect(response.status).toBe(400);
+    expect((await response.json()).error.fields).toHaveProperty('newPassword');
+    expect((await reset({ email: EMAIL, code: next, newPassword: 'Autre12345' })).status).toBe(200);
   });
 
   it('refuses the 6th request from an IP address, whatever the email', async () => {

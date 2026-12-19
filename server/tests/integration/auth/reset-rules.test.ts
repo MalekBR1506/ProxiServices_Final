@@ -230,11 +230,9 @@ describe('the rate limit', () => {
     }
   });
 
-  it('answers 429 on the 6th reset of an email', async () => {
-    for (let i = 0; i < 5; i += 1) {
+  it('does not limit the reset per email', async () => {
+    for (let i = 0; i < 6; i += 1) {
       expect((await reset('nobody@test.tn', '000000')).status).toBe(400);
     }
-
-    expect((await reset('nobody@test.tn', '000000')).status).toBe(429);
   });
 });

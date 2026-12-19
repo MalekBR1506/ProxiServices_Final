@@ -2,22 +2,23 @@ import { prisma } from '../prisma';
 import { createRateLimiter } from '../rate-limit';
 import { checkCode, consumeCode, deleteOtherCodes, issueCode } from './code-store';
 import { currentUserSelect, toUserObject, type UserObject } from './current-user';
-import { hashPassword } from './password';
+import { hashPassword, verifyPassword } from './password';
 
 // Forgot password and reset password (docs/api-contract.md): a 6-digit code is sent by email, then
 // exchanged for a new password.
 
 const PURPOSE = 'PASSWORD_RESET';
 
-// 5 uses of each route per 15 minutes, per email and per IP address. The email key counts even for an
-// email that has no account, so a 429 tells nothing about who has one. In memory, per server instance
-// (see lib/rate-limit.ts); the attempts of a code are counted in the database.
+// 5 uses of each route per 15 minutes per IP address, and per email for "forgot password" (it stops
+// email flooding). Reset is NOT limited per email: anybody could then block the reset of somebody else
+// by sending their email 5 times. Guessing is stopped by the 5 attempts of a code, counted in the
+// database. The email key of "forgot password" counts even for an email that has no account, so a 429
+// tells nothing about who has one. In memory, per server instance (see lib/rate-limit.ts).
 const WINDOW = { limit: 5, windowMs: 15 * 60 * 1000 };
 export const resetLimiters = {
   forgotByIp: createRateLimiter(WINDOW),
   forgotByEmail: createRateLimiter(WINDOW),
   resetByIp: createRateLimiter(WINDOW),
-  resetByEmail: createRateLimiter(WINDOW),
 };
 
 // Only a provider that an admin suspended is refused (like at login). A PENDING one can reset.
@@ -45,7 +46,8 @@ export async function issueResetCode(
   return { email: user.email, code };
 }
 
-export type ResetResult = { kind: 'reset'; user: UserObject } | { kind: 'invalid-code' };
+export type ResetResult =
+  { kind: 'reset'; user: UserObject } | { kind: 'invalid-code' } | { kind: 'same-password' };
 
 // Exchanges the code for a new password. Every way to fail gives the same result (`invalid-code`):
 // no account, a suspended provider, no code, an expired or used code, a dead code (5 tries), a wrong
@@ -60,13 +62,19 @@ export async function resetPassword(input: {
 }): Promise<ResetResult> {
   const invalid = { kind: 'invalid-code' } as const;
 
-  const found = await prisma.user.findUnique({ where: { email: input.email }, select: userSelect });
+  const found = await prisma.user.findUnique({
+    where: { email: input.email },
+    select: { ...userSelect, passwordHash: true },
+  });
   if (!found || found.providerProfile?.status === 'SUSPENDED') return invalid;
 
   const now = new Date();
   // The code is checked (an attempt is reserved first, see lib/auth/code-store.ts), but not used up yet.
   const codeId = await checkCode(found.id, PURPOSE, input.code, now);
   if (codeId === null) return invalid;
+
+  // Only told to somebody who has the right code. The code is not used up: they can choose another one.
+  if (await verifyPassword(input.newPassword, found.passwordHash)) return { kind: 'same-password' };
 
   // Slow (bcrypt): done before the transaction, so no lock is held while it runs.
   const passwordHash = await hashPassword(input.newPassword);

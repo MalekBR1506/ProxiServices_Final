@@ -3,7 +3,7 @@ import { requireUser, signToken } from '@/lib/auth';
 import { changePassword, changePasswordLimiter } from '@/lib/auth/change-password';
 import { toUserObject } from '@/lib/auth/current-user';
 import { readJsonObject } from '@/lib/auth/request';
-import { rateLimited } from '@/lib/auth/reset-responses';
+import { rateLimited, SAME_PASSWORD } from '@/lib/auth/reset-responses';
 import { authJson } from '@/lib/auth/responses';
 import { changePasswordSchema } from '@/lib/validation/change-password';
 
@@ -28,6 +28,10 @@ export async function POST(request: Request) {
   const result = await changePassword(auth.user.id, parsed.data);
   if (result.kind === 'wrong-password') {
     return validationErrorResponse({ currentPassword: 'Wrong password' });
+  }
+
+  if (result.kind === 'same-password') {
+    return validationErrorResponse({ newPassword: SAME_PASSWORD });
   }
 
   // Signed after the change, so it is not one of the sessions that just ended.
