@@ -3,8 +3,8 @@ CREATE TABLE `reports` (
     `id` VARCHAR(191) NOT NULL,
     `reporterId` VARCHAR(191) NOT NULL,
     `bookingId` VARCHAR(191) NOT NULL,
-    `reason` ENUM('NO_SHOW', 'BAD_WORK', 'PRICE_DISPUTE', 'OTHER') NOT NULL,
-    `message` TEXT NOT NULL,
+    `reason` ENUM('NO_SHOW', 'QUALITY', 'PRICE', 'BEHAVIOUR', 'OTHER') NOT NULL,
+    `description` TEXT NOT NULL,
     `status` ENUM('OPEN', 'IN_REVIEW', 'RESOLVED', 'REJECTED') NOT NULL DEFAULT 'OPEN',
     `adminNote` TEXT NULL,
     `resolvedAt` DATETIME(3) NULL,
@@ -13,7 +13,7 @@ CREATE TABLE `reports` (
 
     INDEX `reports_status_createdAt_idx`(`status`, `createdAt`),
     INDEX `reports_bookingId_idx`(`bookingId`),
-    UNIQUE INDEX `reports_reporterId_bookingId_key`(`reporterId`, `bookingId`),
+    INDEX `reports_reporterId_bookingId_idx`(`reporterId`, `bookingId`),
     PRIMARY KEY (`id`)
 ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 

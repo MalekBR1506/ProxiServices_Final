@@ -187,7 +187,7 @@ describe('the migration of the reports (I18)', () => {
       'reporterId',
       'bookingId',
       'reason',
-      'message',
+      'description',
       'status',
       'adminNote',
       'resolvedAt',
@@ -199,18 +199,19 @@ describe('the migration of the reports (I18)', () => {
     expect(sql).toMatch(/`adminNote` TEXT NULL/);
     expect(sql).toMatch(/`resolvedAt` DATETIME\(3\) NULL/);
     expect(sql).toMatch(
-      /`reason` ENUM\('NO_SHOW', 'BAD_WORK', 'PRICE_DISPUTE', 'OTHER'\) NOT NULL/,
+      /`reason` ENUM\('NO_SHOW', 'QUALITY', 'PRICE', 'BEHAVIOUR', 'OTHER'\) NOT NULL/,
     );
     expect(sql).toMatch(
       /`status` ENUM\('OPEN', 'IN_REVIEW', 'RESOLVED', 'REJECTED'\) NOT NULL DEFAULT 'OPEN'/,
     );
-    expect(sql).toMatch(/`message` TEXT NOT NULL/);
+    expect(sql).toMatch(/`description` TEXT NOT NULL/);
   });
 
-  it('allows one report per client and booking (unique index)', () => {
-    expect(sql).toMatch(
-      /UNIQUE INDEX `reports_reporterId_bookingId_key`\(`reporterId`, `bookingId`\)/,
-    );
+  // One OPEN report per person and booking is checked by the route, so a closed one can be followed
+  // by a new one: the index is not unique.
+  it('indexes the reporter and the booking without a unique rule', () => {
+    expect(sql).toMatch(/INDEX `reports_reporterId_bookingId_idx`\(`reporterId`, `bookingId`\)/);
+    expect(sql).not.toContain('UNIQUE INDEX');
   });
 
   it('keeps the author and the booking: both foreign keys are RESTRICT', () => {
@@ -257,28 +258,6 @@ describe('the seed', () => {
     expect(block.match(/role: Role\.ADMIN/g)).toHaveLength(2); // in the update and in the create
     expect(block).toContain('passwordHash,'); // the same demo hash as the other accounts
     expect(block).not.toContain('providerProfile');
-  });
-});
-
-describe('the migration that brings the reports to the fields of the task (I18)', () => {
-  const sql = readFileSync(
-    new URL(
-      '../../prisma/migrations/20261218150000_reports_task_fields/migration.sql',
-      import.meta.url,
-    ),
-    'utf8',
-  );
-
-  it('keeps the rows: old reasons are moved and the text column is renamed', () => {
-    expect(sql).toContain("SET `reason` = 'QUALITY' WHERE `reason` = 'BAD_WORK'");
-    expect(sql).toContain("SET `reason` = 'PRICE' WHERE `reason` = 'PRICE_DISPUTE'");
-    expect(sql).toContain('CHANGE `message` `description` TEXT NOT NULL');
-    expect(sql).not.toMatch(/DROP (TABLE|COLUMN)/);
-  });
-
-  it('replaces the unique index, so that a closed report can be followed by a new one', () => {
-    expect(sql).toContain('CREATE INDEX `reports_reporterId_bookingId_idx`');
-    expect(sql).toContain('DROP INDEX `reports_reporterId_bookingId_key`');
   });
 });
 

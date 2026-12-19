@@ -57,7 +57,7 @@ Every error has the same shape. `fields` is present only for validation errors.
 | 409  | `BOOKING_NOT_COMPLETED`  | A review was sent for a booking that is not `COMPLETED`                                    |
 | 409  | `REVIEW_ALREADY_EXISTS`  | The booking already has a review                                                           |
 | 409  | `BOOKING_NOT_REPORTABLE` | A report was sent for a booking that was never accepted                                    |
-| 409  | `REPORT_ALREADY_EXISTS`  | The client already has an open report about this booking                                   |
+| 409  | `REPORT_ALREADY_EXISTS`  | The caller already has an open report about this booking                                   |
 | 500  | `INTERNAL_ERROR`         | A change and its log could not be saved: nothing was changed (see Admin)                   |
 
 The `message` is in English and meant for developers. The app shows its own translated text, chosen
@@ -1304,8 +1304,7 @@ contract needs and that commit does not have yet:
   `description` (text), `status` (`OPEN`, `IN_REVIEW`, `RESOLVED`, `REJECTED`, default `OPEN`), `adminNote?`,
   `resolvedAt?`, `createdAt`, `updatedAt`;
   one open report per person and booking (checked by the route); indexes on (`reporterId`, `bookingId`), on
-  (`status`, `createdAt`) and on `bookingId`. `add_reports` only adds the table; `reports_task_fields` then
-  changes its reasons, its text column and one index.
+  (`status`, `createdAt`) and on `bookingId`. The migration only adds the table.
 
 | Model          | Fields already in the schema                                                                                              | To add                                              |
 | -------------- | ------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
