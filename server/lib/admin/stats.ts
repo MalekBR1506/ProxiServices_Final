@@ -70,6 +70,7 @@ export async function getAdminStats(now: Date = new Date()): Promise<AdminStats>
         IN_PROGRESS: bookingsWith(BookingStatus.IN_PROGRESS),
         COMPLETED: bookingsWith(BookingStatus.COMPLETED),
         CANCELLED: bookingsWith(BookingStatus.CANCELLED),
+        EXPIRED: bookingsWith(BookingStatus.EXPIRED),
       },
     },
     bookingsPerWeek: weeks.map((week, index) => ({
