@@ -40,6 +40,7 @@ model User {
   notifications   Notification[]
   conversations   ChatConversation[]
   adminActions    AdminAction[]
+  bookingMessages BookingMessage[]
   favourites      Favourite[]
 
   @@map("users")
@@ -125,15 +126,34 @@ model Booking {
   createdAt   DateTime      @default(now())
   updatedAt   DateTime      @updatedAt
 
-  client   User            @relation(fields: [clientId], references: [id], onDelete: Restrict)
-  provider ProviderProfile @relation(fields: [providerId], references: [id], onDelete: Restrict)
-  service  Service?        @relation(fields: [serviceId], references: [id], onDelete: SetNull)
+  client   User             @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  provider ProviderProfile  @relation(fields: [providerId], references: [id], onDelete: Restrict)
+  service  Service?         @relation(fields: [serviceId], references: [id], onDelete: SetNull)
   review   Review?
+  messages BookingMessage[]
 
   @@index([clientId])
   @@index([providerId])
   @@index([status])
   @@map("bookings")
+}
+
+// The chat of a booking, between its client and its provider (I16). A message is unread until the
+// other party opens the chat (`readAt`).
+model BookingMessage {
+  id        String    @id @default(cuid())
+  bookingId String
+  senderId  String
+  text      String    @db.Text
+  createdAt DateTime  @default(now())
+  readAt    DateTime?
+
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  // Restrict: a message never loses its author.
+  sender  User    @relation(fields: [senderId], references: [id], onDelete: Restrict)
+
+  @@index([bookingId])
+  @@map("booking_messages")
 }
 
 model Review {
