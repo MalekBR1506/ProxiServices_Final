@@ -154,8 +154,35 @@ describe('where a tap goes', () => {
     expect(notificationBookingId({ data: {} })).toBeNull();
     expect(notificationBookingId({ data: { bookingId: '' } })).toBeNull();
   });
-  it('has no screen to open yet (I8 is not merged)', () => {
-    expect(notificationHref()).toBeNull();
+  it.each([
+    'BOOKING_REQUESTED',
+    'BOOKING_ACCEPTED',
+    'BOOKING_DECLINED',
+    'BOOKING_STARTED',
+    'BOOKING_COMPLETED',
+    'BOOKING_CANCELLED',
+    'BOOKING_EXPIRED',
+  ])('opens the booking for %s', (type) => {
+    expect(notificationHref({ type, data: { bookingId: 'b1' } })).toEqual({
+      pathname: '/booking/[id]',
+      params: { id: 'b1' },
+    });
+  });
+  it('opens the profile of the provider for a new review', () => {
+    const data = { bookingId: 'b1', providerId: 'p1' };
+    expect(notificationHref({ type: 'REVIEW_RECEIVED', data })).toEqual({
+      pathname: '/provider/[id]',
+      params: { id: 'p1' },
+    });
+  });
+  it('opens the booking for a review sent without the provider id (an older one)', () => {
+    expect(notificationHref({ type: 'REVIEW_RECEIVED', data: { bookingId: 'b1' } })).toEqual({
+      pathname: '/booking/[id]',
+      params: { id: 'b1' },
+    });
+  });
+  it('opens nothing for a notification about nothing', () => {
+    expect(notificationHref({ type: 'BOOKING_ACCEPTED', data: null })).toBeNull();
   });
 });
 

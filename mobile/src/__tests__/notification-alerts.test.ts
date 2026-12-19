@@ -1,4 +1,9 @@
-import { alertsFor, collectNew, POLL_INTERVAL_MS } from '@/lib/notification-alerts';
+import {
+  alertsFor,
+  collectNew,
+  POLL_INTERVAL_MS,
+  tappedNotification,
+} from '@/lib/notification-alerts';
 import type { AppNotification } from '@/lib/notifications';
 
 function item(id: string, over: Partial<AppNotification> = {}): AppNotification {
@@ -56,8 +61,12 @@ describe('collectNew', () => {
 describe('alertsFor', () => {
   it('shows each one, the oldest first, with the title of its type', () => {
     expect(alertsFor([item('b', { type: 'REVIEW_RECEIVED' }), item('a')])).toEqual([
-      { title: 'Réservation acceptée', body: 'Texte a' },
-      { title: 'Nouvel avis', body: 'Texte b' },
+      {
+        title: 'Réservation acceptée',
+        body: 'Texte a',
+        data: { id: 'a', type: 'BOOKING_ACCEPTED' },
+      },
+      { title: 'Nouvel avis', body: 'Texte b', data: { id: 'b', type: 'REVIEW_RECEIVED' } },
     ]);
   });
 
@@ -73,5 +82,21 @@ describe('alertsFor', () => {
 
   it('shows nothing for nothing', () => {
     expect(alertsFor([])).toEqual([]);
+  });
+});
+
+describe('tappedNotification', () => {
+  it('reads back what the alert carried', () => {
+    const [alert] = alertsFor([item('a', { data: { bookingId: 'b1' } })]);
+    expect(tappedNotification(alert.data)).toEqual({
+      id: 'a',
+      type: 'BOOKING_ACCEPTED',
+      data: { bookingId: 'b1' },
+    });
+  });
+
+  it('gives nothing for the summary, which is about no notification in particular', () => {
+    expect(tappedNotification(undefined)).toBeNull();
+    expect(tappedNotification({})).toBeNull();
   });
 });

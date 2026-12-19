@@ -488,7 +488,7 @@ describe('POST /api/bookings/[id]/review: the notification of the provider', () 
         type: 'REVIEW_RECEIVED',
         title: 'Nouvel avis',
         body: 'Leila K. a laissé un avis de 4/5.',
-        data: { bookingId: 'booking-1' },
+        data: { bookingId: 'booking-1', providerId: 'profile-1' },
       },
     ]);
   });
