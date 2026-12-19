@@ -152,6 +152,8 @@ export function ChatScreen({ bookingId }: Readonly<{ bookingId: string }>) {
             {
               flex: 1,
               minHeight: minTouchTarget,
+              // Android keeps a multiline input tall after its text is cleared: back to one line.
+              height: draft === '' ? minTouchTarget : undefined,
               maxHeight: INPUT_MAX_HEIGHT,
               paddingHorizontal: spacing.lg,
               paddingVertical: spacing.md,
