@@ -563,14 +563,14 @@ public search.) Every answer is `Cache-Control: no-store`.
 others keep their value. At least one field must be sent. Success: `200` with the profile object
 after the update.
 
-| Field         | Type             | Rule                                                                                          |
-| ------------- | ---------------- | --------------------------------------------------------------------------------------------- |
-| `bio`         | string           | At most 500 characters (trimmed). An empty bio is allowed                                     |
-| `phone`       | string           | A Tunisian number, like at register: 8 digits starting with 2 to 9, with or without `+216`    |
-| `delegation`  | string           | One of the delegations of Greater Tunis (`server/prisma/data/delegations.ts`), exact spelling |
-| `latitude`    | number           | From -90 to 90. Must be sent together with `longitude`                                        |
-| `longitude`   | number           | From -180 to 180. Must be sent together with `latitude`                                       |
-| `categoryIds` | array of strings | At least one id, no duplicates, every id an existing category. **Replaces** the whole list    |
+| Field         | Type             | Rule                                                                                                                                                                                                                                                                                                                                                                |
+| ------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `bio`         | string           | At most 500 characters (trimmed). An empty bio is allowed                                                                                                                                                                                                                                                                                                           |
+| `phone`       | string           | A Tunisian number, like at register: 8 digits starting with 2 to 9, with or without `+216`                                                                                                                                                                                                                                                                          |
+| `delegation`  | string           | Derived from the position (`latitude` and `longitude`, picked on the map or with "Ma position", inside Tunisia), only for display and search filters, from a list covering all 24 governorates (`server/prisma/data/delegations.ts`), exact spelling (planned: today the code still requires one of the 27 Greater Tunis delegations; see Rania's and Imen's tasks) |
+| `latitude`    | number           | From -90 to 90. Must be sent together with `longitude`                                                                                                                                                                                                                                                                                                              |
+| `longitude`   | number           | From -180 to 180. Must be sent together with `latitude`                                                                                                                                                                                                                                                                                                             |
+| `categoryIds` | array of strings | At least one id, no duplicates, every id an existing category. **Replaces** the whole list                                                                                                                                                                                                                                                                          |
 
 - The phone is saved as `+216` and the 8 digits, on the account and on the profile (they never
   disagree).

@@ -1,7 +1,7 @@
 # ProxiService: instructions for GitHub Copilot
 
 ProxiService is a mobile app (Expo + Expo Router + TypeScript, opened with Expo Go) for local services
-in Greater Tunis, backed by a Next.js API (`server/`, App Router, API only) with Prisma and MariaDB.
+in Tunisia, backed by a Next.js API (`server/`, App Router, API only) with Prisma and MariaDB.
 Full rules: `AGENTS.md` and `CONTRIBUTING.md`. Use Copilot **inside the editor only**: the developer
 makes every commit. Do not use the Copilot coding agent or any cloud agent.
 
