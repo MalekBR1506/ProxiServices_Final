@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Text, View } from 'react-native';
+import { Alert, Pressable, Text, View } from 'react-native';
 
 import { Badge, Button, Card } from '@/components/ui';
 import {
@@ -21,6 +21,7 @@ import {
   STATUS_LABELS,
   type ClientBooking,
 } from '@/lib/bookings';
+import { bookingDetailHref } from '@/lib/booking-detail';
 import { useTheme } from '@/lib/theme';
 
 type BookingRowProps = Readonly<{
@@ -35,6 +36,7 @@ export function BookingRow({ booking, onCancel }: BookingRowProps) {
   const { colors, typography, spacing } = useTheme();
   const router = useRouter();
   const price = priceRange(booking);
+  const router = useRouter();
   const [cancelling, setCancelling] = useState(false);
 
   const confirmCancel = () => {
@@ -53,8 +55,15 @@ export function BookingRow({ booking, onCancel }: BookingRowProps) {
 
   return (
     <Card size="sm" style={{ marginBottom: spacing.md }} testID={`booking-${booking.id}`}>
-      {/* One reading for the booking itself; the button below is a separate stop. */}
-      <View accessible accessibilityLabel={bookingSpoken(booking)} style={{ gap: spacing.xs }}>
+      {/* One reading for the booking itself, and one tap to open its detail; the button below is a
+          separate stop. */}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${bookingSpoken(booking)}. Voir le détail`}
+        onPress={() => router.push(bookingDetailHref(booking.id))}
+        style={{ gap: spacing.xs }}
+        testID={`open-${booking.id}`}
+      >
         <Text style={[typography.bodyStrong, { color: colors.text }]} numberOfLines={2}>
           {booking.provider.name}
         </Text>
@@ -81,7 +90,7 @@ export function BookingRow({ booking, onCancel }: BookingRowProps) {
             <Text style={[typography.bodyStrong, { color: colors.accentText }]}>{price}</Text>
           ) : null}
         </View>
-      </View>
+      </Pressable>
       {canCancel(booking.status) ? (
         <Button
           label={CANCEL_LABEL}

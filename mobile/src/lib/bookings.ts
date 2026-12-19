@@ -41,7 +41,7 @@ export function bookingsPath(page: number): string {
 
 // Adds the next page after the rows already shown. A booking that is already there (it moved to
 // another page while the client was scrolling) is not added twice.
-export function appendBookings(current: ClientBooking[], next: ClientBooking[]): ClientBooking[] {
+export function appendBookings<T extends { id: string }>(current: T[], next: T[]): T[] {
   const known = new Set(current.map((booking) => booking.id));
   return [...current, ...next.filter((booking) => !known.has(booking.id))];
 }
@@ -135,13 +135,13 @@ export function bookingWhen(iso: string): string {
 }
 
 // The service of the booking, or the generic text when none was chosen.
-export function serviceTitle(booking: ClientBooking): string {
+export function serviceTitle(booking: Pick<ClientBooking, 'service'>): string {
   return booking.service?.title ?? 'Service à préciser';
 }
 
 // "45 DT" or "45 - 60 DT". Prices come as strings with three decimals ("45.000"): zeros at the end go
 // away, and a price with real millimes keeps its three digits ("12,500"). null when there is no price.
-export function priceRange(booking: ClientBooking): string | null {
+export function priceRange(booking: Pick<ClientBooking, 'service'>): string | null {
   const service = booking.service;
   if (!service) return null;
   const low = formatDinars(service.priceMin);
