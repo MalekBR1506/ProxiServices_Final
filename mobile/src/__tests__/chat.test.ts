@@ -14,6 +14,8 @@ import {
   messageToSend,
   partnerName,
   readOnlyText,
+  seenAt,
+  seenText,
   type ChatBooking,
   type ChatMessage,
 } from '@/lib/chat';
@@ -203,5 +205,39 @@ describe('the automatic refresh', () => {
     await jest.advanceTimersByTimeAsync(CHAT_POLL_MS);
     expect(check).toHaveBeenCalledTimes(2);
     poller.stop();
+  });
+});
+
+describe('"Vu" under the last message', () => {
+  const sent = (id: string, senderId: string) => ({ ...message(id), senderId });
+  const readAt = '2026-12-10T14:32:00';
+
+  it('shows when my last message was read', () => {
+    const chat = [sent('1', 'other'), sent('2', 'me')];
+
+    expect(seenAt(chat, 'me', { id: '2', readAt })).toBe(readAt);
+  });
+
+  it('shows nothing before it is read, even if an older one was', () => {
+    const chat = [sent('1', 'me'), sent('2', 'me')];
+
+    expect(seenAt(chat, 'me', null)).toBeNull();
+    expect(seenAt(chat, 'me', { id: '1', readAt })).toBeNull();
+    expect(seenAt([], 'me', null)).toBeNull();
+  });
+
+  it('shows nothing after a reply', () => {
+    const chat = [sent('1', 'me'), sent('2', 'other')];
+
+    expect(seenAt(chat, 'me', { id: '1', readAt })).toBeNull();
+  });
+
+  it('adds the time, and the date on another day', () => {
+    const sameDay = new Date('2026-12-10T18:00:00');
+    const later = new Date('2026-12-12T09:00:00');
+
+    expect(seenText(readAt, false, sameDay)).toBe('Vu');
+    expect(seenText(readAt, true, sameDay)).toBe('Vu à 14:32');
+    expect(seenText(readAt, true, later)).toBe('Vu le 10 déc. à 14:32');
   });
 });

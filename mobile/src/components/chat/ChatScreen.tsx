@@ -14,7 +14,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { EmptyState, ErrorState, LoadingState, Screen, useToast } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
-import { isRtlText, MESSAGE_MAX, messageToSend, partnerName, readOnlyText } from '@/lib/chat';
+import {
+  isRtlText,
+  MESSAGE_MAX,
+  messageToSend,
+  partnerName,
+  readOnlyText,
+  seenAt,
+} from '@/lib/chat';
 import { errorMessage } from '@/lib/error-messages';
 import { minTouchTarget, useTheme } from '@/lib/theme';
 
@@ -105,6 +112,8 @@ export function ChatScreen({ bookingId }: Readonly<{ bookingId: string }>) {
       </View>
     );
   } else {
+    const seen = seenAt(chat.messages, user?.id ?? '', chat.lastSeen);
+    const lastId = chat.messages.at(-1)?.id;
     conversation = (
       // Inverted: the list opens on the newest message and stays there when one is added.
       <FlatList
@@ -117,6 +126,7 @@ export function ChatScreen({ bookingId }: Readonly<{ bookingId: string }>) {
             mine={item.senderId === user?.id}
             partner={partner}
             now={now}
+            seenAt={item.id === lastId ? seen : null}
           />
         )}
         keyboardShouldPersistTaps="handled"

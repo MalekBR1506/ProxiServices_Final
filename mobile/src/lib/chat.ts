@@ -12,7 +12,10 @@ export type ChatMessage = {
   readAt: string | null;
 };
 
-export type MessagesAnswer = { items: ChatMessage[]; canSend: boolean };
+// My latest message that the other person has read, and when.
+export type LastSeen = { id: string; readAt: string };
+
+export type MessagesAnswer = { items: ChatMessage[]; canSend: boolean; lastSeen: LastSeen | null };
 
 export type BookingStatus =
   'PENDING' | 'ACCEPTED' | 'DECLINED' | 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED';
@@ -118,6 +121,28 @@ const compare = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 // True when one of these messages was written by the other person and is not read yet.
 export function hasUnreadFrom(messages: readonly ChatMessage[], userId: string): boolean {
   return messages.some((item) => item.senderId !== userId && item.readAt === null);
+}
+
+// ---------- "Vu" ----------
+
+// When to show "Vu": under the last message of the conversation, when it is mine and was read. Answers
+// when it was read, or null. After a reply nothing is shown: the reply says it was read.
+export function seenAt(
+  messages: readonly ChatMessage[],
+  userId: string,
+  lastSeen: LastSeen | null,
+): string | null {
+  const last = messages.at(-1);
+  if (!last || last.senderId !== userId || lastSeen?.id !== last.id) return null;
+  return lastSeen.readAt;
+}
+
+// "Vu", or with the time of the reading: "Vu à 14:32", "Vu le 4 déc. à 14:32" another day.
+export function seenText(readAt: string, withTime: boolean, now: Date = new Date()): string {
+  const time = withTime ? messageTime(readAt, now) : '';
+  if (!time) return 'Vu';
+  const space = time.lastIndexOf(' ');
+  return space < 0 ? `Vu à ${time}` : `Vu le ${time.slice(0, space)} à ${time.slice(space + 1)}`;
 }
 
 // ---------- The automatic refresh ----------

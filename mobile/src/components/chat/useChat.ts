@@ -14,6 +14,7 @@ import {
   readMessagesPath,
   type ChatBooking,
   type ChatMessage,
+  type LastSeen,
   type MessagesAnswer,
 } from '@/lib/chat';
 import { chatRead } from '@/lib/chat-unread';
@@ -24,6 +25,7 @@ type ChatState = {
   booking: ChatBooking | null;
   messages: ChatMessage[];
   canSend: boolean;
+  lastSeen: LastSeen | null;
   errorCode: string;
 };
 
@@ -32,6 +34,7 @@ const INITIAL: ChatState = {
   booking: null,
   messages: [],
   canSend: false,
+  lastSeen: null,
   errorCode: '',
 };
 
@@ -73,6 +76,7 @@ export function useChat(bookingId: string) {
         booking,
         messages: answer.items,
         canSend: answer.canSend,
+        lastSeen: answer.lastSeen ?? null,
         errorCode: '',
       });
       markRead();
@@ -107,13 +111,20 @@ export function useChat(bookingId: string) {
         after: answer.items.at(-1)?.id ?? known.after,
         canSend: answer.canSend,
       };
-      if (answer.items.length === 0 && !booking) return;
-      setState((previous) => ({
-        ...previous,
-        booking: booking ?? previous.booking,
-        canSend: answer.canSend,
-        messages: appendMessages(previous.messages, answer.items),
-      }));
+      const lastSeen = answer.lastSeen ?? null;
+      setState((previous) => {
+        // Nothing new: no render. A message can be read without any new message.
+        const same =
+          previous.lastSeen?.id === lastSeen?.id && previous.lastSeen?.readAt === lastSeen?.readAt;
+        if (answer.items.length === 0 && !booking && same) return previous;
+        return {
+          ...previous,
+          booking: booking ?? previous.booking,
+          canSend: answer.canSend,
+          lastSeen,
+          messages: appendMessages(previous.messages, answer.items),
+        };
+      });
       if (hasUnreadFrom(answer.items, userId)) markRead();
     },
     [bookingId, userId, markRead],
