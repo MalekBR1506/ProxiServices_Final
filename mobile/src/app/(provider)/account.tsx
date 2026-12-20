@@ -5,6 +5,7 @@ import { DeleteAccountRow } from '@/components/account/DeleteAccountRow';
 import { AccountSection } from '@/components/auth/AccountSection';
 import { ProfileSection } from '@/components/provider/ProfileSection';
 import { useProviderProfile } from '@/components/provider/useProviderProfile';
+import { LanguagePicker } from '@/components/profile/LanguagePicker';
 import { Screen } from '@/components/ui';
 import { useTheme } from '@/lib/theme';
 
@@ -33,6 +34,7 @@ export default function AccountScreen() {
       <AccountSection identity={false}>
         <ProfileSection profile={profile} />
       </AccountSection>
+      <LanguagePicker />
       <DeleteAccountRow />
     </Screen>
   );
