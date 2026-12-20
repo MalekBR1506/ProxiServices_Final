@@ -9,6 +9,7 @@ const row: BookingRow = {
   scheduledAt: new Date('2026-12-08T09:30:00.000Z'),
   address: 'Rue de la République, Ben Arous',
   description: 'Fuite chauffe-eau. Vanne déjà fermée.',
+  urgent: false,
   createdAt: new Date('2026-12-01T08:43:00.000Z'),
   updatedAt: new Date('2026-12-02T08:43:00.000Z'),
   acceptedAt: new Date('2026-12-02T08:43:00.000Z'),
@@ -39,6 +40,7 @@ describe('serializeBooking', () => {
       scheduledAt: '2026-12-08T09:30:00.000Z',
       address: 'Rue de la République, Ben Arous',
       description: 'Fuite chauffe-eau. Vanne déjà fermée.',
+      urgent: false,
       createdAt: '2026-12-01T08:43:00.000Z',
       updatedAt: '2026-12-02T08:43:00.000Z',
       acceptedAt: '2026-12-02T08:43:00.000Z',
@@ -60,6 +62,11 @@ describe('serializeBooking', () => {
       },
       review: null,
     });
+  });
+
+  it('sends the urgent flag as it is stored', () => {
+    expect(serializeBooking({ ...row, urgent: true }).urgent).toBe(true);
+    expect(serializeBooking(row).urgent).toBe(false);
   });
 
   it('sends prices as strings with three decimals, and null when there is no price', () => {

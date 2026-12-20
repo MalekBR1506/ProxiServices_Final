@@ -753,6 +753,7 @@ Every booking route returns this object.
   "scheduledAt": "2026-12-08T09:30:00.000Z",
   "address": "Rue de la République, Ben Arous",
   "description": "Fuite chauffe-eau. Vanne déjà fermée.",
+  "urgent": false,
   "createdAt": "2026-12-01T08:43:00.000Z",
   "updatedAt": "2026-12-01T08:43:00.000Z",
   "acceptedAt": null,
@@ -780,6 +781,7 @@ Every booking route returns this object.
 }
 ```
 
+- `urgent` is `true` when the client asked for the provider as soon as possible ("C'est urgent"); it is `false` for every other booking, including all those made before the flag existed.
 - `service` is `null` when the booking has no service. Prices are in Tunisian dinars, sent as strings
   so that no precision is lost, and can be `null`.
 - `review` is `null` or a [review object](#the-review-object).
@@ -1468,12 +1470,12 @@ contract needs and that commit does not have yet:
   one open report per person and booking (checked by the route); indexes on (`reporterId`, `bookingId`), on
   (`status`, `createdAt`) and on `bookingId`. The migration only adds the table.
 
-| Model          | Fields already in the schema                                                                                              | To add                                              |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
-| `Booking`      | `id`, `clientId`, `providerId`, `serviceId?`, `scheduledAt`, `address`, `description`, `status`, `createdAt`, `updatedAt` | `acceptedAt?`, `startedAt?`, `completedAt?`         |
-| `Review`       | `id`, `bookingId` (unique), `clientId`, `providerId`, `rating`, `comment`, `createdAt`                                    | relation `photos`                                   |
-| `ReviewPhoto`  | model does not exist                                                                                                      | `id`, `reviewId`, `data` (`MediumText`), `position` |
-| `Notification` | `id`, `userId`, `type`, `title`, `body`, `data?` (JSON), `readAt?`, `createdAt`                                           | nothing                                             |
+| Model          | Fields already in the schema                                                                                                                          | To add                                              |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| `Booking`      | `id`, `clientId`, `providerId`, `serviceId?`, `scheduledAt`, `address`, `description`, `urgent` (default `false`), `status`, `createdAt`, `updatedAt` | `acceptedAt?`, `startedAt?`, `completedAt?`         |
+| `Review`       | `id`, `bookingId` (unique), `clientId`, `providerId`, `rating`, `comment`, `createdAt`                                                                | relation `photos`                                   |
+| `ReviewPhoto`  | model does not exist                                                                                                                                  | `id`, `reviewId`, `data` (`MediumText`), `position` |
+| `Notification` | `id`, `userId`, `type`, `title`, `body`, `data?` (JSON), `readAt?`, `createdAt`                                                                       | nothing                                             |
 
 `BookingStatus` has the six values `PENDING`, `ACCEPTED`, `DECLINED`, `IN_PROGRESS`, `COMPLETED` and
 `CANCELLED`.

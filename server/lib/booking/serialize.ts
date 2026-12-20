@@ -11,6 +11,7 @@ export const bookingSelect = {
   scheduledAt: true,
   address: true,
   description: true,
+  urgent: true,
   createdAt: true,
   updatedAt: true,
   acceptedAt: true,
@@ -41,6 +42,7 @@ export const bookingWithPartiesSelect = {
   scheduledAt: true,
   address: true,
   description: true,
+  urgent: true,
   createdAt: true,
   updatedAt: true,
   acceptedAt: true,
@@ -68,6 +70,8 @@ export type BookingObject = {
   scheduledAt: string;
   address: string;
   description: string;
+  // true when the client asked for the provider as soon as possible (no chosen slot).
+  urgent: boolean;
   createdAt: string;
   updatedAt: string;
   acceptedAt: string | null;
@@ -101,6 +105,7 @@ export function serializeBooking(row: BookingRow): BookingObject {
     scheduledAt: row.scheduledAt.toISOString(),
     address: row.address,
     description: row.description,
+    urgent: row.urgent,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
     acceptedAt: iso(row.acceptedAt),
