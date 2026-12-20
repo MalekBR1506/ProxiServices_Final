@@ -18,6 +18,7 @@ export type BookingDetail = ProviderBooking & {
   acceptedAt: string | null;
   startedAt: string | null;
   provider: BookingParty;
+  categorySlug: string | null;
 };
 
 export type BookingDetailResponse = { booking: BookingDetail };
@@ -57,6 +58,12 @@ const ROAD: readonly { status: BookingStatus; label: string; date: keyof Dates }
   { status: 'COMPLETED', label: 'Travail terminé', date: 'completedAt' },
 ];
 
+const ENDED_LABELS = {
+  DECLINED: 'Demande refusée',
+  CANCELLED: 'Réservation annulée',
+  EXPIRED: 'Demande expirée',
+} as const;
+
 // The client gives their number to the provider only once the request is accepted.
 export function canShowClientPhone(status: BookingStatus): boolean {
   return status === 'ACCEPTED' || status === 'IN_PROGRESS' || status === 'COMPLETED';
@@ -69,7 +76,7 @@ export const PHONE_AFTER_ACCEPT = 'Le numéro s’affiche après acceptation.';
 // of the change, because a booking that ended does not change again).
 export function historySteps(booking: Dates): HistoryStep[] {
   const { status } = booking;
-  if (status === 'DECLINED' || status === 'CANCELLED') {
+  if (status === 'DECLINED' || status === 'CANCELLED' || status === 'EXPIRED') {
     const steps: HistoryStep[] = [
       { key: 'PENDING', label: ROAD[0].label, at: booking.createdAt, state: 'done' },
     ];
@@ -79,7 +86,7 @@ export function historySteps(booking: Dates): HistoryStep[] {
     }
     steps.push({
       key: status,
-      label: status === 'DECLINED' ? 'Demande refusée' : 'Réservation annulée',
+      label: ENDED_LABELS[status],
       at: booking.updatedAt,
       state: 'current',
     });

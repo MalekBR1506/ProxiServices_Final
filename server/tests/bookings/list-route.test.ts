@@ -25,6 +25,9 @@ const { findUnique, findMany, count, transaction, db } = vi.hoisted(() => ({
   transaction: vi.fn(),
   db: { users: [] as UserRow[], bookings: [] as Row[] },
 }));
+// Expiry has its own tests (expire.test.ts).
+vi.mock('@/lib/booking/expire', () => ({ expireRequests: vi.fn() }));
+
 vi.mock('@/lib/prisma', () => ({
   prisma: { user: { findUnique }, booking: { findMany, count }, $transaction: transaction },
 }));
@@ -62,8 +65,15 @@ function booking(id: string, over: Partial<Row> = {}): Row {
       ratingAvg: 4.9,
       ratingCount: 32,
       user: { name: 'Sami Trabelsi' },
+      categories: [],
     },
-    service: { id: 'service-1', title: 'Réparation chauffe-eau', priceMin: null, priceMax: null },
+    service: {
+      id: 'service-1',
+      title: 'Réparation chauffe-eau',
+      priceMin: null,
+      priceMax: null,
+      category: { slug: 'plumbing' },
+    },
     ...over,
   };
 }
@@ -215,6 +225,7 @@ describe('GET /api/bookings: a client', () => {
           ratingAvg: 4.9,
           ratingCount: 32,
         },
+        categorySlug: 'plumbing',
         service: {
           id: 'service-1',
           title: 'Réparation chauffe-eau',
@@ -375,11 +386,11 @@ describe('GET /api/bookings: order and pagination', () => {
 
 describe('GET /api/bookings: 400 VALIDATION_ERROR', () => {
   it.each([
-    ['an unknown status', '?status=DONE', { status: 'Must be one of the six booking statuses' }],
+    ['an unknown status', '?status=DONE', { status: 'Must be one of the seven booking statuses' }],
     [
       'a status in lowercase',
       '?status=pending',
-      { status: 'Must be one of the six booking statuses' },
+      { status: 'Must be one of the seven booking statuses' },
     ],
     ['page 0', '?page=0', { page: 'Must be an integer of 1 or more' }],
     ['a negative page', '?page=-1', { page: 'Must be an integer of 1 or more' }],
