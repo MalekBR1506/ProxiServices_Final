@@ -67,14 +67,19 @@ sent to.
 9. The provider can start a job (`IN_PROGRESS`) from 00:00 of the day of the booking, Tunisia time
    (UTC+1), not before. The API answers `409 BOOKING_TOO_EARLY`.
 10. The provider sees the client's phone number only after accepting the request.
+11. A booking can be made from today to 28 days ahead, from 07:00 to 20:00 (both included), every
+    30 minutes, at least 2 hours from now, in Tunisia time. This lasts until the availability
+    calendar of the provider replaces these fixed slots.
 
 ## Expiry
 
 A `PENDING` request expires 24 h after it was sent, or 2 h before the visit, whichever comes first.
 A request sent less than 2 h before the visit stays open until the time of the visit. There is no
-scheduled job: the server expires the due requests when bookings are read, created or answered, and
-sends the client a `BOOKING_EXPIRED` notification. Answering an expired request gives
+scheduled job: the server expires the due requests when bookings or notifications are read, when the
+taken times of a provider are read, and when a booking is created or answered, and sends the client a `BOOKING_EXPIRED` notification. Answering an expired request gives
 `409 REQUEST_EXPIRED`. An expired request no longer holds its time slot.
+
+A scheduled job will come later, so that a client is told even when nobody opens the app.
 
 ## Tracking screen
 

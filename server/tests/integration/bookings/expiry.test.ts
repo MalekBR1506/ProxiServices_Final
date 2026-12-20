@@ -1,6 +1,8 @@
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 
 import type { BookingStatus, Role } from '@/app/generated/prisma/client';
+import { GET as notificationsRoute } from '@/app/api/notifications/route';
+import { GET as takenSlotsRoute } from '@/app/api/providers/[id]/taken-slots/route';
 import { GET as detailRoute } from '@/app/api/bookings/[id]/route';
 import { GET as listRoute, POST as createRoute } from '@/app/api/bookings/route';
 import { signToken } from '@/lib/auth/session';
@@ -47,15 +49,21 @@ function request(
   {
     sentHoursAgo = 25,
     visitInHours = 240,
+    visit,
     status = 'PENDING',
-  }: { sentHoursAgo?: number; visitInHours?: number; status?: BookingStatus } = {},
+  }: {
+    sentHoursAgo?: number;
+    visitInHours?: number;
+    visit?: Date;
+    status?: BookingStatus;
+  } = {},
 ) {
   return prisma.booking.create({
     data: {
       clientId: world.client.id,
       providerId: world.profile.id,
       createdAt: fromNow(-sentHoursAgo),
-      scheduledAt: fromNow(visitInHours),
+      scheduledAt: visit ?? fromNow(visitInHours),
       address: 'Rue de la République, Ben Arous',
       description: 'Fuite chauffe-eau.',
       status,
@@ -155,10 +163,47 @@ describe('expiry when bookings are read', () => {
   });
 });
 
+describe('expiry when the taken times or the notifications are read', () => {
+  it('does not show the time of a due request as taken', async () => {
+    const world = await setup();
+    const due = await request(world);
+    // The day in Tunisia time (UTC+1).
+    const day = new Date(due.scheduledAt.getTime() + HOUR).toISOString().slice(0, 10);
+
+    const response = await takenSlotsRoute(
+      new Request(`http://localhost/api/providers/${world.profile.id}/taken-slots?day=${day}`),
+      { params: Promise.resolve({ id: world.profile.id }) },
+    );
+
+    expect(response.status).toBe(200);
+    expect(await statusOf(due.id)).toBe('EXPIRED');
+  });
+
+  it('has the BOOKING_EXPIRED notification in the list before any booking was read', async () => {
+    const world = await setup();
+    const due = await request(world);
+
+    const response = await notificationsRoute(
+      new Request('http://localhost/api/notifications', {
+        headers: authorized(world.clientToken),
+      }),
+    );
+
+    expect(response.status).toBe(200);
+    expect((await response.json()).items.map((item: { type: string }) => item.type)).toEqual([
+      'BOOKING_EXPIRED',
+    ]);
+    expect(await statusOf(due.id)).toBe('EXPIRED');
+  });
+});
+
 describe('expiry when a slot is booked', () => {
   it('frees the slot of a due request that nothing has read yet', async () => {
     const world = await setup();
-    const due = await request(world);
+    // A valid slot (10:00 Tunisia time, 09:00Z, in 10 days): the creation only accepts those.
+    const visit = fromNow(240);
+    visit.setUTCHours(9, 0, 0, 0);
+    const due = await request(world, { visit });
 
     const response = await createRoute(
       new Request('http://localhost/api/bookings', {

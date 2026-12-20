@@ -56,6 +56,7 @@ const KNOWN_TYPES: Record<string, TypeLook> = {
   BOOKING_CANCELLED: { title: 'Réservation annulée', icon: 'slash' },
   BOOKING_EXPIRED: { title: 'Demande expirée', icon: 'clock' },
   REVIEW_RECEIVED: { title: 'Nouvel avis', icon: 'star' },
+  MESSAGE_RECEIVED: { title: 'Nouveau message', icon: 'message-circle' },
 };
 
 export function describeNotification(item: Pick<AppNotification, 'type' | 'title'>): TypeLook {
@@ -78,12 +79,12 @@ export function notificationBookingId(item: Pick<AppNotification, 'data'>): stri
   return typeof id === 'string' && id.length > 0 ? id : null;
 }
 
-// The screen a tap opens, or null when there is none yet. The booking detail screen (/booking/[id]) is
-// built in I8 (PR #96) and does not exist on this branch (a typed route to it would not compile), so
-// until it is merged a tap only marks the notification as read. Once it is there, take the item and
-// return `/booking/${notificationBookingId(item)}` here (one line).
-export function notificationHref(): null {
-  return null;
+// The screen a tap opens: the chat for a new message. null for the others: a tap only marks them as
+// read (opening the booking belongs to I11).
+export function notificationHref(item: Pick<AppNotification, 'type' | 'data'>) {
+  const bookingId = notificationBookingId(item);
+  if (item.type !== 'MESSAGE_RECEIVED' || !bookingId) return null;
+  return { pathname: '/chat/[bookingId]' as const, params: { bookingId } };
 }
 
 // ---------- The tab badge ----------
