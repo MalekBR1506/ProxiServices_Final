@@ -21,6 +21,7 @@ import {
   partnerName,
   readOnlyText,
   seenAt,
+  TYPING_LABEL,
 } from '@/lib/chat';
 import { errorMessage } from '@/lib/error-messages';
 import { minTouchTarget, useTheme } from '@/lib/theme';
@@ -154,7 +155,10 @@ export function ChatScreen({ bookingId }: Readonly<{ bookingId: string }>) {
           placeholder="Votre message"
           placeholderTextColor={colors.textMuted}
           value={draft}
-          onChangeText={setDraft}
+          onChangeText={(text) => {
+            setDraft(text);
+            chat.notifyTyping(text);
+          }}
           multiline
           maxLength={MESSAGE_MAX}
           style={[
@@ -231,6 +235,14 @@ export function ChatScreen({ bookingId }: Readonly<{ bookingId: string }>) {
       <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
         {header}
         {conversation}
+        {chat.canSend && chat.typing ? (
+          <Text
+            accessibilityLiveRegion="polite"
+            style={[typography.small, { color: colors.textMuted, paddingHorizontal: spacing.page }]}
+          >
+            {TYPING_LABEL}
+          </Text>
+        ) : null}
         {footer}
       </KeyboardAvoidingView>
     </Screen>

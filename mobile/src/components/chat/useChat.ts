@@ -12,6 +12,8 @@ import {
   messagesPath,
   messageToSend,
   readMessagesPath,
+  shouldPingTyping,
+  typingPath,
   type ChatBooking,
   type ChatMessage,
   type LastSeen,
@@ -26,6 +28,7 @@ type ChatState = {
   messages: ChatMessage[];
   canSend: boolean;
   lastSeen: LastSeen | null;
+  typing: boolean;
   errorCode: string;
 };
 
@@ -35,6 +38,7 @@ const INITIAL: ChatState = {
   messages: [],
   canSend: false,
   lastSeen: null,
+  typing: false,
   errorCode: '',
 };
 
@@ -50,6 +54,8 @@ export function useChat(bookingId: string) {
   // An answer of another booking, or one that arrives after the screen closed, is dropped.
   const generation = useRef(0);
   const busy = useRef(false);
+  // When the server was last told that the user is typing.
+  const pingedAt = useRef(0);
   // The last message RECEIVED from a list of the server (not one just sent: a message of the other
   // person written before mine would be skipped). null until the first load succeeded.
   const cursor = useRef<{ after: string | undefined; canSend: boolean } | null>(null);
@@ -77,6 +83,7 @@ export function useChat(bookingId: string) {
         messages: answer.items,
         canSend: answer.canSend,
         lastSeen: answer.lastSeen ?? null,
+        typing: answer.typing === true,
         errorCode: '',
       });
       markRead();
@@ -98,6 +105,8 @@ export function useChat(bookingId: string) {
       } catch (error) {
         // The server does not know the last message any more: ask for the whole list next time.
         if (codeOf(error) === 'VALIDATION_ERROR') known.after = undefined;
+        // Without an answer nothing says they are still typing.
+        setState((previous) => (previous.typing ? { ...previous, typing: false } : previous));
         return;
       }
       // Accepted, completed or cancelled in the meantime: the banner needs the new status.
@@ -112,16 +121,20 @@ export function useChat(bookingId: string) {
         canSend: answer.canSend,
       };
       const lastSeen = answer.lastSeen ?? null;
+      const typing = answer.typing === true;
       setState((previous) => {
         // Nothing new: no render. A message can be read without any new message.
         const same =
-          previous.lastSeen?.id === lastSeen?.id && previous.lastSeen?.readAt === lastSeen?.readAt;
+          previous.typing === typing &&
+          previous.lastSeen?.id === lastSeen?.id &&
+          previous.lastSeen?.readAt === lastSeen?.readAt;
         if (answer.items.length === 0 && !booking && same) return previous;
         return {
           ...previous,
           booking: booking ?? previous.booking,
           canSend: answer.canSend,
           lastSeen,
+          typing,
           messages: appendMessages(previous.messages, answer.items),
         };
       });
@@ -172,6 +185,8 @@ export function useChat(bookingId: string) {
         const { message } = await api.post<{ message: ChatMessage }>(messagesPath(bookingId), {
           text,
         });
+        // The next letter starts a new signal: the server dropped it with the message.
+        pingedAt.current = 0;
         setState((previous) => ({
           ...previous,
           messages: appendMessages(previous.messages, [message]),
@@ -189,5 +204,16 @@ export function useChat(bookingId: string) {
     [bookingId, load],
   );
 
-  return { ...state, sending, send, retry };
+  // Called on each change of the input. A lost signal is not an error: nothing is shown.
+  const notifyTyping = useCallback(
+    (draft: string) => {
+      const now = Date.now();
+      if (!shouldPingTyping(draft, pingedAt.current, now)) return;
+      pingedAt.current = now;
+      api.post(typingPath(bookingId)).catch(() => {});
+    },
+    [bookingId],
+  );
+
+  return { ...state, sending, send, retry, notifyTyping };
 }

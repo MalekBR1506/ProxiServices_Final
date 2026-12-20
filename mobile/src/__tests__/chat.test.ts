@@ -16,6 +16,8 @@ import {
   readOnlyText,
   seenAt,
   seenText,
+  shouldPingTyping,
+  TYPING_PING_MS,
   type ChatBooking,
   type ChatMessage,
 } from '@/lib/chat';
@@ -239,5 +241,15 @@ describe('"Vu" under the last message', () => {
     expect(seenText(readAt, false, sameDay)).toBe('Vu');
     expect(seenText(readAt, true, sameDay)).toBe('Vu à 14:32');
     expect(seenText(readAt, true, later)).toBe('Vu le 10 déc. à 14:32');
+  });
+});
+
+describe('the typing signal', () => {
+  it('is sent at most every 3 seconds, and not for an empty input', () => {
+    expect(TYPING_PING_MS).toBe(3000);
+    expect(shouldPingTyping('Bon', 0, 10_000)).toBe(true);
+    expect(shouldPingTyping('Bonj', 10_000, 12_999)).toBe(false);
+    expect(shouldPingTyping('Bonjo', 10_000, 13_000)).toBe(true);
+    expect(shouldPingTyping('   ', 0, 10_000)).toBe(false);
   });
 });

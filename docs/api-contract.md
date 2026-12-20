@@ -933,13 +933,15 @@ in any status, so the history stays after the booking is cancelled or completed.
 
 `GET /api/bookings/{id}/messages?after=<message id>`
 
-Success: `200` with `{ "items": [...], "canSend": true, "lastSeen": null }`, **oldest first**. Without `after` the answer
+Success: `200` with `{ "items": [...], "canSend": true, "lastSeen": null, "typing": false }`, **oldest first**. Without `after` the answer
 holds the latest 200 messages. With `after` (the id of the last message the app has) it holds only the
 newer ones. `canSend` says if a message can be sent now.
 
 `lastSeen` is the latest message **of the caller** that the other party has read, as
 `{ "id": "<message id>", "readAt": "2026-12-20T13:32:00.000Z" }`, or `null` when none was read yet. It
 does not depend on `after`, so the app learns that an older message has been read since.
+
+`typing` is `true` while the other party is typing (see Typing).
 
 | Error                  | When                                              |
 | ---------------------- | ------------------------------------------------- |
@@ -961,6 +963,22 @@ Success: `201` with `{ "message": { ... } }`. The sender is the logged-in user.
 | 403 `FORBIDDEN`        | An admin                                          |
 | 404 `NOT_FOUND`        | The booking does not exist or is not the caller's |
 | 409 `CHAT_CLOSED`      | The booking is not `ACCEPTED` or `IN_PROGRESS`    |
+
+### Typing
+
+`POST /api/bookings/{id}/typing` (no body): the caller is typing a message. The app sends it at most
+every 3 seconds while there is text in the input. The server keeps it for 5 seconds, or until that
+user sends a message. It is read with `typing` in the list of the messages, so it is approximate.
+
+Success: `200` with `{ "ok": true }`. The signal is kept in the memory of the server: with several
+instances of the server, it can sometimes be missed.
+
+| Error                 | When                                              |
+| --------------------- | ------------------------------------------------- |
+| 401 `UNAUTHENTICATED` | Not logged in                                     |
+| 403 `FORBIDDEN`       | An admin                                          |
+| 404 `NOT_FOUND`       | The booking does not exist or is not the caller's |
+| 409 `CHAT_CLOSED`     | The booking is not `ACCEPTED` or `IN_PROGRESS`    |
 
 ## Reviews
 

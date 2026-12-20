@@ -15,7 +15,13 @@ export type ChatMessage = {
 // My latest message that the other person has read, and when.
 export type LastSeen = { id: string; readAt: string };
 
-export type MessagesAnswer = { items: ChatMessage[]; canSend: boolean; lastSeen: LastSeen | null };
+export type MessagesAnswer = {
+  items: ChatMessage[];
+  canSend: boolean;
+  lastSeen: LastSeen | null;
+  // The other person is typing.
+  typing: boolean;
+};
 
 export type BookingStatus =
   'PENDING' | 'ACCEPTED' | 'DECLINED' | 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED';
@@ -121,6 +127,21 @@ const compare = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 // True when one of these messages was written by the other person and is not read yet.
 export function hasUnreadFrom(messages: readonly ChatMessage[], userId: string): boolean {
   return messages.some((item) => item.senderId !== userId && item.readAt === null);
+}
+
+// ---------- "En train d'écrire…" ----------
+
+export const TYPING_LABEL = 'En train d’écrire…';
+// The server is told at most this often while the user types.
+export const TYPING_PING_MS = 3_000;
+
+export function typingPath(bookingId: string): string {
+  return `${bookingPath(bookingId)}/typing`;
+}
+
+// Is it time to tell the server again? Not for an empty input.
+export function shouldPingTyping(draft: string, lastPingAt: number, now: number): boolean {
+  return draft.trim() !== '' && now - lastPingAt >= TYPING_PING_MS;
 }
 
 // ---------- "Vu" ----------
