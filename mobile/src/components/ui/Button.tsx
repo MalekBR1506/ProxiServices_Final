@@ -25,7 +25,9 @@ import { minTouchTarget, useTheme } from '@/lib/theme';
 //  - primary:   olive. Every other main button.
 //  - secondary: cream, ink text, round dark arrow on the right.
 //  - ghost:     no background, for quiet actions.
-export type ButtonVariant = 'action' | 'primary' | 'secondary' | 'ghost';
+//  - critical:  the error red, for an action that can not be undone (delete my account). Never the
+//               default: use it only on the last step of a destructive flow.
+export type ButtonVariant = 'action' | 'primary' | 'secondary' | 'ghost' | 'critical';
 export type ButtonSize = 'md' | 'sm';
 
 export type ButtonProps = Readonly<
@@ -94,6 +96,12 @@ export function Button({
       text: colors.text,
       circle: colors.text,
       arrow: colors.surface,
+    },
+    critical: {
+      background: colors.error,
+      text: colors.onPrimary,
+      circle: colors.onPrimary,
+      arrow: colors.error,
     },
     ghost: {
       background: 'transparent',

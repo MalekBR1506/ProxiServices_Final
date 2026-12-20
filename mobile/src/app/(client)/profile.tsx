@@ -1,5 +1,6 @@
 import { useRouter } from 'expo-router';
 
+import { DeleteAccountRow } from '@/components/account/DeleteAccountRow';
 import { AccountSection } from '@/components/auth/AccountSection';
 import { LanguagePicker } from '@/components/profile/LanguagePicker';
 import { FavouritesRow } from '@/components/favourites/FavouritesRow';
@@ -21,6 +22,7 @@ export default function ProfileScreen() {
       {__DEV__ ? (
         <Button label="UI kit (dev)" variant="secondary" onPress={() => router.push('/ui-kit')} />
       ) : null}
+      <DeleteAccountRow />
     </Screen>
   );
 }

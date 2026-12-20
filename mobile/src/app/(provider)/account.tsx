@@ -1,6 +1,7 @@
 import { RefreshControl } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { DeleteAccountRow } from '@/components/account/DeleteAccountRow';
 import { AccountSection } from '@/components/auth/AccountSection';
 import { ProfileSection } from '@/components/provider/ProfileSection';
 import { useProviderProfile } from '@/components/provider/useProviderProfile';
@@ -34,6 +35,7 @@ export default function AccountScreen() {
         <ProfileSection profile={profile} />
       </AccountSection>
       <LanguagePicker />
+      <DeleteAccountRow />
     </Screen>
   );
 }
