@@ -48,6 +48,20 @@ export function messageToSend(draft: string): string | null {
   return text.length > 0 && text.length <= MESSAGE_MAX ? text : null;
 }
 
+// Ready-made messages, one tap each, shown above the input while the chat is open.
+const PROVIDER_REPLIES = [
+  "J'arrive dans 10 min",
+  'Je suis devant la porte',
+  'Je suis en retard de 15 min',
+  "C'est terminé",
+] as const;
+const CLIENT_REPLIES = ['Je suis là', "Sonnez à l'interphone", 'Vous êtes où ?'] as const;
+
+export function quickReplies(role: string): readonly string[] {
+  if (role === 'PROVIDER') return PROVIDER_REPLIES;
+  return role === 'CLIENT' ? CLIENT_REPLIES : [];
+}
+
 // The banner that replaces the input when nothing can be sent.
 export function readOnlyText(status: BookingStatus): string {
   switch (status) {
