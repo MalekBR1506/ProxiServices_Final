@@ -248,7 +248,8 @@ describe('POST /api/bookings: success', () => {
         acceptedAt: null,
         startedAt: null,
         completedAt: null,
-        client: { id: 'client-1', name: 'Leila Karoui', phone: '+21620000001' },
+        // No phone before the provider accepts.
+        client: { id: 'client-1', name: 'Leila Karoui', phone: null },
         provider: {
           id: 'provider-1',
           name: 'Sami Trabelsi',

@@ -61,9 +61,12 @@ sent to.
 8. A time slot is taken only by the exact same `scheduledAt`: a booking has no duration. For one
    provider, a booking at 09:30 and another at 09:45 are both allowed, even if the first job would
    last longer than 15 minutes.
-9. A booking can be made from today to 28 days ahead, from 07:00 to 20:00 (both included), every 30
-   minutes, never in the past, in Tunisia time. This lasts until the availability calendar of the
-   provider replaces these fixed slots.
+9. The provider can start a job (`IN_PROGRESS`) from 00:00 of the day of the booking, Tunisia time
+   (UTC+1), not before. The API answers `409 BOOKING_TOO_EARLY`.
+10. The provider sees the client's phone number only after accepting the request.
+11. A booking can be made from today to 28 days ahead, from 07:00 to 20:00 (both included), every 30
+    minutes, never in the past, in Tunisia time. This lasts until the availability calendar of the
+    provider replaces these fixed slots.
 
 ## Tracking screen
 
