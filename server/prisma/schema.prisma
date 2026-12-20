@@ -24,15 +24,18 @@ enum ProviderStatus {
   SUSPENDED
 }
 
+// An account that deletes itself is not removed: its personal data is erased and `deletedAt` is set
+// (see docs/database.md, "Deleting an account"). `phone` is null once it is erased.
 model User {
-  id           String   @id @default(cuid())
+  id           String    @id @default(cuid())
   name         String
-  email        String   @unique
-  phone        String
+  email        String    @unique
+  phone        String?
   passwordHash String
   role         Role
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  deletedAt    DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
 
   providerProfile ProviderProfile?
   bookings        Booking[]

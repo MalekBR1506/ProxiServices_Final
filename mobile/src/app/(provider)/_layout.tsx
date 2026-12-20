@@ -9,6 +9,7 @@ const tabs: readonly TabConfig[] = [
   { name: 'agenda', title: 'Agenda', icon: 'calendar' },
   { name: 'calendar', title: 'Calendrier', icon: 'clock' },
   { name: 'services', title: 'Services', icon: 'tool' },
+  { name: 'alerts', title: 'Alertes', icon: 'bell', badge: 'unread' },
   { name: 'account', title: 'Profil', icon: 'user' },
 ];
 
