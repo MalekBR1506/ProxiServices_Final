@@ -13,7 +13,11 @@ import { createUser, disconnectDb, resetDb } from '../../helpers/db';
 // database in tests/reviews/create-route.test.ts.
 
 beforeEach(resetDb);
-afterAll(disconnectDb);
+// The last test leaves nothing behind either.
+afterAll(async () => {
+  await resetDb();
+  await disconnectDb();
+});
 
 async function createPerson(role: Role, name: string) {
   const { user } = await createUser({ role, name });

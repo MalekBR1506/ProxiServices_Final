@@ -14,7 +14,11 @@ import { createUser, disconnectDb, resetDb } from '../../helpers/db';
 // tests/bookings/status-route.test.ts and cancel.test.ts; these check what is really written.
 
 beforeEach(resetDb);
-afterAll(disconnectDb);
+// The last test leaves nothing behind either.
+afterAll(async () => {
+  await resetDb();
+  await disconnectDb();
+});
 
 type Role = 'CLIENT' | 'PROVIDER';
 
@@ -210,10 +214,52 @@ describe('PATCH /api/bookings/[id]/status: every forbidden change (real database
   );
 });
 
+describe('PATCH /api/bookings/[id]/status: a refused request (real database)', () => {
+  it.each([
+    ['an unknown status', '{"status":"FOO"}'],
+    ['no status', '{}'],
+    ['an empty body', ''],
+  ])('400 for %s, nothing changes', async (_case, body) => {
+    const world = await setup();
+    const before = await createBooking(world, 'PENDING');
+
+    const response = await statusRoute(
+      new Request(`http://localhost/api/bookings/${before.id}/status`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${world.tokens.PROVIDER}`,
+        },
+        body,
+      }),
+      { params: Promise.resolve({ id: before.id }) },
+    );
+
+    expect(response.status).toBe(400);
+    expect((await response.json()).error.code).toBe('VALIDATION_ERROR');
+    await expectUntouched(before);
+  });
+
+  it.each([
+    ['CLIENT', 'CANCELLED'],
+    ['PROVIDER', 'ACCEPTED'],
+  ] as const)('404 for the %s on an unknown booking', async (role, to) => {
+    const world = await setup();
+
+    const response = await change(world, role, 'no-such-booking', to);
+
+    expect(response.status).toBe(404);
+    expect((await response.json()).error.code).toBe('NOT_FOUND');
+    expect(await prisma.notification.count()).toBe(0);
+  });
+});
+
 describe('a cancelled booking (real database)', () => {
   it('frees its time slot: the same time can be booked again', async () => {
     const world = await setup();
-    const scheduledAt = new Date(Date.now() + 10 * DAY).toISOString();
+    // A slot the route accepts whenever the test runs: 10:00 in Tunisia (09:00 UTC), in 10 days.
+    const day = new Date(Date.now() + 10 * DAY).toISOString().slice(0, 10);
+    const scheduledAt = `${day}T09:00:00.000Z`;
     const book = () =>
       createBookingRoute(
         new Request('http://localhost/api/bookings', {

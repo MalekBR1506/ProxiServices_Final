@@ -3,7 +3,7 @@ import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import type { BookingStatus } from '@/app/generated/prisma/client';
 import { GET as detailRoute } from '@/app/api/bookings/[id]/route';
 import { PATCH as statusRoute } from '@/app/api/bookings/[id]/status/route';
-import { GET as listRoute } from '@/app/api/bookings/route';
+import { GET as listRoute, POST as createRoute } from '@/app/api/bookings/route';
 import { signToken } from '@/lib/auth/session';
 import { prisma } from '@/lib/prisma';
 
@@ -15,7 +15,11 @@ import { createUser, disconnectDb, resetDb } from '../../helpers/db';
 // tests/bookings/detail-route.test.ts and status-route.test.ts.
 
 beforeEach(resetDb);
-afterAll(disconnectDb);
+// The last test leaves nothing behind either.
+afterAll(async () => {
+  await resetDb();
+  await disconnectDb();
+});
 
 async function createProvider(name: string) {
   const { user } = await createUser({ role: 'PROVIDER', name });
@@ -145,6 +149,52 @@ describe('PATCH /api/bookings/[id]/status: only the two parties (real database)'
     expect(response.status).toBe(404);
     expect(await response.json()).toEqual(NOT_FOUND);
     await expectUntouched(before);
+  });
+});
+
+describe('the booking routes without a token (real database)', () => {
+  const request = (path: string, method: string, body?: object) =>
+    new Request(`http://localhost/api/bookings${path}`, {
+      method,
+      headers: { 'Content-Type': 'application/json' },
+      body: body && JSON.stringify(body),
+    });
+  const params = (id: string) => ({ params: Promise.resolve({ id }) });
+
+  it.each([
+    ['list', () => listRoute(request('', 'GET'))],
+    ['detail', (id: string) => detailRoute(request(`/${id}`, 'GET'), params(id))],
+    [
+      'status',
+      (id: string) =>
+        statusRoute(request(`/${id}/status`, 'PATCH', { status: 'ACCEPTED' }), params(id)),
+    ],
+    ['create', () => createRoute(request('', 'POST', {}))],
+  ] as const)('401 on %s, nothing changes', async (_route, call) => {
+    const world = await setup();
+    const before = await createBooking(world, 'PENDING');
+
+    const response = await call(before.id);
+
+    expect(response.status).toBe(401);
+    expect(await prisma.booking.count()).toBe(1);
+    await expectUntouched(before);
+  });
+});
+
+describe('the booking routes for an admin (real database)', () => {
+  it('refuses to give one booking or the list to an admin: 403', async () => {
+    const world = await setup();
+    const { id } = await createBooking(world, 'PENDING');
+    const { user } = await createUser({ role: 'ADMIN' });
+    const token = await signToken({ userId: user.id, role: 'ADMIN' });
+
+    const list = await listRoute(
+      new Request('http://localhost/api/bookings', { headers: headers(token) }),
+    );
+
+    expect((await read(token, id)).status).toBe(403);
+    expect(list.status).toBe(403);
   });
 });
 
