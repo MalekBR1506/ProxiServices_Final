@@ -21,5 +21,7 @@ export const resetPasswordSchema = z.object({
   newPassword: password,
 });
 
+export const checkResetCodeSchema = resetPasswordSchema.pick({ email: true, code: true });
+
 export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;
 export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;

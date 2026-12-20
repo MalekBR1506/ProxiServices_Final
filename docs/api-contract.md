@@ -213,6 +213,22 @@ On `429`, the `Retry-After` header says in how many seconds to try again. The em
 when it has no account, so the `429` does not tell who has one. The counters are kept in the memory
 of the server: with several instances of the server, each one counts for itself.
 
+### Check reset code
+
+`POST /api/auth/check-reset-code` (anyone)
+
+The app calls it before it asks for the new password, so a wrong code is refused at once. The body is
+`email` and `code`, with the same rules as in Reset password.
+
+Success: `200` with `{ "valid": true }`. The code is **not** used up, and a right code does not count
+as one of its 5 tries. A wrong one does: the tries are shared with Reset password.
+
+| Error                  | When                                                          |
+| ---------------------- | ------------------------------------------------------------- |
+| 400 `VALIDATION_ERROR` | `email` or `code` is missing or malformed                     |
+| 400 `INVALID_CODE`     | The same cases as in Reset password, all with the same answer |
+| 429 `RATE_LIMITED`     | More than 5 requests in 15 minutes from the same IP address   |
+
 ### Reset password
 
 `POST /api/auth/reset-password` (anyone)

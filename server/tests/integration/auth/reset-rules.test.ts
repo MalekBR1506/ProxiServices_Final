@@ -1,6 +1,7 @@
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { POST as changePasswordRoute } from '@/app/api/auth/change-password/route';
+import { POST as checkResetCodeRoute } from '@/app/api/auth/check-reset-code/route';
 import { POST as forgotPasswordRoute } from '@/app/api/auth/forgot-password/route';
 import { POST as loginRoute } from '@/app/api/auth/login/route';
 import { GET as meRoute } from '@/app/api/auth/me/route';
@@ -51,6 +52,8 @@ async function askCode(email: string) {
 
 const reset = (email: string, code: string, newPassword = NEW_PASSWORD) =>
   send(resetPasswordRoute, { email, code, newPassword });
+
+const check = (email: string, code: string) => send(checkResetCodeRoute, { email, code });
 
 const errorCode = async (response: Response) => (await response.json()).error.code;
 
@@ -164,6 +167,62 @@ describe('a reset code', () => {
     expect((await reset(user.email, await askCode(user.email))).status).toBe(200);
 
     expect((await me(old)).status).toBe(401);
+  });
+});
+
+describe('checking a reset code', () => {
+  it('accepts the right code without using it or counting a try', async () => {
+    const { user } = await createUser();
+    const code = await askCode(user.email);
+    for (let i = 0; i < 4; i += 1) {
+      expect((await check(user.email, wrongCode(code))).status).toBe(400);
+    }
+
+    const response = await check(user.email, code);
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ valid: true });
+    // The fifth try is still there for the reset itself.
+    expect((await reset(user.email, code)).status).toBe(200);
+  });
+
+  it('shares the 5 wrong tries with the reset', async () => {
+    const { user } = await createUser();
+    const code = await askCode(user.email);
+    for (let i = 0; i < 5; i += 1) {
+      expect((await check(user.email, wrongCode(code))).status).toBe(400);
+    }
+    resetLimits();
+
+    expect(await errorCode(await check(user.email, code))).toBe('INVALID_CODE');
+    expect(await errorCode(await reset(user.email, code))).toBe('INVALID_CODE');
+  });
+
+  it('gives the same answer for an unknown email and an expired code', async () => {
+    const { user } = await createUser();
+    const code = await askCode(user.email);
+    const unknown = await (await check('nobody@test.tn', code)).json();
+    later(15 * MINUTE + 1000);
+
+    const expired = await check(user.email, code);
+
+    expect(expired.status).toBe(400);
+    expect(await expired.json()).toEqual(unknown);
+  });
+
+  it('refuses a malformed code and limits each IP address to 5 requests', async () => {
+    const fromOneIp = (code: string) =>
+      checkResetCodeRoute(
+        new Request('http://localhost/api/auth/x', {
+          method: 'POST',
+          headers: { 'x-forwarded-for': '10.3.0.1' },
+          body: JSON.stringify({ email: 'nobody@test.tn', code }),
+        }),
+      );
+
+    expect(await errorCode(await fromOneIp('12'))).toBe('VALIDATION_ERROR');
+    for (let i = 0; i < 4; i += 1) expect((await fromOneIp('000000')).status).toBe(400);
+    expect((await fromOneIp('000000')).status).toBe(429);
   });
 });
 

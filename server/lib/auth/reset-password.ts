@@ -1,6 +1,12 @@
 import { prisma } from '../prisma';
 import { createRateLimiter } from '../rate-limit';
-import { checkCode, consumeCode, deleteOtherCodes, issueCode } from './code-store';
+import {
+  checkCode,
+  consumeCode,
+  deleteOtherCodes,
+  issueCode,
+  releaseAttempt,
+} from './code-store';
 import { currentUserSelect, toUserObject, type UserObject } from './current-user';
 import { hashPassword, verifyPassword } from './password';
 
@@ -19,6 +25,7 @@ export const resetLimiters = {
   forgotByIp: createRateLimiter(WINDOW),
   forgotByEmail: createRateLimiter(WINDOW),
   resetByIp: createRateLimiter(WINDOW),
+  checkByIp: createRateLimiter(WINDOW),
 };
 
 // Only a provider that an admin suspended is refused (like at login). A PENDING one can reset.
@@ -44,6 +51,22 @@ export async function issueResetCode(
 
   const code = await issueCode(user.id, PURPOSE);
   return { email: user.email, code };
+}
+
+// Is this the right reset code? Asked before the user types the new password. The code is not used up,
+// a wrong one counts as one of its 5 tries, and every way to fail gives the same `false`.
+export async function checkResetCode(input: { email: string; code: string }): Promise<boolean> {
+  const found = await prisma.user.findUnique({
+    where: { email: input.email },
+    select: { id: true, providerProfile: { select: { status: true } } },
+  });
+  if (!found || found.providerProfile?.status === 'SUSPENDED') return false;
+
+  const codeId = await checkCode(found.id, PURPOSE, input.code, new Date());
+  if (codeId === null) return false;
+
+  await releaseAttempt(codeId);
+  return true;
 }
 
 export type ResetResult =

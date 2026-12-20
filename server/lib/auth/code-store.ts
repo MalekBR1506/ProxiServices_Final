@@ -60,6 +60,15 @@ export async function checkCode(
   return verifyCode(userId, purpose, code, candidate.codeHash) ? candidate.id : null;
 }
 
+// Gives back the attempt that checkCode reserved, for a check that does not use the code: a right code
+// must not count against its 5 tries, or it could be refused when it is used just after.
+export async function releaseAttempt(codeId: string): Promise<void> {
+  await prisma.verificationCode.updateMany({
+    where: { id: codeId, usedAt: null, attempts: { gt: 0 } },
+    data: { attempts: { decrement: 1 } },
+  });
+}
+
 // Uses the code up, inside the transaction `tx`. One atomic update ("used" must still be empty): when
 // two requests with the right code arrive at the same moment, only one of them gets true.
 export async function consumeCode(
