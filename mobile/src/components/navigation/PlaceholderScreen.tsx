@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -19,6 +20,7 @@ export function PlaceholderScreen({
 }: Readonly<{ title: string; withTabBar?: boolean; children?: ReactNode }>) {
   const { colors, typography, spacing, radius } = useTheme();
   const insets = useSafeAreaInsets();
+  const { t } = useTranslation();
   const clearance = useTabBarClearance();
   const scrollProps = useTabBarScroll();
 
@@ -36,7 +38,7 @@ export function PlaceholderScreen({
       <Text accessibilityRole="header" style={[typography.title, { color: colors.text }]}>
         {title}
       </Text>
-      <Text style={[typography.body, { color: colors.textMuted }]}>Écran à construire.</Text>
+      <Text style={[typography.body, { color: colors.textMuted }]}>{t('placeholder.todo')}</Text>
       {children}
       {Array.from({ length: FILLER_ROWS }, (_, index) => (
         <View

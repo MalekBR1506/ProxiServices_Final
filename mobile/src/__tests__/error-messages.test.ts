@@ -1,10 +1,9 @@
 import {
-  CRASH_MESSAGE,
-  CRASH_TITLE,
-  DEFAULT_ERROR_MESSAGE,
-  ERROR_MESSAGES,
-  ERROR_TITLE,
+  crashMessage,
+  crashTitle,
+  defaultErrorMessage,
   errorMessage,
+  errorTitle,
   isNetworkError,
 } from '@/lib/error-messages';
 
@@ -34,25 +33,28 @@ describe('errorMessage: the French text of an API error code', () => {
   });
 
   it('is the generic message when there is no code at all', () => {
-    expect(errorMessage(undefined)).toBe(DEFAULT_ERROR_MESSAGE);
+    expect(errorMessage(undefined)).toBe(defaultErrorMessage());
   });
 
   it.each(['toString', 'constructor', 'hasOwnProperty', '__proto__', 'valueOf'])(
     'a code that is a property of every object (%s) is not a text: the generic message',
     (code) => {
-      expect(errorMessage(code)).toBe(DEFAULT_ERROR_MESSAGE);
+      expect(errorMessage(code)).toBe(defaultErrorMessage());
     },
   );
 
   it('always gives a non-empty text, never the English message of the server', () => {
-    for (const code of [...Object.keys(ERROR_MESSAGES), 'X']) {
+    for (const code of ['NETWORK_ERROR', 'RATE_LIMITED', 'X']) {
       expect(errorMessage(code).length).toBeGreaterThan(0);
       expect(errorMessage(code)).not.toMatch(/[Tt]he server|Something went wrong/);
     }
   });
 
-  it('keeps every text in one place: the table has exactly the two codes with a text', () => {
-    expect(Object.keys(ERROR_MESSAGES)).toEqual(['NETWORK_ERROR', 'RATE_LIMITED']);
+  it('only the two codes NETWORK_ERROR and RATE_LIMITED have a text of their own', () => {
+    const own = ['NETWORK_ERROR', 'RATE_LIMITED', 'INTERNAL_ERROR', 'FORBIDDEN', 'X'].filter(
+      (code) => errorMessage(code) !== defaultErrorMessage(),
+    );
+    expect(own).toEqual(['NETWORK_ERROR', 'RATE_LIMITED']);
   });
 });
 
@@ -67,13 +69,13 @@ describe('isNetworkError', () => {
 
 describe('the title of an error state', () => {
   it('is short and in French', () => {
-    expect(ERROR_TITLE).toBe('Chargement impossible');
+    expect(errorTitle()).toBe('Chargement impossible');
   });
 });
 
 describe('crash screen texts', () => {
   it('are the texts of the task', () => {
-    expect(CRASH_TITLE).toBe('Un problème est survenu');
-    expect(CRASH_MESSAGE).toBe("Réessayez, ou revenez à l'accueil.");
+    expect(crashTitle()).toBe('Un problème est survenu');
+    expect(crashMessage()).toBe("Réessayez, ou revenez à l'accueil.");
   });
 });
