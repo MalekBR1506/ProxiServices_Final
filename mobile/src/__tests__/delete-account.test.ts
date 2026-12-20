@@ -1,7 +1,7 @@
 import { deleteMyAccount, describeDeleteFailure } from '@/components/account/delete-account';
 import { deleteStrings } from '@/components/account/strings';
 import { ApiError, configureApi } from '@/lib/api';
-import { DEFAULT_ERROR_MESSAGE, ERROR_MESSAGES } from '@/lib/error-messages';
+import { defaultErrorMessage, errorMessage } from '@/lib/error-messages';
 
 // The logic of the "Supprimer mon compte" screen (no render library in the project, so the screen is
 // tested through what it calls): the request, the texts of the failures, and what happens on success.
@@ -99,7 +99,7 @@ describe('deleteMyAccount: failures change nothing and never sign out', () => {
 
     const result = await deleteMyAccount('Demo1234', actions);
 
-    expect(result).toEqual({ ok: false, failure: { general: ERROR_MESSAGES.NETWORK_ERROR } });
+    expect(result).toEqual({ ok: false, failure: { general: errorMessage('NETWORK_ERROR') } });
     expect(signOut).not.toHaveBeenCalled();
   });
 
@@ -108,7 +108,7 @@ describe('deleteMyAccount: failures change nothing and never sign out', () => {
 
     const result = await deleteMyAccount('Demo1234', actions);
 
-    expect(result).toEqual({ ok: false, failure: { general: DEFAULT_ERROR_MESSAGE } });
+    expect(result).toEqual({ ok: false, failure: { general: defaultErrorMessage() } });
     expect(signOut).not.toHaveBeenCalled();
   });
 });
@@ -121,12 +121,12 @@ describe('describeDeleteFailure', () => {
     expect(
       describeDeleteFailure(apiError('VALIDATION_ERROR', 400, { body: 'Must be JSON' })),
     ).toEqual({
-      general: DEFAULT_ERROR_MESSAGE,
+      general: defaultErrorMessage(),
     });
   });
 
   it('something that is not an ApiError is a general text', () => {
-    expect(describeDeleteFailure(new Error('boom'))).toEqual({ general: DEFAULT_ERROR_MESSAGE });
+    expect(describeDeleteFailure(new Error('boom'))).toEqual({ general: defaultErrorMessage() });
   });
 });
 

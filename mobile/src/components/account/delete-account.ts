@@ -1,5 +1,5 @@
 import { api, ApiError } from '@/lib/api';
-import { DEFAULT_ERROR_MESSAGE, errorMessage } from '@/lib/error-messages';
+import { defaultErrorMessage, errorMessage } from '@/lib/error-messages';
 
 import { deleteStrings } from './strings';
 
@@ -18,13 +18,13 @@ export type DeleteResult = { ok: true } | { ok: false; failure: DeleteFailure };
 // Chooses our own French text from the error code. The message of the API is English and for
 // developers, so it is never shown.
 export function describeDeleteFailure(error: unknown): DeleteFailure {
-  if (!(error instanceof ApiError)) return { general: DEFAULT_ERROR_MESSAGE };
+  if (!(error instanceof ApiError)) return { general: defaultErrorMessage() };
   switch (error.code) {
     case 'VALIDATION_ERROR':
       // fields.password: the password is wrong (or missing). Anything else is a general problem.
       return error.fields && 'password' in error.fields
         ? { passwordError: deleteStrings.passwordWrong }
-        : { general: DEFAULT_ERROR_MESSAGE };
+        : { general: defaultErrorMessage() };
     case 'FORBIDDEN':
       return { general: deleteStrings.forbidden };
     default:
