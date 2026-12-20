@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { BookingActions } from '@/components/bookings/BookingActions';
+import { MessageButton } from '@/components/chat/MessageButton';
 import { ReportButton } from '@/components/reports/ReportButton';
 import { Avatar, Badge, Card } from '@/components/ui';
 import {
@@ -12,6 +13,7 @@ import {
   STATUS_LABELS,
 } from '@/lib/bookings';
 import { bookingDetailHref, detailAccessibilityLabel } from '@/lib/booking-detail';
+import { canOpenChat } from '@/lib/chat';
 import {
   clientShortName,
   FIELD_PRICE,
@@ -95,6 +97,13 @@ export function RequestCard({
         </View>
       </Pressable>
       <BookingActions booking={booking} onAnswer={onAnswer} onAdvance={onAdvance} />
+      {canOpenChat(booking) ? (
+        <MessageButton
+          bookingId={booking.id}
+          name={booking.client.name}
+          style={{ marginTop: spacing.md }}
+        />
+      ) : null}
       {canReport(booking) ? (
         <ReportButton
           open={reported}

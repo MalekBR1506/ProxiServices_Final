@@ -4,6 +4,7 @@ import { Linking, I18nManager, Pressable, Text, View } from 'react-native';
 
 import { BookingActions } from '@/components/bookings/BookingActions';
 import { useBookingDetail } from '@/components/bookings/useBookingDetail';
+import { MessageButton } from '@/components/chat/MessageButton';
 import { ReportButton } from '@/components/reports/ReportButton';
 import {
   Avatar,
@@ -19,6 +20,7 @@ import {
   BACK_LABEL,
   CALL_LABEL,
   callAccessibilityLabel,
+  canShowClientPhone,
   DETAIL_LOADING_LABEL,
   DETAIL_TITLE,
   detailErrorMessage,
@@ -27,6 +29,7 @@ import {
   MAPS_LABEL,
   mapsUrl,
   OPEN_FAILED,
+  PHONE_AFTER_ACCEPT,
   phoneLabel,
   SECTION_ADDRESS,
   SECTION_CLIENT,
@@ -45,6 +48,7 @@ import {
   STATUS_BADGES,
   STATUS_LABELS,
 } from '@/lib/bookings';
+import { canOpenChat } from '@/lib/chat';
 import { ApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import {
@@ -120,7 +124,9 @@ export default function BookingDetailScreen() {
   const body = (booking: BookingDetail) => {
     // Each side sees the other one.
     const other = isProvider ? booking.client : booking.provider;
-    const phone = telUrl(other.phone);
+    const phoneHidden = isProvider && !canShowClientPhone(booking.status);
+    const number = phoneHidden ? null : other.phone;
+    const phone = telUrl(number);
     const price = priceRange(booking);
     const steps = historySteps(booking);
     const badge = STATUS_BADGES[booking.status];
@@ -146,14 +152,21 @@ export default function BookingDetailScreen() {
           <BookingActions booking={booking} onAnswer={answerBooking} onAdvance={advanceBooking} />
         ) : null}
 
+        {canOpenChat(booking) ? <MessageButton bookingId={booking.id} name={other.name} /> : null}
+
         <Card size="sm">
           <View style={{ gap: spacing.lg }}>
             {section(
               isProvider ? SECTION_CLIENT : SECTION_PROVIDER,
               <View style={{ gap: spacing.md }}>
                 <Text style={[typography.body, { color: colors.text }]}>
-                  {other.phone !== null ? phoneLabel(other.phone) : other.name}
+                  {number !== null ? phoneLabel(number) : other.name}
                 </Text>
+                {phoneHidden && booking.status === 'PENDING' ? (
+                  <Text style={[typography.small, { color: colors.textMuted }]}>
+                    {PHONE_AFTER_ACCEPT}
+                  </Text>
+                ) : null}
                 {phone !== null ? (
                   <Button
                     label={CALL_LABEL}
@@ -210,12 +223,12 @@ export default function BookingDetailScreen() {
                   accessibilityLabel={`${step.label}, ${when}`}
                   style={{ flexDirection: 'row', gap: spacing.md }}
                 >
-                  <View style={{ alignItems: 'center', width: 20 }}>
+                  <View style={{ alignItems: 'center', width: spacing.lg }}>
                     <View
                       style={{
-                        width: 14,
-                        height: 14,
-                        marginTop: 3,
+                        width: spacing.md,
+                        height: spacing.md,
+                        marginTop: spacing.xs,
                         borderRadius: radius.full,
                         borderWidth: 2,
                         borderColor: todo ? colors.line : colors.primary,
@@ -223,7 +236,9 @@ export default function BookingDetailScreen() {
                       }}
                     />
                     {index < steps.length - 1 ? (
-                      <View style={{ flex: 1, width: 2, backgroundColor: colors.line }} />
+                      <View
+                        style={{ flex: 1, width: spacing.xs / 2, backgroundColor: colors.line }}
+                      />
                     ) : null}
                   </View>
                   <View style={{ flex: 1, paddingBottom: spacing.lg }}>

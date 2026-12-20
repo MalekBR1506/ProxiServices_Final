@@ -1,0 +1,207 @@
+import {
+  appendMessages,
+  bubbleAccessibilityLabel,
+  canOpenChat,
+  CHAT_POLL_MS,
+  createPoller,
+  hasUnreadFrom,
+  messageAccessibilityLabel,
+  isRtlText,
+  MESSAGE_MAX,
+  messagesPath,
+  readMessagesPath,
+  messageTime,
+  messageToSend,
+  partnerName,
+  readOnlyText,
+  type ChatBooking,
+  type ChatMessage,
+} from '@/lib/chat';
+
+const booking: ChatBooking = {
+  id: 'b1',
+  status: 'ACCEPTED',
+  client: { name: 'Leila Karoui' },
+  provider: { name: 'Sami Trabelsi' },
+};
+
+const message = (id: string): ChatMessage => ({
+  id,
+  senderId: 'u1',
+  text: `Texte ${id}`,
+  createdAt: new Date(2026, 11, 18, 9, 5).toISOString(),
+  readAt: null,
+});
+
+// "Now": 18 December 2026, 14:00 on the phone.
+const NOW = new Date(2026, 11, 18, 14, 0);
+
+describe('paths and names', () => {
+  it('builds the path of the messages', () => {
+    expect(messagesPath('a/b')).toBe('/api/bookings/a%2Fb/messages');
+  });
+  it('shows the other person', () => {
+    expect(partnerName(booking, 'CLIENT')).toBe('Sami Trabelsi');
+    expect(partnerName(booking, 'PROVIDER')).toBe('Leila Karoui');
+  });
+});
+
+describe('messageToSend', () => {
+  it('trims the text', () => {
+    expect(messageToSend('  Bonjour \n')).toBe('Bonjour');
+  });
+  it('refuses nothing, spaces and a text that is too long', () => {
+    expect(messageToSend('')).toBeNull();
+    expect(messageToSend('   ')).toBeNull();
+    expect(messageToSend('a'.repeat(MESSAGE_MAX + 1))).toBeNull();
+    expect(messageToSend('a'.repeat(MESSAGE_MAX))).not.toBeNull();
+  });
+});
+
+describe('readOnlyText', () => {
+  it.each([
+    ['PENDING', 'acceptée'],
+    ['DECLINED', 'refusée'],
+    ['CANCELLED', 'annulée'],
+    ['COMPLETED', 'terminée'],
+    ['ACCEPTED', 'lecture seule'],
+  ] as const)('%s says %s', (status, word) => {
+    expect(readOnlyText(status)).toContain(word);
+  });
+});
+
+describe('isRtlText', () => {
+  it.each(['مرحبا', '  123 مرحبا', 'نجي غدوة at 9', '🙂 سلام'])('%s is right to left', (text) => {
+    expect(isRtlText(text)).toBe(true);
+  });
+  it.each(['Bonjour', 'Étage 2, مرحبا', 'n7eb plombier', '123', '🙂', ''])(
+    '%s is left to right',
+    (text) => {
+      expect(isRtlText(text)).toBe(false);
+    },
+  );
+});
+
+describe('messageTime', () => {
+  it('is only the time today', () => {
+    expect(messageTime(new Date(2026, 11, 18, 9, 5).toISOString(), NOW)).toBe('09:05');
+  });
+  it('adds the day for another day, and the year for another year', () => {
+    expect(messageTime(new Date(2026, 11, 4, 23, 50).toISOString(), NOW)).toBe('4 déc. 23:50');
+    expect(messageTime(new Date(2025, 0, 2, 8, 0).toISOString(), NOW)).toBe('2 janv. 2025 08:00');
+  });
+  it('is empty for a bad date', () => {
+    expect(messageTime('nope', NOW)).toBe('');
+  });
+});
+
+describe('appendMessages', () => {
+  it('adds without a duplicate', () => {
+    const next = appendMessages([message('a')], [message('a'), message('b')]);
+    expect(next.map((entry) => entry.id)).toEqual(['a', 'b']);
+  });
+});
+
+describe('bubbleAccessibilityLabel', () => {
+  it('says who wrote it', () => {
+    expect(bubbleAccessibilityLabel(message('a'), true, 'Sami', NOW)).toBe('Vous, 09:05 : Texte a');
+    expect(bubbleAccessibilityLabel(message('a'), false, 'Sami', NOW)).toBe(
+      'Sami, 09:05 : Texte a',
+    );
+  });
+});
+
+describe('canOpenChat', () => {
+  it.each(['ACCEPTED', 'IN_PROGRESS', 'COMPLETED'] as const)('is open for %s', (status) => {
+    expect(canOpenChat({ status })).toBe(true);
+  });
+  it.each(['PENDING', 'DECLINED'] as const)('has no chat for %s', (status) => {
+    expect(canOpenChat({ status, acceptedAt: null })).toBe(false);
+  });
+  it('keeps the history of a booking cancelled after it was accepted', () => {
+    expect(canOpenChat({ status: 'CANCELLED', acceptedAt: '2026-12-01T09:00:00.000Z' })).toBe(true);
+    expect(canOpenChat({ status: 'CANCELLED', acceptedAt: null })).toBe(false);
+    expect(canOpenChat({ status: 'CANCELLED' })).toBe(false);
+  });
+  it('says who the button writes to', () => {
+    expect(messageAccessibilityLabel('Sami')).toBe('Envoyer un message à Sami');
+  });
+});
+
+describe('unread messages', () => {
+  it('says how many are unread on the button', () => {
+    expect(messageAccessibilityLabel('Sami', 0)).toBe('Envoyer un message à Sami');
+    expect(messageAccessibilityLabel('Sami', 1)).toBe(
+      'Envoyer un message à Sami, 1 message non lu',
+    );
+    expect(messageAccessibilityLabel('Sami', 3)).toBe(
+      'Envoyer un message à Sami, 3 messages non lus',
+    );
+  });
+
+  it('marks a chat as read at its own address', () => {
+    expect(readMessagesPath('b1')).toBe('/api/bookings/b1/messages/read');
+  });
+});
+
+describe('new messages', () => {
+  const at = (id: string, createdAt: string): ChatMessage => ({ ...message(id), createdAt });
+
+  it('asks only for the newer ones', () => {
+    expect(messagesPath('b1', 'm1')).toBe('/api/bookings/b1/messages?after=m1');
+  });
+
+  it('keeps the order of the server when an older message arrives after mine', () => {
+    const mine = at('m2', '2026-12-18T09:00:02.000Z');
+    const theirs = at('m1', '2026-12-18T09:00:01.000Z');
+    expect(appendMessages([mine], [theirs, mine]).map((item) => item.id)).toEqual(['m1', 'm2']);
+  });
+
+  it('knows when the other person wrote something unread', () => {
+    expect(hasUnreadFrom([message('m1')], 'u1')).toBe(false);
+    expect(hasUnreadFrom([message('m1')], 'u2')).toBe(true);
+    expect(hasUnreadFrom([{ ...message('m1'), readAt: '2026-12-18T09:00:00.000Z' }], 'u2')).toBe(
+      false,
+    );
+  });
+});
+
+describe('the automatic refresh', () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  it('checks at once, then every 5 s, until it is stopped', async () => {
+    const check = jest.fn(async () => {});
+    const poller = createPoller(check);
+    poller.start();
+    expect(check).toHaveBeenCalledTimes(1);
+    await jest.advanceTimersByTimeAsync(CHAT_POLL_MS * 2);
+    expect(check).toHaveBeenCalledTimes(3);
+
+    poller.stop();
+    await jest.advanceTimersByTimeAsync(CHAT_POLL_MS * 3);
+    expect(check).toHaveBeenCalledTimes(3);
+  });
+
+  it('never runs two checks at once, and cancels the running one when stopped', async () => {
+    const signals: AbortSignal[] = [];
+    const poller = createPoller((signal) => {
+      signals.push(signal);
+      return new Promise<void>(() => {});
+    });
+    poller.start();
+    await jest.advanceTimersByTimeAsync(CHAT_POLL_MS * 2);
+    expect(signals).toHaveLength(1);
+    poller.stop();
+    expect(signals[0].aborted).toBe(true);
+  });
+
+  it('goes on after a check that failed', async () => {
+    const check = jest.fn(() => Promise.reject(new Error('offline')));
+    const poller = createPoller(check);
+    poller.start();
+    await jest.advanceTimersByTimeAsync(CHAT_POLL_MS);
+    expect(check).toHaveBeenCalledTimes(2);
+    poller.stop();
+  });
+});

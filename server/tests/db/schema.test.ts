@@ -261,6 +261,30 @@ describe('the seed', () => {
   });
 });
 
+describe('the migration booking_messages', () => {
+  const folder = readdirSync(new URL('../../prisma/migrations/', import.meta.url)).find((name) =>
+    name.endsWith('_booking_messages'),
+  );
+  const sql = readFileSync(
+    new URL(`../../prisma/migrations/${folder}/migration.sql`, import.meta.url),
+    'utf8',
+  );
+
+  it('creates the table with an index on the booking', () => {
+    expect(sql).toContain('CREATE TABLE `booking_messages`');
+    expect(sql).toContain('INDEX `booking_messages_bookingId_idx`(`bookingId`)');
+  });
+
+  it('keeps the text long and the message unread at first', () => {
+    expect(sql).toContain('`text` TEXT NOT NULL');
+    expect(sql).toContain('`readAt` DATETIME(3) NULL');
+  });
+
+  it('only adds a table', () => {
+    expect(sql).not.toMatch(/DROP|MODIFY|CHANGE/);
+  });
+});
+
 describe('the migration add_favourite', () => {
   const folder = readdirSync(new URL('../../prisma/migrations/', import.meta.url)).find((name) =>
     name.endsWith('_add_favourite'),

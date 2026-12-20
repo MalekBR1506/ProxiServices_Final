@@ -152,6 +152,7 @@ export default function RequestsScreen() {
         ListEmptyComponent={emptyView}
         ListFooterComponent={footer}
         alwaysBounceVertical
+        showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
             refreshing={bookings.refreshing}

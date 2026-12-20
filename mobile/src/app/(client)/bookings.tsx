@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { useRouter } from 'expo-router';
+import { useCallback, useRef, useState } from 'react';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { ActivityIndicator, FlatList, RefreshControl, Text, View } from 'react-native';
 
 import { BookingRow } from '@/components/bookings/BookingRow';
@@ -38,6 +38,17 @@ export default function BookingsScreen() {
   const toast = useToast();
   const router = useRouter();
   const [tab, setTab] = useState<BookingTab>('upcoming');
+
+  // Back on this screen (after a review for example): the list is read again. Not the first time,
+  // the screen is already loading then.
+  const { reload } = bookings;
+  const opened = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      if (opened.current) reload();
+      opened.current = true;
+    }, [reload]),
+  );
 
   // Cancels a booking and tells the client how it went. A booking that already changed (409) is shown
   // again as the server has it.
@@ -108,6 +119,7 @@ export default function BookingsScreen() {
         data={rows}
         // The list can be pulled down even when it is short (iPhone).
         alwaysBounceVertical
+        showsVerticalScrollIndicator={false}
         keyExtractor={(item) => item.id}
         renderItem={({ item }) => (
           <BookingRow booking={item} onCancel={cancelBooking} reported={reported.has(item.id)} />

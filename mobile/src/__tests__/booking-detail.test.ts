@@ -2,6 +2,7 @@ import {
   bookingDetailPath,
   detailAccessibilityLabel,
   detailErrorMessage,
+  canShowClientPhone,
   historySteps,
   mapsUrl,
   phoneLabel,
@@ -50,7 +51,7 @@ describe('historySteps', () => {
       startedAt: '2026-12-08T09:00:00.000Z',
       completedAt: '2026-12-08T11:00:00.000Z',
     });
-    expect(steps.map((step) => step.state)).toEqual(['done', 'done', 'done', 'current']);
+    expect(steps.map((step) => step.state)).toEqual(['done', 'done', 'done', 'done']);
     expect(steps.every((step) => step.at !== null)).toBe(true);
   });
 
@@ -115,5 +116,16 @@ describe('texts', () => {
   it('has a text for a booking that does not exist, and uses the shared texts for the rest', () => {
     expect(detailErrorMessage('NOT_FOUND')).toBe('Cette réservation est introuvable.');
     expect(detailErrorMessage('NETWORK_ERROR')).toContain('serveur');
+  });
+});
+
+describe('canShowClientPhone', () => {
+  it('shows the number only from the acceptance on', () => {
+    expect(
+      ['ACCEPTED', 'IN_PROGRESS', 'COMPLETED'].every((s) => canShowClientPhone(s as never)),
+    ).toBe(true);
+    expect(['PENDING', 'DECLINED', 'CANCELLED'].some((s) => canShowClientPhone(s as never))).toBe(
+      false,
+    );
   });
 });
