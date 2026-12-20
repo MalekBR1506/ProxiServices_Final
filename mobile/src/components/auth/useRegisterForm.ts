@@ -5,6 +5,7 @@ import { Keyboard, type TextInput } from 'react-native';
 import { useToast } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 
+import { closeRegister } from './close-register';
 import { markCodeSent } from './code-timer';
 import { describeFailure, registerRequest, type AuthField } from './requests';
 import { authErrors, authStrings } from './strings';
@@ -96,9 +97,7 @@ export function useRegisterForm() {
     try {
       const answer = await registerRequest(values, role);
       markCodeSent(answer.user.email);
-      // Back to the login first: (auth) closes at the sign in, and with a screen still on top of it
-      // Expo Router showed an empty screen.
-      if (router.canDismiss()) router.dismissAll();
+      await closeRegister(router);
       await signIn(answer.token, answer.user);
       toast.show(authStrings.registerWelcome, 'success');
     } catch (error) {
