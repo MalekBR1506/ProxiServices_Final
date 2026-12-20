@@ -1,6 +1,9 @@
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 
+import { POST as loginRoute } from '@/app/api/auth/login/route';
+import { POST as messageRoute } from '@/app/api/bookings/[id]/messages/route';
 import { PATCH as statusRoute } from '@/app/api/bookings/[id]/status/route';
+import { POST as bookingRoute } from '@/app/api/bookings/route';
 import { GET, PATCH } from '@/app/api/me/notification-settings/route';
 import { signToken } from '@/lib/auth/session';
 import { prisma } from '@/lib/prisma';
@@ -130,5 +133,122 @@ describe('a booking update that was turned off (real database)', () => {
 
     const told = await prisma.notification.findMany({ where: { userId: me.user.id } });
     expect(told.map(({ type }) => type)).toEqual(['BOOKING_ACCEPTED']);
+  });
+});
+
+async function provider() {
+  const { user } = await createUser({ role: 'PROVIDER' });
+  const profile = await prisma.providerProfile.create({
+    data: {
+      userId: user.id,
+      bio: 'Plombier.',
+      phone: '+21698765432',
+      delegation: 'Ben Arous',
+      status: 'APPROVED',
+    },
+  });
+  return { user, profile, token: await signToken({ userId: user.id, role: 'PROVIDER' }) };
+}
+
+const post = (path: string, token: string | null, body: unknown, method = 'POST') =>
+  new Request(`http://localhost/api/${path}`, {
+    method,
+    headers: { ...(token && { Authorization: `Bearer ${token}` }) },
+    body: JSON.stringify(body),
+  });
+
+const context = (id: string) => ({ params: Promise.resolve({ id }) });
+
+// 09:00 in Tunis, `days` days from now: a slot the booking route accepts.
+function slot(days: number) {
+  const date = new Date(Date.now() + days * 24 * 60 * 60 * 1000);
+  date.setUTCHours(8, 0, 0, 0);
+  return date.toISOString();
+}
+
+async function book(token: string, providerId: string, days: number): Promise<string> {
+  const response = await bookingRoute(
+    post('bookings', token, {
+      providerId,
+      scheduledAt: slot(days),
+      address: 'Rue de la République, Ben Arous',
+      description: 'Fuite chauffe-eau. Vanne déjà fermée.',
+    }),
+  );
+  expect(response.status).toBe(201);
+  return (await response.json()).booking.id;
+}
+
+async function changeStatus(token: string, id: string, status: string) {
+  const response = await statusRoute(
+    post(`bookings/${id}/status`, token, { status }, 'PATCH'),
+    context(id),
+  );
+  expect(response.status).toBe(200);
+}
+
+const typesFor = async (userId: string) =>
+  (await prisma.notification.findMany({ where: { userId } })).map(({ type }) => type).sort();
+
+const ALL_OFF = '{"messages":false,"bookingUpdates":false,"reminders":false,"tips":false}';
+
+describe('messages turned off (real database)', () => {
+  it('saves the message without a notification, for that person only', async () => {
+    const pro = await provider();
+    const me = await loggedIn();
+    await PATCH(settingsRequest(me.token, '{"messages":false}'));
+    const id = await book(me.token, pro.profile.id, 3);
+    await changeStatus(pro.token, id, 'ACCEPTED');
+    const write = (token: string, text: string) =>
+      messageRoute(post(`bookings/${id}/messages`, token, { text }), context(id));
+
+    expect((await write(pro.token, 'J’arrive.')).status).toBe(201);
+    expect((await write(me.token, 'Merci.')).status).toBe(201);
+
+    expect(await prisma.bookingMessage.count({ where: { bookingId: id } })).toBe(2);
+    expect(await typesFor(me.user.id)).toEqual(['BOOKING_ACCEPTED']);
+    expect(await typesFor(pro.user.id)).toEqual(['BOOKING_REQUESTED', 'MESSAGE_RECEIVED']);
+  });
+});
+
+describe('every switch turned off (real database)', () => {
+  it('still tells about a new request, accept, decline and cancel', async () => {
+    const pro = await provider();
+    const me = await loggedIn();
+    await PATCH(settingsRequest(me.token, ALL_OFF));
+    await PATCH(settingsRequest(pro.token, ALL_OFF));
+
+    const accepted = await book(me.token, pro.profile.id, 3);
+    const declined = await book(me.token, pro.profile.id, 4);
+    await changeStatus(pro.token, accepted, 'ACCEPTED');
+    await changeStatus(pro.token, declined, 'DECLINED');
+    await changeStatus(me.token, accepted, 'CANCELLED');
+
+    expect(await typesFor(me.user.id)).toEqual(['BOOKING_ACCEPTED', 'BOOKING_DECLINED']);
+    expect(await typesFor(pro.user.id)).toEqual([
+      'BOOKING_CANCELLED',
+      'BOOKING_REQUESTED',
+      'BOOKING_REQUESTED',
+    ]);
+  });
+});
+
+describe('logging in again (real database)', () => {
+  it('finds the settings as they were saved', async () => {
+    const { user, password } = await createUser();
+    const login = async () => {
+      const response = await loginRoute(post('auth/login', null, { email: user.email, password }));
+      return (await response.json()).token as string;
+    };
+    await PATCH(settingsRequest(await login(), '{"messages":false,"tips":true}'));
+
+    const response = await GET(settingsRequest(await login()));
+
+    expect((await response.json()).settings).toEqual({
+      messages: false,
+      bookingUpdates: true,
+      reminders: true,
+      tips: true,
+    });
   });
 });
