@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   availableProviderIds,
   buildSlots,
+  daySlots,
   freeSlots,
   getFreeSlots,
   isProviderAvailable,
@@ -101,6 +102,44 @@ describe('buildSlots', () => {
 
   it('a whole day, 0 to 1440, is 24 slots', () => {
     expect(buildSlots(MONDAY, [{ startMinute: 0, endMinute: 1440 }])).toHaveLength(24);
+  });
+});
+
+describe('daySlots', () => {
+  const hours = [{ startMinute: 540, endMinute: 780 }]; // 4 slots: 08Z 09Z 10Z 11Z
+  const base = { date: MONDAY, hours, timeOffs: [], bookedAt: [], now: BEFORE };
+  const statuses = (slots: { start: Date; status: string }[]) =>
+    slots.map((slot) => `${slot.start.toISOString().slice(11, 16)} ${slot.status}`);
+
+  it('lists every slot of the day, all free when nothing takes them', () => {
+    expect(statuses(daySlots(base))).toEqual([
+      '08:00 free',
+      '09:00 free',
+      '10:00 free',
+      '11:00 free',
+    ]);
+  });
+
+  it('marks busy a slot with a booking, a time off, or in the past', () => {
+    const result = daySlots({
+      ...base,
+      bookedAt: [z('2026-12-21T09:20:00Z')],
+      timeOffs: [{ from: z('2026-12-21T10:30:00Z'), to: z('2026-12-21T11:30:00Z') }],
+      now: z('2026-12-21T08:30:00Z'),
+    });
+    expect(statuses(result)).toEqual(['08:00 busy', '09:00 busy', '10:00 busy', '11:00 busy']);
+  });
+
+  it('keeps a slot free when only a booking of another slot is near', () => {
+    const result = daySlots({ ...base, bookedAt: [z('2026-12-21T10:00:00Z')] });
+    expect(statuses(result)).toEqual(['08:00 free', '09:00 free', '10:00 busy', '11:00 free']);
+  });
+
+  it('has the same free slots as freeSlots', () => {
+    const input = { ...base, bookedAt: [z('2026-12-21T09:20:00Z')] };
+    expect(daySlots(input).filter((slot) => slot.status === 'free').length).toBe(
+      freeSlots(input).length,
+    );
   });
 });
 

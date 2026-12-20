@@ -44,7 +44,7 @@ async function slots(id: string, query: string) {
 }
 
 describe('GET /api/providers/{id}/slots', () => {
-  it('answers the free slots of the day, in UTC, with the time zone', async () => {
+  it('answers all the slots of the day, in UTC, with the time zone and a status', async () => {
     const { response, body } = await slots('p1', `?date=${MONDAY}`);
     expect(response.status).toBe(200);
     expect(body).toEqual({
@@ -52,9 +52,9 @@ describe('GET /api/providers/{id}/slots', () => {
       date: MONDAY,
       timeZone: 'Africa/Tunis',
       slots: [
-        { start: '2026-12-21T08:00:00.000Z', end: '2026-12-21T09:00:00.000Z' },
-        { start: '2026-12-21T09:00:00.000Z', end: '2026-12-21T10:00:00.000Z' },
-        { start: '2026-12-21T10:00:00.000Z', end: '2026-12-21T11:00:00.000Z' },
+        { start: '2026-12-21T08:00:00.000Z', end: '2026-12-21T09:00:00.000Z', status: 'free' },
+        { start: '2026-12-21T09:00:00.000Z', end: '2026-12-21T10:00:00.000Z', status: 'free' },
+        { start: '2026-12-21T10:00:00.000Z', end: '2026-12-21T11:00:00.000Z', status: 'free' },
       ],
     });
   });
@@ -69,7 +69,7 @@ describe('GET /api/providers/{id}/slots', () => {
     expect((await slots('p1', `?date=${MONDAY}`)).body.slots).toHaveLength(3);
   });
 
-  it('answers only the free slots: a time off and a booking remove theirs', async () => {
+  it('marks busy the slots of a time off and of a booking, and keeps the others free', async () => {
     state.timeOffs = [
       {
         providerId: 'p1',
@@ -82,31 +82,57 @@ describe('GET /api/providers/{id}/slots', () => {
     ];
     const { body } = await slots('p1', `?date=${MONDAY}`);
     expect(body.slots).toEqual([
-      { start: '2026-12-21T09:00:00.000Z', end: '2026-12-21T10:00:00.000Z' },
+      { start: '2026-12-21T08:00:00.000Z', end: '2026-12-21T09:00:00.000Z', status: 'busy' },
+      { start: '2026-12-21T09:00:00.000Z', end: '2026-12-21T10:00:00.000Z', status: 'free' },
+      { start: '2026-12-21T10:00:00.000Z', end: '2026-12-21T11:00:00.000Z', status: 'busy' },
     ]);
   });
+
+  it.each(['PENDING', 'ACCEPTED', 'IN_PROGRESS'])(
+    'a %s booking makes its slot busy',
+    async (status) => {
+      state.bookings = [
+        { providerId: 'p1', scheduledAt: new Date('2026-12-21T09:00:00Z'), status },
+      ];
+      const { body } = await slots('p1', `?date=${MONDAY}`);
+      expect(body.slots.map((slot: { status: string }) => slot.status)).toEqual([
+        'free',
+        'busy',
+        'free',
+      ]);
+    },
+  );
 
   it('a cancelled booking does not remove a slot', async () => {
     state.bookings = [
       { providerId: 'p1', scheduledAt: new Date('2026-12-21T10:15:00Z'), status: 'CANCELLED' },
     ];
-    expect((await slots('p1', `?date=${MONDAY}`)).body.slots).toHaveLength(3);
+    const { body } = await slots('p1', `?date=${MONDAY}`);
+    expect(body.slots.map((slot: { status: string }) => slot.status)).toEqual([
+      'free',
+      'free',
+      'free',
+    ]);
   });
 
-  it('removes the slots that are in the past', async () => {
+  it('marks busy the slots that are in the past, and lists all the slots of a day in the past', async () => {
     vi.setSystemTime(new Date('2026-12-21T09:30:00Z'));
     const { body } = await slots('p1', `?date=${MONDAY}`);
     expect(body.slots).toEqual([
-      { start: '2026-12-21T10:00:00.000Z', end: '2026-12-21T11:00:00.000Z' },
+      { start: '2026-12-21T08:00:00.000Z', end: '2026-12-21T09:00:00.000Z', status: 'busy' },
+      { start: '2026-12-21T09:00:00.000Z', end: '2026-12-21T10:00:00.000Z', status: 'busy' },
+      { start: '2026-12-21T10:00:00.000Z', end: '2026-12-21T11:00:00.000Z', status: 'free' },
     ]);
-    expect((await slots('p1', '?date=2026-12-14')).body.slots).toEqual([]);
+    const past = await slots('p1', '?date=2026-12-14');
+    expect(past.body.slots).toHaveLength(3);
+    expect(past.body.slots.every((slot: { status: string }) => slot.status === 'busy')).toBe(true);
   });
 
   it('uses the hours of the weekday of the date', async () => {
     const { body } = await slots('p1', '?date=2026-12-22'); // Tuesday
     expect(body.slots).toEqual([
-      { start: '2026-12-22T09:00:00.000Z', end: '2026-12-22T10:00:00.000Z' },
-      { start: '2026-12-22T10:00:00.000Z', end: '2026-12-22T11:00:00.000Z' },
+      { start: '2026-12-22T09:00:00.000Z', end: '2026-12-22T10:00:00.000Z', status: 'free' },
+      { start: '2026-12-22T10:00:00.000Z', end: '2026-12-22T11:00:00.000Z', status: 'free' },
     ]);
   });
 

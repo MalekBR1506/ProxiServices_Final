@@ -341,13 +341,13 @@ same object as an item of `GET /api/providers`, with the `description` of each s
 | --------------- | ----------------------------------------------------------------------------------------- |
 | 404 `NOT_FOUND` | The id does not exist, or the provider is not listed (`PENDING`, `SUSPENDED`, no service) |
 
-## Free slots of a provider
+## Slots of a provider
 
 | Method | Path                        | Who can call it   |
 | ------ | --------------------------- | ----------------- |
 | `GET`  | `/api/providers/{id}/slots` | Anyone (no login) |
 
-The **free** 1-hour slots of one provider on one day (`id` is the id of the provider **profile**, like
+**All** the 1-hour slots of one provider on one day, each **free** or **busy** (`id` is the id of the provider **profile**, like
 for `GET /api/providers/{id}`). The query is `?date=YYYY-MM-DD`, required: a date that exists in the
 calendar, the day **in Tunis**. Success: `200`, `Cache-Control: no-store`:
 
@@ -357,21 +357,23 @@ calendar, the day **in Tunis**. Success: `200`, `Cache-Control: no-store`:
   "date": "2026-12-21",
   "timeZone": "Africa/Tunis",
   "slots": [
-    { "start": "2026-12-21T08:00:00.000Z", "end": "2026-12-21T09:00:00.000Z" },
-    { "start": "2026-12-21T09:00:00.000Z", "end": "2026-12-21T10:00:00.000Z" }
+    { "start": "2026-12-21T08:00:00.000Z", "end": "2026-12-21T09:00:00.000Z", "status": "busy" },
+    { "start": "2026-12-21T09:00:00.000Z", "end": "2026-12-21T10:00:00.000Z", "status": "free" }
   ]
 }
 ```
 
-`start` and `end` are ISO 8601 strings in UTC (9:00 in Tunis is `08:00:00.000Z`). Only the free slots
-are listed, sorted by `start`; a slot that is taken is not in the list. How they are made:
+`start` and `end` are ISO 8601 strings in UTC (9:00 in Tunis is `08:00:00.000Z`). Every slot of the day is
+listed, sorted by `start`, with a `status`: `"free"` (it can be booked) or `"busy"` (it can not). How they are
+made:
 
 - The weekly hours of the weekday of `date` (`weekday` 0 is Sunday, 1 is Monday...), read as minutes in
   the **time zone of Tunis** (`Africa/Tunis`, through `Intl`: no fixed offset), cut into 1-hour slots
   from the start of each interval. A last part shorter than one hour is dropped.
-- A slot is removed when a **time off** overlaps it, when a booking in status `PENDING`, `ACCEPTED` or
+- A slot is `busy` when a **time off** overlaps it, when a booking in status `PENDING`, `ACCEPTED` or
   `IN_PROGRESS` has its `scheduledAt` inside it (a booking has no duration; `DECLINED`, `CANCELLED` and
-  `COMPLETED` bookings do not count), or when it has already started.
+  `COMPLETED` bookings do not count), or when it has already started (so a day in the past is all `busy`).
+  Any other slot is `free`.
 - No weekly hours for that weekday means `"slots": []`. A provider who never set their hours has no slot.
 
 | Error                  | When                                                                                                                       |

@@ -17,6 +17,8 @@ const MS_PER_MINUTE = 60_000;
 const MINUTES_PER_DAY = 1440;
 
 export type Slot = { start: Date; end: Date };
+export type SlotStatus = 'free' | 'busy';
+export type SlotWithStatus = Slot & { status: SlotStatus };
 export type Hours = { startMinute: number; endMinute: number };
 export type TimeOffPeriod = { from: Date; to: Date };
 
@@ -113,26 +115,41 @@ export type FreeSlotsInput = {
   now: Date;
 };
 
+// Every slot of the day with its status: "free", or "busy" when it can not be booked: it has started
+// already, a time off overlaps it, or a booking has its time inside it.
+export function daySlots({
+  date,
+  hours,
+  timeOffs,
+  bookedAt,
+  now,
+}: FreeSlotsInput): SlotWithStatus[] {
+  return buildSlots(date, hours).map((slot) => {
+    const busy =
+      slot.start.getTime() < now.getTime() ||
+      timeOffs.some((off) => off.from < slot.end && slot.start < off.to) ||
+      bookedAt.some((at) => at >= slot.start && at < slot.end);
+    return { ...slot, status: busy ? 'busy' : 'free' };
+  });
+}
+
 // The slots of the day that are free: not started yet, not overlapping a time off, and with no booking
 // at a time inside them.
-export function freeSlots({ date, hours, timeOffs, bookedAt, now }: FreeSlotsInput): Slot[] {
-  return buildSlots(date, hours).filter(
-    (slot) =>
-      slot.start.getTime() >= now.getTime() &&
-      !timeOffs.some((off) => off.from < slot.end && slot.start < off.to) &&
-      !bookedAt.some((at) => at >= slot.start && at < slot.end),
-  );
+export function freeSlots(input: FreeSlotsInput): Slot[] {
+  return daySlots(input)
+    .filter((slot) => slot.status === 'free')
+    .map(({ start, end }) => ({ start, end }));
 }
 
 // ---- Data ----------------------------------------------------------------------------------------
 
-// The free slots of a provider (`ProviderProfile.id`) on `date` (YYYY-MM-DD, the day in Tunis).
-// Read only. A provider without weekly hours on that weekday has no slot. `now` is for the tests.
-export async function getFreeSlots(
+// All the slots of a provider (`ProviderProfile.id`) on `date` (YYYY-MM-DD, the day in Tunis), each free
+// or busy. Read only. A provider without weekly hours on that weekday has no slot. `now` is for the tests.
+export async function getDaySlots(
   providerId: string,
   date: string,
   now: Date = new Date(),
-): Promise<Slot[]> {
+): Promise<SlotWithStatus[]> {
   const dayStart = tunisToInstant(date, 0);
   const dayEnd = tunisToInstant(date, MINUTES_PER_DAY);
 
@@ -155,13 +172,24 @@ export async function getFreeSlots(
     }),
   ]);
 
-  return freeSlots({
+  return daySlots({
     date,
     hours,
     timeOffs,
     bookedAt: bookings.map((booking) => booking.scheduledAt),
     now,
   });
+}
+
+// The free slots of a provider on `date`: the slots of getDaySlots that are free.
+export async function getFreeSlots(
+  providerId: string,
+  date: string,
+  now: Date = new Date(),
+): Promise<Slot[]> {
+  return (await getDaySlots(providerId, date, now))
+    .filter((slot) => slot.status === 'free')
+    .map(({ start, end }) => ({ start, end }));
 }
 
 // ---- Is a provider available at a given time? (used by the chatbot) -------------------------------
