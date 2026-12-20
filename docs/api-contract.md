@@ -952,6 +952,7 @@ gets `404`, as for a booking that does not exist.
 | `POST` | `/api/bookings/{id}/messages`      | The booking's two parties |
 | `POST` | `/api/bookings/{id}/messages/read` | The booking's two parties |
 | `GET`  | `/api/messages/unread`             | A client or a provider    |
+| `GET`  | `/api/messages/conversations`      | A client or a provider    |
 
 A message can be **sent** only while the booking is `ACCEPTED` or `IN_PROGRESS`. It can be **read**
 in any status, so the history stays after the booking is cancelled or completed.
@@ -1142,6 +1143,20 @@ messages that were unread.
 `GET /api/messages/unread`. Success: `200` with `{ "items": [{ "bookingId": "cm4bk0001", "count": 2 }] }`:
 the messages of the other party that are unread, for the caller's own bookings. A booking with none is
 not listed.
+
+| Error                 | When          |
+| --------------------- | ------------- |
+| 401 `UNAUTHENTICATED` | Not logged in |
+| 403 `FORBIDDEN`       | An admin      |
+
+### Conversations
+
+`GET /api/messages/conversations`, for a client or a provider: one row per booking of the caller that
+has at least one message, the latest message first (at most 100). `name` is the other party.
+
+```json
+{ "items": [{ "bookingId": "cm4bk0001", "name": "Sami Trabelsi", "lastMessageAt": "2026-12-20T09:30:00.000Z" }] }
+```
 
 | Error                 | When          |
 | --------------------- | ------------- |

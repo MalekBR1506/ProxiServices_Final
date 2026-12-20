@@ -29,6 +29,12 @@ export function unreadCount(bookingId: string): number {
   return counts.get(bookingId) ?? 0;
 }
 
+export function totalUnread(): number {
+  let total = 0;
+  for (const count of counts.values()) total += count;
+  return total;
+}
+
 // Asks the server again. Several buttons asking at the same time make one request. A failure keeps
 // the numbers that are shown.
 export function refreshUnread(token: string, fetcher: () => Promise<UnreadAnswer>): Promise<void> {

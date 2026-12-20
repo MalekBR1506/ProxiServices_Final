@@ -175,5 +175,20 @@
     "hoursAgo_few": "قبل {{count}} ساعات",
     "hoursAgo_many": "قبل {{count}} ساعة",
     "hoursAgo_other": "قبل {{count}} ساعة"
+  },
+  "messages": {
+    "title": "الرسائل",
+    "search": "البحث بالاسم",
+    "loading": "جارٍ تحميل المحادثات",
+    "emptyTitle": "لا توجد محادثات",
+    "emptyMessage": "ستظهر هنا محادثات حجوزاتك.",
+    "noResult": "لا توجد نتائج",
+    "open": "فتح المحادثة مع {{name}}",
+    "unread_zero": "لا رسائل غير مقروءة",
+    "unread_one": "رسالة غير مقروءة",
+    "unread_two": "رسالتان غير مقروءتين",
+    "unread_few": "{{count}} رسائل غير مقروءة",
+    "unread_many": "{{count}} رسالة غير مقروءة",
+    "unread_other": "{{count}} رسالة غير مقروءة"
   }
 }

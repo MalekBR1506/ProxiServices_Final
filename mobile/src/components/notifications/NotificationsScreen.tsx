@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react';
 import { useRouter } from 'expo-router';
 import { ActivityIndicator, FlatList, RefreshControl, Text, View } from 'react-native';
 
+import { MessagesButton } from '@/components/chat/MessagesButton';
 import { useTabBarClearance } from '@/components/navigation/FloatingTabBar';
 import { Button, EmptyState, ErrorState, LoadingState, Screen, useToast } from '@/components/ui';
 import { notificationHref, type AppNotification } from '@/lib/notifications';
@@ -47,9 +48,15 @@ export function NotificationsScreen() {
 
   const header = (
     <View style={{ paddingHorizontal: spacing.page, paddingBottom: spacing.lg, gap: spacing.md }}>
-      <Text accessibilityRole="header" style={[typography.title, { color: colors.text }]}>
-        Notifications
-      </Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+        <Text
+          accessibilityRole="header"
+          style={[typography.title, { color: colors.text, flex: 1 }]}
+        >
+          Notifications
+        </Text>
+        <MessagesButton />
+      </View>
       {list.status === 'ready' && list.unreadCount > 0 ? (
         <Button
           label="Tout marquer comme lu"

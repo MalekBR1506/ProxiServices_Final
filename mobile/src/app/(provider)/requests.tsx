@@ -2,6 +2,7 @@ import { ActivityIndicator, RefreshControl, SectionList, Text, View } from 'reac
 
 import { RequestCard } from '@/components/bookings/RequestCard';
 import { useProviderBookings } from '@/components/bookings/useProviderBookings';
+import { MessagesButton } from '@/components/chat/MessagesButton';
 import { useTabBarClearance } from '@/components/navigation/FloatingTabBar';
 import { EmptyState, ErrorState, LoadingState, Screen, StatRow, useToast } from '@/components/ui';
 import {
@@ -78,9 +79,15 @@ export default function RequestsScreen() {
 
   const header = (
     <View style={{ gap: spacing.lg, paddingBottom: spacing.md }}>
-      <Text accessibilityRole="header" style={[typography.title, { color: colors.text }]}>
-        {REQUESTS_TITLE}
-      </Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+        <Text
+          accessibilityRole="header"
+          style={[typography.title, { color: colors.text, flex: 1 }]}
+        >
+          {REQUESTS_TITLE}
+        </Text>
+        <MessagesButton />
+      </View>
       {bookings.status === 'ready' ? (
         <StatRow testID="request-counters" stats={counterStats(bookingCounters(bookings.items))} />
       ) : null}

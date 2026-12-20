@@ -155,5 +155,16 @@
     "minutesAgo_other": "{{count}} min ago",
     "hoursAgo_one": "{{count}} h ago",
     "hoursAgo_other": "{{count}} h ago"
+  },
+  "messages": {
+    "title": "Messages",
+    "search": "Search by name",
+    "loading": "Loading your conversations",
+    "emptyTitle": "No conversation yet",
+    "emptyMessage": "The chats of your bookings will appear here.",
+    "noResult": "No result",
+    "open": "Open the chat with {{name}}",
+    "unread_one": "{{count}} unread message",
+    "unread_other": "{{count}} unread messages"
   }
 }
