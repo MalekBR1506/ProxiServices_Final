@@ -10,6 +10,7 @@ import {
   MESSAGE_MAX,
   messagesPath,
   readMessagesPath,
+  removeMessage,
   messageTime,
   messageToSend,
   partnerName,
@@ -103,6 +104,25 @@ describe('appendMessages', () => {
   it('adds without a duplicate', () => {
     const next = appendMessages([message('a')], [message('a'), message('b')]);
     expect(next.map((entry) => entry.id)).toEqual(['a', 'b']);
+  });
+});
+
+describe('replies', () => {
+  const quoted = { id: 'a', senderId: 'u2', text: 'Texte a' };
+
+  it('keeps the quote of an answer when messages are merged', () => {
+    const answer = { ...message('b'), replyTo: quoted };
+    const next = appendMessages([message('a')], [answer]);
+    expect(next[1].replyTo).toEqual(quoted);
+  });
+
+  it('removes a message and the quote of it in the answers, and leaves the others', () => {
+    const answer = { ...message('b'), replyTo: quoted };
+    const other = { ...message('c'), replyTo: { ...quoted, id: 'z' } };
+    const next = removeMessage([message('a'), answer, other], 'a');
+    expect(next.map((entry) => entry.id)).toEqual(['b', 'c']);
+    expect(next[0].replyTo).toBeNull();
+    expect(next[1].replyTo?.id).toBe('z');
   });
 });
 

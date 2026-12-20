@@ -12,6 +12,7 @@ import {
   messagesPath,
   messageToSend,
   readMessagesPath,
+  removeMessage,
   shouldPingTyping,
   typingPath,
   type ChatBooking,
@@ -226,9 +227,7 @@ export function useChat(bookingId: string) {
       }
       setState((previous) => ({
         ...previous,
-        messages: previous.messages
-          .filter((item) => item.id !== messageId)
-          .map((item) => (item.replyTo?.id === messageId ? { ...item, replyTo: null } : item)),
+        messages: removeMessage(previous.messages, messageId),
       }));
       return true;
     },

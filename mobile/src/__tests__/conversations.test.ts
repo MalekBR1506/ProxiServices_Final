@@ -84,4 +84,17 @@ describe('the texts of a row', () => {
     expect(rowLabel(item, 'fr', now)).toMatch(/^3 messages non lus de Sami Trabelsi, Plombier, /);
     expect(rowLabel({ ...item, unreadCount: 0 }, 'fr', now)).toMatch(/^Sami Trabelsi, /);
   });
+
+  it('uses the singular in French and the right plural form in Arabic', () => {
+    const item = row('a', 'Sami');
+    expect(rowLabel({ ...item, unreadCount: 1 }, 'fr', now)).toMatch(/^1 message non lu de Sami, /);
+    expect(rowLabel({ ...item, unreadCount: 1 }, 'ar', now)).toMatch(/^رسالة غير مقروءة من Sami/);
+    expect(rowLabel({ ...item, unreadCount: 2 }, 'ar', now)).toMatch(
+      /^رسالتان غير مقروءتين من Sami/,
+    );
+    expect(rowLabel({ ...item, unreadCount: 3 }, 'ar', now)).toMatch(/^3 رسائل غير مقروءة من Sami/);
+    expect(rowLabel({ ...item, unreadCount: 11 }, 'ar', now)).toMatch(
+      /^11 رسالة غير مقروءة من Sami/,
+    );
+  });
 });

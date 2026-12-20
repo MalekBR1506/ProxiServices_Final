@@ -126,6 +126,13 @@ export function appendMessages(
 
 const compare = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
+// The messages without the one deleted for me, and without the quote of it in the answers.
+export function removeMessage(messages: readonly ChatMessage[], id: string): ChatMessage[] {
+  return messages
+    .filter((item) => item.id !== id)
+    .map((item) => (item.replyTo?.id === id ? { ...item, replyTo: null } : item));
+}
+
 // True when one of these messages was written by the other person and is not read yet.
 export function hasUnreadFrom(messages: readonly ChatMessage[], userId: string): boolean {
   return messages.some((item) => item.senderId !== userId && item.readAt === null);
