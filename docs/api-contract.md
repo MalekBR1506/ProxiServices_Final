@@ -1153,9 +1153,23 @@ not listed.
 
 `GET /api/messages/conversations`, for a client or a provider: one row per booking of the caller that
 has at least one message, the latest message first (at most 100). `name` is the other party.
+`serviceTitle` is the booked service or `null`; `trade` is its category, else the first one of the
+provider, or `null`. `lastMessage.text` is cut to 120 characters and `mine` says the caller wrote it.
+`unreadCount` counts the unread messages of the other party.
 
 ```json
-{ "items": [{ "bookingId": "cm4bk0001", "name": "Sami Trabelsi", "lastMessageAt": "2026-12-20T09:30:00.000Z" }] }
+{
+  "items": [
+    {
+      "bookingId": "cm4bk0001",
+      "name": "Sami Trabelsi",
+      "serviceTitle": "Réparation de fuite",
+      "trade": { "nameFr": "Plombier", "nameAr": "سباك", "nameEn": "Plumber" },
+      "lastMessage": { "text": "J’arrive.", "mine": false, "createdAt": "2026-12-20T09:30:00.000Z" },
+      "unreadCount": 2
+    }
+  ]
+}
 ```
 
 | Error                 | When          |

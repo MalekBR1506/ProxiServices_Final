@@ -83,8 +83,22 @@ describe('GET /api/messages/conversations (real database)', () => {
 
     expect(status).toBe(200);
     expect(body.items).toEqual([
-      { bookingId: older, name: 'Leila Karoui', lastMessageAt: '2027-01-01T10:03:00.000Z' },
-      { bookingId: newer, name: 'Amine Gharbi', lastMessageAt: '2027-01-01T10:02:00.000Z' },
+      {
+        bookingId: older,
+        name: 'Leila Karoui',
+        serviceTitle: null,
+        trade: null,
+        lastMessage: { text: 'Bonjour', mine: true, createdAt: '2027-01-01T10:03:00.000Z' },
+        unreadCount: 1,
+      },
+      {
+        bookingId: newer,
+        name: 'Amine Gharbi',
+        serviceTitle: null,
+        trade: null,
+        lastMessage: { text: 'Bonjour', mine: false, createdAt: '2027-01-01T10:02:00.000Z' },
+        unreadCount: 1,
+      },
     ]);
   });
 
@@ -97,8 +111,59 @@ describe('GET /api/messages/conversations (real database)', () => {
     const { body } = await inbox(await token(leila.id, 'CLIENT'));
 
     expect(body.items).toEqual([
-      { bookingId: hers, name: 'Sami Trabelsi', lastMessageAt: '2027-01-01T10:01:00.000Z' },
+      expect.objectContaining({ bookingId: hers, name: 'Sami Trabelsi', unreadCount: 0 }),
     ]);
+  });
+
+  it('counts the unread messages, cuts the preview and names the service and trade', async () => {
+    const { providerUser, leila, book, write, token } = await world();
+    const id = await book(leila.id, 9);
+    const category = await prisma.category.create({
+      data: {
+        slug: 'plumber',
+        nameFr: 'Plombier',
+        nameAr: 'سباك',
+        nameEn: 'Plumber',
+        icon: 'tool',
+      },
+    });
+    const profile = await prisma.providerProfile.update({
+      where: { userId: providerUser.id },
+      data: { categories: { connect: { id: category.id } } },
+    });
+    const trade = { nameFr: 'Plombier', nameAr: 'سباك', nameEn: 'Plumber' };
+    await write(id, providerUser.id, 1);
+    await write(id, providerUser.id, 2);
+    await prisma.bookingMessage.create({
+      data: {
+        bookingId: id,
+        senderId: providerUser.id,
+        text: '🙂'.repeat(200),
+        createdAt: new Date(Date.UTC(2027, 0, 1, 11)),
+      },
+    });
+    const mine = await token(leila.id, 'CLIENT');
+
+    const [row] = (await inbox(mine)).body.items;
+
+    expect(row.unreadCount).toBe(3);
+    expect(row.lastMessage.text).toBe('🙂'.repeat(120));
+    expect(row).toMatchObject({ serviceTitle: null, trade });
+
+    const service = await prisma.service.create({
+      data: {
+        providerId: profile.id,
+        categoryId: category.id,
+        title: 'Réparation de fuite',
+        description: 'Recherche et réparation.',
+      },
+    });
+    await prisma.booking.update({ where: { id }, data: { serviceId: service.id } });
+
+    expect((await inbox(mine)).body.items[0]).toMatchObject({
+      serviceTitle: 'Réparation de fuite',
+      trade,
+    });
   });
 
   it('is empty without a message and refuses a visitor', async () => {

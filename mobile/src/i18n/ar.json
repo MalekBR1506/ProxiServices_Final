@@ -183,12 +183,19 @@
     "emptyTitle": "لا توجد محادثات",
     "emptyMessage": "ستظهر هنا محادثات حجوزاتك.",
     "noResult": "لا توجد نتائج",
-    "open": "فتح المحادثة مع {{name}}",
     "unread_zero": "لا رسائل غير مقروءة",
     "unread_one": "رسالة غير مقروءة",
     "unread_two": "رسالتان غير مقروءتين",
     "unread_few": "{{count}} رسائل غير مقروءة",
     "unread_many": "{{count}} رسالة غير مقروءة",
-    "unread_other": "{{count}} رسالة غير مقروءة"
+    "unread_other": "{{count}} رسالة غير مقروءة",
+    "yesterday": "أمس",
+    "you": "أنت: {{text}}",
+    "unreadFrom_zero": "لا رسائل غير مقروءة من {{name}}",
+    "unreadFrom_one": "رسالة غير مقروءة من {{name}}",
+    "unreadFrom_two": "رسالتان غير مقروءتين من {{name}}",
+    "unreadFrom_few": "{{count}} رسائل غير مقروءة من {{name}}",
+    "unreadFrom_many": "{{count}} رسالة غير مقروءة من {{name}}",
+    "unreadFrom_other": "{{count}} رسالة غير مقروءة من {{name}}"
   }
 }

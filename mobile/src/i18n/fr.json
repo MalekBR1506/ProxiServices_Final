@@ -163,8 +163,11 @@
     "emptyTitle": "Aucune discussion",
     "emptyMessage": "Vos discussions avec vos réservations apparaîtront ici.",
     "noResult": "Aucun résultat",
-    "open": "Ouvrir la discussion avec {{name}}",
     "unread_one": "{{count}} message non lu",
-    "unread_other": "{{count}} messages non lus"
+    "unread_other": "{{count}} messages non lus",
+    "yesterday": "Hier",
+    "you": "Vous : {{text}}",
+    "unreadFrom_one": "{{count}} message non lu de {{name}}",
+    "unreadFrom_other": "{{count}} messages non lus de {{name}}"
   }
 }

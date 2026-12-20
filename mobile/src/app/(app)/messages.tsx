@@ -4,8 +4,9 @@ import { useState } from 'react';
 import { FlatList, I18nManager, Pressable, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
+import { ConversationRow } from '@/components/chat/ConversationRow';
 import { useConversations } from '@/components/chat/useConversations';
-import { Card, EmptyState, ErrorState, LoadingState, Screen, TextField } from '@/components/ui';
+import { EmptyState, ErrorState, LoadingState, Screen, TextField } from '@/components/ui';
 import { searchConversations } from '@/lib/conversations';
 import { minTouchTarget, useTheme } from '@/lib/theme';
 
@@ -97,35 +98,12 @@ export default function MessagesScreen() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ gap: spacing.md, paddingBottom: spacing.xl }}
         renderItem={({ item }) => (
-          <Card
-            size="sm"
+          <ConversationRow
+            item={item}
             onPress={() =>
               router.push({ pathname: '/chat/[bookingId]', params: { bookingId: item.bookingId } })
             }
-            accessibilityLabel={t('messages.open', { name: item.name })}
-            testID={`conversation-${item.bookingId}`}
-          >
-            <View
-              style={{
-                minHeight: minTouchTarget,
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: spacing.md,
-              }}
-            >
-              <Text
-                numberOfLines={1}
-                style={[typography.bodyStrong, { color: colors.text, flex: 1 }]}
-              >
-                {item.name}
-              </Text>
-              <Feather
-                name={I18nManager.isRTL ? 'chevron-left' : 'chevron-right'}
-                size={22}
-                color={colors.textMuted}
-              />
-            </View>
-          </Card>
+          />
         )}
       />
     </Screen>
