@@ -82,3 +82,5 @@ export function useAgenda(month: string, failedText: string) {
 
   return { state, retry, refresh, refreshing, notice };
 }
+
+export type AgendaHook = ReturnType<typeof useAgenda>;

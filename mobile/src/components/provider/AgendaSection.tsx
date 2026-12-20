@@ -1,79 +1,62 @@
 import Feather from '@expo/vector-icons/Feather';
-import { useState } from 'react';
-import { Pressable, RefreshControl, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Pressable, Text, View } from 'react-native';
 
-import { agendaStrings } from '@/components/provider/agenda';
-import { AgendaDayList } from '@/components/provider/AgendaDayList';
-import { AgendaGrid, AgendaLegend } from '@/components/provider/AgendaGrid';
-import { calendarStrings, fetchTimeOffs, loadErrorMessage } from '@/components/provider/calendar';
-import { RefreshNotice } from '@/components/provider/RefreshNotice';
-import { useAgenda } from '@/components/provider/useAgenda';
-import { useRemote } from '@/components/provider/useRemote';
-import { ErrorState, LoadingState, Screen } from '@/components/ui';
+import { ErrorState, LoadingState } from '@/components/ui';
 import {
-  currentMonth,
   defaultSelectedDay,
   isDayInTimeOff,
   monthCells,
   monthLabel,
   shiftMonth,
 } from '@/lib/agenda';
-import { dayLabel, tunisDate } from '@/lib/schedule';
+import { dayLabel, tunisDate, type TimeOff } from '@/lib/schedule';
 import { minTouchTarget, radius, useTheme } from '@/lib/theme';
 
-// Agenda tab of a provider: the month (one square per day, coloured by its number of bookings, grey
-// for a day off), and the bookings of the selected day by hour. The data is GET /api/provider/agenda
-// (one month per request) and GET /api/provider/time-off (docs/api-contract.md). Every day and hour is
-// read in Tunis time. Pulling the screen down reloads both quietly.
-export default function AgendaScreen() {
-  const { colors, typography, spacing } = useTheme();
-  const insets = useSafeAreaInsets();
-  const [month, setMonth] = useState(() => currentMonth(new Date()));
-  const [selected, setSelected] = useState<string | null>(() =>
-    defaultSelectedDay(currentMonth(new Date()), new Date()),
-  );
-  const agenda = useAgenda(month, agendaStrings.failed);
-  const timeOffs = useRemote(fetchTimeOffs, loadErrorMessage, true);
+import { agendaStrings, type Agenda } from './agenda';
+import { AgendaDayList } from './AgendaDayList';
+import { AgendaGrid, AgendaLegend } from './AgendaGrid';
+import { RefreshNotice } from './RefreshNotice';
+import type { RemoteHook } from './useRemote';
+import type { AgendaHook } from './useAgenda';
 
+// The "Agenda" section of the Calendrier tab: the month (one square per day, coloured by its number of
+// bookings, grey for a day off), and the bookings of the selected day by hour. The data comes from the
+// screen (GET /api/provider/agenda and GET /api/provider/time-off); every day and hour is read in Tunis
+// time.
+export function AgendaSection({
+  month,
+  onMonthChange,
+  selected,
+  onSelect,
+  agenda,
+  timeOffs,
+}: Readonly<{
+  month: string;
+  onMonthChange: (month: string) => void;
+  selected: string | null;
+  onSelect: (day: string | null) => void;
+  agenda: AgendaHook;
+  timeOffs: RemoteHook<TimeOff[]>;
+}>) {
+  const { colors, typography, spacing } = useTheme();
   const today = tunisDate(new Date());
 
   const goTo = (target: string) => {
-    setMonth(target);
-    setSelected(defaultSelectedDay(target, new Date()));
-  };
-
-  const refresh = async () => {
-    await Promise.all([agenda.refresh(), timeOffs.refresh(calendarStrings.offFailed)]);
+    onMonthChange(target);
+    onSelect(defaultSelectedDay(target, new Date()));
   };
 
   const offList = timeOffs.state.status === 'ready' ? timeOffs.state.data : [];
   const timeOffDays = new Set(
     monthCells(month).filter((day): day is string => day !== null && isDayInTimeOff(day, offList)),
   );
-  const days = agenda.state.status === 'ready' ? agenda.state.data.days : [];
+  const data: Agenda | null = agenda.state.status === 'ready' ? agenda.state.data : null;
+  const days = data?.days ?? [];
   const counts = new Map(days.map((day) => [day.date, day.count]));
   const selectedDay = days.find((day) => day.date === selected);
 
   return (
-    <Screen
-      tabBar
-      contentStyle={{ gap: spacing.lg }}
-      refreshControl={
-        <RefreshControl
-          refreshing={agenda.refreshing || timeOffs.refreshing}
-          onRefresh={refresh}
-          tintColor={colors.text}
-          colors={[colors.primary]}
-          progressBackgroundColor={colors.surface}
-          progressViewOffset={insets.top}
-        />
-      }
-    >
-      <Text accessibilityRole="header" style={[typography.title, { color: colors.text }]}>
-        {agendaStrings.title}
-      </Text>
-
+    <View style={{ gap: spacing.lg }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <MonthArrow
           icon="chevron-left"
@@ -110,7 +93,7 @@ export default function AgendaScreen() {
           onRetry={agenda.retry}
         />
       ) : null}
-      {agenda.state.status === 'ready' ? (
+      {data !== null ? (
         <>
           <AgendaGrid
             month={month}
@@ -118,7 +101,7 @@ export default function AgendaScreen() {
             timeOffDays={timeOffDays}
             today={today}
             selected={selected}
-            onSelect={setSelected}
+            onSelect={onSelect}
           />
           <AgendaLegend />
           {selected !== null ? (
@@ -130,7 +113,7 @@ export default function AgendaScreen() {
           ) : null}
         </>
       ) : null}
-    </Screen>
+    </View>
   );
 }
 
