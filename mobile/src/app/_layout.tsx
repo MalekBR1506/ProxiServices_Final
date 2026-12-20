@@ -15,13 +15,22 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef } from 'react';
 
+import { useFavouritesSync } from '@/components/favourites/useFavourite';
 import { OfflineBanner, ToastProvider } from '@/components/ui';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { canOpenGroup, homeHref } from '@/lib/auth-routes';
+import { applyDevRtl } from '@/lib/locale';
+import { initSentry } from '@/lib/sentry';
 import { fontFamilies, useTheme } from '@/lib/theme';
 
 // A crash in the root layout or a screen outside the groups shows ErrorState instead of a white screen.
 export { RouteErrorBoundary as ErrorBoundary } from '@/components/ui';
+
+// Error reporting (EXPO_PUBLIC_SENTRY_DSN): off when the DSN is empty.
+initSentry();
+
+// Dev-only language override (EXPO_PUBLIC_DEV_LOCALE): set the text direction before the first render.
+applyDevRtl();
 
 // Keep the splash screen until the fonts are loaded and the phone has read the saved login.
 SplashScreen.preventAutoHideAsync();
@@ -61,6 +70,8 @@ export default function RootLayout() {
 function RootNavigator() {
   const { colors } = useTheme();
   const { user, loading } = useAuth();
+  // The favourites of a client are loaded once after the login, and forgotten at the logout.
+  useFavouritesSync();
   const router = useRouter();
   const userKey = user === null ? 'none' : `${user.id}:${user.role}`;
   const lastUserKey = useRef<string | null>(null);

@@ -103,6 +103,18 @@ active account. This keeps the bookings and the reviews that other people rely o
 - `name`, `email` and the provider profile `bio` / `phone` are required columns: the erased values are
   replaced by a fixed text or an empty text (decided in the server step of this task), not by `NULL`.
 
+## Favourites
+
+The table `favourites` (model `Favourite`) links a user to a provider they saved: `userId`, `providerId`
+and `createdAt`. `providerId` is the id of the provider **profile** (the `id` that `/api/providers/{id}`
+takes), not the id of the user. A user can save a provider only once (a unique index on
+`userId` + `providerId`), and there is an index on `providerId`.
+
+A favourite is only a link, so both foreign keys use `ON DELETE CASCADE`: it goes away with the user or with
+the provider profile. Deleting an account does **not** delete the user row (it is anonymised, see the account
+deletion code), so the cascade does not fire then: the code that deletes an account must delete the
+favourites of that user itself.
+
 ## Reset the database
 
 To delete everything and start again from the migrations (all data is lost):

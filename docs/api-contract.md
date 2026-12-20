@@ -37,7 +37,7 @@ Every error has the same shape. `fields` is present only for validation errors.
     "message": "Some fields are invalid.",
     "fields": {
       "address": "Required",
-      "scheduledAt": "Must be in the future"
+      "scheduledAt": "Must be a valid ISO 8601 date"
     }
   }
 }
@@ -46,6 +46,8 @@ Every error has the same shape. `fields` is present only for validation errors.
 | HTTP | `code`                  | When                                                                                       |
 | ---- | ----------------------- | ------------------------------------------------------------------------------------------ |
 | 400  | `VALIDATION_ERROR`      | The body or a query parameter is missing, has the wrong type or breaks a rule              |
+| 400  | `INVALID_SLOT`          | A booking time that is not a bookable slot (see Create a booking)                          |
+| 400  | `OUT_OF_RANGE`          | A booking day in the past or more than 28 days ahead                                       |
 | 401  | `UNAUTHENTICATED`       | No token, or the token is invalid or expired                                               |
 | 401  | `INVALID_CREDENTIALS`   | Login with a wrong email or a wrong password                                               |
 | 403  | `FORBIDDEN`             | The user's role is not allowed to do this                                                  |
@@ -54,6 +56,7 @@ Every error has the same shape. `fields` is present only for validation errors.
 | 409  | `EMAIL_TAKEN`           | Register with an email that already has an account                                         |
 | 409  | `SLOT_TAKEN`            | The provider already has an active booking at that time                                    |
 | 409  | `INVALID_TRANSITION`    | The booking (or the provider, for an admin) cannot go from its status to the requested one |
+| 409  | `BOOKING_TOO_EARLY`     | A job cannot be started before the day of the booking                                      |
 | 409  | `BOOKING_NOT_COMPLETED` | A review was sent for a booking that is not `COMPLETED`                                    |
 | 409  | `REVIEW_ALREADY_EXISTS` | The booking already has a review                                                           |
 | 500  | `INTERNAL_ERROR`        | A change and its log could not be saved: nothing was changed (see Admin)                   |
@@ -127,8 +130,8 @@ Fields that are not listed are ignored.
 Success: `201` with `{ "token": "<jwt>", "user": <user object> }`. The new user is logged in.
 
 A user who registers as `PROVIDER` also gets an empty provider profile (no bio, no delegation, no
-services yet). The provider is not listed by `GET /api/providers` until the profile has at least one
-service.
+services yet). The provider is not listed by `GET /api/providers` until an admin approves it
+(`status` `APPROVED`) and the profile has at least one service.
 
 | Error                  | When                                                                               |
 | ---------------------- | ---------------------------------------------------------------------------------- |
@@ -244,6 +247,99 @@ transaction. If one step fails, nothing is changed.
 
 After the deletion, the old token gets 401 on every route, and `POST /api/auth/login` answers 401
 `INVALID_CREDENTIALS` for the old email: a deleted account can not log in again.
+
+## Taken slots
+
+| Method | Path                              | Who can call it   |
+| ------ | --------------------------------- | ----------------- |
+| `GET`  | `/api/providers/{id}/taken-slots` | Anyone (no login) |
+
+`GET /api/providers/{id}/taken-slots?day=2026-12-24` gives the times of that day (in Tunisia time) that
+are already booked, so that the app does not offer them. A time is taken by a `PENDING`, `ACCEPTED`
+or `IN_PROGRESS` booking. The answer never says who booked.
+
+```json
+{ "day": "2026-12-24", "taken": ["2026-12-24T08:00:00.000Z"] }
+```
+
+| Error                  | When                                             |
+| ---------------------- | ------------------------------------------------ |
+| 400 `VALIDATION_ERROR` | `day` is missing or is not a date                |
+| 404 `NOT_FOUND`        | The provider does not exist or is not `APPROVED` |
+
+## Public provider
+
+| Method | Path                  | Who can call it   |
+| ------ | --------------------- | ----------------- |
+| `GET`  | `/api/providers/{id}` | Anyone (no login) |
+
+The public page of one provider (`id` is the id of the provider **profile**). Success: `200` with the
+same object as an item of `GET /api/providers`, with the `description` of each service added:
+
+```json
+{
+  "id": "cm4pp0001",
+  "name": "Sami Trabelsi",
+  "bio": "Plombier depuis 10 ans.",
+  "delegation": "Ben Arous",
+  "latitude": 36.7517,
+  "longitude": 10.2245,
+  "ratingAvg": 4.67,
+  "ratingCount": 3,
+  "categories": [
+    {
+      "slug": "plumbing",
+      "nameFr": "Plomberie",
+      "nameAr": "سباكة",
+      "nameEn": "Plumbing",
+      "icon": "droplet"
+    }
+  ],
+  "services": [
+    {
+      "id": "cm4sv0001",
+      "title": "Réparation de fuite",
+      "description": "Fuite sous évier.",
+      "priceMin": 40,
+      "priceMax": 80,
+      "durationMin": 60
+    }
+  ],
+  "ratingBreakdown": [
+    { "stars": 5, "count": 2 },
+    { "stars": 4, "count": 1 },
+    { "stars": 3, "count": 0 },
+    { "stars": 2, "count": 0 },
+    { "stars": 1, "count": 0 }
+  ],
+  "reviews": [
+    {
+      "id": "cm4rv0001",
+      "rating": 5,
+      "comment": "Travail rapide et propre.",
+      "authorName": "Leila",
+      "createdAt": "2026-12-08T12:00:00.000Z"
+    }
+  ]
+}
+```
+
+- Only an `APPROVED` provider with **at least one service** is visible: the same rule as the search.
+- `ratingBreakdown` has one entry per star, from 5 to 1, with the number of reviews that gave it (0
+  when none): these are the bars of the page. `reviews` are the **10 latest** reviews, newest first
+  (`[]` when there is none). Each has only `id`, `rating`, `comment`, `authorName` and `createdAt`.
+  `authorName` is the **first name** of the client only: never the full name or the email.
+- This is a short version for the page of one provider. The full list, with pages and photos, is
+  [List a provider's reviews](#list-a-providers-reviews) (`GET /api/providers/{id}/reviews`).
+- Each service of this page has a `description` (`""` when empty). The items of `GET /api/providers`
+  do not have it.
+- `latitude` and `longitude` can be `null`. `priceMin`, `priceMax` (in DT) and `durationMin` (in
+  minutes) can be `null`. `services` are sorted by title and `categories` by French name.
+- The phone, the email and the password hash are **never** in the answer.
+
+| Error           | When                                                                                      |
+| --------------- | ----------------------------------------------------------------------------------------- |
+| 404 `NOT_FOUND` | The id does not exist, or the provider is not listed (`PENDING`, `SUSPENDED`, no service) |
 
 ## Admin
 
@@ -660,7 +756,7 @@ Every booking route returns this object.
   "client": {
     "id": "cm4us0001",
     "name": "Leila Karoui",
-    "phone": "+21620000001"
+    "phone": null
   },
   "provider": {
     "id": "cm4pp0001",
@@ -684,6 +780,10 @@ Every booking route returns this object.
 - `review` is `null` or a [review object](#the-review-object).
 - Phone numbers are visible only to the two parties of the booking. The `client.phone` is `null` when the client deleted their account (R17).
 
+- Phone numbers are visible only to the two parties of the booking. The client's phone number is
+  sent only after acceptance: `client.phone` is `null` while the booking is `PENDING`, and for a
+  `DECLINED` or `CANCELLED` booking. It is sent for `ACCEPTED`, `IN_PROGRESS` and `COMPLETED`.
+
 ### Create a booking
 
 `POST /api/bookings` (client)
@@ -692,7 +792,7 @@ Every booking route returns this object.
 | ------------- | ------ | -------- | ---------------------------------- |
 | `providerId`  | string | yes      | An existing provider profile       |
 | `serviceId`   | string | no       | A service of that provider         |
-| `scheduledAt` | string | yes      | ISO 8601 date, in the future       |
+| `scheduledAt` | string | yes      | ISO 8601 date, a bookable slot     |
 | `address`     | string | yes      | 5 to 191 characters                |
 | `description` | string | yes      | The problem, 10 to 1000 characters |
 
@@ -708,6 +808,10 @@ Every booking route returns this object.
 
 Success: `201` with `{ "booking": <booking object> }`. The status is `PENDING`.
 
+Bookable slots, in Tunisia time (`Africa/Tunis`, UTC+1): from today to 28 days ahead (the last day
+included), from 07:00 to 20:00 (both included), every 30 minutes with no seconds, and at least 2
+hours from now.
+
 A time slot is taken when the same provider already has a `PENDING`, `ACCEPTED` or `IN_PROGRESS`
 booking with the same `scheduledAt`. The check and the creation must happen together, so that two
 clients cannot take one slot at the same moment.
@@ -718,6 +822,8 @@ clients cannot take one slot at the same moment.
 | 401 `UNAUTHENTICATED`  | Not logged in                                                        |
 | 403 `FORBIDDEN`        | The user is not a client                                             |
 | 404 `NOT_FOUND`        | The provider does not exist or is not `APPROVED`                     |
+| 400 `INVALID_SLOT`     | Not a slot: outside 07:00 to 20:00, off the half hour, or too soon   |
+| 400 `OUT_OF_RANGE`     | The day is in the past or more than 28 days ahead                    |
 | 409 `SLOT_TAKEN`       | The slot is taken                                                    |
 
 ### List my bookings
@@ -748,7 +854,7 @@ No request body. Success: `200`.
       "acceptedAt": null,
       "startedAt": null,
       "completedAt": null,
-      "client": { "id": "cm4us0001", "name": "Leila Karoui", "phone": "+21620000001" },
+      "client": { "id": "cm4us0001", "name": "Leila Karoui", "phone": null },
       "provider": {
         "id": "cm4pp0001",
         "name": "Sami Trabelsi",
@@ -813,6 +919,7 @@ Success: `200` with `{ "booking": <booking object> }`.
 | 403 `FORBIDDEN`          | The role cannot request this status, for example a client sends `ACCEPTED` |
 | 404 `NOT_FOUND`          | The booking does not exist or is not the caller's                          |
 | 409 `INVALID_TRANSITION` | The current status does not allow this change                              |
+| 409 `BOOKING_TOO_EARLY`  | `IN_PROGRESS` before the day of the booking                                |
 
 The 409 error of this route also says the status of the booking now (`from`) and the status that was
 asked for (`to`), so the app can tell the user why:
@@ -827,6 +934,9 @@ asked for (`to`), so the app can tell the user why:
   }
 }
 ```
+
+A job can be started from 00:00 (Tunisia time, UTC+1) of the day of `scheduledAt`. Before that
+day the answer is `409` with the code `BOOKING_TOO_EARLY` and the booking does not change.
 
 A person who is not the client or the provider of the booking always gets `404`, never `409`, so the
 answer does not reveal that the booking exists.
@@ -895,10 +1005,11 @@ and `ratingCount` at the same time.
 
 ### List a provider's reviews
 
-`GET /api/providers/{id}/reviews?page=1&limit=20` (no login)
+`GET /api/providers/{id}/reviews?page=1&limit=20&sort=recent` (no login)
 
-`{id}` is the provider profile ID. Newest first. `page` and `limit` follow
-[Pagination](#pagination). Photos are listed by ID only, without their data. No request body.
+`{id}` is the provider profile ID. `sort` is `recent` (newest first, the default), `best` (highest
+rating first) or `worst` (lowest rating first); equal ratings stay newest first. `page` and `limit`
+follow [Pagination](#pagination). Photos are listed by ID only, without their data. No request body.
 Success: `200`.
 
 ```json
@@ -1046,6 +1157,79 @@ No request body. Success: `200`. `updated` is the number of notifications that w
 | Error                 | When          |
 | --------------------- | ------------- |
 | 401 `UNAUTHENTICATED` | Not logged in |
+
+## Categories
+
+| Method | Path              | Who can call it   |
+| ------ | ----------------- | ----------------- |
+| `GET`  | `/api/categories` | Anyone (no login) |
+
+### List the categories
+
+`GET /api/categories` (no login)
+
+Ordered by French name. `providerCount` is the number of providers listed for the category: the
+same providers that `GET /api/providers?category={slug}` finds. Only `APPROVED` providers are listed
+and counted: a `PENDING` or `SUSPENDED` provider is not (a provider is listed when it is approved and
+has at least one service). The answer is cached for an hour (`Cache-Control: public, s-maxage=3600`), so a
+count can be up to an hour old. No request body. Success: `200`.
+
+```json
+{
+  "items": [
+    {
+      "id": "cm4ct0001",
+      "slug": "plumbing",
+      "nameFr": "Plomberie",
+      "nameAr": "سباكة",
+      "nameEn": "Plumbing",
+      "icon": "water",
+      "providerCount": 12
+    }
+  ]
+}
+```
+
+## Favourites
+
+| Method   | Path                           | Who can call it |
+| -------- | ------------------------------ | --------------- |
+| `GET`    | `/api/favourites`              | Client          |
+| `PUT`    | `/api/favourites/{providerId}` | Client          |
+| `DELETE` | `/api/favourites/{providerId}` | Client          |
+
+The providers the **logged-in client** saved. The owner is found from the token. A provider or an admin
+gets `403 FORBIDDEN`, a request without a valid token gets `401 UNAUTHENTICATED`. `{providerId}` is the ID
+of the provider **profile** (the same id as `GET /api/providers/{id}`). Every answer is
+`Cache-Control: no-store`.
+
+### List my favourites
+
+`GET /api/favourites?page=1&limit=20`. `page` and `limit` follow [Pagination](#pagination). Newest
+favourite first. Success: `200` with `{ "items": [...], "page": 1, "limit": 20, "total": 2 }`. Each item is
+**the same object as an item of `GET /api/providers`** (see [Public provider](#public-provider)): the
+name, bio, delegation, position, rating, categories and services, never the phone or the email.
+
+Only providers that are **listed** appear (an `APPROVED` provider with at least one service): a favourite
+whose provider was suspended or has no service any more is kept but not shown, and `total` does not count
+it. It shows again if the provider is listed again. An empty list is `{ "items": [], "page": 1, "limit": 20,
+"total": 0 }`, not an error. A bad `page` or `limit` is a `400 VALIDATION_ERROR`.
+
+### Save a provider
+
+`PUT /api/favourites/{providerId}`. No body. Success: `200` with `{ "providerId": "cm4pp0001", "favourite":
+true }`. It is **idempotent**: saving a provider that is already a favourite is still `200`, and there is still
+only one favourite.
+
+| Error           | When                                                                                                              |
+| --------------- | ----------------------------------------------------------------------------------------------------------------- |
+| 404 `NOT_FOUND` | The provider does not exist or is not listed (`PENDING`, `SUSPENDED`, no service), like `GET /api/providers/{id}` |
+
+### Remove a favourite
+
+`DELETE /api/favourites/{providerId}`. No body. Success: `200` with `{ "providerId": "cm4pp0001",
+"favourite": false }`. It is **idempotent**: removing a provider that is not a favourite, or that does not
+exist any more, is still `200`. A client can only remove their own favourites.
 
 ## Database fields
 
