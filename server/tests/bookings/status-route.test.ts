@@ -46,6 +46,8 @@ vi.mock('@/lib/prisma', () => {
   const tx = {
     booking: { findFirst, updateMany, findUniqueOrThrow },
     notification: { create: notificationCreate },
+    // Read to know if the client turned this update off: these fake users turned nothing off.
+    user: { findUnique },
     $queryRaw: queryRaw,
   };
   return {

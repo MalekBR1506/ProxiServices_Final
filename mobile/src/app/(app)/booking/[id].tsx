@@ -4,6 +4,7 @@ import { Linking, I18nManager, Pressable, Text, View } from 'react-native';
 
 import { BookingActions } from '@/components/bookings/BookingActions';
 import { useBookingDetail } from '@/components/bookings/useBookingDetail';
+import { MessageButton } from '@/components/chat/MessageButton';
 import {
   Avatar,
   Badge,
@@ -46,6 +47,7 @@ import {
   STATUS_BADGES,
   STATUS_LABELS,
 } from '@/lib/bookings';
+import { canOpenChat } from '@/lib/chat';
 import { ApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import {
@@ -145,6 +147,8 @@ export default function BookingDetailScreen() {
         {isProvider ? (
           <BookingActions booking={booking} onAnswer={answerBooking} onAdvance={advanceBooking} />
         ) : null}
+
+        {canOpenChat(booking) ? <MessageButton bookingId={booking.id} name={other.name} /> : null}
 
         <Card size="sm">
           <View style={{ gap: spacing.lg }}>
