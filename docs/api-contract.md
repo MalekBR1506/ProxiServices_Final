@@ -1148,7 +1148,7 @@ for their own settings only).
 
 | Switch           | What it turns off                                                        |
 | ---------------- | ------------------------------------------------------------------------ |
-| `messages`       | Message notifications (saved; applied once the booking chat is merged)   |
+| `messages`       | New message in a booking chat (the message is always saved and shown)    |
 | `bookingUpdates` | `BOOKING_STARTED` and `BOOKING_COMPLETED` only                           |
 | `reminders`      | Reminders before a job (nothing sends them yet)                          |
 | `tips`           | Tips and news, off until the user turns them on (nothing sends them yet) |

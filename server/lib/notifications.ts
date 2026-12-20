@@ -31,8 +31,8 @@ type NotificationDb = {
   user: {
     findUnique(args: {
       where: { id: string };
-      select: { notifyBookingUpdates: true };
-    }): PromiseLike<{ notifyBookingUpdates: boolean } | null>;
+      select: { notifyMessages: true; notifyBookingUpdates: true };
+    }): PromiseLike<{ notifyMessages: boolean; notifyBookingUpdates: boolean } | null>;
   };
   notification: {
     create(args: {
@@ -46,6 +46,18 @@ type NotificationDb = {
     }): PromiseLike<unknown>;
   };
 };
+
+async function turnedOff(
+  db: NotificationDb,
+  userId: string,
+  setting: 'notifyMessages' | 'notifyBookingUpdates',
+) {
+  const user = await db.user.findUnique({
+    where: { id: userId },
+    select: { notifyMessages: true, notifyBookingUpdates: true },
+  });
+  return user?.[setting] === false;
+}
 
 // Creates one notification for one user. Call it with the `tx` of the transaction that makes the
 // change, so the change and its notification are saved together or not at all: no notification
@@ -148,18 +160,14 @@ export async function notifyStatusChanged(
   const { type, to } = STATUS_NOTIFICATIONS[status];
   const { title, body } = bookingNotificationText(type, names(booking));
   const userId = to === 'client' ? booking.clientId : booking.provider.userId;
-  if (OPTIONAL_BOOKING_TYPES.has(type)) {
-    const recipient = await db.user.findUnique({
-      where: { id: userId },
-      select: { notifyBookingUpdates: true },
-    });
-    if (recipient?.notifyBookingUpdates === false) return;
+  if (OPTIONAL_BOOKING_TYPES.has(type) && (await turnedOff(db, userId, 'notifyBookingUpdates'))) {
+    return;
   }
   return notify(db, userId, type, title, body, { bookingId: booking.id });
 }
 
 // One of the two parties of a booking wrote in its chat: tell the other one who, not what.
-export function notifyMessageReceived(
+export async function notifyMessageReceived(
   db: NotificationDb,
   booking: BookingParties,
   senderId: string,
@@ -168,6 +176,7 @@ export function notifyMessageReceived(
   const { client, provider } = names(booking);
   const sender = fromClient ? authorName(client) : provider;
   const userId = fromClient ? booking.provider.userId : booking.clientId;
+  if (await turnedOff(db, userId, 'notifyMessages')) return;
   return notify(
     db,
     userId,

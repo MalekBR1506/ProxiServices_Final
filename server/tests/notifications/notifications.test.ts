@@ -22,7 +22,9 @@ const booking: BookingParties = {
 function fakeDb() {
   const create = vi.fn().mockResolvedValue({});
   // Nobody turned anything off.
-  const user = { findUnique: vi.fn(async () => ({ notifyBookingUpdates: true })) };
+  const user = {
+    findUnique: vi.fn(async () => ({ notifyMessages: true, notifyBookingUpdates: true })),
+  };
   return { db: { notification: { create }, user }, create };
 }
 

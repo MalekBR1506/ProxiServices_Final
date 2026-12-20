@@ -85,6 +85,7 @@ vi.mock('@/lib/prisma', () => {
     findMany: async () => [],
   };
   const tx = {
+    user: { findUnique },
     booking,
     bookingMessage,
     notification,

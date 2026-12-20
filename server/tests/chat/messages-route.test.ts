@@ -97,6 +97,7 @@ vi.mock('@/lib/prisma', () => {
     },
   };
   const tx = {
+    user: { findUnique },
     booking,
     bookingMessage,
     notification,
