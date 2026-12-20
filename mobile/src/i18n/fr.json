@@ -179,6 +179,14 @@
     "replyingTo": "Réponse à {{name}}",
     "cancelReply": "Annuler la réponse",
     "quote": "En réponse à {{name}} : {{text}}",
-    "showOriginal": "Voir le message d’origine"
+    "showOriginal": "Voir le message d’origine",
+    "menuTitle": "Message",
+    "copy": "Copier",
+    "copied": "Message copié",
+    "copyFailed": "Le message n’a pas été copié.",
+    "delete": "Supprimer pour moi",
+    "deleteConfirm": "Supprimer ce message de votre discussion ? L’autre personne le verra toujours.",
+    "deleteConfirmButton": "Supprimer",
+    "deleteFailed": "Le message n’a pas été supprimé. Réessayez."
   }
 }

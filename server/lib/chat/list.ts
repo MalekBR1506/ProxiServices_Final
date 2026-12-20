@@ -3,6 +3,7 @@ import { ownBookings } from '@/lib/booking/access';
 import { prisma } from '@/lib/prisma';
 
 import { canSendMessages, messageSelect, serializeMessage, type MessageObject } from './serialize';
+import { visibleTo } from './visible';
 
 // Reading the chat of a booking (docs/api-contract.md, "List the messages of a booking").
 
@@ -21,7 +22,7 @@ export type ListMessagesResult =
 // an older one has been read since.
 async function lastSeenMessage(bookingId: string, senderId: string): Promise<LastSeen | null> {
   const row = await prisma.bookingMessage.findFirst({
-    where: { bookingId, senderId, readAt: { not: null } },
+    where: { bookingId, senderId, readAt: { not: null }, AND: [visibleTo(senderId)] },
     select: { id: true, readAt: true },
     orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
   });
@@ -45,13 +46,18 @@ export async function listMessages(
 
   if (after === undefined) {
     const latest = await prisma.bookingMessage.findMany({
-      where: { bookingId },
+      where: { bookingId, AND: [visibleTo(user.id)] },
       select: messageSelect,
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       take: MESSAGES_MAX,
     });
     const lastSeen = await lastSeenMessage(bookingId, user.id);
-    return { kind: 'found', items: latest.reverse().map(serializeMessage), canSend, lastSeen };
+    return {
+      kind: 'found',
+      items: latest.reverse().map((row) => serializeMessage(row, user.id)),
+      canSend,
+      lastSeen,
+    };
   }
 
   // The message must be one of this booking: an id of another chat tells nothing.
@@ -64,6 +70,7 @@ export async function listMessages(
   const rows = await prisma.bookingMessage.findMany({
     where: {
       bookingId,
+      AND: [visibleTo(user.id)],
       OR: [
         { createdAt: { gt: last.createdAt } },
         { createdAt: last.createdAt, id: { gt: last.id } },
@@ -74,5 +81,10 @@ export async function listMessages(
     take: MESSAGES_MAX,
   });
   const lastSeen = await lastSeenMessage(bookingId, user.id);
-  return { kind: 'found', items: rows.map(serializeMessage), canSend, lastSeen };
+  return {
+    kind: 'found',
+    items: rows.map((row) => serializeMessage(row, user.id)),
+    canSend,
+    lastSeen,
+  };
 }

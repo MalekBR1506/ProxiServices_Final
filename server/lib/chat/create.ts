@@ -4,6 +4,7 @@ import { notifyMessageReceived } from '@/lib/notifications';
 import { prisma } from '@/lib/prisma';
 
 import { canSendMessages, messageSelect, serializeMessage, type MessageObject } from './serialize';
+import { visibleTo } from './visible';
 
 // Sending a message in the chat of a booking (docs/api-contract.md, "Send a message").
 
@@ -43,7 +44,7 @@ export function createMessage(
       // Only a message of this booking can be answered: an id of another chat tells nothing.
       if (replyToId !== undefined) {
         const quoted = await tx.bookingMessage.findFirst({
-          where: { id: replyToId, bookingId },
+          where: { id: replyToId, bookingId, AND: [visibleTo(user.id)] },
           select: { id: true },
         });
         if (!quoted) return { kind: 'unknown-reply' };
@@ -54,7 +55,7 @@ export function createMessage(
         select: messageSelect,
       });
       await notifyMessageReceived(tx, own, user.id);
-      return { kind: 'created', message: serializeMessage(row) };
+      return { kind: 'created', message: serializeMessage(row, user.id) };
     },
     { isolationLevel: 'ReadCommitted' },
   );

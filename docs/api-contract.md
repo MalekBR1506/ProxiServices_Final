@@ -1010,6 +1010,20 @@ Success: `201` with `{ "message": { ... } }`. The sender is the logged-in user.
 | 404 `NOT_FOUND`        | The booking does not exist or is not the caller's |
 | 409 `CHAT_CLOSED`      | The booking is not `ACCEPTED` or `IN_PROGRESS`    |
 
+### Delete a message for me
+
+`DELETE /api/bookings/{id}/messages/{messageId}`, for the two parties. The message is hidden for the
+caller only: it leaves their list, inbox preview, unread count and the quotes of it. The other party
+keeps it. Deleting it again changes nothing.
+
+Success: `200` with `{ "ok": true }`.
+
+| Error                 | When                                                     |
+| --------------------- | -------------------------------------------------------- |
+| 401 `UNAUTHENTICATED` | Not logged in                                            |
+| 403 `FORBIDDEN`       | An admin                                                 |
+| 404 `NOT_FOUND`       | Not the caller's booking, or not a message of this chat |
+
 ### Typing
 
 `POST /api/bookings/{id}/typing` (no body): the caller is typing a message. The app sends it at most

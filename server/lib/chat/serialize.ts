@@ -8,7 +8,15 @@ export const messageSelect = {
   text: true,
   createdAt: true,
   readAt: true,
-  replyTo: { select: { id: true, senderId: true, text: true } },
+  replyTo: {
+    select: {
+      id: true,
+      senderId: true,
+      text: true,
+      hiddenBySenderAt: true,
+      hiddenByRecipientAt: true,
+    },
+  },
 } as const;
 
 // The most characters of the quoted message (the app shows it on two lines at most).
@@ -22,7 +30,7 @@ type MessageRow = {
   text: string;
   createdAt: Date;
   readAt: Date | null;
-  replyTo?: Quote | null;
+  replyTo?: (Quote & { hiddenBySenderAt?: Date | null; hiddenByRecipientAt?: Date | null }) | null;
 };
 
 export type MessageObject = {
@@ -34,7 +42,11 @@ export type MessageObject = {
   replyTo: Quote | null;
 };
 
-export function serializeMessage(row: MessageRow): MessageObject {
+// `viewerId` is the user the object is for: the quote of a message they deleted is left out.
+export function serializeMessage(row: MessageRow, viewerId: string): MessageObject {
+  const quote = row.replyTo;
+  const hidden =
+    quote && (quote.senderId === viewerId ? quote.hiddenBySenderAt : quote.hiddenByRecipientAt);
   return {
     id: row.id,
     senderId: row.senderId,
@@ -42,9 +54,14 @@ export function serializeMessage(row: MessageRow): MessageObject {
     createdAt: row.createdAt.toISOString(),
     readAt: row.readAt ? row.readAt.toISOString() : null,
     // Cut by character, so an emoji is never split in two.
-    replyTo: row.replyTo
-      ? { ...row.replyTo, text: Array.from(row.replyTo.text).slice(0, QUOTE_MAX).join('') }
-      : null,
+    replyTo:
+      quote && !hidden
+        ? {
+            id: quote.id,
+            senderId: quote.senderId,
+            text: Array.from(quote.text).slice(0, QUOTE_MAX).join(''),
+          }
+        : null,
   };
 }
 

@@ -1,4 +1,5 @@
 import Feather from '@expo/vector-icons/Feather';
+import * as Clipboard from 'expo-clipboard';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { I18nManager, KeyboardAvoidingView, Pressable, Text, TextInput, View } from 'react-native';
@@ -17,10 +18,12 @@ import {
   TYPING_LABEL,
   type ChatMessage,
 } from '@/lib/chat';
+import type { MenuAction } from '@/lib/chat-menu';
 import { errorMessage } from '@/lib/error-messages';
 import { minTouchTarget, useTheme } from '@/lib/theme';
 
 import { MessageList } from './MessageList';
+import { MessageMenu } from './MessageMenu';
 import { ReplyBar } from './ReplyBar';
 import { useChat } from './useChat';
 
@@ -37,6 +40,9 @@ export function ChatScreen({ bookingId }: Readonly<{ bookingId: string }>) {
   const chat = useChat(bookingId);
   const [draft, setDraft] = useState('');
   const [replyingTo, setReplyingTo] = useState<ChatMessage | null>(null);
+  // The message of the menu is kept while the sheet closes, so its content does not vanish first.
+  const [menu, setMenu] = useState<{ message: ChatMessage; confirming: boolean } | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
   const { t } = useTranslation();
 
   const partner = chat.booking ? partnerName(chat.booking, user?.role ?? 'CLIENT') : 'Discussion';
@@ -51,6 +57,39 @@ export function ChatScreen({ bookingId }: Readonly<{ bookingId: string }>) {
     } else if (failed !== 'IGNORED' && failed !== 'CHAT_CLOSED') {
       toast.show(errorMessage(failed), 'error');
     }
+  };
+
+  const openMenu = (message: ChatMessage, confirming = false) => {
+    setMenu({ message, confirming });
+    setMenuOpen(true);
+  };
+
+  const copy = async (message: ChatMessage) => {
+    try {
+      await Clipboard.setStringAsync(message.text);
+      toast.show(t('chat.copied'), 'success');
+    } catch {
+      toast.show(t('chat.copyFailed'), 'error');
+    }
+  };
+
+  const onMenuAction = (action: MenuAction) => {
+    if (!menu) return;
+    if (action === 'delete') {
+      setMenu({ ...menu, confirming: true });
+      return;
+    }
+    setMenuOpen(false);
+    if (action === 'reply') setReplyingTo(menu.message);
+    else void copy(menu.message);
+  };
+
+  const onConfirmDelete = async () => {
+    if (!menu) return;
+    const { id } = menu.message;
+    setMenuOpen(false);
+    if (!(await chat.remove(id))) toast.show(t('chat.deleteFailed'), 'error');
+    else if (replyingTo?.id === id) setReplyingTo(null);
   };
 
   const header = (
@@ -117,6 +156,9 @@ export function ChatScreen({ bookingId }: Readonly<{ bookingId: string }>) {
         partner={partner}
         lastSeen={chat.lastSeen}
         onReply={chat.canSend ? setReplyingTo : undefined}
+        onMenu={openMenu}
+        onCopy={(message) => void copy(message)}
+        onDelete={(message) => openMenu(message, true)}
       />
     );
   }
@@ -241,6 +283,15 @@ export function ChatScreen({ bookingId }: Readonly<{ bookingId: string }>) {
           {footer}
         </KeyboardAvoidingView>
       </GestureHandlerRootView>
+      <MessageMenu
+        visible={menuOpen}
+        text={menu?.message.text ?? ''}
+        canReply={chat.canSend}
+        confirming={menu?.confirming ?? false}
+        onAction={onMenuAction}
+        onConfirmDelete={() => void onConfirmDelete()}
+        onClose={() => setMenuOpen(false)}
+      />
     </Screen>
   );
 }

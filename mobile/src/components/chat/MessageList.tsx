@@ -18,6 +18,9 @@ export function MessageList({
   partner,
   lastSeen,
   onReply,
+  onMenu,
+  onCopy,
+  onDelete,
 }: Readonly<{
   messages: readonly ChatMessage[];
   userId: string;
@@ -25,6 +28,10 @@ export function MessageList({
   lastSeen: LastSeen | null;
   // Undefined when nothing can be written.
   onReply?: (message: ChatMessage) => void;
+  onMenu: (message: ChatMessage) => void;
+  onCopy: (message: ChatMessage) => void;
+  // Opens the confirmation.
+  onDelete: (message: ChatMessage) => void;
 }>) {
   // Renders the separators again when the language changes.
   useTranslation();
@@ -107,6 +114,9 @@ export function MessageList({
               seenAt={message.id === lastId ? lastSeenAt : null}
               highlighted={highlighted === message.id}
               onReply={onReply ? () => onReply(message) : undefined}
+              onMenu={() => onMenu(message)}
+              onCopy={() => onCopy(message)}
+              onDelete={() => onDelete(message)}
               onShowOriginal={
                 quoted && loaded.has(quoted.id) ? () => showOriginal(quoted.id) : undefined
               }

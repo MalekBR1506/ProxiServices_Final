@@ -179,6 +179,14 @@
     "replyingTo": "Replying to {{name}}",
     "cancelReply": "Cancel the reply",
     "quote": "In reply to {{name}}: {{text}}",
-    "showOriginal": "Show the original message"
+    "showOriginal": "Show the original message",
+    "menuTitle": "Message",
+    "copy": "Copy",
+    "copied": "Message copied",
+    "copyFailed": "The message was not copied.",
+    "delete": "Delete for me",
+    "deleteConfirm": "Delete this message from your chat? The other person will still see it.",
+    "deleteConfirmButton": "Delete",
+    "deleteFailed": "The message was not deleted. Try again."
   }
 }

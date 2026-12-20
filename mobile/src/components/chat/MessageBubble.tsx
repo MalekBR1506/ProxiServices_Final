@@ -17,7 +17,8 @@ import { useTheme } from '@/lib/theme';
 
 // One message: mine on the end side in olive, theirs on the start side on cream. An Arabic message is
 // written right to left, whatever the language of the app. Mine carry one tick when the server has it,
-// two when it was read. A swipe to the right or a long press answers it.
+// two when it was read. A swipe to the right answers it, a long press opens
+// its menu.
 export function MessageBubble({
   message,
   mine,
@@ -29,6 +30,9 @@ export function MessageBubble({
   highlighted,
   onReply,
   onShowOriginal,
+  onMenu,
+  onCopy,
+  onDelete,
 }: Readonly<{
   message: ChatMessage;
   mine: boolean;
@@ -41,6 +45,10 @@ export function MessageBubble({
   highlighted: boolean;
   onReply?: () => void;
   onShowOriginal?: () => void;
+  // The long press; the three others are the same actions for screen readers.
+  onMenu: () => void;
+  onCopy: () => void;
+  onDelete: () => void;
 }>) {
   const { t } = useTranslation();
   const { colors, typography, spacing, radius } = useTheme();
@@ -65,6 +73,8 @@ export function MessageBubble({
 
   const actions = [
     ...(onReply ? [{ name: 'reply', label: t('chat.reply') }] : []),
+    { name: 'copy', label: t('chat.copy') },
+    { name: 'delete', label: t('chat.delete') },
     ...(onShowOriginal ? [{ name: 'original', label: t('chat.showOriginal') }] : []),
   ];
 
@@ -76,9 +86,11 @@ export function MessageBubble({
         accessibilityActions={actions}
         onAccessibilityAction={({ nativeEvent }) => {
           if (nativeEvent.actionName === 'reply') onReply?.();
+          if (nativeEvent.actionName === 'copy') onCopy();
+          if (nativeEvent.actionName === 'delete') onDelete();
           if (nativeEvent.actionName === 'original') onShowOriginal?.();
         }}
-        onLongPress={onReply}
+        onLongPress={onMenu}
         testID={`message-${message.id}`}
         style={{
           maxWidth: '82%',
@@ -94,7 +106,7 @@ export function MessageBubble({
         {quote ? (
           <Pressable
             onPress={onShowOriginal}
-            onLongPress={onReply}
+            onLongPress={onMenu}
             disabled={!onShowOriginal}
             style={{
               borderStartWidth: 3,

@@ -216,5 +216,24 @@ export function useChat(bookingId: string) {
     [bookingId],
   );
 
-  return { ...state, sending, send, retry, notifyTyping };
+  // "Delete for me": it leaves the screen once the server has hidden it, with the quotes of it.
+  const remove = useCallback(
+    async (messageId: string): Promise<boolean> => {
+      try {
+        await api.delete(`${messagesPath(bookingId)}/${encodeURIComponent(messageId)}`);
+      } catch {
+        return false;
+      }
+      setState((previous) => ({
+        ...previous,
+        messages: previous.messages
+          .filter((item) => item.id !== messageId)
+          .map((item) => (item.replyTo?.id === messageId ? { ...item, replyTo: null } : item)),
+      }));
+      return true;
+    },
+    [bookingId],
+  );
+
+  return { ...state, sending, send, retry, notifyTyping, remove };
 }

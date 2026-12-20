@@ -3,6 +3,7 @@ import { ownBookings } from '@/lib/booking/access';
 import { prisma } from '@/lib/prisma';
 
 import { unreadMessages } from './unread';
+import { visibleTo } from './visible';
 
 // The conversations inbox (docs/api-contract.md, "Conversations").
 
@@ -35,7 +36,7 @@ function preview(text: string): string {
 export async function listConversations(user: { id: string; role: Role }): Promise<Conversation[]> {
   const latest = await prisma.bookingMessage.groupBy({
     by: ['bookingId'],
-    where: { booking: ownBookings(user) },
+    where: { booking: ownBookings(user), AND: [visibleTo(user.id)] },
     _max: { createdAt: true },
     orderBy: [{ _max: { createdAt: 'desc' } }, { bookingId: 'asc' }],
     take: CONVERSATIONS_MAX,
@@ -53,6 +54,7 @@ export async function listConversations(user: { id: string; role: Role }): Promi
       },
       service: { select: { title: true, category: { select: tradeSelect } } },
       messages: {
+        where: visibleTo(user.id),
         select: { text: true, senderId: true, createdAt: true },
         orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
         take: 1,

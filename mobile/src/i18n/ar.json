@@ -207,6 +207,14 @@
     "replyingTo": "الرد على {{name}}",
     "cancelReply": "إلغاء الرد",
     "quote": "ردًا على {{name}}: {{text}}",
-    "showOriginal": "عرض الرسالة الأصلية"
+    "showOriginal": "عرض الرسالة الأصلية",
+    "menuTitle": "الرسالة",
+    "copy": "نسخ",
+    "copied": "تم نسخ الرسالة",
+    "copyFailed": "لم يتم نسخ الرسالة.",
+    "delete": "حذف عندي",
+    "deleteConfirm": "حذف هذه الرسالة من محادثتك؟ سيظل الطرف الآخر يراها.",
+    "deleteConfirmButton": "حذف",
+    "deleteFailed": "لم يتم حذف الرسالة. أعد المحاولة."
   }
 }
