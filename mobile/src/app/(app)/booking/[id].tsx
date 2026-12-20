@@ -1,5 +1,6 @@
 import Feather from '@expo/vector-icons/Feather';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useEffect } from 'react';
 import { Linking, I18nManager, Pressable, Text, View } from 'react-native';
 
 import { BookingActions } from '@/components/bookings/BookingActions';
@@ -41,6 +42,8 @@ import {
   type BookingDetail,
 } from '@/lib/booking-detail';
 import {
+  BOOK_AGAIN_LABEL,
+  bookAgainHref,
   bookingWhen,
   priceRange,
   serviceTitle,
@@ -53,6 +56,7 @@ import { useAuth } from '@/lib/auth';
 import {
   ACCEPT_SUCCESS,
   answerErrorMessage,
+  isOutdated,
   DECLINE_SUCCESS,
   JOB_SUCCESS,
   jobErrorMessage,
@@ -77,6 +81,15 @@ export default function BookingDetailScreen() {
   const goBack = () =>
     router.canGoBack() ? router.back() : router.replace(isProvider ? '/requests' : '/bookings');
 
+  // A booking that is gone (an old notification for example): back to the list, with a word.
+  const gone = detail.state.status === 'error' && detail.state.errorCode === 'NOT_FOUND';
+  const { show } = toast;
+  useEffect(() => {
+    if (!gone) return;
+    show(detailErrorMessage('NOT_FOUND'), 'error');
+    router.replace(isProvider ? '/requests' : '/bookings');
+  }, [gone, isProvider, router, show]);
+
   const open = async (url: string | null) => {
     if (url === null) return;
     try {
@@ -95,7 +108,7 @@ export default function BookingDetailScreen() {
       toast.show(choice === 'ACCEPTED' ? ACCEPT_SUCCESS : DECLINE_SUCCESS, 'success');
     } catch (error) {
       toast.show(answerErrorMessage(code(error)), 'error');
-      if (code(error) === 'INVALID_TRANSITION' || code(error) === 'NOT_FOUND') detail.reload();
+      if (isOutdated(code(error))) detail.reload();
     }
   };
   const advanceBooking = async (_booking: ProviderBooking, action: JobAction) => {
@@ -148,6 +161,14 @@ export default function BookingDetailScreen() {
           <BookingActions booking={booking} onAnswer={answerBooking} onAdvance={advanceBooking} />
         ) : null}
 
+        {!isProvider && booking.status === 'EXPIRED' ? (
+          <Button
+            label={BOOK_AGAIN_LABEL}
+            variant="primary"
+            icon="search"
+            onPress={() => router.navigate(bookAgainHref(booking))}
+          />
+        ) : null}
         {canOpenChat(booking) ? <MessageButton bookingId={booking.id} name={other.name} /> : null}
 
         <Card size="sm">
@@ -265,7 +286,7 @@ export default function BookingDetailScreen() {
       <ErrorState
         message={detailErrorMessage(detail.state.errorCode)}
         code={detail.state.errorCode}
-        onRetry={detail.state.errorCode === 'NOT_FOUND' ? undefined : detail.retry}
+        onRetry={gone ? undefined : detail.retry}
       />
     );
   } else {

@@ -61,6 +61,7 @@ describe('the types of the contract', () => {
       'BOOKING_STARTED',
       'BOOKING_COMPLETED',
       'BOOKING_CANCELLED',
+      'BOOKING_EXPIRED',
       'REVIEW_RECEIVED',
       'MESSAGE_RECEIVED',
     ]);
@@ -133,6 +134,7 @@ describe('who is told', () => {
       { bookingId: 'booking-1', rating: 3 },
       'Leila Karoui',
       'provider-user-1',
+      'profile-1',
     );
     expect(create.mock.calls[0][0].data).toMatchObject({
       userId: 'provider-user-1',

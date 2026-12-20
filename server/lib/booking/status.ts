@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma';
 import type { RequestableStatus } from '@/lib/validation/booking';
 
 import { ownBookings } from './access';
+import { expireRequests } from './expire';
 import { notifyStatusChanged } from '@/lib/notifications';
 
 import { bookingWithPartiesSelect, serializeBooking, type BookingObject } from './serialize';
@@ -16,6 +17,7 @@ export type ChangeStatusResult =
   | { kind: 'updated'; booking: BookingObject }
   | { kind: 'not-found' }
   | { kind: 'too-early' }
+  | { kind: 'expired' }
   | { kind: 'invalid-transition'; from: BookingStatus; to: BookingStatus };
 
 // Everything happens in ONE transaction:
@@ -26,17 +28,25 @@ export type ChangeStatusResult =
 //     `WHERE id = ? AND status = <the status that was read>`, so it is atomic. If somebody changed the
 //     booking in between (for example the client cancelled while the provider accepted), no row is
 //     updated and the answer is INVALID_TRANSITION, never a change that the lifecycle forbids.
-export function changeBookingStatus(
+export async function changeBookingStatus(
   user: { id: string; role: Role },
   id: string,
   to: RequestableStatus,
 ): Promise<ChangeStatusResult> {
+  // Before anything else: an answer that comes too late must not be accepted. Outside the
+  // transaction, so the expiry is kept even though the answer is refused.
+  await expireRequests({ id, ...ownBookings(user) });
+
   return prisma.$transaction(async (tx): Promise<ChangeStatusResult> => {
     const current = await tx.booking.findFirst({
       where: { id, ...ownBookings(user) },
       select: { status: true, scheduledAt: true },
     });
     if (!current) return { kind: 'not-found' };
+
+    if (current.status === 'EXPIRED' && (to === 'ACCEPTED' || to === 'DECLINED')) {
+      return { kind: 'expired' };
+    }
 
     if (!canTransition(current.status, to, user.role)) {
       return { kind: 'invalid-transition', from: current.status, to };
