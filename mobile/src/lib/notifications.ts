@@ -59,6 +59,7 @@ const KNOWN_TYPES: Record<string, TypeLook> = {
   BOOKING_CANCELLED: { title: 'Réservation annulée', icon: 'slash' },
   BOOKING_EXPIRED: { title: 'Demande expirée', icon: 'clock' },
   REVIEW_RECEIVED: { title: 'Nouvel avis', icon: 'star' },
+  MESSAGE_RECEIVED: { title: 'Nouveau message', icon: 'message-circle' },
 };
 
 export function describeNotification(item: Pick<AppNotification, 'type' | 'title'>): TypeLook {
@@ -81,14 +82,18 @@ export function notificationBookingId(item: Pick<AppNotification, 'data'>): stri
   return typeof id === 'string' && id.length > 0 ? id : null;
 }
 
-// The screen a tap opens: the profile of the provider for a new review, else the booking (the same
-// screen for the client and for the provider). null when the notification is about nothing.
+// The screen a tap opens: the chat for a new message, the profile of the provider for a new review,
+// else the booking (the same screen for the client and for the provider). null when the notification
+// is about nothing.
 export function notificationHref(item: Pick<AppNotification, 'type' | 'data'>): Href | null {
+  const bookingId = notificationBookingId(item);
+  if (item.type === 'MESSAGE_RECEIVED') {
+    return bookingId === null ? null : { pathname: '/chat/[bookingId]', params: { bookingId } };
+  }
   const providerId = item.data?.providerId;
   if (item.type === 'REVIEW_RECEIVED' && typeof providerId === 'string' && providerId !== '') {
     return { pathname: '/provider/[id]', params: { id: providerId } };
   }
-  const bookingId = notificationBookingId(item);
   return bookingId === null ? null : bookingDetailHref(bookingId);
 }
 

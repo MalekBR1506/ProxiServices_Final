@@ -11,8 +11,10 @@ import {
 import { useRouter } from 'expo-router';
 import { AppState } from 'react-native';
 
+import { loadUnreadMessages } from '@/components/chat/useUnreadMessages';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
+import { subscribeChatRead } from '@/lib/chat-unread';
 import {
   onLocalNotificationTap,
   prepareLocalNotifications,
@@ -99,6 +101,8 @@ export function NotificationsProvider({ children }: Readonly<{ children: ReactNo
         seen = result.seen;
         if (result.fresh.length > 0) {
           setArrivals((previous) => previous + 1);
+          // A new message changes the badges of the Message buttons.
+          void loadUnreadMessages(token);
           await showLocalNotifications(alertsFor(result.fresh));
         }
       } catch {
@@ -126,8 +130,12 @@ export function NotificationsProvider({ children }: Readonly<{ children: ReactNo
       else stop();
     });
 
+    // A chat that was just read lowers the badge without waiting for the next check.
+    const unsubscribe = subscribeChatRead(() => void check());
+
     return () => {
       stopped = true;
+      unsubscribe();
       stop();
       subscription.remove();
     };

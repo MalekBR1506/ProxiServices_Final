@@ -3,6 +3,7 @@
 // planned): until then, screens keep their texts per language in a strings file and use this.
 
 import Constants, { ExecutionEnvironment } from 'expo-constants';
+import { useSyncExternalStore } from 'react';
 import { I18nManager, NativeModules, Platform } from 'react-native';
 
 export type AppLocale = 'fr' | 'ar' | 'en';
@@ -60,8 +61,38 @@ function getPhoneLocale(): AppLocale {
   }
 }
 
+// The bridge with the language picker (src/i18n): once the i18n module is loaded it registers where the
+// language chosen in the picker is read, and calls languageChanged() when it changes. Until then (and
+// in tests that do not load i18n) the language is the one of the phone.
+let chosenLanguage: (() => string | null) | null = null;
+const languageListeners = new Set<() => void>();
+
+export function setLanguageSource(source: (() => string | null) | null): void {
+  chosenLanguage = source;
+}
+
+export function languageChanged(): void {
+  for (const listener of languageListeners) listener();
+}
+
+function subscribeToLanguage(listener: () => void): () => void {
+  languageListeners.add(listener);
+  return () => {
+    languageListeners.delete(listener);
+  };
+}
+
+// The language of the app: the one chosen in the picker (saved on the phone), else the dev override,
+// else the language of the phone. Screens that keep their texts per language read it here.
 export function getAppLocale(): AppLocale {
+  const chosen = chosenLanguage?.();
+  if (chosen) return pickLocale(chosen);
   return getDevLocaleOverride() ?? getPhoneLocale();
+}
+
+// Same as getAppLocale(), and the component renders again when the language changes in the picker.
+export function useAppLocale(): AppLocale {
+  return useSyncExternalStore(subscribeToLanguage, getAppLocale, getAppLocale);
 }
 
 // True inside Expo Go (the store client), false in a development or a real build.
@@ -79,6 +110,8 @@ export function isExpoGo(): boolean {
 // phone set to Arabic.
 export function applyDevRtl(): void {
   if (!__DEV__) return;
+  // Without an override the direction is the one the language picker set (or the phone): leave it.
+  if (getDevLocaleOverride() === null) return;
   const rtl = getAppLocale() === 'ar';
   if (rtl) I18nManager.allowRTL(true);
   I18nManager.forceRTL(rtl);

@@ -106,22 +106,11 @@ describe('createBookingSchema: valid input', () => {
 });
 
 describe('createBookingSchema: scheduledAt', () => {
-  it('accepts one millisecond after now, and refuses now and one millisecond before', () => {
-    const at = (offset: number) =>
-      createBookingSchema.safeParse({
-        ...valid,
-        scheduledAt: new Date(NOW.getTime() + offset).toISOString(),
-      }).success;
+  // Which moments can be booked is checked by the route (tests/bookings/slot.test.ts).
+  it('only reads the date: a past one is a valid date', () => {
+    const past = createBookingSchema.parse({ ...valid, scheduledAt: '2026-12-01T09:30:00.000Z' });
 
-    expect(at(1)).toBe(true);
-    expect(at(0)).toBe(false);
-    expect(at(-1)).toBe(false);
-  });
-
-  it('refuses a date in the past', async () => {
-    expect(await fieldsOf({ ...valid, scheduledAt: '2026-12-01T09:30:00.000Z' })).toEqual({
-      scheduledAt: 'Must be in the future',
-    });
+    expect(past.scheduledAt.toISOString()).toBe('2026-12-01T09:30:00.000Z');
   });
 
   it('accepts a date without milliseconds, and with an offset', () => {
@@ -133,13 +122,6 @@ describe('createBookingSchema: scheduledAt', () => {
 
     expect(plain.scheduledAt.toISOString()).toBe('2026-12-08T09:30:00.000Z');
     expect(offset.scheduledAt.toISOString()).toBe('2026-12-08T09:30:00.000Z');
-  });
-
-  it('measures the future after the offset is applied', async () => {
-    // 10:30 at +02:00 is 08:30 UTC, before the frozen now (10:00 UTC the same day).
-    expect(await fieldsOf({ ...valid, scheduledAt: '2026-12-06T10:30:00+02:00' })).toEqual({
-      scheduledAt: 'Must be in the future',
-    });
   });
 
   it.each([
@@ -266,7 +248,6 @@ describe('createBookingSchema: missing fields and the error response', () => {
         message: 'Some fields are invalid.',
         fields: {
           providerId: 'Required',
-          scheduledAt: 'Must be in the future',
           address: `Must be at least ${ADDRESS_MIN} characters`,
           description: `Must be at least ${DESCRIPTION_MIN} characters`,
         },

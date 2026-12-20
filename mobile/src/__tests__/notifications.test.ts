@@ -181,6 +181,13 @@ describe('where a tap goes', () => {
       params: { id: 'b1' },
     });
   });
+  it('opens the chat for a new message, and nothing without a booking', () => {
+    expect(notificationHref({ type: 'MESSAGE_RECEIVED', data: { bookingId: 'b1' } })).toEqual({
+      pathname: '/chat/[bookingId]',
+      params: { bookingId: 'b1' },
+    });
+    expect(notificationHref({ type: 'MESSAGE_RECEIVED', data: null })).toBeNull();
+  });
   it('opens nothing for a notification about nothing', () => {
     expect(notificationHref({ type: 'BOOKING_ACCEPTED', data: null })).toBeNull();
   });

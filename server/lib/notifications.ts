@@ -14,6 +14,7 @@ export const NOTIFICATION_TYPES = [
   'BOOKING_CANCELLED',
   'BOOKING_EXPIRED',
   'REVIEW_RECEIVED',
+  'MESSAGE_RECEIVED',
 ] as const;
 
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
@@ -73,7 +74,7 @@ type Text = { title: string; body: string };
 
 // The French fallback text of a booking notification.
 export function bookingNotificationText(
-  type: Exclude<NotificationType, 'REVIEW_RECEIVED'>,
+  type: Exclude<NotificationType, 'REVIEW_RECEIVED' | 'MESSAGE_RECEIVED'>,
   names: NotificationNames,
 ): Text {
   const client = authorName(names.client);
@@ -146,6 +147,27 @@ export function notifyStatusChanged(
 export function notifyBookingExpired(db: NotificationDb, booking: BookingParties) {
   const { title, body } = bookingNotificationText('BOOKING_EXPIRED', names(booking));
   return notify(db, booking.clientId, 'BOOKING_EXPIRED', title, body, { bookingId: booking.id });
+}
+
+// One of the two parties of a booking wrote in its chat: tell the other one who, not what.
+export function notifyMessageReceived(
+  db: NotificationDb,
+  booking: BookingParties,
+  senderId: string,
+) {
+  const fromClient = senderId === booking.clientId;
+  const { client, provider } = names(booking);
+  const sender = fromClient ? authorName(client) : provider;
+  const userId = fromClient ? booking.provider.userId : booking.clientId;
+  return notify(
+    db,
+    userId,
+    'MESSAGE_RECEIVED',
+    'Nouveau message',
+    // Never the text of the message: a notification can be read on a locked phone.
+    `Nouveau message de ${sender}`,
+    { bookingId: booking.id },
+  );
 }
 
 // A client reviewed a booking: tell the provider.
