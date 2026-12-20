@@ -16,6 +16,7 @@ const BOOKING = {
   scheduledAt: '2026-12-21T08:00:00.000Z',
   status: 'PENDING',
   clientName: 'Leila',
+  clientPhone: null,
   serviceTitle: null,
 };
 
@@ -72,6 +73,15 @@ describe('guards and labels', () => {
     }
     expect(isAgendaBooking({ ...BOOKING, status: 'DONE' })).toBe(false);
     expect(isAgendaBooking({ ...BOOKING, serviceTitle: 4 })).toBe(false);
+  });
+
+  it('takes a client phone that is a text or null, and refuses the other types or a missing field', () => {
+    expect(isAgendaBooking({ ...BOOKING, clientPhone: '+21620111222' })).toBe(true);
+    expect(isAgendaBooking({ ...BOOKING, clientPhone: null })).toBe(true);
+    expect(isAgendaBooking({ ...BOOKING, clientPhone: 20111222 })).toBe(false);
+    const withoutPhone: Record<string, unknown> = { ...BOOKING };
+    delete withoutPhone.clientPhone;
+    expect(isAgendaBooking(withoutPhone)).toBe(false);
   });
 
   it('has a French label for every status', () => {

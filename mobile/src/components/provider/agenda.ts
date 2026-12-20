@@ -13,6 +13,8 @@ export type AgendaBooking = Readonly<{
   scheduledAt: string;
   status: BookingStatus;
   clientName: string;
+  // The phone of the client, only for an accepted booking (the server sends null for the others).
+  clientPhone: string | null;
   serviceTitle: string | null;
 }>;
 export type AgendaDay = Readonly<{ date: string; count: number; bookings: AgendaBooking[] }>;
@@ -36,6 +38,7 @@ export const agendaStrings = {
   noBooking: 'Aucune réservation',
   timeOffDay: 'Jour de congé',
   noService: 'Service non précisé',
+  phone: 'Tél.',
   bookingsOf: (day: string) => `Réservations du ${day}`,
   cellLabel: (day: string, count: number, timeOff: boolean) =>
     `${day} : ${count === 0 ? 'aucune réservation' : count === 1 ? '1 réservation' : `${count} réservations`}${timeOff ? ', jour de congé' : ''}`,
@@ -64,6 +67,7 @@ export function isAgendaBooking(value: unknown): value is AgendaBooking {
     typeof value.status === 'string' &&
     STATUSES.includes(value.status) &&
     typeof value.clientName === 'string' &&
+    (value.clientPhone === null || typeof value.clientPhone === 'string') &&
     (value.serviceTitle === null || typeof value.serviceTitle === 'string')
   );
 }

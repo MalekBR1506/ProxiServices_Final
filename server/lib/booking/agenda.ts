@@ -1,6 +1,7 @@
 import type { BookingStatus } from '@/app/generated/prisma/client';
 import { prisma } from '@/lib/prisma';
 
+import { SHOWS_CLIENT_PHONE } from './serialize';
 import { TIME_ZONE, tunisDay, tunisToInstant } from './slots';
 
 // The agenda of a provider (docs/api-contract.md, "Provider agenda"): the bookings of one calendar month
@@ -12,6 +13,9 @@ export type AgendaBooking = {
   scheduledAt: string;
   status: BookingStatus;
   clientName: string;
+  // The phone of the client, only once the provider accepted the booking (ACCEPTED, IN_PROGRESS,
+  // COMPLETED): null for every other status, the same rule as the booking object.
+  clientPhone: string | null;
   serviceTitle: string | null;
 };
 export type AgendaDay = { date: string; count: number; bookings: AgendaBooking[] };
@@ -28,7 +32,7 @@ type Row = {
   id: string;
   scheduledAt: Date;
   status: BookingStatus;
-  client: { name: string };
+  client: { name: string; phone: string | null };
   service: { title: string } | null;
 };
 
@@ -47,6 +51,7 @@ export function groupByDay(month: string, rows: readonly Row[]): Agenda {
       scheduledAt: row.scheduledAt.toISOString(),
       status: row.status,
       clientName: row.client.name,
+      clientPhone: SHOWS_CLIENT_PHONE.includes(row.status) ? row.client.phone : null,
       serviceTitle: row.service?.title ?? null,
     });
     day.count += 1;
@@ -55,7 +60,8 @@ export function groupByDay(month: string, rows: readonly Row[]): Agenda {
 }
 
 // One query for the whole month. The provider is found from the user id of the token, never from the
-// request. Only the name of the client is read: no email, phone or address leaves.
+// request. The phone of the client is read but only leaves for an accepted booking (SHOWS_CLIENT_PHONE); no email
+// or address leaves.
 export async function getAgenda(userId: string, month: string): Promise<Agenda> {
   const { from, to } = monthRange(month);
   const rows = await prisma.booking.findMany({
@@ -64,7 +70,7 @@ export async function getAgenda(userId: string, month: string): Promise<Agenda> 
       id: true,
       scheduledAt: true,
       status: true,
-      client: { select: { name: true } },
+      client: { select: { name: true, phone: true } },
       service: { select: { title: true } },
     },
     orderBy: [{ scheduledAt: 'asc' }, { id: 'asc' }],

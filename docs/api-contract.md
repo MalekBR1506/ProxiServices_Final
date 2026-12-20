@@ -885,6 +885,7 @@ the next month. Success: `200`.
           "scheduledAt": "2026-12-21T08:00:00.000Z",
           "status": "PENDING",
           "clientName": "Leila Karoui",
+          "clientPhone": null,
           "serviceTitle": "Réparation de fuite"
         },
         {
@@ -892,6 +893,7 @@ the next month. Success: `200`.
           "scheduledAt": "2026-12-21T13:00:00.000Z",
           "status": "ACCEPTED",
           "clientName": "Karim Ben Salah",
+          "clientPhone": "+21698123456",
           "serviceTitle": null
         }
       ]
@@ -903,6 +905,9 @@ the next month. Success: `200`.
 - `days` has only the days that have at least one booking, sorted by `date` (`YYYY-MM-DD`, the day in
   Tunis). A month without booking is `"days": []`.
 - `bookings` are sorted by `scheduledAt`, then by `id`. `count` is the number of bookings of the day.
+- `clientPhone` is the phone of the client **only** when the booking is `ACCEPTED`, `IN_PROGRESS` or
+  `COMPLETED` (the provider has accepted it, same rule as the booking object). For `PENDING`, `DECLINED`
+  and `CANCELLED` it is `null`: the server never sends it.
 - Every status is included (the six values of `BookingStatus`): nothing is hidden, the app shows the
   status.
 - `scheduledAt` is an ISO 8601 string in UTC (9:00 in Tunis is `08:00:00.000Z`). A booking at

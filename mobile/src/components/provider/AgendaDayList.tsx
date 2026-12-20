@@ -51,6 +51,15 @@ export function AgendaDayList({
                 <Text style={[typography.small, { color: colors.textMuted }]}>
                   {booking.serviceTitle ?? agendaStrings.noService}
                 </Text>
+                {booking.clientPhone !== null ? (
+                  <Text
+                    accessibilityLabel={`${agendaStrings.phone} ${booking.clientPhone}`}
+                    selectable
+                    style={[typography.small, { color: colors.text, writingDirection: 'ltr' }]}
+                  >
+                    {`${agendaStrings.phone} ${booking.clientPhone}`}
+                  </Text>
+                ) : null}
                 <Badge
                   label={statusLabels[booking.status]}
                   variant={status.variant}

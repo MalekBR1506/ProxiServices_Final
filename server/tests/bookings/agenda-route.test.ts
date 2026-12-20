@@ -12,6 +12,7 @@ type Booking = {
   scheduledAt: Date;
   status: string;
   clientName: string;
+  clientPhone: string | null;
   serviceTitle: string | null;
 };
 
@@ -35,6 +36,7 @@ const make = (id: string, scheduledAt: string, extra: Partial<Booking> = {}): Bo
   scheduledAt: at(scheduledAt),
   status: 'PENDING',
   clientName: 'Leila',
+  clientPhone: '+21620111222',
   serviceTitle: 'Fuite',
   ...extra,
 });
@@ -80,7 +82,7 @@ beforeEach(() => {
         id: row.id,
         scheduledAt: row.scheduledAt,
         status: row.status,
-        client: { name: row.clientName },
+        client: { name: row.clientName, phone: row.clientPhone },
         service: row.serviceTitle === null ? null : { title: row.serviceTitle },
       }));
   });
@@ -164,6 +166,7 @@ describe('the answer', () => {
               scheduledAt: '2026-12-05T09:00:00.000Z',
               status: 'COMPLETED',
               clientName: 'Leila',
+              clientPhone: '+21620111222',
               serviceTitle: null,
             },
           ],
@@ -177,6 +180,7 @@ describe('the answer', () => {
               scheduledAt: '2026-12-21T08:00:00.000Z',
               status: 'PENDING',
               clientName: 'Leila',
+              clientPhone: null,
               serviceTitle: 'Fuite',
             },
             {
@@ -184,12 +188,36 @@ describe('the answer', () => {
               scheduledAt: '2026-12-21T13:00:00.000Z',
               status: 'ACCEPTED',
               clientName: 'Karim',
+              clientPhone: '+21620111222',
               serviceTitle: 'Fuite',
             },
           ],
         },
       ],
     });
+  });
+
+  it.each([
+    ['PENDING', null],
+    ['DECLINED', null],
+    ['CANCELLED', null],
+    ['ACCEPTED', '+21620111222'],
+    ['IN_PROGRESS', '+21620111222'],
+    ['COMPLETED', '+21620111222'],
+  ])('a %s booking gives the phone of the client: %s', async (status, phone) => {
+    db.bookings = [make('p1', '2026-12-10T09:00:00Z', { status })];
+    const body = await (await agenda('?month=2026-12')).json();
+    expect(body.days[0].bookings[0].clientPhone).toBe(phone);
+  });
+
+  it('never sends the phone of a booking that is not accepted, even when the database returns it', async () => {
+    db.bookings = [
+      make('p1', '2026-12-10T09:00:00Z', { status: 'PENDING' }),
+      make('p2', '2026-12-10T10:00:00Z', { status: 'DECLINED' }),
+      make('p3', '2026-12-10T11:00:00Z', { status: 'CANCELLED' }),
+    ];
+    const text = await (await agenda('?month=2026-12')).text();
+    expect(text).not.toContain('+21620111222');
   });
 
   it('shows every status', async () => {
@@ -251,7 +279,7 @@ describe('the answer', () => {
     expect(body).toEqual({ month: '2026-03', timeZone: 'Africa/Tunis', days: [] });
   });
 
-  it('makes one query for the month and reads only safe fields', async () => {
+  it('makes one query for the month and reads only the fields it needs (no email, no address)', async () => {
     await agenda('?month=2026-12');
     expect(prismaMock.booking.findMany).toHaveBeenCalledTimes(1);
     const { select, where } = prismaMock.booking.findMany.mock.calls[0][0];
@@ -259,7 +287,7 @@ describe('the answer', () => {
       id: true,
       scheduledAt: true,
       status: true,
-      client: { select: { name: true } },
+      client: { select: { name: true, phone: true } },
       service: { select: { title: true } },
     });
     expect(where.provider).toEqual({ userId: 'provider-1' });
