@@ -4,6 +4,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { I18nManager, Pressable, Share, Text, View } from 'react-native';
 
+import { FavouriteButton } from '@/components/favourites/FavouriteButton';
 import { BookBar } from '@/components/provider/BookBar';
 import { bookingHref, canBook, dockPrice } from '@/components/provider/booking';
 import { ProviderHeader } from '@/components/provider/ProviderHeader';
@@ -87,11 +88,20 @@ export default function ProviderScreen() {
       </Pressable>
     ) : null;
 
-  // The header: back on the start side, share on the end side (they swap in Arabic).
+  // The heart: only a logged-in client sees it.
+  const favouriteButton =
+    state.status === 'ready' ? (
+      <FavouriteButton providerId={state.provider.id} name={state.provider.name} size="regular" />
+    ) : null;
+
+  // The header: back on the start side, heart and share on the end side (they swap in Arabic).
   const back = (
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
       {backButton}
-      {shareButton}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+        {favouriteButton}
+        {shareButton}
+      </View>
     </View>
   );
 
@@ -142,7 +152,9 @@ export default function ProviderScreen() {
             {strings.reviewsTitle}
           </Text>
           <RatingSummary provider={provider} strings={strings} />
-          <ReviewList reviews={provider.reviews} strings={strings} />
+          {provider.ratingCount > 0 ? (
+            <ReviewList key={provider.id} providerId={provider.id} strings={strings} />
+          ) : null}
         </View>
       </View>
     );

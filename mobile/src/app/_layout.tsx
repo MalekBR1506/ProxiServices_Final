@@ -15,6 +15,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef } from 'react';
 
+import { useFavouritesSync } from '@/components/favourites/useFavourite';
 import { OfflineBanner, ToastProvider } from '@/components/ui';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { canOpenGroup, homeHref } from '@/lib/auth-routes';
@@ -69,6 +70,8 @@ export default function RootLayout() {
 function RootNavigator() {
   const { colors } = useTheme();
   const { user, loading } = useAuth();
+  // The favourites of a client are loaded once after the login, and forgotten at the logout.
+  useFavouritesSync();
   const router = useRouter();
   const userKey = user === null ? 'none' : `${user.id}:${user.role}`;
   const lastUserKey = useRef<string | null>(null);

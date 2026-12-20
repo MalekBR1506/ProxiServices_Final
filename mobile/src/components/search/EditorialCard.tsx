@@ -1,6 +1,7 @@
 import { Image } from 'expo-image';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { FavouriteButton } from '@/components/favourites/FavouriteButton';
 import { tradePhoto } from '@/components/home/trade-photos';
 import { Badge } from '@/components/ui';
 import type { AppLocale } from '@/lib/locale';
@@ -82,6 +83,9 @@ export function EditorialCard({
             </Text>
           </View>
         ) : null}
+        <View style={{ position: 'absolute', end: editorial.inset, bottom: editorial.inset }}>
+          <FavouriteButton providerId={provider.id} name={summary.name} onPhoto />
+        </View>
       </View>
       <View style={{ marginTop: editorial.textMarginTop, gap: editorial.textGap }}>
         <Text
