@@ -1,5 +1,6 @@
 import Feather from '@expo/vector-icons/Feather';
 import { useRouter } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useState } from 'react';
 import { FlatList, I18nManager, Pressable, RefreshControl, Text, View } from 'react-native';
@@ -19,6 +20,7 @@ import { minTouchTarget, useTheme } from '@/lib/theme';
 // (admin-screens) group: it opens on top of the admin tabs (a stack screen with a back arrow) and only
 // an admin can open it (lib/auth-routes.ts).
 export default function HistoryScreen() {
+  const { t } = useTranslation();
   const router = useRouter();
   const { colors, typography, spacing, radius } = useTheme();
   const insets = useSafeAreaInsets();
@@ -34,7 +36,7 @@ export default function HistoryScreen() {
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Retour"
+          accessibilityLabel={t('buttons.back')}
           hitSlop={spacing.sm}
           onPress={() => (router.canGoBack() ? router.back() : router.replace('/overview'))}
           style={{
@@ -57,14 +59,14 @@ export default function HistoryScreen() {
           numberOfLines={2}
           style={[typography.title, { color: colors.text, flex: 1 }]}
         >
-          Historique des actions
+          {t('admin.history.title')}
         </Text>
       </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
         {LOG_FILTERS.map((entry) => (
           <Chip
             key={entry.value}
-            label={entry.label}
+            label={t(entry.labelKey)}
             selected={filter === entry.value}
             onPress={() => setFilter(entry.value)}
           />
@@ -77,15 +79,15 @@ export default function HistoryScreen() {
 
   let empty;
   if (log.status === 'loading') {
-    empty = <LoadingState variant="skeleton" rows={5} label="Chargement de l'historique" />;
+    empty = <LoadingState variant="skeleton" rows={5} label={t('admin.history.loading')} />;
   } else if (log.status === 'error') {
     empty = <ErrorState code={log.errorCode} message={errorMessage} onRetry={log.retry} />;
   } else {
     empty = (
       <EmptyState
         icon="clock"
-        title="Aucune action pour l'instant"
-        message="Les actions des administrateurs apparaîtront ici."
+        title={t('admin.history.emptyTitle')}
+        message={t('admin.history.emptyText')}
       />
     );
   }
@@ -94,7 +96,7 @@ export default function HistoryScreen() {
   const footer = failedUnderList ? (
     <ErrorState compact code={log.errorCode} message={errorMessage} onRetry={log.retry} />
   ) : log.loadingMore ? (
-    <LoadingState label="Chargement de la suite" style={{ paddingTop: spacing.md }} />
+    <LoadingState label={t('admin.history.loadingMore')} style={{ paddingTop: spacing.md }} />
   ) : null;
 
   const renderItem = ({ item }: { item: AdminLogItem }) => <AdminLogRow item={item} now={now} />;
