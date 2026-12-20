@@ -15,6 +15,7 @@ export type BookingStrings = {
   day: string;
   time: string;
   pickDay: string;
+  taken: string;
   invalidSlot: string;
   outOfRange: string;
   address: string;
@@ -54,6 +55,7 @@ export const bookingStringsByLocale: Record<AppLocale, BookingStrings> = {
     day: 'Quel jour ?',
     time: 'À quelle heure ?',
     pickDay: 'Choisissez d’abord un jour.',
+    taken: 'déjà pris',
     invalidSlot: 'Créneaux de 07:00 à 20:00, toutes les 30 minutes',
     outOfRange: 'Réservez entre aujourd’hui et dans 28 jours',
     address: 'Adresse',
@@ -84,7 +86,7 @@ export const bookingStringsByLocale: Record<AppLocale, BookingStrings> = {
       slotTaken: 'Ce créneau est déjà pris, choisissez-en un autre',
       day: 'Choisissez une date',
       time: 'Choisissez une heure',
-      past: 'Choisissez une heure à venir',
+      past: 'Choisissez une heure au moins 2 h à l’avance',
       address: {
         required: 'Entrez votre adresse',
         tooShort: `Au moins ${ADDRESS_MIN} caractères`,
@@ -105,6 +107,7 @@ export const bookingStringsByLocale: Record<AppLocale, BookingStrings> = {
     day: 'في أي يوم؟',
     time: 'في أي ساعة؟',
     pickDay: 'اختر يومًا أولاً.',
+    taken: 'محجوز',
     invalidSlot: 'المواعيد من 07:00 إلى 20:00 كل 30 دقيقة',
     outOfRange: 'احجز من اليوم إلى 28 يومًا',
     address: 'العنوان',
@@ -135,7 +138,7 @@ export const bookingStringsByLocale: Record<AppLocale, BookingStrings> = {
       slotTaken: 'هذا الموعد محجوز، اختر موعدًا آخر',
       day: 'اختر تاريخًا',
       time: 'اختر ساعة',
-      past: 'اختر وقتًا قادمًا',
+      past: 'اختر وقتًا بعد ساعتين على الأقل',
       address: {
         required: 'أدخل عنوانك',
         tooShort: `${ADDRESS_MIN} أحرف على الأقل`,
@@ -156,6 +159,7 @@ export const bookingStringsByLocale: Record<AppLocale, BookingStrings> = {
     day: 'Which day?',
     time: 'What time?',
     pickDay: 'Choose a day first.',
+    taken: 'already booked',
     invalidSlot: 'Slots are from 07:00 to 20:00, every 30 minutes',
     outOfRange: 'Book from today to 28 days ahead',
     address: 'Address',
@@ -186,7 +190,7 @@ export const bookingStringsByLocale: Record<AppLocale, BookingStrings> = {
       slotTaken: 'That time is already taken, choose another',
       day: 'Choose a date',
       time: 'Choose a time',
-      past: 'Choose a time in the future',
+      past: 'Choose a time at least 2 hours ahead',
       address: {
         required: 'Enter your address',
         tooShort: `At least ${ADDRESS_MIN} characters`,
@@ -207,10 +211,11 @@ export function errorText(
   error: BookingError | undefined,
   server?: ServerFieldError,
 ): string | undefined {
-  // The app's own rules first, then what the server refused.
+  // The app's own rules first, then what the server refused. Except a slot that was just taken: it
+  // is no longer chosen, and "choose a time" would not say why.
+  if (server === 'slotTaken') return strings.errors.slotTaken;
   if (!error) {
     if (!server) return undefined;
-    if (server === 'slotTaken') return strings.errors.slotTaken;
     if (server === 'invalidSlot') return strings.invalidSlot;
     return server === 'outOfRange' ? strings.outOfRange : strings.errors.invalid;
   }

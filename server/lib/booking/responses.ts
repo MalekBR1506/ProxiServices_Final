@@ -38,7 +38,9 @@ export function invalidSlot(): Response {
     {
       error: {
         code: 'INVALID_SLOT',
-        message: 'Bookings are possible from 07:00 to 20:00, every 30 minutes (Tunisia time).',
+        message:
+          'Bookings are possible from 07:00 to 20:00, every 30 minutes (Tunisia time), ' +
+          'at least 2 hours ahead.',
       },
     },
     400,

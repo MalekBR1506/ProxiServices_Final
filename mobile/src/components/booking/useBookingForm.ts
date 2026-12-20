@@ -4,8 +4,17 @@ import { Keyboard } from 'react-native';
 
 import { useToast } from '@/components/ui';
 import { api } from '@/lib/api';
+import { useApiGet } from '@/lib/useApi';
 
-import { sameTime, slotsFor, validateBooking, type BookingDraft, type Time } from './form';
+import {
+  isTaken,
+  sameTime,
+  slotsFor,
+  takenPath,
+  validateBooking,
+  type BookingDraft,
+  type Time,
+} from './form';
 import type { BookingStrings } from './strings';
 import { buildBookingBody, readSubmitError, type ServerErrors } from './submit';
 
@@ -25,7 +34,7 @@ export function useBookingForm(
   const router = useRouter();
   const [serviceId, setServiceId] = useState(initial.serviceId);
   const [day, setDay] = useState<string | null>(initial.slot?.day ?? null);
-  const [time, setTime] = useState<Time | null>(initial.slot?.time ?? null);
+  const [chosenTime, setTime] = useState<Time | null>(initial.slot?.time ?? null);
   const [address, setAddress] = useState('');
   const [description, setDescription] = useState(initial.description);
   // The moment of the last try: null until "Confirmer" was pressed once.
@@ -34,6 +43,12 @@ export function useBookingForm(
   const [status, setStatus] = useState<'editing' | 'review' | 'sending' | 'sent'>('editing');
   // Set at once, unlike the state: a second tap before the next render sends nothing.
   const busy = useRef(false);
+  // The booked slots of the chosen day. Until they arrive, or if they can not be read, every slot is
+  // offered and the server still refuses a taken one.
+  const booked = useApiGet<{ taken: string[] }>(day ? takenPath(providerId, day) : null);
+  const taken = booked.data?.taken ?? [];
+  // A chosen time that turns out to be taken (a link, or a refused request) counts as not chosen.
+  const time = chosenTime && day && isTaken(day, chosenTime, taken) ? null : chosenTime;
 
   const draft: BookingDraft = { serviceId, day, time, address, description };
   const errors = triedAt ? validateBooking(draft, triedAt) : {};
@@ -57,6 +72,8 @@ export function useBookingForm(
       setServerErrors(fields);
       setStatus('editing');
       busy.current = false;
+      // Somebody was faster: the list of taken slots is read again.
+      if (fields.time === 'slotTaken') booked.refresh();
       if (failure) toast.show(strings.failures[failure], 'error');
     }
   };
@@ -104,6 +121,7 @@ export function useBookingForm(
       forget('time');
     },
     time,
+    taken,
     setTime: (value: Time) => {
       setTime(value);
       forget('time');

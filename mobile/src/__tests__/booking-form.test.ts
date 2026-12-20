@@ -6,8 +6,10 @@ import {
   initialServiceId,
   initialSlot,
   isSelectableDay,
+  isTaken,
   scheduledAt,
   slotsFor,
+  takenPath,
   todayInTunis,
   validateBooking,
   type BookingDraft,
@@ -50,8 +52,8 @@ describe('the bookable slots', () => {
     expect([slots[0], slots[1], slots[26]]).toEqual(['07:00', '07:30', '20:00']);
   });
 
-  it('offer only the future ones today', () => {
-    expect(labels('2026-12-18')[0]).toBe('12:30');
+  it('offer today only those at least 2 hours ahead', () => {
+    expect(labels('2026-12-18')[0]).toBe('14:00');
     expect(isSelectableDay('2026-12-18', new Date('2026-12-18T19:00:00.000Z'))).toBe(false);
   });
 
@@ -89,10 +91,10 @@ describe('validateBooking', () => {
     });
   });
 
-  it('refuses a moment that is not in the future', () => {
+  it('refuses a moment less than 2 hours ahead', () => {
     const today = { ...valid, day: '2026-12-18' };
-    expect(validateBooking({ ...today, time: { hours: 12, minutes: 0 } }, now).time).toBe('past');
-    expect(validateBooking({ ...today, time: { hours: 12, minutes: 1 } }, now)).toEqual({});
+    expect(validateBooking({ ...today, time: { hours: 13, minutes: 59 } }, now).time).toBe('past');
+    expect(validateBooking({ ...today, time: { hours: 14, minutes: 0 } }, now)).toEqual({});
   });
 
   // The limits of the server: address 5 to 191, description 10 to 1000, after trimming.
@@ -263,5 +265,20 @@ describe('the refusals of the slot rules', () => {
       readSubmitError(new ApiError({ status: 400, code, message: 'for developers' })).fields;
     expect(refused('INVALID_SLOT')).toEqual({ time: 'invalidSlot' });
     expect(refused('OUT_OF_RANGE')).toEqual({ day: 'outOfRange' });
+  });
+});
+
+describe('the slots that are taken', () => {
+  it('knows a taken slot, however the server writes the moment', () => {
+    const nine = { hours: 9, minutes: 0 };
+
+    expect(isTaken('2026-12-24', nine, ['2026-12-24T08:00:00.000Z'])).toBe(true);
+    expect(isTaken('2026-12-24', nine, ['2026-12-24T09:00:00+01:00'])).toBe(true);
+    expect(isTaken('2026-12-25', nine, ['2026-12-24T08:00:00.000Z'])).toBe(false);
+    expect(isTaken('2026-12-24', nine, [])).toBe(false);
+  });
+
+  it('asks the slots of one provider and one day', () => {
+    expect(takenPath('p 1', '2026-12-24')).toBe('/api/providers/p%201/slots?day=2026-12-24');
   });
 });

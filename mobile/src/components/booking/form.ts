@@ -28,9 +28,10 @@ export type BookingErrors = Partial<
 >;
 
 // The bookable slots, the same as server/lib/booking/slot.ts: from 07:00 to 20:00, every 30 minutes,
-// from today to 28 days ahead, in Tunisia time (UTC+1 all year) whatever the zone of the phone. When
+// from today to 28 days ahead, at least 2 hours from now, in Tunisia time (UTC+1 all year) whatever the zone of the phone. When
 // the availability calendar lands, slotsFor and isSelectableDay take the free slots of the provider.
 export const BOOKING_DAYS_AHEAD = 28;
+export const MIN_NOTICE_MS = 2 * 60 * 60 * 1000;
 const TUNIS_OFFSET_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const FIRST_SLOT_MINUTES = 7 * 60;
@@ -57,7 +58,7 @@ export function scheduledAt(day: string | null, time: Time | null): Date | null 
   return new Date(dayDate(day).getTime() + minutes * 60 * 1000 - TUNIS_OFFSET_MS);
 }
 
-// The slots of a day that can still be booked: none outside the window, only the future ones today.
+// The slots of a day that can still be booked: none outside the window, and none too soon.
 export function slotsFor(day: string, now: Date): Time[] {
   const today = todayInTunis(now);
   if (day < today || day > addDays(today, BOOKING_DAYS_AHEAD)) return [];
@@ -65,13 +66,24 @@ export function slotsFor(day: string, now: Date): Time[] {
   for (let at = FIRST_SLOT_MINUTES; at <= LAST_SLOT_MINUTES; at += SLOT_STEP_MINUTES) {
     const time = { hours: Math.floor(at / 60), minutes: at % 60 };
     const moment = scheduledAt(day, time);
-    if (moment && moment.getTime() > now.getTime()) slots.push(time);
+    if (moment && moment.getTime() - now.getTime() >= MIN_NOTICE_MS) slots.push(time);
   }
   return slots;
 }
 
 export function isSelectableDay(day: string, now: Date): boolean {
   return slotsFor(day, now).length > 0;
+}
+
+// The slots that somebody already booked, from GET /api/providers/{id}/slots. They are shown, but
+// can not be chosen.
+export function takenPath(providerId: string, day: string): string {
+  return `/api/providers/${encodeURIComponent(providerId)}/slots?day=${day}`;
+}
+
+export function isTaken(day: string, time: Time, taken: readonly string[]): boolean {
+  const moment = scheduledAt(day, time)?.getTime();
+  return taken.some((value) => Date.parse(value) === moment);
 }
 
 export function sameTime(a: Time | null, b: Time): boolean {
@@ -102,8 +114,8 @@ export function validateBooking(draft: BookingDraft, now: Date): BookingErrors {
   if (!draft.day) errors.day = 'required';
   if (!draft.time) errors.time = 'required';
   const moment = scheduledAt(draft.day, draft.time);
-  // A day in the past can not be picked, so a moment in the past is a matter of the hour.
-  if (moment && moment.getTime() <= now.getTime()) errors.time = 'past';
+  // A day in the past can not be picked, so a moment too soon is a matter of the hour.
+  if (moment && moment.getTime() - now.getTime() < MIN_NOTICE_MS) errors.time = 'past';
 
   const address = textError(draft.address, ADDRESS_MIN, ADDRESS_MAX);
   if (address) errors.address = address;

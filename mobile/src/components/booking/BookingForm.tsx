@@ -140,6 +140,8 @@ export function BookingForm({
         hint={strings.pickDay}
         day={form.day}
         value={form.time}
+        taken={form.taken}
+        takenLabel={strings.taken}
         error={errorText(strings, 'time', form.errors.time, form.serverErrors.time)}
         onChange={form.setTime}
       />

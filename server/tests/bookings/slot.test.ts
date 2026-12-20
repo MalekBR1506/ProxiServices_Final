@@ -24,16 +24,22 @@ describe('checkSlot: the time of the day', () => {
     expect(checkSlot(tunis('2026-12-07', time), NOW)).toBe(expected);
   });
 
-  it('refuses a slot of today that has passed, and the one of this very moment', () => {
+  it('refuses a slot of today that has passed, or less than 2 hours from now', () => {
     expect(checkSlot(tunis('2026-12-06', '10:30:00'), NOW)).toBe('invalid-slot');
     expect(checkSlot(tunis('2026-12-06', '11:00:00'), NOW)).toBe('invalid-slot');
-    expect(checkSlot(tunis('2026-12-06', '11:30:00'), NOW)).toBeNull();
+    expect(checkSlot(tunis('2026-12-06', '12:30:00'), NOW)).toBe('invalid-slot');
+    expect(checkSlot(tunis('2026-12-06', '13:00:00'), NOW)).toBeNull();
+  });
+
+  it('counts the 2 hours to the millisecond', () => {
+    const just = new Date(NOW.getTime() + 1);
+    expect(checkSlot(tunis('2026-12-06', '13:00:00'), just)).toBe('invalid-slot');
   });
 });
 
 describe('checkSlot: the day', () => {
   it.each([
-    ['2026-12-06', '12:00:00', null],
+    ['2026-12-06', '13:00:00', null],
     ['2027-01-03', '07:00:00', null],
     ['2027-01-03', '20:00:00', null],
     ['2027-01-04', '07:00:00', 'out-of-range'],

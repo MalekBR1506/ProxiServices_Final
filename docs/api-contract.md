@@ -209,6 +209,25 @@ with `Cache-Control: no-store`. A user who is not logged in always gets the 401,
 role is read from the database at each request, so a role that was changed applies at once, even to
 a token that was signed before.
 
+## Taken slots
+
+| Method | Path                        | Who can call it   |
+| ------ | --------------------------- | ----------------- |
+| `GET`  | `/api/providers/{id}/slots` | Anyone (no login) |
+
+`GET /api/providers/{id}/slots?day=2026-12-24` gives the times of that day (in Tunisia time) that
+are already booked, so that the app does not offer them. A time is taken by a `PENDING`, `ACCEPTED`
+or `IN_PROGRESS` booking. The answer never says who booked.
+
+```json
+{ "day": "2026-12-24", "taken": ["2026-12-24T08:00:00.000Z"] }
+```
+
+| Error                  | When                                             |
+| ---------------------- | ------------------------------------------------ |
+| 400 `VALIDATION_ERROR` | `day` is missing or is not a date                |
+| 404 `NOT_FOUND`        | The provider does not exist or is not `APPROVED` |
+
 ## Public provider
 
 | Method | Path                  | Who can call it   |
@@ -749,8 +768,8 @@ Every booking route returns this object.
 Success: `201` with `{ "booking": <booking object> }`. The status is `PENDING`.
 
 Bookable slots, in Tunisia time (`Africa/Tunis`, UTC+1): from today to 28 days ahead (the last day
-included), from 07:00 to 20:00 (both included), every 30 minutes with no seconds, and never in the
-past.
+included), from 07:00 to 20:00 (both included), every 30 minutes with no seconds, and at least 2
+hours from now.
 
 A time slot is taken when the same provider already has a `PENDING`, `ACCEPTED` or `IN_PROGRESS`
 booking with the same `scheduledAt`. The check and the creation must happen together, so that two
@@ -762,7 +781,7 @@ clients cannot take one slot at the same moment.
 | 401 `UNAUTHENTICATED`  | Not logged in                                                        |
 | 403 `FORBIDDEN`        | The user is not a client                                             |
 | 404 `NOT_FOUND`        | The provider does not exist or is not `APPROVED`                     |
-| 400 `INVALID_SLOT`     | Not a slot: outside 07:00 to 20:00, off the half hour, or passed     |
+| 400 `INVALID_SLOT`     | Not a slot: outside 07:00 to 20:00, off the half hour, or too soon   |
 | 400 `OUT_OF_RANGE`     | The day is in the past or more than 28 days ahead                    |
 | 409 `SLOT_TAKEN`       | The slot is taken                                                    |
 
