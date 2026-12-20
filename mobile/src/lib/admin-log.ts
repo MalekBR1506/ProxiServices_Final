@@ -135,7 +135,7 @@ export function hasMore(shown: number, total: number): boolean {
   return shown < total;
 }
 
-// The message of a failed load, in the current language,, from the code of the ApiError.
+// The message of a failed load, in the current language, from the code of the ApiError.
 export function loadErrorMessage(code: string): string {
   switch (code) {
     case 'NETWORK_ERROR':
@@ -146,4 +146,11 @@ export function loadErrorMessage(code: string): string {
     default:
       return i18n.t('admin.history.loadErrors.generic');
   }
+}
+
+// The message of a failed load when it is NOT the shared one (lib/error-messages.ts). An admin who
+// lost the right to see the history gets its own sentence (in the current language); every other code
+// (network, server...) has undefined here, so ErrorState uses the shared text of the code.
+export function historyErrorMessage(code: string): string | undefined {
+  return code === 'FORBIDDEN' ? i18n.t('admin.history.loadErrors.forbidden') : undefined;
 }
