@@ -34,6 +34,13 @@ model User {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
+  // Notification settings (I26): false stops that kind of notification. Warnings, suspensions and report
+  // updates have no setting: they are always sent. The tips are promotional, so they are opt-in.
+  notifyMessages       Boolean @default(true)
+  notifyBookingUpdates Boolean @default(true)
+  notifyReminders      Boolean @default(true)
+  notifyTips           Boolean @default(false)
+
   providerProfile ProviderProfile?
   bookings        Booking[]
   reviews         Review[]
