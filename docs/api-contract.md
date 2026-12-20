@@ -799,7 +799,8 @@ Every booking route returns this object.
 | ------------- | ------ | -------- | ---------------------------------- |
 | `providerId`  | string | yes      | An existing provider profile       |
 | `serviceId`   | string | no       | A service of that provider         |
-| `scheduledAt` | string | yes      | ISO 8601 date, a bookable slot     |
+| `scheduledAt` | string | yes\*    | ISO 8601 date, a bookable slot     |
+| `urgent`      | bool   | no       | `true`: as soon as possible        |
 | `address`     | string | yes      | 5 to 191 characters                |
 | `description` | string | yes      | The problem, 10 to 1000 characters |
 
@@ -819,6 +820,13 @@ Bookable slots, in Tunisia time (`Africa/Tunis`, UTC+1): from today to 28 days a
 included), from 07:00 to 20:00 (both included), every 30 minutes with no seconds, and at least 2
 hours from now.
 
+\* `scheduledAt` is required, except for an urgent request. With `urgent: true` the body has **no**
+`scheduledAt` (sending one is a `400 VALIDATION_ERROR` on `scheduledAt`): the server sets the time of
+the booking to the moment of the request, `urgent` is `true` in the booking object, and the provider
+answers it. An urgent request has no slot, so `SLOT_TAKEN`, `INVALID_SLOT` and `OUT_OF_RANGE` do not
+apply to it. It is only accepted from 07:00 (included) to 20:00 (excluded) in Tunisia time, until the
+provider's own hours exist (`400 OUTSIDE_HOURS`).
+
 A time slot is taken when the same provider already has a `PENDING`, `ACCEPTED` or `IN_PROGRESS`
 booking with the same `scheduledAt`. The check and the creation must happen together, so that two
 clients cannot take one slot at the same moment.
@@ -831,6 +839,7 @@ clients cannot take one slot at the same moment.
 | 404 `NOT_FOUND`        | The provider does not exist or is not `APPROVED`                     |
 | 400 `INVALID_SLOT`     | Not a slot: outside 07:00 to 20:00, off the half hour, or too soon   |
 | 400 `OUT_OF_RANGE`     | The day is in the past or more than 28 days ahead                    |
+| 400 `OUTSIDE_HOURS`    | An urgent request outside 07:00 to 20:00 (Tunisia time)              |
 | 409 `SLOT_TAKEN`       | The slot is taken                                                    |
 
 ### List my bookings

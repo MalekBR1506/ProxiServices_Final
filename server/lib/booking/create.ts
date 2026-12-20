@@ -52,15 +52,18 @@ export function createBooking(
       if (!service) return { kind: 'service-not-found' };
     }
 
-    const taken = await tx.booking.findFirst({
-      where: {
-        providerId: input.providerId,
-        scheduledAt: input.scheduledAt,
-        status: { in: [...BLOCKING_STATUSES] },
-      },
-      select: { id: true },
-    });
-    if (taken) return { kind: 'slot-taken' };
+    // An urgent request has no chosen slot: the provider says when they come (they answer it).
+    if (!input.urgent) {
+      const taken = await tx.booking.findFirst({
+        where: {
+          providerId: input.providerId,
+          scheduledAt: input.scheduledAt,
+          status: { in: [...BLOCKING_STATUSES] },
+        },
+        select: { id: true },
+      });
+      if (taken) return { kind: 'slot-taken' };
+    }
 
     const created = await tx.booking.create({
       data: {
@@ -70,6 +73,7 @@ export function createBooking(
         scheduledAt: input.scheduledAt,
         address: input.address,
         description: input.description,
+        urgent: input.urgent,
         status: 'PENDING',
       },
       select: bookingWithPartiesSelect,

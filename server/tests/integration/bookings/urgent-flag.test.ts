@@ -1,4 +1,4 @@
-import { afterAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { GET as detailRoute } from '@/app/api/bookings/[id]/route';
 import { GET as listRoute, POST as createRoute } from '@/app/api/bookings/route';
@@ -11,6 +11,9 @@ import { createUser, disconnectDb, resetDb } from '../../helpers/db';
 // booking routes send it. (Setting it from the request comes with the form, in a later step.)
 
 beforeEach(resetDb);
+afterEach(() => {
+  vi.useRealTimers();
+});
 afterAll(disconnectDb);
 
 async function setup() {
@@ -91,5 +94,57 @@ describe('the urgent flag of a booking (real database)', () => {
         true,
       ]);
     }
+  });
+});
+
+describe('an urgent request (real database)', () => {
+  const urgentBody = (providerId: string) => ({
+    providerId,
+    urgent: true,
+    address: 'Rue de la République, Ben Arous',
+    description: 'Coupure de courant, le disjoncteur saute.',
+  });
+  const send = (token: string, body: unknown) =>
+    createRoute(
+      new Request('http://localhost/api/bookings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...authorized(token) },
+        body: JSON.stringify(body),
+      }),
+    );
+
+  it('is saved as urgent, for now, with the provider told, and holds no slot', async () => {
+    const { profile, clientToken, providerToken } = await setup();
+    // 21 December 2026, 11:00 in Tunisia.
+    const now = new Date('2026-12-21T10:00:00.000Z');
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(now);
+
+    const first = await send(clientToken, urgentBody(profile.id));
+    const second = await send(clientToken, urgentBody(profile.id));
+
+    expect(first.status).toBe(201);
+    expect(second.status).toBe(201);
+    const { booking } = await first.json();
+    expect(booking).toMatchObject({ urgent: true, status: 'PENDING' });
+    expect(booking.scheduledAt).toBe(now.toISOString());
+    expect(await prisma.booking.count({ where: { urgent: true } })).toBe(2);
+    const seen = await listRoute(
+      new Request('http://localhost/api/bookings', { headers: authorized(providerToken) }),
+    );
+    expect((await seen.json()).items).toHaveLength(2);
+    expect(await prisma.notification.count({ where: { type: 'BOOKING_REQUESTED' } })).toBe(2);
+  });
+
+  it('is refused at night, and nothing is saved', async () => {
+    const { profile, clientToken } = await setup();
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-21T22:30:00.000Z'));
+
+    const response = await send(clientToken, urgentBody(profile.id));
+
+    expect(response.status).toBe(400);
+    expect((await response.json()).error.code).toBe('OUTSIDE_HOURS');
+    expect(await prisma.booking.count()).toBe(0);
   });
 });

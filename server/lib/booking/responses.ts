@@ -47,6 +47,19 @@ export function invalidSlot(): Response {
   );
 }
 
+// 400: an urgent request outside the hours when providers can be asked (lib/booking/slot.ts).
+export function outsideHours(): Response {
+  return authJson(
+    {
+      error: {
+        code: 'OUTSIDE_HOURS',
+        message: 'Urgent requests are possible from 07:00 to 20:00 (Tunisia time).',
+      },
+    },
+    400,
+  );
+}
+
 // 400: the day is in the past or too far ahead.
 export function outOfRange(): Response {
   return authJson(

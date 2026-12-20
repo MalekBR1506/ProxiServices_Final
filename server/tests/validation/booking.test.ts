@@ -105,12 +105,43 @@ describe('createBookingSchema: valid input', () => {
   });
 });
 
+describe('createBookingSchema: urgent', () => {
+  const { scheduledAt: _slot, ...withoutSlot } = valid;
+
+  it('accepts an urgent request without a slot', () => {
+    const parsed = createBookingSchema.parse({ ...withoutSlot, urgent: true });
+
+    expect(parsed.urgent).toBe(true);
+    expect(parsed.scheduledAt).toBeUndefined();
+  });
+
+  it('refuses an urgent request that also sends a slot', async () => {
+    expect(await fieldsOf({ ...valid, urgent: true })).toEqual({
+      scheduledAt: 'Must not be sent for an urgent request',
+    });
+  });
+
+  it.each([
+    ['not urgent', { urgent: false }],
+    ['nothing said', {}],
+  ])('still needs a slot when %s', async (_label, extra) => {
+    expect(await fieldsOf({ ...withoutSlot, ...extra })).toEqual({ scheduledAt: 'Required' });
+  });
+
+  it.each([
+    ['text', 'yes'],
+    ['a number', 1],
+  ])('refuses urgent as %s', async (_label, urgent) => {
+    expect(await fieldsOf({ ...valid, urgent })).toEqual({ urgent: 'Must be true or false' });
+  });
+});
+
 describe('createBookingSchema: scheduledAt', () => {
   // Which moments can be booked is checked by the route (tests/bookings/slot.test.ts).
   it('only reads the date: a past one is a valid date', () => {
     const past = createBookingSchema.parse({ ...valid, scheduledAt: '2026-12-01T09:30:00.000Z' });
 
-    expect(past.scheduledAt.toISOString()).toBe('2026-12-01T09:30:00.000Z');
+    expect(past.scheduledAt?.toISOString()).toBe('2026-12-01T09:30:00.000Z');
   });
 
   it('accepts a date without milliseconds, and with an offset', () => {
@@ -120,8 +151,8 @@ describe('createBookingSchema: scheduledAt', () => {
       scheduledAt: '2026-12-08T10:30:00+01:00',
     });
 
-    expect(plain.scheduledAt.toISOString()).toBe('2026-12-08T09:30:00.000Z');
-    expect(offset.scheduledAt.toISOString()).toBe('2026-12-08T09:30:00.000Z');
+    expect(plain.scheduledAt?.toISOString()).toBe('2026-12-08T09:30:00.000Z');
+    expect(offset.scheduledAt?.toISOString()).toBe('2026-12-08T09:30:00.000Z');
   });
 
   it.each([

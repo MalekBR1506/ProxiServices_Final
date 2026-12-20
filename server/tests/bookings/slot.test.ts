@@ -1,12 +1,24 @@
 import { describe, expect, it } from 'vitest';
 
-import { checkSlot } from '@/lib/booking/slot';
+import { checkSlot, isUrgentOpen } from '@/lib/booking/slot';
 
 // 6 December 2026, 11:00 in Tunisia (UTC+1).
 const NOW = new Date('2026-12-06T10:00:00.000Z');
 
 // A moment written in Tunisia time.
 const tunis = (day: string, time: string) => new Date(`${day}T${time}+01:00`);
+
+describe('isUrgentOpen', () => {
+  it.each([
+    ['06:59', '2026-12-06T05:59:00.000Z', false],
+    ['07:00', '2026-12-06T06:00:00.000Z', true],
+    ['19:59', '2026-12-06T18:59:00.000Z', true],
+    ['20:00', '2026-12-06T19:00:00.000Z', false],
+    ['23:30', '2026-12-06T22:30:00.000Z', false],
+  ])('at %s in Tunisia', (_label, now, open) => {
+    expect(isUrgentOpen(new Date(now))).toBe(open);
+  });
+});
 
 describe('checkSlot: the time of the day', () => {
   it.each([
