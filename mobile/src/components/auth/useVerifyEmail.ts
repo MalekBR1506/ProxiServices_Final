@@ -6,6 +6,7 @@ import { useAuth } from '@/lib/auth';
 
 import { codeSentAt, markCodeSent } from './code-timer';
 import { verifyStrings } from './strings';
+import { useTransientNotice } from './useTransientNotice';
 import {
   describeVerifyFailure,
   isCodeComplete,
@@ -27,7 +28,7 @@ export function useVerifyEmail() {
   // Under the field: a refused code, no network...
   const [error, setError] = useState<string | undefined>(undefined);
   // A good news under the field: "Un nouveau code vous a été envoyé."
-  const [notice, setNotice] = useState<string | undefined>(undefined);
+  const [notice, setNotice] = useTransientNotice();
   const [verifying, setVerifying] = useState(false);
   const [resending, setResending] = useState(false);
   // Seconds before "Renvoyer le code" can be used again; 0 when it can.

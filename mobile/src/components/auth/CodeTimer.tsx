@@ -1,18 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 
-import { Button } from '@/components/ui';
 import { useTheme } from '@/lib/theme';
 
 import { codeTime } from './code-timer';
 import { codeTimerStrings } from './strings';
 
-// How long the code is still valid, then the button that asks for a new one.
-export function CodeTimer({
-  sentAt,
-  loading,
-  onResend,
-}: Readonly<{ sentAt: number; loading: boolean; onResend: () => void }>) {
+// How long the code is still valid. The screen has the button that asks for a new one.
+export function CodeTimer({ sentAt }: Readonly<{ sentAt: number }>) {
   const { colors, typography, spacing } = useTheme();
   const [now, setNow] = useState(() => Date.now());
 
@@ -25,17 +20,9 @@ export function CodeTimer({
 
   if (time.expired) {
     return (
-      <View style={{ gap: spacing.sm }}>
-        <Text accessibilityRole="alert" style={[typography.body, { color: colors.error }]}>
-          {codeTimerStrings.expired}
-        </Text>
-        <Button
-          label={codeTimerStrings.newCode}
-          variant="secondary"
-          loading={loading}
-          onPress={onResend}
-        />
-      </View>
+      <Text accessibilityRole="alert" style={[typography.body, { color: colors.error }]}>
+        {codeTimerStrings.expired}
+      </Text>
     );
   }
 

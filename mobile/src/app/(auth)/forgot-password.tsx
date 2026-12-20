@@ -73,12 +73,7 @@ export default function ForgotPasswordScreen() {
           />
         ) : null}
         {form.step === 'code' && form.sentAt !== null ? (
-          <CodeTimer
-            key={form.sentAt}
-            sentAt={form.sentAt}
-            loading={form.resending}
-            onResend={form.resend}
-          />
+          <CodeTimer key={form.sentAt} sentAt={form.sentAt} />
         ) : null}
 
         {form.step === 'password' ? (
@@ -124,6 +119,13 @@ export default function ForgotPasswordScreen() {
           />
         ) : null}
 
+        <FormError message={form.formError} />
+        <Button
+          label={submitLabel}
+          onPress={form.submit}
+          loading={form.busy}
+          style={{ marginTop: spacing.sm }}
+        />
         {form.notice ? (
           <Text
             accessibilityRole="alert"
@@ -133,13 +135,6 @@ export default function ForgotPasswordScreen() {
             {form.notice}
           </Text>
         ) : null}
-        <FormError message={form.formError} />
-        <Button
-          label={submitLabel}
-          onPress={form.submit}
-          loading={form.busy}
-          style={{ marginTop: spacing.sm }}
-        />
         {form.step === 'code' ? (
           <Button
             label={resendLabel}

@@ -48,7 +48,6 @@ export const authStrings = {
 export const codeTimerStrings = {
   validFor: (clock: string) => `Code valable encore ${clock}`,
   expired: 'Ce code a expiré',
-  newCode: 'Recevoir un nouveau code',
   slow: 'Vérifiez l’adresse ou vos spams.',
 } as const;
 

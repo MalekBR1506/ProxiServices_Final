@@ -18,6 +18,7 @@ import {
   type ResetStep,
 } from './password-reset';
 import { authErrors, authStrings, resetStrings } from './strings';
+import { useTransientNotice } from './useTransientNotice';
 import { passwordStrength, validateEmail, validatePassword } from './validation';
 import { isCodeComplete, sanitizeCode } from './verify-email';
 
@@ -39,7 +40,7 @@ export function useForgotPassword() {
   const [fieldError, setFieldError] = useState<string | undefined>(undefined);
   // Above the button: no network, too many tries...
   const [formError, setFormError] = useState<string | undefined>(undefined);
-  const [notice, setNotice] = useState<string | undefined>(undefined);
+  const [notice, setNotice] = useTransientNotice();
   const [busy, setBusy] = useState(false);
   const [resending, setResending] = useState(false);
   // When "Renvoyer le code" can be used again, and how long that is from now.
@@ -82,7 +83,7 @@ export function useForgotPassword() {
       return true;
     });
     return () => subscription.remove();
-  }, [step]);
+  }, [step, setNotice]);
 
   const fail = (error: unknown) => {
     const failure = describeResetFailure(error);
