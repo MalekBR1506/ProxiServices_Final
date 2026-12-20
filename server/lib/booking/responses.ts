@@ -32,6 +32,34 @@ export function serviceNotOfProvider(): Response {
   return withNoStore(validationErrorResponse({ serviceId: 'Must be a service of this provider' }));
 }
 
+// 400: the time is not one of the bookable slots (lib/booking/slot.ts).
+export function invalidSlot(): Response {
+  return authJson(
+    {
+      error: {
+        code: 'INVALID_SLOT',
+        message:
+          'Bookings are possible from 07:00 to 20:00, every 30 minutes (Tunisia time), ' +
+          'at least 2 hours ahead.',
+      },
+    },
+    400,
+  );
+}
+
+// 400: the day is in the past or too far ahead.
+export function outOfRange(): Response {
+  return authJson(
+    {
+      error: {
+        code: 'OUT_OF_RANGE',
+        message: 'Bookings are possible from today to 28 days ahead.',
+      },
+    },
+    400,
+  );
+}
+
 // 409: the provider already has an active booking at that time.
 export function slotTaken(): Response {
   return authJson(
@@ -50,6 +78,19 @@ export function invalidTransition(from: BookingStatus, to: BookingStatus): Respo
         message: 'The booking cannot change to this status from its current status.',
         from,
         to,
+      },
+    },
+    409,
+  );
+}
+
+// 409: a job can not be started before the day of the visit (docs/bookings.md).
+export function bookingTooEarly(): Response {
+  return authJson(
+    {
+      error: {
+        code: 'BOOKING_TOO_EARLY',
+        message: 'The job can only be started from the day of the booking.',
       },
     },
     409,

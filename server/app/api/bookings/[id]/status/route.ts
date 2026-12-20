@@ -2,7 +2,12 @@ import { validationError } from '@/lib/api-error';
 import { requireRole } from '@/lib/auth';
 import { readJsonObject } from '@/lib/auth/request';
 import { authJson, forbidden } from '@/lib/auth/responses';
-import { bookingNotFound, invalidTransition, withNoStore } from '@/lib/booking/responses';
+import {
+  bookingNotFound,
+  bookingTooEarly,
+  invalidTransition,
+  withNoStore,
+} from '@/lib/booking/responses';
 import { changeBookingStatus } from '@/lib/booking/status';
 import { canRequestStatus } from '@/lib/booking/transitions';
 import { bookingIdSchema, updateBookingStatusSchema } from '@/lib/validation/booking';
@@ -13,6 +18,7 @@ import { bookingIdSchema, updateBookingStatusSchema } from '@/lib/validation/boo
 //    The answer does not depend on the booking, so it tells nothing about it.
 //  - 404: the booking does not exist or is not the caller's (the same answer for both).
 //  - 409 INVALID_TRANSITION: the current status does not allow the change; the answer says `from` and `to`.
+//  - 409 BOOKING_TOO_EARLY: IN_PROGRESS before the day of the booking, Tunisia time.
 // See docs/api-contract.md, "Change the status".
 export async function PATCH(request: Request, context: { params: Promise<{ id: string }> }) {
   const auth = await requireRole(request, 'CLIENT', 'PROVIDER');
@@ -36,6 +42,8 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
       return authJson({ booking: result.booking }, 200);
     case 'not-found':
       return bookingNotFound();
+    case 'too-early':
+      return bookingTooEarly();
     case 'invalid-transition':
       return invalidTransition(result.from, result.to);
   }

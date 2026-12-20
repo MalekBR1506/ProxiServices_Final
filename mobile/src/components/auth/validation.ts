@@ -38,7 +38,7 @@ const EMAIL_PATTERN =
 const PHONE_PATTERN = /^(\+216)?[2-9]\d{7}$/;
 
 // Spaces, dots and dashes are allowed in a phone number and ignored.
-function compactPhone(value: string): string {
+export function compactPhone(value: string): string {
   return value.replaceAll(/[\s.-]/g, '');
 }
 

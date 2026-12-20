@@ -5,6 +5,7 @@ import { initReactI18next } from 'react-i18next';
 import ar from './ar.json';
 import en from './en.json';
 import fr from './fr.json';
+import { getDevLocaleOverride, languageChanged, setLanguageSource } from '@/lib/locale';
 import { DEFAULT_LANGUAGE, LANGUAGES, pickLanguage, type AppLanguage } from './languages';
 import { readSavedLanguage, saveLanguage } from './storage';
 
@@ -25,7 +26,8 @@ export type { AppLanguage } from './languages';
 // The language of the phone, from its first preferred language. French when the phone does not say.
 export function detectLanguage(): AppLanguage {
   try {
-    return pickLanguage(getLocales()[0]?.languageCode);
+    // The dev override (EXPO_PUBLIC_DEV_LOCALE) wins in development, like for the rest of the app.
+    return pickLanguage(getDevLocaleOverride() ?? getLocales()[0]?.languageCode);
   } catch {
     return DEFAULT_LANGUAGE;
   }
@@ -56,6 +58,11 @@ export function createI18n(language: AppLanguage = detectLanguage()): I18n {
 // The instance of the app (react-i18next uses it through `initReactI18next`). It starts in the phone
 // language; `applySavedLanguage` then switches to the saved choice, before the first screen shows.
 const i18n = createI18n();
+
+// The bridge: getAppLocale() (lib/locale.ts, used by the screens that keep their texts per language)
+// returns the language of this instance, and the screens render again when it changes.
+setLanguageSource(() => i18n.language);
+i18n.on('languageChanged', languageChanged);
 
 // Switches `instance` to the language saved by the picker, when there is a valid one. Resolves
 // whatever happens (a missing, damaged or unreadable value keeps the current language).
