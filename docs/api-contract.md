@@ -37,7 +37,7 @@ Every error has the same shape. `fields` is present only for validation errors.
     "message": "Some fields are invalid.",
     "fields": {
       "address": "Required",
-      "scheduledAt": "Must be in the future"
+      "scheduledAt": "Must be a valid ISO 8601 date"
     }
   }
 }
@@ -46,6 +46,8 @@ Every error has the same shape. `fields` is present only for validation errors.
 | HTTP | `code`                  | When                                                                                       |
 | ---- | ----------------------- | ------------------------------------------------------------------------------------------ |
 | 400  | `VALIDATION_ERROR`      | The body or a query parameter is missing, has the wrong type or breaks a rule              |
+| 400  | `INVALID_SLOT`          | A booking time that is not a bookable slot (see Create a booking)                          |
+| 400  | `OUT_OF_RANGE`          | A booking day in the past or more than 28 days ahead                                       |
 | 401  | `UNAUTHENTICATED`       | No token, or the token is invalid, expired, or from before the last password change        |
 | 401  | `INVALID_CREDENTIALS`   | Login with a wrong email or a wrong password                                               |
 | 400  | `INVALID_CODE`          | The 6-digit code is wrong, expired, already used, or there is none                         |
@@ -374,6 +376,25 @@ The app already handles it: on a `401` it deletes the token and opens the login.
 in whole seconds (a token has the precision of a second), so a token that was issued in the very same
 second as the change, before it, is not refused: a window of one second. A user who never changed their
 password is not concerned.
+
+## Taken slots
+
+| Method | Path                              | Who can call it   |
+| ------ | --------------------------------- | ----------------- |
+| `GET`  | `/api/providers/{id}/taken-slots` | Anyone (no login) |
+
+`GET /api/providers/{id}/taken-slots?day=2026-12-24` gives the times of that day (in Tunisia time) that
+are already booked, so that the app does not offer them. A time is taken by a `PENDING`, `ACCEPTED`
+or `IN_PROGRESS` booking. The answer never says who booked.
+
+```json
+{ "day": "2026-12-24", "taken": ["2026-12-24T08:00:00.000Z"] }
+```
+
+| Error                  | When                                             |
+| ---------------------- | ------------------------------------------------ |
+| 400 `VALIDATION_ERROR` | `day` is missing or is not a date                |
+| 404 `NOT_FOUND`        | The provider does not exist or is not `APPROVED` |
 
 ## Public provider
 
@@ -903,7 +924,7 @@ Every booking route returns this object.
 | ------------- | ------ | -------- | ---------------------------------- |
 | `providerId`  | string | yes      | An existing provider profile       |
 | `serviceId`   | string | no       | A service of that provider         |
-| `scheduledAt` | string | yes      | ISO 8601 date, in the future       |
+| `scheduledAt` | string | yes      | ISO 8601 date, a bookable slot     |
 | `address`     | string | yes      | 5 to 191 characters                |
 | `description` | string | yes      | The problem, 10 to 1000 characters |
 
@@ -919,6 +940,10 @@ Every booking route returns this object.
 
 Success: `201` with `{ "booking": <booking object> }`. The status is `PENDING`.
 
+Bookable slots, in Tunisia time (`Africa/Tunis`, UTC+1): from today to 28 days ahead (the last day
+included), from 07:00 to 20:00 (both included), every 30 minutes with no seconds, and at least 2
+hours from now.
+
 A time slot is taken when the same provider already has a `PENDING`, `ACCEPTED` or `IN_PROGRESS`
 booking with the same `scheduledAt`. The check and the creation must happen together, so that two
 clients cannot take one slot at the same moment.
@@ -929,6 +954,8 @@ clients cannot take one slot at the same moment.
 | 401 `UNAUTHENTICATED`  | Not logged in                                                        |
 | 403 `FORBIDDEN`        | The user is not a client                                             |
 | 404 `NOT_FOUND`        | The provider does not exist or is not `APPROVED`                     |
+| 400 `INVALID_SLOT`     | Not a slot: outside 07:00 to 20:00, off the half hour, or too soon   |
+| 400 `OUT_OF_RANGE`     | The day is in the past or more than 28 days ahead                    |
 | 409 `SLOT_TAKEN`       | The slot is taken                                                    |
 
 ### List my bookings
