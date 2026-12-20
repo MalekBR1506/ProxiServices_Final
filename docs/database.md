@@ -88,7 +88,7 @@ active account. This keeps the bookings and the reviews that other people rely o
   not be used to log in again;
 - the bio and the photo of a provider (there is no photo column yet: it is erased when it exists), and
   the latitude and longitude of its profile (where it works);
-- the chat messages and conversations of the user, and the notifications of the user.
+- the chat messages and conversations of the user, the notifications of the user and the favourites of the user.
 
 **Kept:**
 

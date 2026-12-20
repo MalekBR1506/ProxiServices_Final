@@ -31,7 +31,8 @@ export type DeleteAccountResult =
 //     CANCELLED, as a client and as a provider. Past and IN_PROGRESS bookings are kept as they are.
 //     (The other person is not notified: there is no notification route yet.)
 //  2. the chat messages, then the chat conversations of the user are deleted, and so are the
-//     notifications of the user (their text can name a person or a place);
+//     notifications of the user (their text can name a person or a place), and so are the favourites
+//     of the user (the user row stays, so the cascade of the foreign key does not fire);
 //  3. a provider profile is hidden: status SUSPENDED (the search only lists APPROVED), bio and phone
 //     emptied (both columns are required, so they become an empty text), latitude and longitude
 //     cleared (where the provider works is personal data);
@@ -66,6 +67,8 @@ export function deleteAccount(
     await tx.chatMessage.deleteMany({ where: { conversation: { userId: user.id } } });
     await tx.chatConversation.deleteMany({ where: { userId: user.id } });
     await tx.notification.deleteMany({ where: { userId: user.id } });
+    // The favourites of the user: the cascade does not fire, the user row stays.
+    await tx.favourite.deleteMany({ where: { userId: user.id } });
 
     await tx.providerProfile.updateMany({
       where: { userId: user.id },
