@@ -169,5 +169,16 @@
     "you": "You: {{text}}",
     "unreadFrom_one": "{{count}} unread message from {{name}}",
     "unreadFrom_other": "{{count}} unread messages from {{name}}"
+  },
+  "chat": {
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "you": "You",
+    "sent": "Sent",
+    "reply": "Reply",
+    "replyingTo": "Replying to {{name}}",
+    "cancelReply": "Cancel the reply",
+    "quote": "In reply to {{name}}: {{text}}",
+    "showOriginal": "Show the original message"
   }
 }

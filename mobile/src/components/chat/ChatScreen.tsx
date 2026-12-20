@@ -1,16 +1,10 @@
 import Feather from '@expo/vector-icons/Feather';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import {
-  FlatList,
-  I18nManager,
-  KeyboardAvoidingView,
-  Pressable,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { I18nManager, KeyboardAvoidingView, Pressable, Text, TextInput, View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useTranslation } from 'react-i18next';
 
 import { EmptyState, ErrorState, LoadingState, Screen, useToast } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
@@ -20,13 +14,14 @@ import {
   messageToSend,
   partnerName,
   readOnlyText,
-  seenAt,
   TYPING_LABEL,
+  type ChatMessage,
 } from '@/lib/chat';
 import { errorMessage } from '@/lib/error-messages';
 import { minTouchTarget, useTheme } from '@/lib/theme';
 
-import { MessageBubble } from './MessageBubble';
+import { MessageList } from './MessageList';
+import { ReplyBar } from './ReplyBar';
 import { useChat } from './useChat';
 
 const INPUT_MAX_HEIGHT = 120;
@@ -41,17 +36,19 @@ export function ChatScreen({ bookingId }: Readonly<{ bookingId: string }>) {
   const insets = useSafeAreaInsets();
   const chat = useChat(bookingId);
   const [draft, setDraft] = useState('');
-  // The reference of the times of the bubbles: one value per render, the same for every one.
-  const now = new Date();
+  const [replyingTo, setReplyingTo] = useState<ChatMessage | null>(null);
+  const { t } = useTranslation();
 
   const partner = chat.booking ? partnerName(chat.booking, user?.role ?? 'CLIENT') : 'Discussion';
   const ready = messageToSend(draft) !== null && !chat.sending;
   const rtlDraft = isRtlText(draft);
 
   const onSend = async () => {
-    const failed = await chat.send(draft);
-    if (failed === null) setDraft('');
-    else if (failed !== 'IGNORED' && failed !== 'CHAT_CLOSED') {
+    const failed = await chat.send(draft, replyingTo?.id);
+    if (failed === null) {
+      setDraft('');
+      setReplyingTo(null);
+    } else if (failed !== 'IGNORED' && failed !== 'CHAT_CLOSED') {
       toast.show(errorMessage(failed), 'error');
     }
   };
@@ -113,26 +110,13 @@ export function ChatScreen({ bookingId }: Readonly<{ bookingId: string }>) {
       </View>
     );
   } else {
-    const seen = seenAt(chat.messages, user?.id ?? '', chat.lastSeen);
-    const lastId = chat.messages.at(-1)?.id;
     conversation = (
-      // Inverted: the list opens on the newest message and stays there when one is added.
-      <FlatList
-        inverted
-        data={[...chat.messages].reverse()}
-        keyExtractor={(item) => item.id}
-        renderItem={({ item }) => (
-          <MessageBubble
-            message={item}
-            mine={item.senderId === user?.id}
-            partner={partner}
-            now={now}
-            seenAt={item.id === lastId ? seen : null}
-          />
-        )}
-        keyboardShouldPersistTaps="handled"
-        style={{ flex: 1 }}
-        contentContainerStyle={{ padding: spacing.page, gap: spacing.sm }}
+      <MessageList
+        messages={chat.messages}
+        userId={user?.id ?? ''}
+        partner={partner}
+        lastSeen={chat.lastSeen}
+        onReply={chat.canSend ? setReplyingTo : undefined}
       />
     );
   }
@@ -232,19 +216,31 @@ export function ChatScreen({ bookingId }: Readonly<{ bookingId: string }>) {
       contentStyle={{ flex: 1, paddingBottom: 0 }}
     >
       {/* "padding" on Android too: with edge-to-edge the window does not shrink for the keyboard. */}
-      <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
-        {header}
-        {conversation}
-        {chat.canSend && chat.typing ? (
-          <Text
-            accessibilityLiveRegion="polite"
-            style={[typography.small, { color: colors.textMuted, paddingHorizontal: spacing.page }]}
-          >
-            {TYPING_LABEL}
-          </Text>
-        ) : null}
-        {footer}
-      </KeyboardAvoidingView>
+      <GestureHandlerRootView style={{ flex: 1 }}>
+        <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
+          {header}
+          {conversation}
+          {chat.canSend && chat.typing ? (
+            <Text
+              accessibilityLiveRegion="polite"
+              style={[
+                typography.small,
+                { color: colors.textMuted, paddingHorizontal: spacing.page },
+              ]}
+            >
+              {TYPING_LABEL}
+            </Text>
+          ) : null}
+          {chat.canSend && replyingTo ? (
+            <ReplyBar
+              name={replyingTo.senderId === user?.id ? t('chat.you') : partner}
+              text={replyingTo.text}
+              onCancel={() => setReplyingTo(null)}
+            />
+          ) : null}
+          {footer}
+        </KeyboardAvoidingView>
+      </GestureHandlerRootView>
     </Screen>
   );
 }

@@ -197,5 +197,16 @@
     "unreadFrom_few": "{{count}} رسائل غير مقروءة من {{name}}",
     "unreadFrom_many": "{{count}} رسالة غير مقروءة من {{name}}",
     "unreadFrom_other": "{{count}} رسالة غير مقروءة من {{name}}"
+  },
+  "chat": {
+    "today": "اليوم",
+    "yesterday": "أمس",
+    "you": "أنت",
+    "sent": "أُرسلت",
+    "reply": "رد",
+    "replyingTo": "الرد على {{name}}",
+    "cancelReply": "إلغاء الرد",
+    "quote": "ردًا على {{name}}: {{text}}",
+    "showOriginal": "عرض الرسالة الأصلية"
   }
 }

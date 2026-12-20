@@ -247,6 +247,7 @@ describe('GET messages', () => {
       text: 'Message 1',
       createdAt: '2026-12-01T00:01:00.000Z',
       readAt: null,
+      replyTo: null,
     });
   });
 

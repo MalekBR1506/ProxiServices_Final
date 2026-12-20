@@ -1,5 +1,10 @@
-import { useState } from 'react';
+import Feather from '@expo/vector-icons/Feather';
+import { useRef } from 'react';
 import { Pressable, Text, View } from 'react-native';
+import ReanimatedSwipeable, {
+  type SwipeableMethods,
+} from 'react-native-gesture-handler/ReanimatedSwipeable';
+import { useTranslation } from 'react-i18next';
 
 import {
   bubbleAccessibilityLabel,
@@ -11,44 +16,101 @@ import {
 import { useTheme } from '@/lib/theme';
 
 // One message: mine on the end side in olive, theirs on the start side on cream. An Arabic message is
-// written right to left, whatever the language of the app. With `seenAt`, "Vu" is written under it,
-// and a long press adds the time it was read.
+// written right to left, whatever the language of the app. Mine carry one tick when the server has it,
+// two when it was read. A swipe to the right or a long press answers it.
 export function MessageBubble({
   message,
   mine,
   partner,
+  userId,
   now,
-  seenAt = null,
+  read,
+  seenAt,
+  highlighted,
+  onReply,
+  onShowOriginal,
 }: Readonly<{
   message: ChatMessage;
   mine: boolean;
   partner: string;
+  userId: string;
   now: Date;
-  seenAt?: string | null;
+  read: boolean;
+  // When the last message was read, for screen readers.
+  seenAt: string | null;
+  highlighted: boolean;
+  onReply?: () => void;
+  onShowOriginal?: () => void;
 }>) {
+  const { t } = useTranslation();
   const { colors, typography, spacing, radius } = useTheme();
-  const [withTime, setWithTime] = useState(false);
+  const swipe = useRef<SwipeableMethods>(null);
   const rtl = isRtlText(message.text);
   const color = mine ? colors.onPrimary : colors.text;
-  const label = bubbleAccessibilityLabel(message, mine, partner, now);
-  const Bubble = seenAt ? Pressable : View;
+  const quote = message.replyTo;
+  const quoteName = quote?.senderId === userId ? t('chat.you') : partner;
 
-  return (
-    <View style={{ alignItems: mine ? 'flex-end' : 'flex-start', gap: spacing.xs }}>
-      <Bubble
+  let status = '';
+  if (mine) {
+    if (seenAt) status = seenText(seenAt, true, now);
+    else status = read ? seenText('', false, now) : t('chat.sent');
+  }
+  const label = [
+    quote ? t('chat.quote', { name: quoteName, text: quote.text }) : '',
+    bubbleAccessibilityLabel(message, mine, partner, now),
+    status,
+  ]
+    .filter(Boolean)
+    .join('. ');
+
+  const actions = [
+    ...(onReply ? [{ name: 'reply', label: t('chat.reply') }] : []),
+    ...(onShowOriginal ? [{ name: 'original', label: t('chat.showOriginal') }] : []),
+  ];
+
+  const bubble = (
+    <View style={{ alignItems: mine ? 'flex-end' : 'flex-start' }}>
+      <Pressable
         accessible
-        // A screen reader reads the time at once: no long press to find.
-        accessibilityLabel={seenAt ? `${label}. ${seenText(seenAt, true, now)}` : label}
-        onLongPress={seenAt ? () => setWithTime((shown) => !shown) : undefined}
+        accessibilityLabel={label}
+        accessibilityActions={actions}
+        onAccessibilityAction={({ nativeEvent }) => {
+          if (nativeEvent.actionName === 'reply') onReply?.();
+          if (nativeEvent.actionName === 'original') onShowOriginal?.();
+        }}
+        onLongPress={onReply}
         testID={`message-${message.id}`}
         style={{
           maxWidth: '82%',
+          gap: spacing.xs,
           paddingHorizontal: spacing.lg,
           paddingVertical: spacing.sm,
           borderRadius: radius.dayChip,
           backgroundColor: mine ? colors.primary : colors.surface,
+          borderWidth: 2,
+          borderColor: highlighted ? colors.accent : 'transparent',
         }}
       >
+        {quote ? (
+          <Pressable
+            onPress={onShowOriginal}
+            onLongPress={onReply}
+            disabled={!onShowOriginal}
+            style={{
+              borderStartWidth: 3,
+              borderStartColor: color,
+              paddingStart: spacing.sm,
+              paddingVertical: spacing.xs,
+            }}
+          >
+            <Text numberOfLines={1} style={[typography.tiny, { color }]}>
+              {quoteName}
+            </Text>
+            <Text numberOfLines={2} style={[typography.small, { color }]}>
+              {quote.text}
+            </Text>
+          </Pressable>
+        ) : null}
         <Text
           style={[
             typography.body,
@@ -57,25 +119,55 @@ export function MessageBubble({
         >
           {message.text}
         </Text>
-        <Text
-          style={[
-            typography.tiny,
-            { color: mine ? colors.onPrimary : colors.textMuted, alignSelf: 'flex-end' },
-          ]}
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            alignSelf: 'flex-end',
+            gap: spacing.xs,
+          }}
         >
-          {messageTime(message.createdAt, now)}
-        </Text>
-      </Bubble>
-      {seenAt ? (
-        <Text
-          // Already part of the label of the bubble.
-          accessibilityElementsHidden
-          importantForAccessibility="no"
-          style={[typography.tiny, { color: colors.textMuted }]}
-        >
-          {seenText(seenAt, withTime, now)}
-        </Text>
-      ) : null}
+          <Text style={[typography.tiny, { color: mine ? colors.onPrimary : colors.textMuted }]}>
+            {messageTime(message.createdAt, now)}
+          </Text>
+          {mine ? (
+            <View testID={read ? 'ticks-read' : 'ticks-sent'} style={{ flexDirection: 'row' }}>
+              <Feather name="check" size={14} color={colors.onPrimary} />
+              {read ? (
+                // Overlaps the first one: the two read as a double tick.
+                <Feather
+                  name="check"
+                  size={14}
+                  color={colors.onPrimary}
+                  style={{ marginStart: -8 }}
+                />
+              ) : null}
+            </View>
+          ) : null}
+        </View>
+      </Pressable>
     </View>
+  );
+
+  if (!onReply) return bubble;
+
+  return (
+    <ReanimatedSwipeable
+      ref={swipe}
+      friction={2}
+      leftThreshold={48}
+      overshootLeft={false}
+      renderLeftActions={() => (
+        <View style={{ justifyContent: 'center', paddingEnd: spacing.md }}>
+          <Feather name="corner-up-left" size={22} color={colors.textMuted} />
+        </View>
+      )}
+      onSwipeableWillOpen={() => {
+        swipe.current?.close();
+        onReply();
+      }}
+    >
+      {bubble}
+    </ReanimatedSwipeable>
   );
 }

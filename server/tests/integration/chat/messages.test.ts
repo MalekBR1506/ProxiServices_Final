@@ -151,4 +151,50 @@ describe('booking messages (real database)', () => {
     expect((await (await read(clientToken, booking.id)).json()).canSend).toBe(false);
     expect(await prisma.bookingMessage.count()).toBe(0);
   });
+
+  it('saves a reply with its quote, only for a message of the same booking', async () => {
+    const { booking, providerUser, clientToken, providerToken } = await world();
+    const reply = (token: string, replyToId: string) =>
+      POST(
+        new Request(`http://localhost/api/bookings/${booking.id}/messages`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text: 'Oui', replyToId }),
+        }),
+        context(booking.id),
+      );
+    const question = await (await send(providerToken, booking.id, 'x'.repeat(300))).json();
+
+    const answer = await reply(clientToken, question.message.id);
+
+    expect(answer.status).toBe(201);
+    const quote = {
+      id: question.message.id,
+      senderId: providerUser.id,
+      text: 'x'.repeat(120),
+    };
+    expect((await answer.json()).message.replyTo).toEqual(quote);
+    const items = (await (await read(providerToken, booking.id)).json()).items;
+    expect(items.map((item: { replyTo: unknown }) => item.replyTo)).toEqual([null, quote]);
+
+    const other = await prisma.booking.create({
+      data: {
+        clientId: booking.clientId,
+        providerId: booking.providerId,
+        scheduledAt: new Date('2027-01-06T09:00:00.000Z'),
+        address: booking.address,
+        description: booking.description,
+        status: 'ACCEPTED',
+      },
+    });
+    const elsewhere = await prisma.bookingMessage.create({
+      data: { bookingId: other.id, senderId: providerUser.id, text: 'Secret' },
+    });
+
+    const refused = await reply(clientToken, elsewhere.id);
+
+    expect(refused.status).toBe(400);
+    expect((await refused.json()).error.fields.replyToId).toBeDefined();
+    expect(await prisma.bookingMessage.count({ where: { bookingId: booking.id } })).toBe(2);
+  });
 });

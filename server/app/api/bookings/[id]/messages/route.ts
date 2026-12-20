@@ -48,7 +48,7 @@ export async function GET(request: Request, context: Context) {
   }
 }
 
-// Send a message: { text }. Only while the booking is ACCEPTED or IN_PROGRESS (409 CHAT_CLOSED
+// Send a message: { text, replyToId? }. Only while the booking is ACCEPTED or IN_PROGRESS (409 CHAT_CLOSED
 // otherwise). Answers 201 { message }.
 export async function POST(request: Request, context: Context) {
   const auth = await requireRole(request, 'CLIENT', 'PROVIDER');
@@ -63,12 +63,17 @@ export async function POST(request: Request, context: Context) {
   const parsed = createMessageSchema.safeParse(read.body);
   if (!parsed.success) return withNoStore(validationError(parsed.error));
 
-  const result = await createMessage(auth.user, id.data, parsed.data.text);
+  const { text, replyToId } = parsed.data;
+  const result = await createMessage(auth.user, id.data, text, replyToId);
   switch (result.kind) {
     case 'not-found':
       return bookingNotFound();
     case 'closed':
       return chatClosed();
+    case 'unknown-reply':
+      return withNoStore(
+        validationErrorResponse({ replyToId: 'Must be a message of this booking' }),
+      );
     case 'created':
       clearTyping(id.data, auth.user.id);
       return authJson({ message: result.message }, 201);

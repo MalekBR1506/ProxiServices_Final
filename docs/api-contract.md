@@ -996,6 +996,10 @@ does not depend on `after`, so the app learns that an older message has been rea
 
 `POST /api/bookings/{id}/messages` with `{ "text": "..." }`: 1 to 2000 characters after trimming.
 
+To answer a message, add `"replyToId"`: the id of a message of the same booking (else 400
+`VALIDATION_ERROR` on `replyToId`). Every message object carries `replyTo`: `null`, or
+`{ "id", "senderId", "text" }` of the answered message, with the text cut to 120 characters.
+
 Success: `201` with `{ "message": { ... } }`. The sender is the logged-in user.
 
 | Error                  | When                                              |

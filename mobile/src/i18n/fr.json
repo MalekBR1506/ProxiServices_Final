@@ -169,5 +169,16 @@
     "you": "Vous : {{text}}",
     "unreadFrom_one": "{{count}} message non lu de {{name}}",
     "unreadFrom_other": "{{count}} messages non lus de {{name}}"
+  },
+  "chat": {
+    "today": "Aujourd’hui",
+    "yesterday": "Hier",
+    "you": "Vous",
+    "sent": "Envoyé",
+    "reply": "Répondre",
+    "replyingTo": "Réponse à {{name}}",
+    "cancelReply": "Annuler la réponse",
+    "quote": "En réponse à {{name}} : {{text}}",
+    "showOriginal": "Voir le message d’origine"
   }
 }

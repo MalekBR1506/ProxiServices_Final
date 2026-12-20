@@ -176,7 +176,7 @@ export function useChat(bookingId: string) {
   // Sends the draft. null when it was sent; otherwise the code of the error (the draft is kept by
   // the screen). A chat that was closed in the meantime is loaded again, to show why.
   const send = useCallback(
-    async (draft: string): Promise<string | null> => {
+    async (draft: string, replyToId?: string): Promise<string | null> => {
       const text = messageToSend(draft);
       if (text === null || busy.current) return 'IGNORED';
       busy.current = true;
@@ -184,6 +184,7 @@ export function useChat(bookingId: string) {
       try {
         const { message } = await api.post<{ message: ChatMessage }>(messagesPath(bookingId), {
           text,
+          replyToId,
         });
         // The next letter starts a new signal: the server dropped it with the message.
         pingedAt.current = 0;

@@ -10,6 +10,8 @@ export type ChatMessage = {
   // ISO date.
   createdAt: string;
   readAt: string | null;
+  // The message this one answers, its text cut by the server.
+  replyTo?: { id: string; senderId: string; text: string } | null;
 };
 
 // My latest message that the other person has read, and when.
