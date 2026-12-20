@@ -1,6 +1,8 @@
 import {
+  canSortReviews,
   hasMoreReviews,
   mergeReviews,
+  reviewCardWidth,
   REVIEWS_PAGE,
   reviewsPath,
 } from '@/components/provider/reviews';
@@ -24,6 +26,21 @@ describe('the pages of reviews', () => {
   it('adds the next page at the end and never shows a review twice', () => {
     const merged = mergeReviews([review('1'), review('2')], [review('2'), review('3')]);
     expect(merged.map(({ id }) => id)).toEqual(['1', '2', '3']);
+  });
+
+  it('offers an order only from 2 reviews', () => {
+    expect(canSortReviews(1)).toBe(false);
+    expect(canSortReviews(2)).toBe(true);
+  });
+
+  it('keeps about half of the next card on the screen, and never a card wider than 280', () => {
+    for (const screen of [360, 393, 430]) {
+      const card = reviewCardWidth(screen, 22, 12);
+      const next = screen - 22 - card - 12;
+      expect(next / card).toBeGreaterThan(0.45);
+      expect(next / card).toBeLessThan(0.55);
+    }
+    expect(reviewCardWidth(1000, 22, 12)).toBe(280);
   });
 
   it('offers more only while pages are left', () => {
