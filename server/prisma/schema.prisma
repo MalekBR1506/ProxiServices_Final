@@ -43,6 +43,7 @@ model User {
   notifications   Notification[]
   conversations   ChatConversation[]
   adminActions    AdminAction[]
+  reports         Report[]
   bookingMessages BookingMessage[]
   favourites      Favourite[]
 
@@ -133,6 +134,7 @@ model Booking {
   provider ProviderProfile  @relation(fields: [providerId], references: [id], onDelete: Restrict)
   service  Service?         @relation(fields: [serviceId], references: [id], onDelete: SetNull)
   review   Review?
+  reports  Report[]
   messages BookingMessage[]
 
   @@index([clientId])
@@ -269,4 +271,48 @@ model AdminAction {
   @@index([createdAt])
   @@index([targetType, targetId])
   @@map("admin_actions")
+}
+
+// A problem that a client reports about one of their bookings (I18): a no-show, bad work, a price
+// dispute... Its client and its provider can report it, each one open report at a time. An admin handles the report
+// (OPEN -> IN_REVIEW -> RESOLVED or REJECTED) and each change is written in the admin log.
+enum ReportReason {
+  NO_SHOW
+  QUALITY
+  PRICE
+  BEHAVIOUR
+  OTHER
+}
+
+enum ReportStatus {
+  OPEN
+  IN_REVIEW
+  RESOLVED
+  REJECTED
+}
+
+model Report {
+  id          String       @id @default(cuid())
+  reporterId  String
+  bookingId   String
+  reason      ReportReason
+  description String       @db.Text
+  status      ReportStatus @default(OPEN)
+  // What the admin wrote when handling it (shown on the closed report), and when it was closed
+  // (RESOLVED or REJECTED): the average time to resolve is counted from createdAt to resolvedAt.
+  adminNote   String?      @db.Text
+  resolvedAt  DateTime?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  // Restrict: a report keeps its author and its booking, like the admin log keeps its admin.
+  reporter User    @relation(fields: [reporterId], references: [id], onDelete: Restrict)
+  booking  Booking @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+
+  // One OPEN report per person and booking: a closed one does not prevent a new one, so it can not be a
+  // unique index. The create route checks it, with the booking row locked.
+  @@index([reporterId, bookingId])
+  @@index([status, createdAt])
+  @@index([bookingId])
+  @@map("reports")
 }

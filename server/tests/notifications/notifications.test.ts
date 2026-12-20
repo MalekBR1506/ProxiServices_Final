@@ -62,6 +62,7 @@ describe('the types of the contract', () => {
       'BOOKING_COMPLETED',
       'BOOKING_CANCELLED',
       'REVIEW_RECEIVED',
+      'REPORT_STATUS_CHANGED',
       'MESSAGE_RECEIVED',
     ]);
   });
@@ -78,9 +79,13 @@ describe('the types of the contract', () => {
 
   it('each have a French title and body, with the right name in it', () => {
     const names = { client: 'Leila Karoui', provider: 'Sami Trabelsi' };
-    for (const type of NOTIFICATION_TYPES.filter(
-      (item) => item !== 'REVIEW_RECEIVED' && item !== 'MESSAGE_RECEIVED',
-    )) {
+    const bookingTypes = NOTIFICATION_TYPES.filter(
+      (item) =>
+        item !== 'REVIEW_RECEIVED' &&
+        item !== 'REPORT_STATUS_CHANGED' &&
+        item !== 'MESSAGE_RECEIVED',
+    );
+    for (const type of bookingTypes) {
       const text = bookingNotificationText(type, names);
       expect(text.title).not.toBe('');
       expect(text.body).toMatch(

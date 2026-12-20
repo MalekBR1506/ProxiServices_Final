@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Alert, Pressable, Text, View } from 'react-native';
 
 import { MessageButton } from '@/components/chat/MessageButton';
+import { ReportButton } from '@/components/reports/ReportButton';
 import { Badge, Button, Card } from '@/components/ui';
 import {
   bookingSpoken,
@@ -22,6 +23,7 @@ import {
   STATUS_LABELS,
   type ClientBooking,
 } from '@/lib/bookings';
+import { canReport } from '@/lib/reports';
 import { bookingDetailHref } from '@/lib/booking-detail';
 import { canOpenChat } from '@/lib/chat';
 import { useTheme } from '@/lib/theme';
@@ -30,11 +32,13 @@ type BookingRowProps = Readonly<{
   booking: ClientBooking;
   // Cancels the booking. It never throws: the screen shows the error.
   onCancel: (booking: ClientBooking) => Promise<void>;
+  // The client already has an open report on this booking.
+  reported?: boolean;
 }>;
 
 // One booking of the client: the provider, the service, when, the price, the status, and the cancel
 // button while the booking can still be cancelled, or the review button once the job is done.
-export function BookingRow({ booking, onCancel }: BookingRowProps) {
+export function BookingRow({ booking, onCancel, reported = false }: BookingRowProps) {
   const { colors, typography, spacing } = useTheme();
   const router = useRouter();
   const price = priceRange(booking);
@@ -121,6 +125,14 @@ export function BookingRow({ booking, onCancel }: BookingRowProps) {
           onPress={() => router.push(reviewHref(booking.id))}
           style={{ marginTop: spacing.md }}
           testID={`review-${booking.id}`}
+        />
+      ) : null}
+      {canReport(booking) ? (
+        <ReportButton
+          open={reported}
+          bookingId={booking.id}
+          name={booking.provider.name}
+          style={{ marginTop: spacing.md }}
         />
       ) : null}
     </Card>
