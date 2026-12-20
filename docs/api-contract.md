@@ -1045,6 +1045,36 @@ local notifications.
 
 The app builds the translated text from `type`. `title` and `body` are a French fallback.
 
+A user can turn off `BOOKING_STARTED` and `BOOKING_COMPLETED` (see Notification settings). Then they
+are not created at all.
+
+### Notification settings
+
+`GET /api/me/notification-settings` and `PATCH /api/me/notification-settings` (any logged in user,
+for their own settings only).
+
+```json
+{ "settings": { "messages": true, "bookingUpdates": true, "reminders": true, "tips": false } }
+```
+
+`PATCH` takes one or more of the four switches as `true` or `false`, for example
+`{ "bookingUpdates": false }`, and answers all four.
+
+| Switch           | What it turns off                                                        |
+| ---------------- | ------------------------------------------------------------------------ |
+| `messages`       | Message notifications (saved; applied once the booking chat is merged)   |
+| `bookingUpdates` | `BOOKING_STARTED` and `BOOKING_COMPLETED` only                           |
+| `reminders`      | Reminders before a job (nothing sends them yet)                          |
+| `tips`           | Tips and news, off until the user turns them on (nothing sends them yet) |
+
+Warnings, suspensions, report updates, new requests, accepted, declined, cancelled and reviews are
+always sent.
+
+| Error                  | When                                                          |
+| ---------------------- | ------------------------------------------------------------- |
+| 400 `VALIDATION_ERROR` | No switch, an unknown name, or a value that is not true/false |
+| 401 `UNAUTHENTICATED`  | Not logged in                                                 |
+
 ### List my notifications
 
 `GET /api/notifications?page=1&limit=20` (any logged in user)
