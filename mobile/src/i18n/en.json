@@ -188,5 +188,13 @@
     "deleteConfirm": "Delete this message from your chat? The other person will still see it.",
     "deleteConfirmButton": "Delete",
     "deleteFailed": "The message was not deleted. Try again."
+  },
+  "alerts": {
+    "all": "All",
+    "bookings": "Bookings",
+    "reviews": "Reviews",
+    "reports": "Reports",
+    "account": "Account",
+    "emptyCategory": "Nothing in this category"
   }
 }

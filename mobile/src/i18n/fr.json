@@ -188,5 +188,13 @@
     "deleteConfirm": "Supprimer ce message de votre discussion ? L’autre personne le verra toujours.",
     "deleteConfirmButton": "Supprimer",
     "deleteFailed": "Le message n’a pas été supprimé. Réessayez."
+  },
+  "alerts": {
+    "all": "Tout",
+    "bookings": "Réservations",
+    "reviews": "Avis",
+    "reports": "Signalements",
+    "account": "Compte",
+    "emptyCategory": "Rien dans cette catégorie"
   }
 }

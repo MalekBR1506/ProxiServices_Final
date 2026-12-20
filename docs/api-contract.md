@@ -1243,11 +1243,21 @@ The app builds the translated text from `type`. `title` and `body` are a French 
 
 ### List my notifications
 
-`GET /api/notifications?page=1&limit=20` (any logged in user)
+`GET /api/notifications?page=1&limit=20&category=all` (any logged in user)
 
 Returns only the caller's notifications, newest first. `page` and `limit` follow
 [Pagination](#pagination). No request body. Success: `200`. `unreadCount` counts all unread
 notifications, not only those of this page.
+
+`category` is optional. Without it the list holds every notification, `MESSAGE_RECEIVED` included (the
+app uses it to show new messages as phone notifications). With it the messages are left out:
+`all` (every other one), `bookings` (`BOOKING_*`), `reviews` (`REVIEW_*`), `reports` (`REPORT_*`) or
+`account` (every other type, for example a warning or a suspension). `total` then counts that category.
+
+`unreadByCategory` always holds the unread notifications of `bookings`, `reviews`, `reports` and
+`account`. `pinned` holds, for `category=all` and `category=account`, the unread warnings and
+suspensions (a type that contains `WARNING` or `SUSPEN`), newest first; the app shows them first, in
+red. It is empty otherwise.
 
 ```json
 {
@@ -1265,7 +1275,9 @@ notifications, not only those of this page.
   "page": 1,
   "limit": 20,
   "total": 1,
-  "unreadCount": 1
+  "unreadCount": 1,
+  "unreadByCategory": { "bookings": 1, "reviews": 0, "reports": 0, "account": 0 },
+  "pinned": []
 }
 ```
 

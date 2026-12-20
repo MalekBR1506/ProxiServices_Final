@@ -17,8 +17,9 @@ import { useTheme } from '@/lib/theme';
 export function NotificationRow({
   item,
   now,
+  urgent = false,
   onPress,
-}: Readonly<{ item: AppNotification; now: Date; onPress: () => void }>) {
+}: Readonly<{ item: AppNotification; now: Date; urgent?: boolean; onPress: () => void }>) {
   const { colors, typography, spacing, radius } = useTheme();
   const look = describeNotification(item);
   const unread = isUnread(item);
@@ -39,15 +40,22 @@ export function NotificationRow({
             borderRadius: radius.icon,
             alignItems: 'center',
             justifyContent: 'center',
-            backgroundColor: unread ? colors.accentSoft : colors.surfaceAlt,
+            backgroundColor: urgent ? colors.error : unread ? colors.accentSoft : colors.surfaceAlt,
           }}
         >
-          <Feather name={look.icon} size={22} color={unread ? colors.onAccentSoft : colors.text} />
+          <Feather
+            name={urgent ? 'alert-triangle' : look.icon}
+            size={22}
+            color={urgent ? colors.surface : unread ? colors.onAccentSoft : colors.text}
+          />
         </View>
         <View style={{ flex: 1, gap: spacing.xs }}>
           <Text
             numberOfLines={1}
-            style={[unread ? typography.bodyStrong : typography.body, { color: colors.text }]}
+            style={[
+              unread ? typography.bodyStrong : typography.body,
+              { color: urgent ? colors.error : colors.text },
+            ]}
           >
             {look.title}
           </Text>

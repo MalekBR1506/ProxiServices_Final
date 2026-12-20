@@ -216,5 +216,13 @@
     "deleteConfirm": "حذف هذه الرسالة من محادثتك؟ سيظل الطرف الآخر يراها.",
     "deleteConfirmButton": "حذف",
     "deleteFailed": "لم يتم حذف الرسالة. أعد المحاولة."
+  },
+  "alerts": {
+    "all": "الكل",
+    "bookings": "الحجوزات",
+    "reviews": "التقييمات",
+    "reports": "البلاغات",
+    "account": "الحساب",
+    "emptyCategory": "لا شيء في هذه الفئة"
   }
 }

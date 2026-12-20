@@ -1,10 +1,25 @@
 import { useCallback, useState } from 'react';
 import { useRouter } from 'expo-router';
-import { ActivityIndicator, FlatList, RefreshControl, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
 
 import { MessagesButton } from '@/components/chat/MessagesButton';
 import { useTabBarClearance } from '@/components/navigation/FloatingTabBar';
-import { Button, EmptyState, ErrorState, LoadingState, Screen, useToast } from '@/components/ui';
+import {
+  Button,
+  Chip,
+  EmptyState,
+  ErrorState,
+  LoadingState,
+  Screen,
+  useToast,
+} from '@/components/ui';
+import {
+  CATEGORY_KEYS,
+  chipCount,
+  isUrgent,
+  type CategoryKey,
+} from '@/lib/notification-categories';
 import { notificationHref, type AppNotification } from '@/lib/notifications';
 import { useTheme } from '@/lib/theme';
 
@@ -22,7 +37,9 @@ export function NotificationsScreen() {
   const toast = useToast();
   const { colors, typography, spacing } = useTheme();
   const clearance = useTabBarClearance();
-  const list = useNotifications();
+  const { t } = useTranslation();
+  const [category, setCategory] = useState<CategoryKey>('all');
+  const list = useNotifications(category);
   // The reference of the relative dates: refreshed when the list changes.
   const [now, setNow] = useState(() => new Date());
 
@@ -57,6 +74,26 @@ export function NotificationsScreen() {
         </Text>
         <MessagesButton />
       </View>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={{ gap: spacing.sm, paddingEnd: spacing.page }}
+        // The list scrolls vertically: the chips keep their own scroll.
+        style={{ flexGrow: 0 }}
+      >
+        {CATEGORY_KEYS.map((key) => {
+          const count = chipCount(list.counts, key);
+          return (
+            <Chip
+              key={key}
+              label={count > 0 ? `${t(`alerts.${key}`)} (${count})` : t(`alerts.${key}`)}
+              selected={category === key}
+              onPress={() => setCategory(key)}
+              testID={`alerts-chip-${key}`}
+            />
+          );
+        })}
+      </ScrollView>
       {list.status === 'ready' && list.unreadCount > 0 ? (
         <Button
           label="Tout marquer comme lu"
@@ -78,8 +115,10 @@ export function NotificationsScreen() {
     empty = (
       <EmptyState
         icon="bell"
-        title="Aucune notification"
-        message="Les nouvelles de vos réservations apparaîtront ici."
+        title={category === 'all' ? 'Aucune notification' : t('alerts.emptyCategory')}
+        message={
+          category === 'all' ? 'Les nouvelles de vos réservations apparaîtront ici.' : undefined
+        }
       />
     );
   }
@@ -95,10 +134,15 @@ export function NotificationsScreen() {
   return (
     <Screen scroll={false} padded={false} contentStyle={{ flex: 1, paddingBottom: 0 }}>
       <FlatList
-        data={list.status === 'ready' ? list.items : []}
+        data={list.status === 'ready' ? list.rows : []}
         keyExtractor={(item) => item.id}
         renderItem={({ item }) => (
-          <NotificationRow item={item} now={now} onPress={() => void onPressItem(item)} />
+          <NotificationRow
+            item={item}
+            now={now}
+            urgent={isUrgent(item.type)}
+            onPress={() => void onPressItem(item)}
+          />
         )}
         ListHeaderComponent={header}
         ListEmptyComponent={empty}
