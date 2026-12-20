@@ -124,16 +124,20 @@ export function useProviderBookings() {
 
   // Accepts or declines a request (PATCH). The screen changes at once; if the server refuses, the
   // request comes back as it was and the ApiError is thrown, for the screen to show.
-  const answer = useCallback(async (id: string, choice: RequestAnswer) => {
+  const answer = useCallback(async (id: string, choice: RequestAnswer, arrivalAt?: string) => {
     setState((previous) => ({ ...previous, items: applyStatus(previous.items, id, choice) }));
     try {
-      const body = await api.patch<{ booking: { id: string; status: ProviderBooking['status'] } }>(
-        answerPath(id),
-        answerBody(choice),
-      );
+      const body = await api.patch<{
+        booking: { id: string; status: ProviderBooking['status']; scheduledAt?: string };
+      }>(answerPath(id), answerBody(choice, arrivalAt));
+      // An accepted urgent request has the arrival time as its time.
       setState((previous) => ({
         ...previous,
-        items: applyStatus(previous.items, id, body.booking.status),
+        items: applyStatus(previous.items, id, body.booking.status).map((item) =>
+          item.id === id && body.booking.scheduledAt
+            ? { ...item, scheduledAt: body.booking.scheduledAt }
+            : item,
+        ),
       }));
     } catch (error) {
       setState((previous) => ({ ...previous, items: applyStatus(previous.items, id, 'PENDING') }));

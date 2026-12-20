@@ -73,19 +73,40 @@ export type NotificationNames = { client: string; provider: string };
 
 type Text = { title: string; body: string };
 
+// "15:30": a moment in Tunisia time (UTC+1 all year), 24 hours.
+export function tunisTime(moment: Date): string {
+  const local = new Date(moment.getTime() + 60 * 60 * 1000);
+  const two = (value: number) => String(value).padStart(2, '0');
+  return `${two(local.getUTCHours())}:${two(local.getUTCMinutes())}`;
+}
+
+// What changes the text of an urgent request: it is said so, and an accepted one says when the provider
+// arrives (`arrivalAt`, the time they gave).
+export type UrgentText = { urgent?: boolean; arrivalAt?: Date };
+
 // The French fallback text of a booking notification.
 export function bookingNotificationText(
   type: Exclude<NotificationType, 'REVIEW_RECEIVED' | 'REPORT_STATUS_CHANGED' | 'MESSAGE_RECEIVED'>,
   names: NotificationNames,
+  { urgent = false, arrivalAt }: UrgentText = {},
 ): Text {
   const client = authorName(names.client);
   switch (type) {
     case 'BOOKING_REQUESTED':
+      if (urgent) {
+        return { title: 'Demande urgente', body: `${client} a besoin de vous tout de suite.` };
+      }
       return {
         title: 'Nouvelle demande',
         body: `${client} vous a envoyé une demande de réservation.`,
       };
     case 'BOOKING_ACCEPTED':
+      if (urgent && arrivalAt) {
+        return {
+          title: 'Réservation acceptée',
+          body: `${names.provider} a accepté votre demande urgente et arrive vers ${tunisTime(arrivalAt)}.`,
+        };
+      }
       return { title: 'Réservation acceptée', body: `${names.provider} a accepté votre demande.` };
     case 'BOOKING_DECLINED':
       return { title: 'Réservation refusée', body: `${names.provider} a refusé votre demande.` };
@@ -128,6 +149,10 @@ export function reportNotificationText(status: ReportChange): Text {
 export type BookingParties = {
   id: string;
   clientId: string;
+  // The booking rows of the routes carry them: an urgent request, and its time (the arrival time once
+  // it is accepted).
+  urgent?: boolean;
+  scheduledAt?: Date;
   client: { name: string };
   provider: { userId: string; user: { name: string } };
 };
@@ -139,9 +164,11 @@ const names = (booking: BookingParties): NotificationNames => ({
 
 // A client created a booking: tell the provider.
 export function notifyBookingRequested(db: NotificationDb, booking: BookingParties) {
-  const { title, body } = bookingNotificationText('BOOKING_REQUESTED', names(booking));
+  const urgent = booking.urgent === true;
+  const { title, body } = bookingNotificationText('BOOKING_REQUESTED', names(booking), { urgent });
   return notify(db, booking.provider.userId, 'BOOKING_REQUESTED', title, body, {
     bookingId: booking.id,
+    ...(urgent ? { urgent: true } : {}),
   });
 }
 
@@ -152,9 +179,17 @@ export function notifyStatusChanged(
   status: RequestableStatus,
 ) {
   const { type, to } = STATUS_NOTIFICATIONS[status];
-  const { title, body } = bookingNotificationText(type, names(booking));
+  const urgent = booking.urgent === true;
+  // The booking was already saved: its time is the arrival time that the provider gave.
+  const { title, body } = bookingNotificationText(type, names(booking), {
+    urgent,
+    arrivalAt: booking.scheduledAt,
+  });
   const userId = to === 'client' ? booking.clientId : booking.provider.userId;
-  return notify(db, userId, type, title, body, { bookingId: booking.id });
+  return notify(db, userId, type, title, body, {
+    bookingId: booking.id,
+    ...(urgent ? { urgent: true } : {}),
+  });
 }
 
 // One of the two parties of a booking wrote in its chat: tell the other one who, not what.

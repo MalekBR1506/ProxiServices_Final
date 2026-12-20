@@ -3,7 +3,7 @@
 // badges, the date and the price come from lib/bookings.ts (task I7).
 
 import {
-  bookingWhen,
+  bookingWhenText,
   cancelPath,
   priceRange,
   serviceTitle,
@@ -20,6 +20,8 @@ export type ProviderBooking = {
   scheduledAt: string;
   address: string;
   description: string;
+  // An urgent request: no slot while it is pending, then the arrival time the provider gave.
+  urgent: boolean;
   // ISO date of the end of the job, null until the booking is COMPLETED.
   completedAt: string | null;
   // The phone is null when the client deleted their account.
@@ -44,11 +46,17 @@ export type RequestSections = {
 const byVisit = (a: ProviderBooking, b: ProviderBooking): number =>
   new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime();
 
+// The urgent requests first, the one that has waited longest on top (its time is the moment it was sent),
+// then the others by visit.
+const urgentFirst = (a: ProviderBooking, b: ProviderBooking): number =>
+  Number(b.urgent === true) - Number(a.urgent === true) || byVisit(a, b);
+
 // New requests are the PENDING bookings; active jobs are the ACCEPTED and IN_PROGRESS ones. The
-// soonest visit comes first in both, because that is the one to deal with first.
+// soonest visit comes first in both, because that is the one to deal with first, except that the urgent
+// requests are above the others.
 export function requestSections(items: ProviderBooking[]): RequestSections {
   return {
-    requests: items.filter((booking) => booking.status === 'PENDING').sort(byVisit),
+    requests: items.filter((booking) => booking.status === 'PENDING').sort(urgentFirst),
     active: items
       .filter((booking) => booking.status === 'ACCEPTED' || booking.status === 'IN_PROGRESS')
       .sort(byVisit),
@@ -71,7 +79,7 @@ export function requestSpoken(booking: ProviderBooking): string {
   return [
     clientShortName(booking.client.name),
     serviceTitle(booking),
-    bookingWhen(booking.scheduledAt),
+    bookingWhenText(booking),
     booking.address,
     price,
     STATUS_LABELS[booking.status],
@@ -101,9 +109,49 @@ export type RequestAnswer = 'ACCEPTED' | 'DECLINED';
 // PATCH /api/bookings/{id}/status: the same route as the cancel of the client.
 export const answerPath = cancelPath;
 
-export function answerBody(answer: RequestAnswer): { status: RequestAnswer } {
-  return { status: answer };
+// `arrivalAt` (ISO) is the time an urgent request is accepted for: the server needs it for that and for
+// nothing else.
+export function answerBody(
+  answer: RequestAnswer,
+  arrivalAt?: string,
+): { status: RequestAnswer; arrivalAt?: string } {
+  return arrivalAt === undefined ? { status: answer } : { status: answer, arrivalAt };
 }
+
+// ---------- Urgent requests ----------
+
+export const URGENT_BADGE = 'Urgent';
+export const ARRIVAL_TITLE = 'Vous arrivez vers quelle heure ?';
+export const ARRIVAL_HINT = 'Le client verra votre heure d’arrivée. Il est prévenu tout de suite.';
+export const ARRIVAL_CLOSE_LABEL = 'Fermer';
+export const ARRIVAL_ERROR = 'Choisissez une heure d’arrivée.';
+
+// The choices of arrival: in 30 minutes, 1 h, 1 h 30, 2 h and 3 h from now, rounded up to 5 minutes. The
+// server takes any time from now to 12 hours ahead.
+export const ARRIVAL_MINUTES = [30, 60, 90, 120, 180] as const;
+
+export type ArrivalOption = Readonly<{ minutes: number; at: Date; time: string; label: string }>;
+
+const FIVE_MINUTES = 5 * 60 * 1000;
+
+export function arrivalLabel(minutes: number): string {
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  if (hours === 0) return `Dans ${rest} min`;
+  return rest === 0 ? `Dans ${hours} h` : `Dans ${hours} h ${rest}`;
+}
+
+export function arrivalOptions(now: Date): ArrivalOption[] {
+  return ARRIVAL_MINUTES.map((minutes) => {
+    const at = new Date(
+      Math.ceil((now.getTime() + minutes * 60 * 1000) / FIVE_MINUTES) * FIVE_MINUTES,
+    );
+    const time = `${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}`;
+    return { minutes, at, time, label: `${arrivalLabel(minutes)} · ${time}` };
+  });
+}
+
+export const arrivalConfirmLabel = (time: string): string => `Confirmer, j’arrive vers ${time}`;
 
 // The list with one booking in another status. The list it is given is not changed.
 export function applyStatus<T extends { id: string; status: BookingStatus }>(
@@ -131,7 +179,7 @@ export function declineAccessibilityLabel(booking: ProviderBooking): string {
 
 // The text of the confirmation before a decline: whose request, which service, when.
 export function declineAlertMessage(booking: ProviderBooking): string {
-  const when = bookingWhen(booking.scheduledAt);
+  const when = bookingWhenText(booking);
   return `${clientShortName(booking.client.name)} · ${serviceTitle(booking)}${when ? `\n${when}` : ''}`;
 }
 

@@ -910,13 +910,20 @@ No request body. Success: `200` with `{ "booking": <booking object> }`.
 
 `PATCH /api/bookings/{id}/status` (the booking's client or provider)
 
-| Field    | Type   | Required | Rule                                                              |
-| -------- | ------ | -------- | ----------------------------------------------------------------- |
-| `status` | string | yes      | `ACCEPTED`, `DECLINED`, `IN_PROGRESS`, `COMPLETED` or `CANCELLED` |
+| Field       | Type   | Required    | Rule                                                                 |
+| ----------- | ------ | ----------- | -------------------------------------------------------------------- |
+| `status`    | string | yes         | `ACCEPTED`, `DECLINED`, `IN_PROGRESS`, `COMPLETED` or `CANCELLED`    |
+| `arrivalAt` | string | urgent only | ISO 8601 date: when the provider arrives, from now to 12 hours ahead |
 
 ```json
 { "status": "ACCEPTED" }
 ```
+
+Accepting an **urgent** booking (`urgent: true`) needs `arrivalAt`, the time the provider gives
+("J'arrive vers 15:30"): it becomes the `scheduledAt` of the booking, and the client's
+`BOOKING_ACCEPTED` notification says it. `arrivalAt` is refused (`400 VALIDATION_ERROR` on `arrivalAt`)
+for any other booking, for any status other than `ACCEPTED`, and when it is in the past or more than 12
+hours ahead.
 
 | Requested status | Allowed role | Allowed current status | Date that is set |
 | ---------------- | ------------ | ---------------------- | ---------------- |
@@ -1189,7 +1196,9 @@ local notifications.
 
 The app builds the translated text from `type`. `title` and `body` are a French fallback. `data` is
 `{ bookingId }`; for a report it is `{ reportId, bookingId }`, and `title` and `body` depend on the new
-status (the admin's note is never in them).
+status (the admin's note is never in them). The notifications of an urgent booking (the new request for
+the provider, the acceptance for the client) also have `urgent: true` in `data`; the new request is titled
+"Demande urgente".
 
 ### List my notifications
 

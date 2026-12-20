@@ -126,7 +126,9 @@ beforeEach(() => {
   });
   findFirst.mockReset().mockImplementation(async ({ where }) => {
     const row = db.bookings.find((candidate) => matches(candidate, where));
-    return row ? { status: row.status, scheduledAt: row.scheduledAt } : null;
+    return row
+      ? { status: row.status, scheduledAt: row.scheduledAt, urgent: row.urgent ?? false }
+      : null;
   });
   updateMany.mockReset().mockImplementation(async ({ where, data }) => {
     db.beforeUpdate?.();
@@ -603,5 +605,105 @@ describe('PATCH /api/bookings/[id]/status: the phone of the client', () => {
     const response = await asProvider(to);
 
     expect((await response.json()).booking.client.phone).toBe(phone);
+  });
+});
+
+describe('PATCH /api/bookings/[id]/status: accepting an urgent request', () => {
+  const urgentRequest = () => {
+    db.bookings = [booking('PENDING', { urgent: true, scheduledAt: NOW })];
+  };
+  const accept = async (arrivalAt?: string) =>
+    patch(await signToken({ userId: 'provider-user-1', role: 'PROVIDER' }), 'booking-1', {
+      status: 'ACCEPTED',
+      ...(arrivalAt === undefined ? {} : { arrivalAt }),
+    });
+  // 14:30 in Tunisia, 3 h 30 after NOW.
+  const ARRIVAL = '2026-12-07T13:30:00.000Z';
+
+  it('makes the arrival time the time of the booking, and tells the client when', async () => {
+    urgentRequest();
+
+    const response = await accept(ARRIVAL);
+
+    expect(response.status).toBe(200);
+    expect((await response.json()).booking.scheduledAt).toBe(ARRIVAL);
+    expect(db.bookings[0].scheduledAt).toEqual(new Date(ARRIVAL));
+    expect(db.notifications).toHaveLength(1);
+    expect(db.notifications[0]).toMatchObject({
+      userId: 'client-1',
+      type: 'BOOKING_ACCEPTED',
+      data: { bookingId: 'booking-1', urgent: true },
+    });
+    expect(db.notifications[0].body).toContain('arrive vers 14:30');
+  });
+
+  it('needs an arrival time', async () => {
+    urgentRequest();
+
+    const response = await accept();
+
+    expect(response.status).toBe(400);
+    expect((await response.json()).error.fields).toEqual({
+      arrivalAt: 'Required for an urgent request',
+    });
+    expect(db.bookings[0].status).toBe('PENDING');
+    expect(db.notifications).toHaveLength(0);
+  });
+
+  it.each([
+    ['in the past', '2026-12-07T09:59:00.000Z'],
+    ['more than 12 hours ahead', '2026-12-07T22:01:00.000Z'],
+  ])('refuses an arrival time %s', async (_label, arrivalAt) => {
+    urgentRequest();
+
+    const response = await accept(arrivalAt);
+
+    expect(response.status).toBe(400);
+    expect((await response.json()).error.fields).toEqual({
+      arrivalAt: 'Must be from now to 12 hours ahead',
+    });
+    expect(db.bookings[0].status).toBe('PENDING');
+  });
+
+  it('accepts an arrival time right now, and exactly 12 hours ahead', async () => {
+    for (const arrivalAt of [NOW.toISOString(), '2026-12-07T22:00:00.000Z']) {
+      urgentRequest();
+      expect((await accept(arrivalAt)).status).toBe(200);
+    }
+  });
+
+  it('does not give an arrival time to a normal booking', async () => {
+    const response = await accept(ARRIVAL);
+
+    expect(response.status).toBe(400);
+    expect((await response.json()).error.fields).toEqual({
+      arrivalAt: 'Only an urgent request has an arrival time',
+    });
+    expect(db.bookings[0].status).toBe('PENDING');
+  });
+
+  it('still declines an urgent request with no arrival time, and keeps its time', async () => {
+    urgentRequest();
+
+    const response = await asProvider('DECLINED');
+
+    expect(response.status).toBe(200);
+    expect(db.bookings[0].scheduledAt).toEqual(NOW);
+  });
+
+  it('only reads an arrival time with ACCEPTED', async () => {
+    urgentRequest();
+
+    const response = await patch(
+      await signToken({ userId: 'provider-user-1', role: 'PROVIDER' }),
+      'booking-1',
+      {
+        status: 'DECLINED',
+        arrivalAt: ARRIVAL,
+      },
+    );
+
+    expect(response.status).toBe(400);
+    expect((await response.json()).error.fields.arrivalAt).toBe('Only sent with ACCEPTED');
   });
 });

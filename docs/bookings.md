@@ -70,7 +70,8 @@ sent to.
 12. An urgent request ("C'est urgent") has no slot: its time is the moment it is sent, it does not
     need 2 hours of notice, and it is only accepted from 07:00 to 20:00 in Tunisia time, until the
     provider's own hours exist. The provider answers it with an arrival time (a later step of the
-    task), and that time becomes the time of the booking.
+    task), and that time becomes the time of the booking: it is given when accepting (`arrivalAt`, from
+    now to 12 hours ahead) and is required for an urgent request, and for no other.
 
 ## Tracking screen
 

@@ -1,6 +1,7 @@
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { GET as detailRoute } from '@/app/api/bookings/[id]/route';
+import { PATCH as statusRoute } from '@/app/api/bookings/[id]/status/route';
 import { GET as listRoute, POST as createRoute } from '@/app/api/bookings/route';
 import { signToken } from '@/lib/auth/session';
 import { prisma } from '@/lib/prisma';
@@ -146,5 +147,62 @@ describe('an urgent request (real database)', () => {
     expect(response.status).toBe(400);
     expect((await response.json()).error.code).toBe('OUTSIDE_HOURS');
     expect(await prisma.booking.count()).toBe(0);
+  });
+});
+
+describe('answering an urgent request (real database)', () => {
+  async function urgentRequest() {
+    const world = await setup();
+    const now = new Date('2026-12-21T10:00:00.000Z');
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(now);
+    const booking = await prisma.booking.create({
+      data: {
+        clientId: world.client.id,
+        providerId: world.profile.id,
+        scheduledAt: now,
+        address: 'Rue de la République, Ben Arous',
+        description: 'Coupure de courant, le disjoncteur saute.',
+        urgent: true,
+      },
+    });
+    return { ...world, booking, now };
+  }
+  const answer = (token: string, id: string, body: unknown) =>
+    statusRoute(
+      new Request(`http://localhost/api/bookings/${id}/status`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', ...authorized(token) },
+        body: JSON.stringify(body),
+      }),
+      { params: Promise.resolve({ id }) },
+    );
+
+  it('saves the arrival time as the time of the booking, and tells the client', async () => {
+    const { booking, providerToken, client } = await urgentRequest();
+    // 13:15 in Tunisia.
+    const arrivalAt = '2026-12-21T12:15:00.000Z';
+
+    const response = await answer(providerToken, booking.id, { status: 'ACCEPTED', arrivalAt });
+
+    expect(response.status).toBe(200);
+    const stored = await prisma.booking.findUniqueOrThrow({ where: { id: booking.id } });
+    expect(stored.status).toBe('ACCEPTED');
+    expect(stored.scheduledAt.toISOString()).toBe(arrivalAt);
+    const told = await prisma.notification.findMany({ where: { userId: client.id } });
+    expect(told).toHaveLength(1);
+    expect(told[0].body).toContain('arrive vers 13:15');
+  });
+
+  it('refuses an acceptance without an arrival time, and changes nothing', async () => {
+    const { booking, providerToken, now } = await urgentRequest();
+
+    const response = await answer(providerToken, booking.id, { status: 'ACCEPTED' });
+
+    expect(response.status).toBe(400);
+    const stored = await prisma.booking.findUniqueOrThrow({ where: { id: booking.id } });
+    expect(stored.status).toBe('PENDING');
+    expect(stored.scheduledAt).toEqual(now);
+    expect(await prisma.notification.count()).toBe(0);
   });
 });

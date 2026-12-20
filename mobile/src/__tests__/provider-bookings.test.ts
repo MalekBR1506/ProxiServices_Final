@@ -8,6 +8,9 @@ import {
   jobAccessibilityLabel,
   nextAction,
   answerBody,
+  arrivalConfirmLabel,
+  arrivalLabel,
+  arrivalOptions,
   answerErrorMessage,
   answerPath,
   applyStatus,
@@ -24,6 +27,7 @@ const booking = (overrides: Partial<ProviderBooking> = {}): ProviderBooking => (
   scheduledAt: new Date(2026, 11, 2, 9, 30).toISOString(),
   address: '17 Avenue de la Liberté, Ben Arous',
   description: 'Fuite sous le lavabo',
+  urgent: false,
   completedAt: null,
   client: { id: 'c1', name: 'Amine Gharbi', phone: '+21622123456' },
   service: { id: 's1', title: 'Réparation de fuite', priceMin: '70.000', priceMax: '70.000' },
@@ -64,6 +68,67 @@ describe('requestSections', () => {
 
   it('gives two empty lists for no booking', () => {
     expect(requestSections([])).toEqual({ requests: [], active: [] });
+  });
+});
+
+describe('urgent requests', () => {
+  const at = (day: number) => new Date(2026, 11, day, 10, 0).toISOString();
+
+  it('puts the urgent requests first, the one waiting longest on top, then the others by visit', () => {
+    const { requests } = requestSections([
+      booking({ id: 'late', scheduledAt: at(3) }),
+      booking({ id: 'u2', urgent: true, scheduledAt: at(9) }),
+      booking({ id: 'early', scheduledAt: at(1) }),
+      booking({ id: 'u1', urgent: true, scheduledAt: at(8) }),
+    ]);
+    expect(requests.map((item) => item.id)).toEqual(['u1', 'u2', 'early', 'late']);
+  });
+
+  it('does not put an accepted urgent job above anything: only requests are sorted this way', () => {
+    const { active } = requestSections([
+      booking({ id: 'b', status: 'ACCEPTED', urgent: true, scheduledAt: at(9) }),
+      booking({ id: 'a', status: 'ACCEPTED', scheduledAt: at(2) }),
+    ]);
+    expect(active.map((item) => item.id)).toEqual(['a', 'b']);
+  });
+
+  it('says "Dès que possible" for a pending one, and the arrival time once it is accepted', () => {
+    const pending = booking({ urgent: true });
+    expect(requestSpoken(pending)).toContain('Dès que possible');
+    expect(declineAlertMessage(pending)).toContain('Dès que possible');
+    expect(requestSpoken({ ...pending, status: 'ACCEPTED' })).not.toContain('Dès que possible');
+  });
+
+  it('sends the arrival time with the answer, and only when there is one', () => {
+    expect(answerBody('ACCEPTED', '2026-12-21T12:15:00.000Z')).toEqual({
+      status: 'ACCEPTED',
+      arrivalAt: '2026-12-21T12:15:00.000Z',
+    });
+    expect(answerBody('DECLINED')).toEqual({ status: 'DECLINED' });
+  });
+
+  it('offers five arrival times from now, rounded up to 5 minutes, with the time in the label', () => {
+    const options = arrivalOptions(new Date(2026, 11, 21, 11, 2, 30));
+    expect(options.map((option) => option.minutes)).toEqual([30, 60, 90, 120, 180]);
+    expect(options.map((option) => option.time)).toEqual([
+      '11:35',
+      '12:05',
+      '12:35',
+      '13:05',
+      '14:05',
+    ]);
+    expect(options[0].label).toBe('Dans 30 min · 11:35');
+    for (const option of options) {
+      expect(option.at.getTime() % (5 * 60 * 1000)).toBe(0);
+      expect(option.at.getTime()).toBeGreaterThanOrEqual(new Date(2026, 11, 21, 11, 2).getTime());
+    }
+  });
+
+  it('writes the delays and the confirmation', () => {
+    expect(arrivalLabel(30)).toBe('Dans 30 min');
+    expect(arrivalLabel(60)).toBe('Dans 1 h');
+    expect(arrivalLabel(90)).toBe('Dans 1 h 30');
+    expect(arrivalConfirmLabel('15:30')).toBe('Confirmer, j’arrive vers 15:30');
   });
 });
 

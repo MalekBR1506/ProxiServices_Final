@@ -119,11 +119,19 @@ export const REQUESTABLE_STATUSES = [
 export type RequestableStatus = (typeof REQUESTABLE_STATUSES)[number];
 
 // PATCH /api/bookings/{id}/status (docs/api-contract.md, "Change the status").
-export const updateBookingStatusSchema = z.object({
-  status: z.enum(REQUESTABLE_STATUSES, {
-    error: (issue) =>
-      issue.input === undefined
-        ? 'Required'
-        : 'Must be one of ACCEPTED, DECLINED, IN_PROGRESS, COMPLETED or CANCELLED',
-  }),
-});
+// `arrivalAt` is the time a provider gives when they accept an urgent request; whether the booking is
+// urgent is known by the route (lib/booking/status.ts).
+export const updateBookingStatusSchema = z
+  .object({
+    status: z.enum(REQUESTABLE_STATUSES, {
+      error: (issue) =>
+        issue.input === undefined
+          ? 'Required'
+          : 'Must be one of ACCEPTED, DECLINED, IN_PROGRESS, COMPLETED or CANCELLED',
+    }),
+    arrivalAt: isoDate.optional(),
+  })
+  .refine((input) => input.arrivalAt === undefined || input.status === 'ACCEPTED', {
+    path: ['arrivalAt'],
+    message: 'Only sent with ACCEPTED',
+  });

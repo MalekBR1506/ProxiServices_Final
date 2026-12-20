@@ -14,7 +14,7 @@ export type AppNotification = {
   title: string;
   body: string;
   // { bookingId } for the booking and review events.
-  data: { bookingId?: string } | null;
+  data: { bookingId?: string; urgent?: boolean } | null;
   // ISO date, or null while the notification is unread.
   readAt: string | null;
   createdAt: string;
@@ -58,7 +58,13 @@ const KNOWN_TYPES: Record<string, TypeLook> = {
   MESSAGE_RECEIVED: { title: 'Nouveau message', icon: 'message-circle' },
 };
 
-export function describeNotification(item: Pick<AppNotification, 'type' | 'title'>): TypeLook {
+export function describeNotification(
+  item: Pick<AppNotification, 'type' | 'title'> & Partial<Pick<AppNotification, 'data'>>,
+): TypeLook {
+  // A new urgent request is not a "Nouvelle demande": the server marks it in `data`.
+  if (item.type === 'BOOKING_REQUESTED' && item.data?.urgent === true) {
+    return { title: 'Demande urgente', icon: 'alert-triangle' };
+  }
   return (
     (Object.prototype.hasOwnProperty.call(KNOWN_TYPES, item.type)
       ? KNOWN_TYPES[item.type]
