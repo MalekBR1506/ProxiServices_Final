@@ -126,7 +126,7 @@ beforeEach(() => {
   });
   findFirst.mockReset().mockImplementation(async ({ where }) => {
     const row = db.bookings.find((candidate) => matches(candidate, where));
-    return row ? { status: row.status } : null;
+    return row ? { status: row.status, scheduledAt: row.scheduledAt } : null;
   });
   updateMany.mockReset().mockImplementation(async ({ where, data }) => {
     db.beforeUpdate?.();
@@ -192,7 +192,8 @@ describe('PATCH /api/bookings/[id]/status: the allowed changes', () => {
     ['ACCEPTED', 'CANCELLED', 'CLIENT', undefined],
     ['IN_PROGRESS', 'COMPLETED', 'PROVIDER', 'completedAt'],
   ] as const)('%s to %s by the %s: 200, with the date %s', async (from, to, role, dateField) => {
-    db.bookings = [booking(from)];
+    // A job can only be started from the day of the booking.
+    db.bookings = [booking(from, { scheduledAt: NOW })];
 
     const response = role === 'PROVIDER' ? await asProvider(to) : await asClient(to);
 
@@ -505,7 +506,7 @@ describe('PATCH /api/bookings/[id]/status: the notifications', () => {
       'Leila K. a annulé la réservation.',
     ],
   ] as const)('%s to %s by the %s tells %s: %s', async (from, to, role, recipient, type, text) => {
-    db.bookings = [booking(from)];
+    db.bookings = [booking(from, { scheduledAt: NOW })];
 
     const response = role === 'PROVIDER' ? await asProvider(to) : await asClient(to);
 
@@ -556,5 +557,51 @@ describe('PATCH /api/bookings/[id]/status: the notifications', () => {
   it('does not hide an error of the notification', async () => {
     notificationCreate.mockRejectedValueOnce(new Error('notifications are down'));
     await expect(asProvider('ACCEPTED')).rejects.toThrow('notifications are down');
+  });
+});
+
+describe('PATCH /api/bookings/[id]/status: starting before the day of the booking', () => {
+  // NOW is 7 December, 11:00 in Tunisia.
+  it.each([
+    ['the day after', '2026-12-08T09:30:00.000Z'],
+    ['00:00 of the next day in Tunisia', '2026-12-07T23:00:00.000Z'],
+  ])('refuses a job booked for %s: 409 BOOKING_TOO_EARLY', async (_name, at) => {
+    db.bookings = [booking('ACCEPTED', { scheduledAt: new Date(at) })];
+
+    const response = await asProvider('IN_PROGRESS');
+
+    expect(response.status).toBe(409);
+    expect((await response.json()).error.code).toBe('BOOKING_TOO_EARLY');
+    expect(db.bookings[0].status).toBe('ACCEPTED');
+    expect(updateMany).not.toHaveBeenCalled();
+    expect(db.notifications).toEqual([]);
+  });
+
+  it.each([
+    ['later the same day', '2026-12-07T22:59:00.000Z'],
+    ['an earlier day', '2026-12-05T09:30:00.000Z'],
+  ])('starts a job booked for %s', async (_name, at) => {
+    db.bookings = [booking('ACCEPTED', { scheduledAt: new Date(at) })];
+
+    expect((await asProvider('IN_PROGRESS')).status).toBe(200);
+  });
+
+  it('keeps INVALID_TRANSITION for a booking that can not be started at all', async () => {
+    db.bookings = [booking('PENDING')];
+
+    const response = await asProvider('IN_PROGRESS');
+
+    expect((await response.json()).error.code).toBe('INVALID_TRANSITION');
+  });
+});
+
+describe('PATCH /api/bookings/[id]/status: the phone of the client', () => {
+  it.each([
+    ['ACCEPTED', '+21620000001'],
+    ['DECLINED', null],
+  ])('after %s the answer has client.phone %s', async (to, phone) => {
+    const response = await asProvider(to);
+
+    expect((await response.json()).booking.client.phone).toBe(phone);
   });
 });

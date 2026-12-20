@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Text, View } from 'react-native';
+import { Alert, Pressable, Text, View } from 'react-native';
 
 import { MessageButton } from '@/components/chat/MessageButton';
 import { Badge, Button, Card } from '@/components/ui';
@@ -22,6 +22,7 @@ import {
   STATUS_LABELS,
   type ClientBooking,
 } from '@/lib/bookings';
+import { bookingDetailHref } from '@/lib/booking-detail';
 import { canOpenChat } from '@/lib/chat';
 import { useTheme } from '@/lib/theme';
 
@@ -32,11 +33,11 @@ type BookingRowProps = Readonly<{
 }>;
 
 // One booking of the client: the provider, the service, when, the price, the status, and the cancel
-// button while the booking can still be cancelled, or the review button once it is finished.
+// button while the booking can still be cancelled, or the review button once the job is done.
 export function BookingRow({ booking, onCancel }: BookingRowProps) {
   const { colors, typography, spacing } = useTheme();
-  const price = priceRange(booking);
   const router = useRouter();
+  const price = priceRange(booking);
   const [cancelling, setCancelling] = useState(false);
 
   const confirmCancel = () => {
@@ -55,8 +56,15 @@ export function BookingRow({ booking, onCancel }: BookingRowProps) {
 
   return (
     <Card size="sm" style={{ marginBottom: spacing.md }} testID={`booking-${booking.id}`}>
-      {/* One reading for the booking itself; the button below is a separate stop. */}
-      <View accessible accessibilityLabel={bookingSpoken(booking)} style={{ gap: spacing.xs }}>
+      {/* One reading for the booking itself, and one tap to open its detail; the button below is a
+          separate stop. */}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${bookingSpoken(booking)}. Voir le détail`}
+        onPress={() => router.push(bookingDetailHref(booking.id))}
+        style={{ gap: spacing.xs }}
+        testID={`open-${booking.id}`}
+      >
         <Text style={[typography.bodyStrong, { color: colors.text }]} numberOfLines={2}>
           {booking.provider.name}
         </Text>
@@ -83,7 +91,7 @@ export function BookingRow({ booking, onCancel }: BookingRowProps) {
             <Text style={[typography.bodyStrong, { color: colors.accentText }]}>{price}</Text>
           ) : null}
         </View>
-      </View>
+      </Pressable>
       {canOpenChat(booking) ? (
         <MessageButton
           bookingId={booking.id}
@@ -106,10 +114,10 @@ export function BookingRow({ booking, onCancel }: BookingRowProps) {
       {canReview(booking) ? (
         <Button
           label={REVIEW_LABEL}
-          variant="secondary"
+          accessibilityLabel={reviewAccessibilityLabel(booking)}
+          variant="primary"
           size="sm"
           icon="star"
-          accessibilityLabel={reviewAccessibilityLabel(booking)}
           onPress={() => router.push(reviewHref(booking.id))}
           style={{ marginTop: spacing.md }}
           testID={`review-${booking.id}`}

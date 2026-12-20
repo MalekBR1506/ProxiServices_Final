@@ -1,5 +1,7 @@
 import {
   bookingCounters,
+  canStartJob,
+  START_TOO_EARLY_HINT,
   counterStats,
   jobBody,
   jobErrorMessage,
@@ -185,7 +187,30 @@ describe('bookingCounters', () => {
     expect(counterStats({ pending: 1, active: 2, completedThisMonth: 3 })).toEqual([
       { value: '1', label: 'En attente' },
       { value: '2', label: 'En cours' },
-      { value: '3', label: 'Terminées ce mois-ci' },
+      { value: '3', label: 'Ce mois-ci' },
     ]);
+  });
+});
+
+describe('canStartJob', () => {
+  // 22 December, 09:00 in Tunisia.
+  const visit = { scheduledAt: '2026-12-22T08:00:00.000Z' };
+
+  it('refuses to start before the day of the visit', () => {
+    expect(canStartJob(visit, new Date('2026-12-18T10:00:00.000Z'))).toBe(false);
+    expect(canStartJob(visit, new Date('2026-12-21T22:59:59.000Z'))).toBe(false);
+  });
+
+  it('allows it from 00:00 Tunisia time on that day, and after', () => {
+    expect(canStartJob(visit, new Date('2026-12-21T23:00:00.000Z'))).toBe(true);
+    expect(canStartJob(visit, new Date('2026-12-23T12:00:00.000Z'))).toBe(true);
+  });
+
+  it('refuses an unreadable date', () => {
+    expect(canStartJob({ scheduledAt: 'soon' })).toBe(false);
+  });
+
+  it('has a text for the refusal of the server', () => {
+    expect(jobErrorMessage('BOOKING_TOO_EARLY')).toBe(START_TOO_EARLY_HINT);
   });
 });
