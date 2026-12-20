@@ -3,6 +3,7 @@ import { useRouter } from 'expo-router';
 import { I18nManager, Text, View } from 'react-native';
 
 import { Card } from '@/components/ui';
+import { useAppLocale } from '@/lib/locale';
 import { useTheme } from '@/lib/theme';
 
 import { getSettingsStrings } from './settingsStrings';
@@ -12,7 +13,8 @@ import { getSettingsStrings } from './settingsStrings';
 export function NotificationSettingsRow() {
   const router = useRouter();
   const { colors, typography, spacing } = useTheme();
-  const strings = getSettingsStrings();
+  const locale = useAppLocale();
+  const strings = getSettingsStrings(locale);
 
   return (
     <Card

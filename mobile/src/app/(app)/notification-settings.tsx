@@ -6,6 +6,7 @@ import { SETTING_KEYS } from '@/components/notifications/settings';
 import { getSettingsStrings } from '@/components/notifications/settingsStrings';
 import { useNotificationSettings } from '@/components/notifications/useNotificationSettings';
 import { Card, ErrorState, LoadingState, Screen, useToast } from '@/components/ui';
+import { useAppLocale } from '@/lib/locale';
 import { minTouchTarget, useTheme } from '@/lib/theme';
 
 // "Notifications": the switches of the logged-in user, opened from Profil. A whole row is the switch.
@@ -13,7 +14,8 @@ export default function NotificationSettingsScreen() {
   const router = useRouter();
   const toast = useToast();
   const { colors, typography, spacing, radius } = useTheme();
-  const strings = getSettingsStrings();
+  const locale = useAppLocale();
+  const strings = getSettingsStrings(locale);
   const { settings, error, loading, refresh, saving, change } = useNotificationSettings();
 
   const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'));
