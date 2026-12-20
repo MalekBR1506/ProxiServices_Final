@@ -279,6 +279,6 @@ describe('the slots that are taken', () => {
   });
 
   it('asks the slots of one provider and one day', () => {
-    expect(takenPath('p 1', '2026-12-24')).toBe('/api/providers/p%201/slots?day=2026-12-24');
+    expect(takenPath('p 1', '2026-12-24')).toBe('/api/providers/p%201/taken-slots?day=2026-12-24');
   });
 });

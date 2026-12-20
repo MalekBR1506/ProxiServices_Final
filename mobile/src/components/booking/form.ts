@@ -75,10 +75,10 @@ export function isSelectableDay(day: string, now: Date): boolean {
   return slotsFor(day, now).length > 0;
 }
 
-// The slots that somebody already booked, from GET /api/providers/{id}/slots. They are shown, but
+// The slots that somebody already booked, from GET /api/providers/{id}/taken-slots. They are shown, but
 // can not be chosen.
 export function takenPath(providerId: string, day: string): string {
-  return `/api/providers/${encodeURIComponent(providerId)}/slots?day=${day}`;
+  return `/api/providers/${encodeURIComponent(providerId)}/taken-slots?day=${day}`;
 }
 
 export function isTaken(day: string, time: Time, taken: readonly string[]): boolean {

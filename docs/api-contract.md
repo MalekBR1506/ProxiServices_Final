@@ -211,11 +211,11 @@ a token that was signed before.
 
 ## Taken slots
 
-| Method | Path                        | Who can call it   |
-| ------ | --------------------------- | ----------------- |
-| `GET`  | `/api/providers/{id}/slots` | Anyone (no login) |
+| Method | Path                              | Who can call it   |
+| ------ | --------------------------------- | ----------------- |
+| `GET`  | `/api/providers/{id}/taken-slots` | Anyone (no login) |
 
-`GET /api/providers/{id}/slots?day=2026-12-24` gives the times of that day (in Tunisia time) that
+`GET /api/providers/{id}/taken-slots?day=2026-12-24` gives the times of that day (in Tunisia time) that
 are already booked, so that the app does not offer them. A time is taken by a `PENDING`, `ACCEPTED`
 or `IN_PROGRESS` booking. The answer never says who booked.
 

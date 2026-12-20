@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { GET } from '@/app/api/providers/[id]/slots/route';
+import { GET } from '@/app/api/providers/[id]/taken-slots/route';
 
 const prismaMock = vi.hoisted(() => ({
   providerProfile: { findFirst: vi.fn() },
@@ -9,7 +9,7 @@ const prismaMock = vi.hoisted(() => ({
 vi.mock('@/lib/prisma', () => ({ prisma: prismaMock }));
 
 const get = (query: string, id = 'profile-1') =>
-  GET(new Request(`http://localhost/api/providers/${id}/slots${query}`), {
+  GET(new Request(`http://localhost/api/providers/${id}/taken-slots${query}`), {
     params: Promise.resolve({ id }),
   });
 
@@ -18,7 +18,7 @@ beforeEach(() => {
   prismaMock.booking.findMany.mockReset().mockResolvedValue([]);
 });
 
-describe('GET /api/providers/[id]/slots', () => {
+describe('GET /api/providers/[id]/taken-slots', () => {
   it('gives the booked times of the day, and nothing about who booked', async () => {
     prismaMock.booking.findMany.mockResolvedValue([
       { scheduledAt: new Date('2026-12-24T08:00:00.000Z') },
