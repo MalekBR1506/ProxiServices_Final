@@ -145,12 +145,17 @@ export default function ForgotPasswordScreen() {
             label={resendLabel}
             variant="ghost"
             loading={form.resending}
-            disabled={form.secondsLeft > 0}
+            disabled={form.secondsLeft > 0 || form.busy}
             onPress={form.resend}
           />
         ) : null}
         {form.step === 'code' ? (
-          <Button label={resetStrings.changeEmail} variant="ghost" onPress={form.changeAddress} />
+          <Button
+            label={resetStrings.changeEmail}
+            variant="ghost"
+            disabled={form.busy}
+            onPress={form.changeAddress}
+          />
         ) : null}
       </View>
     </Screen>

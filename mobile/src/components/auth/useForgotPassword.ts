@@ -7,6 +7,7 @@ import { useAuth } from '@/lib/auth';
 
 import { markCodeSent } from './code-timer';
 import {
+  checkResetCodeRequest,
   confirmError,
   describeResetFailure,
   forgotPasswordRequest,
@@ -116,12 +117,21 @@ export function useForgotPassword() {
     }
   };
 
-  const submitCode = () => {
+  const submitCode = async () => {
     if (!isCodeComplete(code)) {
       setFieldError(resetStrings.incomplete);
       return;
     }
-    goTo('password');
+    setBusy(true);
+    try {
+      // A wrong code is refused here, before the user types a new password.
+      await checkResetCodeRequest(email, code);
+      goTo('password');
+    } catch (error) {
+      fail(error);
+    } finally {
+      setBusy(false);
+    }
   };
 
   const submitPassword = async () => {
@@ -149,7 +159,7 @@ export function useForgotPassword() {
     Keyboard.dismiss();
     clearMessages();
     if (step === 'email') void submitEmail();
-    else if (step === 'code') submitCode();
+    else if (step === 'code') void submitCode();
     else void submitPassword();
   };
 

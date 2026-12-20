@@ -4,9 +4,8 @@ import { isUser } from '@/lib/session';
 import type { AuthAnswer } from './requests';
 import { authErrors, authRequestErrors, passwordFieldStrings, resetStrings } from './strings';
 
-// Forgot password (docs/api-contract.md, "Forgot password" and "Reset password"): the email gets a
-// 6-digit code, then the code and the new password are sent together. No route checks the code alone,
-// so a wrong code is only known when the new password is sent.
+// Forgot password (docs/api-contract.md, "Forgot password", "Check reset code" and "Reset password"):
+// the email gets a 6-digit code, the code is checked, then it is sent with the new password.
 
 // The app waits this long before it offers "Renvoyer le code" (the server also limits it: 5 requests
 // in 15 minutes).
@@ -34,6 +33,11 @@ export function secondsUntil(deadline: number, now: number): number {
 export async function forgotPasswordRequest(email: string): Promise<void> {
   // French until the app has its languages (R9).
   await api.post('/api/auth/forgot-password', { email: email.trim(), language: 'fr' });
+}
+
+// Throws INVALID_CODE for a wrong or expired code. The code stays usable for the reset.
+export async function checkResetCodeRequest(email: string, code: string): Promise<void> {
+  await api.post('/api/auth/check-reset-code', { email: email.trim(), code });
 }
 
 export async function resetPasswordRequest(

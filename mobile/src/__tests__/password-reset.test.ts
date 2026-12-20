@@ -1,4 +1,5 @@
 import {
+  checkResetCodeRequest,
   describeResetFailure,
   forgotPasswordRequest,
   previousStep,
@@ -33,6 +34,17 @@ describe('the requests', () => {
     expect(post).toHaveBeenCalledWith('/api/auth/forgot-password', {
       email: 'client@proxiservice.tn',
       language: 'fr',
+    });
+  });
+
+  it('checks a code with the trimmed email', async () => {
+    const post = jest.spyOn(api, 'post').mockResolvedValue({ valid: true });
+
+    await checkResetCodeRequest(' client@proxiservice.tn ', '048213');
+
+    expect(post).toHaveBeenCalledWith('/api/auth/check-reset-code', {
+      email: 'client@proxiservice.tn',
+      code: '048213',
     });
   });
 
