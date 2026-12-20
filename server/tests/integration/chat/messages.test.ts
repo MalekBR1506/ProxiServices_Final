@@ -1,5 +1,6 @@
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 
+import { POST as markRead } from '@/app/api/bookings/[id]/messages/read/route';
 import { GET, POST } from '@/app/api/bookings/[id]/messages/route';
 import { signToken } from '@/lib/auth/session';
 import { prisma } from '@/lib/prisma';
@@ -85,6 +86,32 @@ describe('booking messages (real database)', () => {
     expect((await read(outsiderToken, booking.id)).status).toBe(404);
     expect((await send(outsiderToken, booking.id, 'intrus')).status).toBe(404);
     expect(await prisma.bookingMessage.count()).toBe(2);
+  });
+
+  it('tells the sender which of their messages was read last, and when', async () => {
+    const { booking, clientToken, providerToken } = await world();
+    const first = (await (await send(clientToken, booking.id, 'Bonjour')).json()).message;
+    const second = (await (await send(clientToken, booking.id, 'Vous êtes là ?')).json()).message;
+    const open = (token: string) => markRead(request(token, booking.id), context(booking.id));
+    const lastSeen = async (token: string, query = '') =>
+      (await (await read(token, booking.id, query)).json()).lastSeen;
+
+    // Opening your own chat does not make your messages seen.
+    await open(clientToken);
+    expect(await lastSeen(clientToken)).toBeNull();
+
+    await open(providerToken);
+
+    const saved = await prisma.bookingMessage.findUniqueOrThrow({ where: { id: second.id } });
+    const seen = { id: second.id, readAt: saved.readAt?.toISOString() };
+    expect(await lastSeen(clientToken)).toEqual(seen);
+    // Also when the app asks only for what is newer than a message it has.
+    expect(await lastSeen(clientToken, `?after=${first.id}`)).toEqual(seen);
+    // The provider wrote nothing.
+    expect(await lastSeen(providerToken)).toBeNull();
+
+    await send(clientToken, booking.id, 'Merci');
+    expect(await lastSeen(clientToken)).toEqual(seen);
   });
 
   it('refuses a message once the booking is cancelled', async () => {

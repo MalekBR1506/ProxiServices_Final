@@ -51,6 +51,8 @@ vi.mock('@/lib/prisma', () => {
   const bookingMessage = {
     findMany: async ({ where }: { where: { bookingId: string } }) =>
       db.messages.filter((row) => row.bookingId === where.bookingId),
+    // The list asks for the last message the caller knows to be read: none here.
+    findFirst: async () => null,
     create: async ({ data }: { data: Pick<MessageRow, 'bookingId' | 'senderId' | 'text'> }) => {
       const row = { id: `new-${db.messages.length}`, createdAt: new Date(), readAt: null, ...data };
       db.messages.push(row);

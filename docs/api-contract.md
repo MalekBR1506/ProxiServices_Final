@@ -933,9 +933,13 @@ in any status, so the history stays after the booking is cancelled or completed.
 
 `GET /api/bookings/{id}/messages?after=<message id>`
 
-Success: `200` with `{ "items": [...], "canSend": true }`, **oldest first**. Without `after` the answer
+Success: `200` with `{ "items": [...], "canSend": true, "lastSeen": null }`, **oldest first**. Without `after` the answer
 holds the latest 200 messages. With `after` (the id of the last message the app has) it holds only the
 newer ones. `canSend` says if a message can be sent now.
+
+`lastSeen` is the latest message **of the caller** that the other party has read, as
+`{ "id": "<message id>", "readAt": "2026-12-20T13:32:00.000Z" }`, or `null` when none was read yet. It
+does not depend on `after`, so the app learns that an older message has been read since.
 
 | Error                  | When                                              |
 | ---------------------- | ------------------------------------------------- |

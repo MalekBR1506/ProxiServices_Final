@@ -14,7 +14,7 @@ import { createMessageSchema, listMessagesQuerySchema } from '@/lib/validation/m
 
 type Context = { params: Promise<{ id: string }> };
 
-// Answers 200 { items, canSend }, oldest first; ?after=<message id> for the newer ones only.
+// Answers 200 { items, canSend, lastSeen }, oldest first; ?after=<message id> for the newer ones only.
 export async function GET(request: Request, context: Context) {
   const auth = await requireRole(request, 'CLIENT', 'PROVIDER');
   if (auth instanceof Response) return auth;
@@ -34,7 +34,10 @@ export async function GET(request: Request, context: Context) {
     case 'unknown-after':
       return withNoStore(validationErrorResponse({ after: 'Must be a message of this booking' }));
     case 'found':
-      return authJson({ items: result.items, canSend: result.canSend }, 200);
+      return authJson(
+        { items: result.items, canSend: result.canSend, lastSeen: result.lastSeen },
+        200,
+      );
   }
 }
 
