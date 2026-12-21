@@ -518,3 +518,64 @@ describe('PUT /api/provider/profile: errors', () => {
     expect(prismaMock.providerProfile.update).not.toHaveBeenCalled();
   });
 });
+
+describe('PUT /api/provider/profile: the position, the governorate and the area', () => {
+  it('derives the governorate and the area from the position', async () => {
+    const response = await put({ latitude: 34.745, longitude: 10.755 });
+
+    expect(response.status).toBe(200);
+    expect(profileOf('profile-1')).toMatchObject({
+      latitude: 34.745,
+      longitude: 10.755,
+      governorate: 'SFAX',
+      area: 'Sfax',
+    });
+    const { profile } = await response.json();
+    expect(profile).toMatchObject({ governorate: 'SFAX', area: 'Sfax', delegation: 'Sfax' });
+  });
+
+  it('gives the delegation as the area in Greater Tunis', async () => {
+    await put({ latitude: 36.8791, longitude: 10.3277 });
+
+    expect(profileOf('profile-1')).toMatchObject({ governorate: 'TUNIS', area: 'La Marsa' });
+  });
+
+  it('uses the position, not the old delegation, when both are sent', async () => {
+    await put({ delegation: 'La Marsa', latitude: 33.885, longitude: 10.095 });
+
+    expect(profileOf('profile-1')).toMatchObject({ governorate: 'GABES', area: 'Gabès' });
+  });
+
+  it('never takes a governorate or an area from the body', async () => {
+    await put({ bio: 'ok', governorate: 'SFAX', area: 'Sfax' });
+
+    expect(profileOf('profile-1')).toMatchObject({ governorate: 'BEN_AROUS', area: 'Ben Arous' });
+    expect(Object.keys(prismaMock.providerProfile.update.mock.calls[0][0].data)).toEqual(['bio']);
+  });
+
+  it.each([
+    ['Paris', 48.8566, 2.3522],
+    ['Lampedusa', 35.5, 12.6],
+    ['the point 0, 0', 0, 0],
+  ])(
+    'answers 400 OUTSIDE_TUNISIA for %s, and changes nothing',
+    async (_name, latitude, longitude) => {
+      const response = await put({ bio: 'Nouvelle bio', latitude, longitude });
+
+      expect(response.status).toBe(400);
+      expect(response.headers.get('Cache-Control')).toBe('no-store');
+      expect(await response.json()).toEqual({
+        error: { code: 'OUTSIDE_TUNISIA', message: 'This position is outside Tunisia.' },
+      });
+      expect(prismaMock.providerProfile.update).not.toHaveBeenCalled();
+      expect(profileOf('profile-1').bio).toBe('Plombier depuis 10 ans.');
+    },
+  );
+
+  it('checks the coordinates first: a latitude of 95 is a VALIDATION_ERROR, not OUTSIDE_TUNISIA', async () => {
+    const response = await put({ latitude: 95, longitude: 10 });
+
+    expect(response.status).toBe(400);
+    expect((await response.json()).error.code).toBe('VALIDATION_ERROR');
+  });
+});
