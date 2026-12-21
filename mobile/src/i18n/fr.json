@@ -228,6 +228,25 @@
         "notFound": "Cet artisan n'existe plus. La liste est actualisée.",
         "forbidden": "Seul un administrateur peut faire cette action."
       }
+    },
+    "search": {
+      "label": "Rechercher",
+      "providersPlaceholder": "Nom, e-mail, téléphone, délégation, métier",
+      "reportsPlaceholder": "Nom, description, n° de réservation",
+      "trade": "Métier",
+      "allTrades": "Tous les métiers",
+      "reason": "Motif",
+      "allReasons": "Tous les motifs",
+      "reasons": {
+        "NO_SHOW": "Absence au rendez-vous",
+        "QUALITY": "Travail mal fait ou non terminé",
+        "PRICE": "Prix différent du devis",
+        "BEHAVIOUR": "Comportement inapproprié",
+        "OTHER": "Autre problème"
+      },
+      "noResult": "Aucun résultat",
+      "noResultText": "Essayez un autre mot ou enlevez le filtre.",
+      "clear": "Effacer la recherche"
     }
   },
   "units": {

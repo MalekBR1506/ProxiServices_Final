@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, FlatList, RefreshControl, Text, View } from 'react-native';
 
+import { ListSearch } from '@/components/admin/ListSearch';
 import { ProviderAdminRow } from '@/components/admin/ProviderAdminRow';
 import { useAdminProviders } from '@/components/admin/useAdminProviders';
 import { useTabBarClearance } from '@/components/navigation/FloatingTabBar';
@@ -23,11 +24,15 @@ import {
   type ProviderAction,
   type ProviderStatus,
 } from '@/lib/admin-providers';
+import { ALL, filterProviders, isFiltering, tradeOptions } from '@/lib/admin-search';
+import { currentLanguage } from '@/lib/format';
 import { useTheme } from '@/lib/theme';
 
 // Artisans tab of an admin: the providers of one status (GET /api/admin/providers), chosen with the
 // segmented control, newest account first. Approve and suspend ask for a confirmation, then call
-// PATCH /api/admin/providers/{id}; the row leaves the list at once when its status changes.
+// PATCH /api/admin/providers/{id}; the row leaves the list at once when its status changes. A search
+// field (name, e-mail, phone, delegation, trade) and a trade filter narrow the list; while they are on,
+// every page of the status is loaded, so no provider is missed.
 export default function ProvidersScreen() {
   const { t } = useTranslation();
   const { colors, typography, spacing } = useTheme();
@@ -35,7 +40,26 @@ export default function ProvidersScreen() {
   const toast = useToast();
   const [filter, setFilter] = useState<ProviderStatus>('PENDING');
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
+  const [trade, setTrade] = useState<string>(ALL);
   const providers = useAdminProviders(filter);
+  const filtering = isFiltering(query, trade);
+  const rows = filterProviders(providers.items, query, trade);
+
+  // A search or a filter looks at every provider of the status: the pages that are left are loaded, one
+  // after the other (loadMore does nothing while a page is on its way or after a failure).
+  const { status, loadingMore, failed, items, total, loadMore } = providers;
+  useEffect(() => {
+    if (
+      filtering &&
+      status === 'ready' &&
+      !loadingMore &&
+      failed === null &&
+      items.length < total
+    ) {
+      void loadMore();
+    }
+  }, [filtering, status, loadingMore, failed, items.length, total, loadMore]);
 
   const send = async (provider: AdminProvider, action: ProviderAction) => {
     const key = actionKey(action, provider.status);
@@ -85,6 +109,16 @@ export default function ProvidersScreen() {
         onChange={setFilter}
         accessibilityLabel={t('admin.providers.filterLabel')}
       />
+      <ListSearch
+        query={query}
+        onQueryChange={setQuery}
+        placeholder={t('admin.search.providersPlaceholder')}
+        filterLabel={t('admin.search.trade')}
+        allLabel={t('admin.search.allTrades')}
+        options={tradeOptions(providers.items, currentLanguage())}
+        value={trade}
+        onValueChange={setTrade}
+      />
     </View>
   );
 
@@ -93,6 +127,19 @@ export default function ProvidersScreen() {
     empty = <LoadingState variant="skeleton" rows={4} label={t('admin.providers.loading')} />;
   } else if (providers.status === 'error') {
     empty = <ErrorState code={providers.errorCode} onRetry={providers.retry} />;
+  } else if (filtering && providers.items.length > 0) {
+    empty = (
+      <EmptyState
+        icon="search"
+        title={t('admin.search.noResult')}
+        message={t('admin.search.noResultText')}
+        actionLabel={t('admin.search.clear')}
+        onAction={() => {
+          setQuery('');
+          setTrade(ALL);
+        }}
+      />
+    );
   } else {
     empty = (
       <EmptyState
@@ -113,7 +160,8 @@ export default function ProvidersScreen() {
   return (
     <Screen scroll={false} contentStyle={{ flex: 1, paddingBottom: 0 }}>
       <FlatList
-        data={providers.status === 'ready' ? providers.items : []}
+        data={providers.status === 'ready' ? rows : []}
+        keyboardShouldPersistTaps="handled"
         keyExtractor={(item) => item.id}
         renderItem={({ item }) => (
           <ProviderAdminRow provider={item} busy={busyId === item.id} onAction={confirm} />

@@ -228,6 +228,25 @@
         "notFound": "This provider no longer exists. The list is refreshed.",
         "forbidden": "Only an admin can do this."
       }
+    },
+    "search": {
+      "label": "Search",
+      "providersPlaceholder": "Name, e-mail, phone, delegation, trade",
+      "reportsPlaceholder": "Name, description, booking number",
+      "trade": "Trade",
+      "allTrades": "All trades",
+      "reason": "Reason",
+      "allReasons": "All reasons",
+      "reasons": {
+        "NO_SHOW": "Did not come to the appointment",
+        "QUALITY": "Poor or unfinished work",
+        "PRICE": "Price different from the quote",
+        "BEHAVIOUR": "Inappropriate behaviour",
+        "OTHER": "Other problem"
+      },
+      "noResult": "No result",
+      "noResultText": "Try another word or remove the filter.",
+      "clear": "Clear the search"
     }
   },
   "units": {
