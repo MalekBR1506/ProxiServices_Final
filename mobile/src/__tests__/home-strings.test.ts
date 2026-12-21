@@ -42,6 +42,16 @@ describe.each([
   });
 });
 
+describe('the trust section', () => {
+  it.each(locales)('shows no number in %s: the app has no real figure to show', (locale) => {
+    const { trustTitle, trustLead, trustIdentity, trustReviews, trustPrice } =
+      homeStringsByLocale[locale];
+    for (const text of [trustTitle, trustLead, trustIdentity, trustReviews, trustPrice]) {
+      expect(text).not.toMatch(/[0-9\u0660-\u0669]/);
+    }
+  });
+});
+
 describe('the home texts', () => {
   it('Arabic texts are written in Arabic letters', () => {
     const { greeting, trustTitle } = homeStringsByLocale.ar;

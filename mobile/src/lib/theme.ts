@@ -512,11 +512,10 @@ export const home = {
     statsMarginTop: 22,
     statsPaddingTop: 16,
     divider: 'rgba(239,232,220,0.15)',
-    numberSize: 28,
-    // Count-up (design-system.md, 6): 1.2 s with `ease`, once, when the numbers come into view.
-    countUpDuration: 1200,
-    // The numbers start counting when this many points of the section are on screen.
-    revealOffset: 120,
+    // The three promises under the lead: a round icon and a sentence, one under the other.
+    pointGap: 16,
+    pointIconBox: 40,
+    pointIconSize: 20,
   },
 } as const;
 
