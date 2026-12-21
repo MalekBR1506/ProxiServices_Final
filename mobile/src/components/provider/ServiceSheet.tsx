@@ -1,13 +1,16 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Keyboard, Platform, ScrollView, View } from 'react-native';
 
 import { FormError } from '@/components/auth/FormError';
 import { Button, Select, Sheet, TextField } from '@/components/ui';
+import { textsWith } from '@/i18n/live';
+import { useAppLocale } from '@/lib/locale';
 import { useTheme } from '@/lib/theme';
 
 import type { ProfileCategory } from './profile';
 import { categoryLabel } from './profile';
-import { serviceStrings, type ProviderService } from './services';
+import { serviceKeys, type ProviderService } from './services';
 import { useServiceForm } from './useServiceForm';
 
 // The height of the keyboard while it is open, so the sheet can leave room for it.
@@ -43,12 +46,14 @@ export function ServiceSheet({
   onClose: () => void;
   onSaved: (saved: ProviderService, created: boolean) => void;
 }>) {
+  const { t } = useTranslation();
+  const serviceTexts = textsWith(t, serviceKeys);
   return (
     <Sheet
       visible={visible}
       onClose={onClose}
-      title={service ? serviceStrings.editTitle : serviceStrings.addTitle}
-      closeLabel={serviceStrings.close}
+      title={service ? serviceTexts.editTitle : serviceTexts.addTitle}
+      closeLabel={serviceTexts.close}
     >
       <ServiceForm
         key={openId}
@@ -72,13 +77,16 @@ function ServiceForm({
   onCancel: () => void;
   onSaved: (saved: ProviderService, created: boolean) => void;
 }>) {
+  const { t } = useTranslation();
+  const serviceTexts = textsWith(t, serviceKeys);
+  const locale = useAppLocale();
   const { spacing } = useTheme();
   const form = useServiceForm(service, onSaved);
   const keyboardHeight = useKeyboardHeight();
 
   const options = categories.map((category) => ({
     value: category.id,
-    label: categoryLabel(category),
+    label: categoryLabel(category, locale),
   }));
 
   return (
@@ -88,27 +96,27 @@ function ServiceForm({
       contentContainerStyle={{ gap: spacing.lg, paddingBottom: spacing.lg + keyboardHeight }}
     >
       <TextField
-        label={serviceStrings.titleLabel}
-        placeholder={serviceStrings.titlePlaceholder}
+        label={serviceTexts.titleLabel}
+        placeholder={serviceTexts.titlePlaceholder}
         value={form.values.title}
         onChangeText={(text) => form.set('title', text)}
         error={form.errors.title}
         maxLength={120}
       />
       <Select
-        label={serviceStrings.categoryLabel}
+        label={serviceTexts.categoryLabel}
         options={options}
         value={form.values.categoryId}
         onValueChange={(id) => form.set('categoryId', id)}
-        placeholder={serviceStrings.categoryPlaceholder}
-        sheetTitle={serviceStrings.categorySheetTitle}
-        closeLabel={serviceStrings.close}
+        placeholder={serviceTexts.categoryPlaceholder}
+        sheetTitle={serviceTexts.categorySheetTitle}
+        closeLabel={serviceTexts.close}
         error={form.errors.categoryId}
         disabled={categories.length === 0}
       />
       <TextField
-        label={serviceStrings.descriptionLabel}
-        placeholder={serviceStrings.descriptionPlaceholder}
+        label={serviceTexts.descriptionLabel}
+        placeholder={serviceTexts.descriptionPlaceholder}
         value={form.values.description}
         onChangeText={(text) => form.set('description', text)}
         error={form.errors.description}
@@ -116,7 +124,7 @@ function ServiceForm({
       <View style={{ flexDirection: 'row', gap: spacing.md }}>
         <TextField
           containerStyle={{ flex: 1 }}
-          label={serviceStrings.priceMinLabel}
+          label={serviceTexts.priceMinLabel}
           keyboardType="decimal-pad"
           placeholder="40"
           value={form.values.priceMin}
@@ -126,7 +134,7 @@ function ServiceForm({
         />
         <TextField
           containerStyle={{ flex: 1 }}
-          label={serviceStrings.priceMaxLabel}
+          label={serviceTexts.priceMaxLabel}
           keyboardType="decimal-pad"
           placeholder="80"
           value={form.values.priceMax}
@@ -136,7 +144,7 @@ function ServiceForm({
         />
       </View>
       <TextField
-        label={serviceStrings.durationLabel}
+        label={serviceTexts.durationLabel}
         keyboardType="number-pad"
         placeholder="60"
         value={form.values.duration}
@@ -146,9 +154,9 @@ function ServiceForm({
       />
       <View style={{ gap: spacing.md }}>
         <FormError message={form.formError ?? undefined} />
-        <Button label={serviceStrings.save} loading={form.busy} onPress={form.save} />
+        <Button label={serviceTexts.save} loading={form.busy} onPress={form.save} />
         <Button
-          label={serviceStrings.cancel}
+          label={serviceTexts.cancel}
           variant="ghost"
           disabled={form.busy}
           onPress={onCancel}

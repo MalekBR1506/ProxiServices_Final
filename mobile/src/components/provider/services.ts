@@ -1,9 +1,11 @@
+import i18n, { type AppLanguage } from '@/i18n';
+import { liveTexts } from '@/i18n/live';
 import { api, ApiError } from '@/lib/api';
 import { errorMessage } from '@/lib/error-messages';
+import { currentLanguage, formatPrice, formatPriceRange } from '@/lib/format';
 
 // The services of the logged-in provider: /api/provider/services (docs/api-contract.md, "Provider
-// services"). Types, the check of the form, the body, the price texts and the French texts of the
-// errors, without React, so they are tested in __tests__/provider-services.test.ts.
+// services"). Types, the check of the form, the body, the price texts and the texts of the errors, without React, so they are tested in __tests__/provider-services.test.ts.
 
 export type ProviderService = Readonly<{
   id: string;
@@ -24,52 +26,63 @@ export const DESCRIPTION_MAX = 500;
 export const PRICE_MAX = 9_999_999.999;
 export const DURATION_MAX = 2_147_483_647;
 
-export const serviceStrings = {
-  title: 'Mes services',
-  loading: 'Chargement de vos services',
-  errorTitle: 'Services indisponibles',
-  add: 'Ajouter un service',
-  addTitle: 'Nouveau service',
-  editTitle: 'Modifier le service',
-  edit: 'Modifier',
-  remove: 'Supprimer',
-  close: 'Fermer',
-  titleLabel: 'Titre',
-  titlePlaceholder: 'Réparation de fuite',
-  descriptionLabel: 'Description',
-  descriptionPlaceholder: 'Ce que comprend ce service (facultatif).',
-  categoryLabel: 'Métier',
-  categoryPlaceholder: 'Choisir un métier',
-  categorySheetTitle: 'Choisir un métier',
-  priceMinLabel: 'Prix minimum',
-  priceMaxLabel: 'Prix maximum',
-  priceHint: 'En dinars (DT), facultatif.',
-  durationLabel: 'Durée (minutes)',
-  save: 'Enregistrer',
-  cancel: 'Annuler',
-  added: 'Service ajouté.',
-  updated: 'Service modifié.',
-  deleted: 'Service supprimé.',
-  confirmTitle: 'Supprimer ce service ?',
-  confirmMessage: (title: string) =>
-    `« ${title} » sera supprimé. Les réservations déjà faites sont conservées.`,
-  confirmDelete: 'Supprimer',
-  confirmCancel: 'Annuler',
-  titleLength: `Le titre doit avoir entre ${TITLE_MIN} et ${TITLE_MAX} caractères.`,
-  descriptionTooLong: `La description ne peut pas dépasser ${DESCRIPTION_MAX} caractères.`,
-  categoryRequired: 'Choisissez un métier.',
-  categoryUnknown: "Ce métier n'existe plus. Fermez et rouvrez le formulaire.",
-  priceInvalid: 'Saisissez un prix en dinars, avec 3 décimales au plus (par exemple 40 ou 40,5).',
-  pricePositive: 'Le prix doit être supérieur à 0.',
-  priceTooHigh: 'Ce prix est trop élevé.',
-  priceMaxBelowMin: 'Le prix maximum doit être au moins égal au prix minimum.',
-  durationInvalid: 'Saisissez un nombre entier de minutes, supérieur à 0.',
-  notFound: "Ce service n'existe plus. La liste va se recharger.",
-  forbidden: 'Seul un artisan peut gérer ses services.',
-  profileNotFound: 'Votre profil artisan est introuvable. Contactez le support.',
-  noPrice: 'Prix sur demande',
-  categoriesUnavailable: 'Les métiers ne sont pas disponibles. Réessayez.',
+// The keys of the texts in the dictionaries (src/i18n/*.json, group "provider.services"). The
+// components read them with the `t` of useTranslation() (textsWith); the code here and the tests read
+// serviceStrings, which looks up the current language each time.
+export const serviceKeys = {
+  title: 'provider.services.title',
+  loading: 'provider.services.loading',
+  errorTitle: 'provider.services.errorTitle',
+  add: 'provider.services.add',
+  addTitle: 'provider.services.addTitle',
+  editTitle: 'provider.services.editTitle',
+  edit: 'buttons.edit',
+  remove: 'buttons.delete',
+  close: 'buttons.close',
+  titleLabel: 'provider.services.titleLabel',
+  titlePlaceholder: 'provider.services.titlePlaceholder',
+  descriptionLabel: 'provider.services.descriptionLabel',
+  descriptionPlaceholder: 'provider.services.descriptionPlaceholder',
+  categoryLabel: 'provider.services.categoryLabel',
+  categoryPlaceholder: 'provider.services.categoryPlaceholder',
+  categorySheetTitle: 'provider.services.categoryPlaceholder',
+  priceMinLabel: 'provider.services.priceMinLabel',
+  priceMaxLabel: 'provider.services.priceMaxLabel',
+  priceHint: 'provider.services.priceHint',
+  durationLabel: 'provider.services.durationLabel',
+  save: 'buttons.save',
+  cancel: 'buttons.cancel',
+  added: 'provider.services.added',
+  updated: 'provider.services.updated',
+  deleted: 'provider.services.deleted',
+  confirmTitle: 'provider.services.confirmTitle',
+  confirmDelete: 'buttons.delete',
+  confirmCancel: 'buttons.cancel',
+  titleLength: ['provider.services.titleLength', { min: TITLE_MIN, max: TITLE_MAX }],
+  descriptionTooLong: ['provider.services.descriptionTooLong', { max: DESCRIPTION_MAX }],
+  categoryRequired: 'provider.services.categoryRequired',
+  categoryUnknown: 'provider.services.categoryUnknown',
+  priceInvalid: 'provider.services.priceInvalid',
+  pricePositive: 'provider.services.pricePositive',
+  priceTooHigh: 'provider.services.priceTooHigh',
+  priceMaxBelowMin: 'provider.services.priceMaxBelowMin',
+  durationInvalid: 'provider.services.durationInvalid',
+  notFound: 'provider.services.notFound',
+  forbidden: 'provider.services.forbidden',
+  profileNotFound: 'provider.profileNotFound',
+  noPrice: 'provider.services.noPrice',
+  categoriesUnavailable: 'provider.services.categoriesUnavailable',
 } as const;
+
+export const serviceStrings = liveTexts(serviceKeys);
+
+// The text of the confirmation before a service is deleted (the title is the one of the provider).
+export function confirmDeleteMessage(
+  title: string,
+  language: AppLanguage = currentLanguage(),
+): string {
+  return i18n.getFixedT(language)('provider.services.confirmMessage', { title });
+}
 
 // ---------- the answers of the API ----------
 
@@ -200,10 +213,10 @@ function parseDuration(text: string): number | null {
   return value > 0 && value <= DURATION_MAX ? value : null;
 }
 
-const PRICE_TEXT: Record<PriceProblem, string> = {
-  invalid: serviceStrings.priceInvalid,
-  positive: serviceStrings.pricePositive,
-  tooHigh: serviceStrings.priceTooHigh,
+const PRICE_KEY: Record<PriceProblem, 'priceInvalid' | 'pricePositive' | 'priceTooHigh'> = {
+  invalid: 'priceInvalid',
+  positive: 'pricePositive',
+  tooHigh: 'priceTooHigh',
 };
 
 export function validateService(values: ServiceValues): ServiceErrors {
@@ -219,8 +232,8 @@ export function validateService(values: ServiceValues): ServiceErrors {
 
   const min = values.priceMin.trim() === '' ? null : parsePrice(values.priceMin);
   const max = values.priceMax.trim() === '' ? null : parsePrice(values.priceMax);
-  if (min !== null && 'problem' in min) errors.priceMin = PRICE_TEXT[min.problem];
-  if (max !== null && 'problem' in max) errors.priceMax = PRICE_TEXT[max.problem];
+  if (min !== null && 'problem' in min) errors.priceMin = serviceStrings[PRICE_KEY[min.problem]];
+  if (max !== null && 'problem' in max) errors.priceMax = serviceStrings[PRICE_KEY[max.problem]];
   if (min !== null && max !== null && 'value' in min && 'value' in max && min.value > max.value) {
     errors.priceMax = serviceStrings.priceMaxBelowMin;
   }
@@ -254,34 +267,45 @@ export function buildServiceBody(values: ServiceValues): ServiceBody {
 
 // ---------- the texts of the list ----------
 
-// 40 -> "40", 40.5 -> "40,5", 40.25 -> "40,25": French decimal comma, no useless zeros.
-function dinars(value: number): string {
-  return String(value).replace('.', ',');
-}
-
-// The price range of a service: "40 – 80 DT", "À partir de 40 DT", "Jusqu'à 80 DT", "60 DT" (same
-// price twice), or "Prix sur demande" when there is none.
-export function priceRangeText(service: Pick<ProviderService, 'priceMin' | 'priceMax'>): string {
+// The price range of a service in the language asked (a component passes the language of
+// useAppLocale(), so it changes with the picker): "40 – 80 DT", "À partir de 40 DT", "Jusqu'à 80 DT",
+// "60 DT" (same price twice), or "Prix sur demande" when there is none. Numbers and the unit come from
+// lib/format.ts ("80,5 DT" in French, "80.5 DT" in English, "80,5 د.ت" in Arabic).
+export function priceRangeText(
+  service: Pick<ProviderService, 'priceMin' | 'priceMax'>,
+  language: AppLanguage = currentLanguage(),
+): string {
+  const t = i18n.getFixedT(language);
   const { priceMin: min, priceMax: max } = service;
-  if (min === null && max === null) return serviceStrings.noPrice;
-  if (min !== null && max !== null) {
-    return min === max ? `${dinars(min)} DT` : `${dinars(min)} – ${dinars(max)} DT`;
-  }
-  return min !== null ? `À partir de ${dinars(min)} DT` : `Jusqu'à ${dinars(max ?? 0)} DT`;
+  if (min === null && max === null) return t(serviceKeys.noPrice);
+  if (min !== null && max !== null) return formatPriceRange(min, max, language);
+  return min !== null
+    ? t('provider.services.priceFrom', { price: formatPrice(min, language) })
+    : t('provider.services.priceUpTo', { price: formatPrice(max, language) });
 }
 
-export function durationText(service: Pick<ProviderService, 'durationMin'>): string | null {
+// "45 min", "2 h", "1 h 30" (and the same with the Arabic units), or null when there is none.
+export function durationText(
+  service: Pick<ProviderService, 'durationMin'>,
+  language: AppLanguage = currentLanguage(),
+): string | null {
   const minutes = service.durationMin;
   if (minutes === null) return null;
-  if (minutes < 60) return `${minutes} min`;
+  const t = i18n.getFixedT(language);
+  if (minutes < 60) return t('provider.services.durationMinutes', { minutes });
   const hours = Math.floor(minutes / 60);
   const rest = minutes % 60;
-  return rest === 0 ? `${hours} h` : `${hours} h ${String(rest).padStart(2, '0')}`;
+  return rest === 0
+    ? t('provider.services.durationHours', { hours })
+    : t('provider.services.durationHoursMinutes', {
+        hours,
+        minutes: String(rest).padStart(2, '0'),
+      });
 }
 
 // ---------- the errors ----------
 
-// Our French text for a failed list load.
+// Our text for a failed list load.
 export function listErrorMessage(error: unknown): string {
   if (!(error instanceof ApiError)) return errorMessage(undefined);
   if (error.code === 'NOT_FOUND') return serviceStrings.profileNotFound;
@@ -289,7 +313,7 @@ export function listErrorMessage(error: unknown): string {
   return errorMessage(error.code);
 }
 
-// The fields of a 400 of the API turned into our French texts (its messages are English). `form` is a
+// The fields of a 400 of the API turned into our own texts (its messages are English). `form` is a
 // message for the whole form, shown above the button.
 export function describeServiceFailure(error: unknown): {
   fields: ServiceErrors;
