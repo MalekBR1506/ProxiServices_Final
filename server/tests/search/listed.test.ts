@@ -48,7 +48,7 @@ function provider(id: string, status: Status, withService = true) {
   return {
     id,
     bio: null,
-    delegation: 'Ben Arous',
+    area: 'Ben Arous',
     latitude: null,
     longitude: null,
     ratingAvg: 4,

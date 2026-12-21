@@ -25,7 +25,7 @@ function makeProvider(over: Row = {}): Row {
     status: 'APPROVED',
     bio: 'Plombier depuis 10 ans.',
     phone: '+21698765432',
-    delegation: 'Ben Arous',
+    area: 'Ben Arous',
     latitude: 36.7517,
     longitude: 10.2245,
     ratingAvg: 4.67,

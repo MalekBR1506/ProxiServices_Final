@@ -2,6 +2,8 @@ import type { Prisma, ProviderStatus } from '@/app/generated/prisma/client';
 import { prisma } from '@/lib/prisma';
 import type { ProfileUpdateInput, ServiceInput } from '@/lib/validation/provider';
 
+import { findDelegation, GOVERNORATE_CODES } from '../../prisma/data/delegations';
+
 // The provider service layer: everything the provider routes do with the database. The route files
 // (app/api/provider/...) only parse the request, call one of these functions and shape the answer.
 // See docs/api-contract.md, "Provider profile" and "Provider services".
@@ -10,6 +12,16 @@ import type { ProfileUpdateInput, ServiceInput } from '@/lib/validation/provider
 // (`userId`) that comes from the token, never from an id sent by the client, so a provider can only
 // ever read and change their own profile and services.
 
+// The old `delegation` field (one of the 27 delegations of Greater Tunis), still accepted until the
+// apps send a position: it becomes the area and the governorate of the profile. The validation already
+// checked that the name is in the list.
+function delegationFields(name: string) {
+  const delegation = findDelegation(name);
+  return delegation === undefined
+    ? {}
+    : { area: delegation.name, governorate: GOVERNORATE_CODES[delegation.governorate] };
+}
+
 // ---- Profile -------------------------------------------------------------------------------------
 
 // The only fields that are read. The password hash is not in the list, so it can not leave by mistake.
@@ -17,7 +29,7 @@ const profileSelect = {
   id: true,
   bio: true,
   phone: true,
-  delegation: true,
+  area: true,
   latitude: true,
   longitude: true,
   ratingAvg: true,
@@ -60,7 +72,8 @@ function toProfile(row: ProfileRow): ProviderProfileObject {
     name: row.user.name,
     email: row.user.email,
     phone: row.phone,
-    delegation: row.delegation,
+    // The old field, kept for the apps until they read `area`.
+    delegation: row.area ?? '',
     bio: row.bio,
     latitude: row.latitude,
     longitude: row.longitude,
@@ -116,7 +129,7 @@ export async function updateProfile(
     where: { id: current.id },
     data: {
       ...(input.bio !== undefined && { bio: input.bio }),
-      ...(input.delegation !== undefined && { delegation: input.delegation }),
+      ...(input.delegation !== undefined && delegationFields(input.delegation)),
       ...(input.latitude !== undefined && { latitude: input.latitude }),
       ...(input.longitude !== undefined && { longitude: input.longitude }),
       ...(input.phone !== undefined && {

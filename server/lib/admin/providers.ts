@@ -30,7 +30,7 @@ const LOG_ACTIONS = {
 const providerSelect = {
   id: true,
   bio: true,
-  delegation: true,
+  area: true,
   ratingAvg: true,
   ratingCount: true,
   status: true,
@@ -66,7 +66,8 @@ function toAdminProvider(row: ProviderRow): AdminProvider {
     name: row.user.name,
     email: row.user.email,
     phone: row.user.phone,
-    delegation: row.delegation,
+    // The old field, kept for the apps until they read `area`.
+    delegation: row.area ?? '',
     bio: row.bio,
     categories: row.categories,
     servicesCount: row._count.services,

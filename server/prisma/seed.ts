@@ -5,7 +5,7 @@ import { PrismaMariaDb } from '@prisma/adapter-mariadb';
 import bcrypt from 'bcryptjs';
 
 import { PrismaClient, ProviderStatus, Role } from '../app/generated/prisma/client';
-import { delegations } from './data/delegations';
+import { delegations, findDelegation, GOVERNORATE_CODES } from './data/delegations';
 import { createSampleBookings } from './data/sample-bookings';
 import { createSampleProviders, serviceTemplates } from './data/sample-providers';
 
@@ -139,7 +139,8 @@ async function seedDemoAccounts(passwordHash: string, categoryIds: Map<string, s
   const profile = {
     bio: 'Plombier et électricien avec 10 ans d’expérience à Ben Arous et dans le Grand Tunis.',
     phone: '+21698765432',
-    delegation: benArous.name,
+    area: benArous.name,
+    governorate: GOVERNORATE_CODES[benArous.governorate],
     latitude: benArous.latitude,
     longitude: benArous.longitude,
     // The demo data is already validated: a new provider would start PENDING and not be listed.
@@ -180,6 +181,13 @@ async function seedDemoAccounts(passwordHash: string, categoryIds: Map<string, s
   );
 }
 
+// The area and the governorate of a sample provider, from its delegation (one of the list).
+function areaOf(name: string) {
+  const delegation = findDelegation(name);
+  if (!delegation) throw new Error(`Unknown delegation "${name}" in sample providers`);
+  return { area: delegation.name, governorate: GOVERNORATE_CODES[delegation.governorate] };
+}
+
 async function seedSampleProviders(passwordHash: string, categoryIds: Map<string, string>) {
   const providers = createSampleProviders();
   let serviceCount = 0;
@@ -201,7 +209,7 @@ async function seedSampleProviders(passwordHash: string, categoryIds: Map<string
     const profile = {
       bio: sample.bio,
       phone: sample.phone,
-      delegation: sample.delegation,
+      ...areaOf(sample.delegation),
       latitude: sample.latitude,
       longitude: sample.longitude,
       status: ProviderStatus.APPROVED,

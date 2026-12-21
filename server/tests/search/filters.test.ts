@@ -74,17 +74,17 @@ describe('GET /api/providers: category filter', () => {
   });
 });
 
-describe('GET /api/providers: delegation filter', () => {
+describe('GET /api/providers: delegation filter (matches the area)', () => {
   beforeEach(() => {
     findMany.mockImplementation(
       fakeFindMany([
-        createProvider({ id: 'marsa-plumber', delegation: 'La Marsa', categories: ['plumbing'] }),
+        createProvider({ id: 'marsa-plumber', area: 'La Marsa', categories: ['plumbing'] }),
         createProvider({
           id: 'marsa-electrician',
-          delegation: 'La Marsa',
+          area: 'La Marsa',
           categories: ['electricity'],
         }),
-        createProvider({ id: 'ariana', delegation: 'Ariana Ville', categories: ['plumbing'] }),
+        createProvider({ id: 'ariana', area: 'Ariana Ville', categories: ['plumbing'] }),
       ]),
     );
   });
@@ -109,10 +109,10 @@ describe('GET /api/providers: delegation filter', () => {
   it('does not list a provider that is not approved, even in the right delegation', async () => {
     findMany.mockImplementation(
       fakeFindMany([
-        createProvider({ id: 'ok', delegation: 'La Marsa' }),
-        createProvider({ id: 'suspended', delegation: 'La Marsa', status: 'SUSPENDED' }),
-        createProvider({ id: 'pending', delegation: 'La Marsa', status: 'PENDING' }),
-        createProvider({ id: 'no-service', delegation: 'La Marsa', services: [] }),
+        createProvider({ id: 'ok', area: 'La Marsa' }),
+        createProvider({ id: 'suspended', area: 'La Marsa', status: 'SUSPENDED' }),
+        createProvider({ id: 'pending', area: 'La Marsa', status: 'PENDING' }),
+        createProvider({ id: 'no-service', area: 'La Marsa', services: [] }),
       ]),
     );
     const { body } = await search(`?delegation=${encodeURIComponent('La Marsa')}`);

@@ -63,7 +63,13 @@ describe('resetDb', () => {
   it('also removes what hangs on a user (a provider profile) without a foreign key error', async () => {
     const { user } = await createUser({ role: 'PROVIDER' });
     await prisma.providerProfile.create({
-      data: { userId: user.id, bio: 'Plombier', phone: '+21622123456', delegation: 'Tunis' },
+      data: {
+        userId: user.id,
+        bio: 'Plombier',
+        phone: '+21622123456',
+        area: 'Tunis',
+        governorate: 'TUNIS',
+      },
     });
 
     await resetDb();

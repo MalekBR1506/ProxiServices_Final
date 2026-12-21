@@ -44,7 +44,7 @@ const db = vi.hoisted(() => ({ users: [] as Record<string, unknown>[] }));
 const PROFILE = {
   id: 'profile-001',
   bio: 'Bio',
-  delegation: 'Ben Arous',
+  area: 'Ben Arous',
   ratingAvg: 4.5,
   ratingCount: 3,
   status: 'PENDING',

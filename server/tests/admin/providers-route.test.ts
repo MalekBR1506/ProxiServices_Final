@@ -10,7 +10,7 @@ type Profile = {
   id: string;
   status: string;
   bio: string;
-  delegation: string;
+  area: string | null;
   ratingAvg: number;
   ratingCount: number;
   servicesCount: number;
@@ -166,7 +166,7 @@ function makeProfile(number: number, status: string, daysAgo = number): Profile 
     id: `profile-${String(number).padStart(3, '0')}`,
     status,
     bio: `Bio ${number}`,
-    delegation: 'Ben Arous',
+    area: 'Ben Arous',
     ratingAvg: 4.5,
     ratingCount: 3,
     servicesCount: 2,

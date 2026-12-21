@@ -4,7 +4,7 @@
 // applies the `where` of the search to a list of rows.
 //
 //   vi.mock('@/lib/prisma', () => ({ prisma: { providerProfile: { findMany: vi.fn() } } }));
-//   findMany.mockImplementation(fakeFindMany([createProvider({ delegation: 'La Marsa' })]));
+//   findMany.mockImplementation(fakeFindMany([createProvider({ area: 'La Marsa' })]));
 
 export type ProviderStatus = 'PENDING' | 'APPROVED' | 'SUSPENDED';
 
@@ -29,7 +29,7 @@ export type CategoryRow = {
 export type ProviderRow = {
   id: string;
   bio: string | null;
-  delegation: string;
+  area: string | null;
   latitude: number | null;
   longitude: number | null;
   ratingAvg: number;
@@ -77,7 +77,8 @@ export function createCategory(slug: string): CategoryRow {
 export type CreateProviderOptions = Readonly<{
   id?: string;
   name?: string;
-  delegation?: string;
+  /** The display name of the area ('Ben Arous' by default). */
+  area?: string | null;
   lat?: number | null;
   lng?: number | null;
   /** Category slugs. */
@@ -95,7 +96,7 @@ export function createProvider(options: CreateProviderOptions = {}): ProviderRow
   return {
     id,
     bio: null,
-    delegation: options.delegation ?? 'Ben Arous',
+    area: options.area === undefined ? 'Ben Arous' : options.area,
     latitude: options.lat ?? null,
     longitude: options.lng ?? null,
     ratingAvg: options.rating ?? 4,
@@ -110,9 +111,9 @@ export function createProvider(options: CreateProviderOptions = {}): ProviderRow
 type Range = { gte?: number; lte?: number };
 
 // The keys of the search that this fake understands: status, services.some, categories.some.slug,
-// delegation and the latitude / longitude range of the radius. A key it does not know makes the
+// area and the latitude / longitude range of the radius. A key it does not know makes the
 // test fail, so a query that builds a filter nobody tested is noticed.
-const KNOWN = ['status', 'services', 'categories', 'delegation', 'latitude', 'longitude'];
+const KNOWN = ['status', 'services', 'categories', 'area', 'latitude', 'longitude'];
 
 function inRange(value: number | null, range: Range): boolean {
   if (value === null) return false;
@@ -132,7 +133,7 @@ export function matchesWhere(provider: ProviderRow, where: Record<string, unknow
     const slug = (where.categories as { some: { slug: string } }).some.slug;
     if (!provider.categories.some((category) => category.slug === slug)) return false;
   }
-  if (where.delegation !== undefined && provider.delegation !== where.delegation) return false;
+  if (where.area !== undefined && provider.area !== where.area) return false;
   if (where.latitude !== undefined && !inRange(provider.latitude, where.latitude as Range)) {
     return false;
   }

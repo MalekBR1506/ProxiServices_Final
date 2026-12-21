@@ -13,7 +13,8 @@ type Profile = {
   userId: string;
   bio: string;
   phone: string;
-  delegation: string;
+  area: string | null;
+  governorate: string | null;
   latitude: number | null;
   longitude: number | null;
   ratingAvg: number;
@@ -60,7 +61,16 @@ function shape(profile: Profile, select: Record<string, unknown>): Row {
 }
 
 // The fields of the profile that the route may write: anything else makes the fake throw.
-const WRITABLE = ['bio', 'delegation', 'latitude', 'longitude', 'phone', 'user', 'categories'];
+const WRITABLE = [
+  'bio',
+  'area',
+  'governorate',
+  'latitude',
+  'longitude',
+  'phone',
+  'user',
+  'categories',
+];
 
 const prismaMock = vi.hoisted(() => ({
   user: { findUnique: vi.fn() },
@@ -77,7 +87,8 @@ function makeProfile(over: Partial<Profile> = {}): Profile {
     userId: 'provider-1',
     bio: 'Plombier depuis 10 ans.',
     phone: '+21698765432',
-    delegation: 'Ben Arous',
+    area: 'Ben Arous',
+    governorate: 'BEN_AROUS',
     latitude: 36.7517,
     longitude: 10.2245,
     ratingAvg: 4.8,
@@ -126,7 +137,8 @@ beforeEach(() => {
       userId: 'provider-2',
       bio: 'Électricienne.',
       phone: '+21620000004',
-      delegation: 'La Marsa',
+      area: 'La Marsa',
+      governorate: 'TUNIS',
       categoryIds: ['cat-electricity'],
     }),
   ];
@@ -194,7 +206,7 @@ beforeEach(() => {
     const forbidden = Object.keys(data).filter((key) => !WRITABLE.includes(key));
     if (forbidden.length > 0) throw new Error(`a forbidden field was written: ${forbidden}`);
     const profile = profiles().find((candidate) => candidate.id === where.id) as Profile;
-    for (const key of ['bio', 'delegation', 'latitude', 'longitude', 'phone'] as const) {
+    for (const key of ['bio', 'area', 'governorate', 'latitude', 'longitude', 'phone'] as const) {
       if (key in data) (profile as unknown as Row)[key] = data[key];
     }
     if (data.user) {
@@ -355,6 +367,8 @@ describe('PUT /api/provider/profile: partial update', () => {
       latitude: 36.8791,
       longitude: 10.3277,
     });
+    // The old delegation field is stored as the area and its governorate.
+    expect(profileOf('profile-1')).toMatchObject({ area: 'La Marsa', governorate: 'TUNIS' });
     // Replaced, not added to, and sorted by French name.
     expect(profile.categories.map((category: Row) => category.id)).toEqual([
       'cat-heating',
@@ -380,7 +394,7 @@ describe('PUT /api/provider/profile: partial update', () => {
     await put({ bio: 'Nouvelle bio', delegation: 'Radès' });
 
     expect(profileOf('profile-2').bio).toBe('Électricienne.');
-    expect(profileOf('profile-2').delegation).toBe('La Marsa');
+    expect(profileOf('profile-2').area).toBe('La Marsa');
   });
 
   it('ignores status, ratingAvg, ratingCount, userId and id: they can never be changed', async () => {
