@@ -155,6 +155,17 @@
         "generic": "تعذّر تحميل السجل."
       },
       "by": "بواسطة {{name}}"
+    },
+    "overview": {
+      "statsTitle": "أهم الأرقام",
+      "loading": "جارٍ تحميل الأرقام",
+      "tiles": {
+        "users": "المستخدمون",
+        "pendingProviders": "حرفيون بانتظار الموافقة",
+        "bookingsThisWeek": "حجوزات هذا الأسبوع",
+        "openReports": "بلاغات مفتوحة"
+      },
+      "toHandle": "للمعالجة"
     }
   },
   "units": {

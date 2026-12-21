@@ -143,6 +143,17 @@
         "generic": "The history could not be loaded."
       },
       "by": "by {{name}}"
+    },
+    "overview": {
+      "statsTitle": "Key figures",
+      "loading": "Loading the figures",
+      "tiles": {
+        "users": "Users",
+        "pendingProviders": "Providers to approve",
+        "bookingsThisWeek": "Bookings this week",
+        "openReports": "Open reports"
+      },
+      "toHandle": "To handle"
     }
   },
   "units": {

@@ -143,6 +143,17 @@
         "generic": "L'historique n'a pas pu être chargé."
       },
       "by": "par {{name}}"
+    },
+    "overview": {
+      "statsTitle": "Chiffres clés",
+      "loading": "Chargement des chiffres",
+      "tiles": {
+        "users": "Utilisateurs",
+        "pendingProviders": "Artisans à valider",
+        "bookingsThisWeek": "Réservations cette semaine",
+        "openReports": "Signalements ouverts"
+      },
+      "toHandle": "À traiter"
     }
   },
   "units": {
