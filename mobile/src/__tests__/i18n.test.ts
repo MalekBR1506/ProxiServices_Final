@@ -94,6 +94,7 @@ describe('the dictionaries', () => {
     );
 
     expect(counted).toEqual([
+      'admin.overview.chart.bookings',
       'admin.providers.services',
       'auth.errors.maxBytes',
       'auth.errors.maxChars',

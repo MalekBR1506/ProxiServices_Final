@@ -153,7 +153,21 @@
         "bookingsThisWeek": "Bookings this week",
         "openReports": "Open reports"
       },
-      "toHandle": "To handle"
+      "toHandle": "To handle",
+      "chart": {
+        "title": "Bookings per week",
+        "empty": "No booking in the last 8 weeks.",
+        "bookings_one": "{{value}} booking",
+        "bookings_other": "{{value}} bookings",
+        "weekOf": "week of {{date}}",
+        "showFigures": "Show the figures",
+        "hideFigures": "Hide the figures",
+        "summary": {
+          "up": "{{title}}, from {{min}} to {{max}}, going up",
+          "down": "{{title}}, from {{min}} to {{max}}, going down",
+          "flat": "{{title}}, from {{min}} to {{max}}, steady"
+        }
+      }
     },
     "providers": {
       "filterLabel": "Provider status",

@@ -153,7 +153,21 @@
         "bookingsThisWeek": "Réservations cette semaine",
         "openReports": "Signalements ouverts"
       },
-      "toHandle": "À traiter"
+      "toHandle": "À traiter",
+      "chart": {
+        "title": "Réservations par semaine",
+        "empty": "Aucune réservation sur les 8 dernières semaines.",
+        "bookings_one": "{{value}} réservation",
+        "bookings_other": "{{value}} réservations",
+        "weekOf": "semaine du {{date}}",
+        "showFigures": "Voir les chiffres",
+        "hideFigures": "Masquer les chiffres",
+        "summary": {
+          "up": "{{title}}, de {{min}} à {{max}}, en hausse",
+          "down": "{{title}}, de {{min}} à {{max}}, en baisse",
+          "flat": "{{title}}, de {{min}} à {{max}}, stable"
+        }
+      }
     },
     "providers": {
       "filterLabel": "Statut des artisans",

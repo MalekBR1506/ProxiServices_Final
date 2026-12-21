@@ -165,7 +165,25 @@
         "bookingsThisWeek": "حجوزات هذا الأسبوع",
         "openReports": "بلاغات مفتوحة"
       },
-      "toHandle": "للمعالجة"
+      "toHandle": "للمعالجة",
+      "chart": {
+        "title": "الحجوزات في الأسبوع",
+        "empty": "لا توجد حجوزات في الأسابيع الثمانية الأخيرة.",
+        "bookings_zero": "{{value}} حجز",
+        "bookings_one": "حجز واحد",
+        "bookings_two": "حجزان",
+        "bookings_few": "{{value}} حجوزات",
+        "bookings_many": "{{value}} حجزًا",
+        "bookings_other": "{{value}} حجز",
+        "weekOf": "أسبوع {{date}}",
+        "showFigures": "عرض الأرقام",
+        "hideFigures": "إخفاء الأرقام",
+        "summary": {
+          "up": "{{title}}، من {{min}} إلى {{max}}، في ارتفاع",
+          "down": "{{title}}، من {{min}} إلى {{max}}، في انخفاض",
+          "flat": "{{title}}، من {{min}} إلى {{max}}، مستقرة"
+        }
+      }
     },
     "providers": {
       "filterLabel": "حالة الحرفيين",
