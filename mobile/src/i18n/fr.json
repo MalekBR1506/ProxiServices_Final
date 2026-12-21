@@ -155,5 +155,30 @@
     "minutesAgo_other": "il y a {{count}} min",
     "hoursAgo_one": "il y a {{count}} h",
     "hoursAgo_other": "il y a {{count}} h"
+  },
+  "account": {
+    "delete": {
+      "title": "Supprimer mon compte",
+      "warning": "Cette action est définitive. Elle ne peut pas être annulée.",
+      "erasedTitle": "Ce qui est effacé",
+      "erasedIdentity": "Votre nom, votre e-mail et votre numéro de téléphone",
+      "erasedBio": "Votre présentation et votre photo",
+      "erasedChatbot": "Vos conversations avec le chatbot",
+      "erasedNotifications": "Vos notifications",
+      "keptTitle": "Ce qui est conservé",
+      "keptBookings": "Vos réservations et vos avis, affichés sous le nom « Utilisateur supprimé »",
+      "alsoTitle": "Aussi",
+      "alsoUpcoming": "Vos réservations à venir (en attente ou acceptées) sont annulées.",
+      "alsoSearch": "Si vous êtes artisan, votre profil n’apparaît plus dans la recherche.",
+      "alsoLogin": "Vous ne pourrez plus vous connecter avec ce compte.",
+      "passwordHelp": "Entrez votre mot de passe pour confirmer.",
+      "passwordRequired": "Entrez votre mot de passe",
+      "passwordWrong": "Mot de passe incorrect",
+      "confirmTitle": "Supprimer définitivement ?",
+      "confirmText": "Votre compte sera supprimé et vous serez déconnecté. Il ne sera pas possible de revenir en arrière.",
+      "confirmSubmit": "Oui, supprimer mon compte",
+      "done": "Votre compte a été supprimé.",
+      "forbidden": "Un compte administrateur ne peut pas être supprimé ici."
+    }
   }
 }

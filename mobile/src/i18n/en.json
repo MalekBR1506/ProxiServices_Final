@@ -155,5 +155,30 @@
     "minutesAgo_other": "{{count}} min ago",
     "hoursAgo_one": "{{count}} h ago",
     "hoursAgo_other": "{{count}} h ago"
+  },
+  "account": {
+    "delete": {
+      "title": "Delete my account",
+      "warning": "This action is permanent. It cannot be undone.",
+      "erasedTitle": "What is erased",
+      "erasedIdentity": "Your name, email and phone number",
+      "erasedBio": "Your bio and your photo",
+      "erasedChatbot": "Your conversations with the chatbot",
+      "erasedNotifications": "Your notifications",
+      "keptTitle": "What is kept",
+      "keptBookings": "Your bookings and reviews, shown under the name “Deleted user”",
+      "alsoTitle": "Also",
+      "alsoUpcoming": "Your upcoming bookings (pending or accepted) are cancelled.",
+      "alsoSearch": "If you are a provider, your profile no longer appears in search.",
+      "alsoLogin": "You will no longer be able to sign in with this account.",
+      "passwordHelp": "Enter your password to confirm.",
+      "passwordRequired": "Enter your password",
+      "passwordWrong": "Incorrect password",
+      "confirmTitle": "Delete for good?",
+      "confirmText": "Your account will be deleted and you will be signed out. This cannot be undone.",
+      "confirmSubmit": "Yes, delete my account",
+      "done": "Your account has been deleted.",
+      "forbidden": "An admin account cannot be deleted here."
+    }
   }
 }

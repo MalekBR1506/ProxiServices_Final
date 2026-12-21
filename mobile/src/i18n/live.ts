@@ -1,7 +1,27 @@
+import type { TFunction } from 'i18next';
+
 import i18n from './index';
 
 // A dictionary key, or a key with the values of its placeholders ({{count}}...).
 type Entry = string | readonly [key: string, values: Record<string, unknown>];
+
+function read(t: TFunction, entry: Entry): string {
+  return typeof entry === 'string' ? t(entry) : t(entry[0], entry[1]);
+}
+
+// The same texts for a React component, read with the `t` of useTranslation():
+//   const { t } = useTranslation();
+//   const s = textsWith(t, deleteKeys);
+// React Compiler keeps a JSX element that only reads a module object (a `liveTexts` one) from the
+// first render, so it would keep the old language. Built from `t`, the texts change with it.
+export function textsWith<const M extends Record<string, Entry>>(
+  t: TFunction,
+  map: M,
+): { [K in keyof M]: string } {
+  const out = {} as { [K in keyof M]: string };
+  for (const name of Object.keys(map) as (keyof M & string)[]) out[name] = read(t, map[name]);
+  return out;
+}
 
 // Texts for code that is not a React component (validation helpers, lib/ messages). Each property
 // reads the current language when it is accessed, so the object keeps its shape (`strings.back`)
