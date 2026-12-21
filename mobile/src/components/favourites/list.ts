@@ -1,24 +1,30 @@
+import { liveTexts } from '@/i18n/live';
 import { api, ApiError } from '@/lib/api';
 import { errorMessage } from '@/lib/error-messages';
 import { PAGE_LIMIT } from '@/lib/favourites';
 import type { ProviderListItem } from '@/components/search/types';
 
 // The "Mes favoris" screen: the providers of GET /api/favourites (docs/api-contract.md, "Favourites"),
-// each one an item of the search. The network call, what the list shows and the French texts, without
+// each one an item of the search. The network call, what the list shows and its texts, without
 // React, so they are tested in __tests__/favourites-list.test.ts.
 
-export const favouritesListStrings = {
-  row: 'Mes favoris',
-  title: 'Mes favoris',
-  back: 'Retour',
-  loading: 'Chargement de vos favoris',
-  errorTitle: 'Favoris indisponibles',
-  emptyTitle: 'Aucun favori pour le moment',
-  emptyMessage: "Touchez le cœur d'un artisan pour le retrouver ici.",
-  emptyAction: 'Chercher un artisan',
-  refreshFailed: "La liste n'a pas pu être actualisée.",
-  forbidden: 'Seul un client a des favoris.',
+// The keys of the texts in the dictionaries (src/i18n/*.json, group "favourites"). The screen reads them
+// with the `t` of useTranslation() (textsWith); the code here and the tests read favouritesListStrings,
+// which looks up the current language each time.
+export const favouritesListKeys = {
+  row: 'favourites.title',
+  title: 'favourites.title',
+  back: 'buttons.back',
+  loading: 'favourites.loading',
+  errorTitle: 'favourites.errorTitle',
+  emptyTitle: 'favourites.emptyTitle',
+  emptyMessage: 'favourites.emptyMessage',
+  emptyAction: 'favourites.emptyAction',
+  refreshFailed: 'states.listRefreshFailed',
+  forbidden: 'favourites.forbidden',
 } as const;
+
+export const favouritesListStrings = liveTexts(favouritesListKeys);
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
@@ -87,7 +93,7 @@ export function visibleFavourites(
   return storeReady ? items.filter((item) => ids.has(item.id)) : [...items];
 }
 
-// Our French text for a failed load: the message of the API is English and for developers.
+// Our text for a failed load: the message of the API is English and for developers.
 export function favouritesErrorMessage(error: unknown): string {
   if (!(error instanceof ApiError)) return errorMessage(undefined);
   if (error.code === 'FORBIDDEN') return favouritesListStrings.forbidden;

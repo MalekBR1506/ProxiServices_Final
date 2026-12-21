@@ -25,7 +25,8 @@
     "close": "Fermer"
   },
   "states": {
-    "loading": "Chargement"
+    "loading": "Chargement",
+    "listRefreshFailed": "La liste n'a pas pu être actualisée."
   },
   "errors": {
     "network": "Impossible de joindre le serveur. Vérifiez votre connexion.",
@@ -180,5 +181,19 @@
       "done": "Votre compte a été supprimé.",
       "forbidden": "Un compte administrateur ne peut pas être supprimé ici."
     }
+  },
+  "favourites": {
+    "title": "Mes favoris",
+    "loading": "Chargement de vos favoris",
+    "errorTitle": "Favoris indisponibles",
+    "emptyTitle": "Aucun favori pour le moment",
+    "emptyMessage": "Touchez le cœur d'un artisan pour le retrouver ici.",
+    "emptyAction": "Chercher un artisan",
+    "forbidden": "Seul un client a des favoris.",
+    "add": "Ajouter {{name}} aux favoris",
+    "remove": "Retirer {{name}} des favoris",
+    "failedAdd": "Impossible d'ajouter ce prestataire aux favoris. Réessayez.",
+    "failedRemove": "Impossible de retirer ce prestataire des favoris. Réessayez.",
+    "notFound": "Ce prestataire n'est plus disponible."
   }
 }

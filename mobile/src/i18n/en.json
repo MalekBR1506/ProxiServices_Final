@@ -25,7 +25,8 @@
     "close": "Close"
   },
   "states": {
-    "loading": "Loading"
+    "loading": "Loading",
+    "listRefreshFailed": "The list could not be refreshed."
   },
   "errors": {
     "network": "Could not reach the server. Check your connection.",
@@ -180,5 +181,19 @@
       "done": "Your account has been deleted.",
       "forbidden": "An admin account cannot be deleted here."
     }
+  },
+  "favourites": {
+    "title": "My favourites",
+    "loading": "Loading your favourites",
+    "errorTitle": "Favourites unavailable",
+    "emptyTitle": "No favourites yet",
+    "emptyMessage": "Tap the heart of a provider to find them here.",
+    "emptyAction": "Find a provider",
+    "forbidden": "Only clients have favourites.",
+    "add": "Add {{name}} to favourites",
+    "remove": "Remove {{name}} from favourites",
+    "failedAdd": "Could not add this provider to your favourites. Try again.",
+    "failedRemove": "Could not remove this provider from your favourites. Try again.",
+    "notFound": "This provider is no longer available."
   }
 }
