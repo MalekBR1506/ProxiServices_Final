@@ -1,10 +1,41 @@
-# Untranslated texts (R29, step 1)
+# Untranslated texts (R29)
 
-Status: a list only. Nothing has been translated yet.
+Status: step 1 made the list. Step 2 translated the texts of Rania's files (see "Progress"). The texts of
+Imen and Malek are still to do.
 
 This file lists the texts a user can see in `mobile/src` that are not in the i18next dictionaries
 (`mobile/src/i18n/{fr,en,ar}.json`), and that would stay in one language when the app is switched to
-another. It was written from `origin/develop` after PR #90 (i18n) and PR #91 (delete account) were merged.
+another. It was written from `origin/develop` after PR #90 (i18n) and PR #91 (delete account) were merged,
+then counted again after step 2. The files of the open PRs #104 (map), #120 (Calendrier) and #121 (admin
+screens) are not in `develop` yet, so they are not in this list.
+
+## Progress
+
+| Step  | Owner    | Files |   Texts | State                                               |
+| ----- | -------- | ----: | ------: | --------------------------------------------------- |
+| 1     | everyone |    29 |     354 | listed                                              |
+| 2     | Rania    |     8 |     130 | done: in `fr.json`, `en.json` and `ar.json`         |
+| 2     | Rania    |     1 | (table) | done: the provider page follows the language picker |
+| later | Imen     |    20 |     219 | to do (section 1)                                   |
+| later | Malek    |     1 |       5 | to do (section 1)                                   |
+
+Done in step 2, with the screens and components that show these texts:
+
+| File                                | Texts |
+| ----------------------------------- | ----: |
+| components/provider/services.ts     |    41 |
+| components/account/strings.ts       |    26 |
+| components/provider/profile-edit.ts |    22 |
+| components/provider/location.ts     |    14 |
+| components/favourites/list.ts       |     9 |
+| components/provider/profile.ts      |     8 |
+| components/provider/refresh.ts      |     5 |
+| lib/favourites.ts                   |     5 |
+
+Also in step 2: the trade names on these screens follow the language (they were always French), the
+service prices use `formatPrice` and `formatPriceRange` from `lib/format.ts`, and the durations have their
+own units per language. What is left in these files is technical: "Unexpected answer of the server" (an
+error for developers, never shown).
 
 ## How it was made
 
@@ -19,19 +50,18 @@ another. It was written from `origin/develop` after PR #90 (i18n) and PR #91 (de
 
 ## Summary
 
-| Group                                                           | Files | Texts | Missing                              | Owner                        |
-| --------------------------------------------------------------- | ----: | ----: | ------------------------------------ | ---------------------------- |
-| French only, outside the dictionaries (section 1)               |    29 |   354 | en, ar                               | Imen 219, Malek 5, Rania 130 |
-| Per-screen tables fr/en/ar, not in the dictionaries (section 2) |     5 |   462 | nothing missing, but outside i18next | Imen 111, Rania 351          |
-| Place names with no Arabic spelling (section 3)                 |     3 |    72 | ar                                   | see section 3                |
-| Developer screen (section 4)                                    |     2 |   120 | not for users                        | none                         |
+| Group                                                           | Files | Texts | Missing                              | Owner               |
+| --------------------------------------------------------------- | ----: | ----: | ------------------------------------ | ------------------- |
+| French only, outside the dictionaries (section 1)               |    21 |   224 | en, ar                               | Imen 219, Malek 5   |
+| Per-screen tables fr/en/ar, not in the dictionaries (section 2) |     5 |   462 | nothing missing, but outside i18next | Imen 111, Rania 351 |
+| Place names with no Arabic spelling (section 3)                 |     3 |    72 | ar                                   | see section 3       |
+| Developer screen (section 4)                                    |     2 |   120 | not for users                        | none                |
 
 ### Count per owner (section 1)
 
 | Owner | Files | Texts |
 | ----- | ----: | ----: |
 | Imen  |    20 |   219 |
-| Rania |     8 |   130 |
 | Malek |     1 |     5 |
 
 ### Files of section 1
@@ -39,27 +69,19 @@ another. It was written from `origin/develop` after PR #90 (i18n) and PR #91 (de
 | File                                             | Kind        | Texts | Owner                   |
 | ------------------------------------------------ | ----------- | ----: | ----------------------- |
 | lib/reports.ts                                   | logic (lib) |    48 | Imen                    |
-| components/provider/services.ts                  | component   |    41 | Rania                   |
 | lib/bookings.ts                                  | logic (lib) |    34 | Imen                    |
 | lib/provider-bookings.ts                         | logic (lib) |    28 | Imen                    |
-| components/account/strings.ts                    | component   |    26 | Rania                   |
-| components/provider/profile-edit.ts              | component   |    22 | Rania                   |
 | lib/review.ts                                    | logic (lib) |    18 | Imen                    |
-| components/provider/location.ts                  | component   |    14 | Rania                   |
 | lib/booking-detail.ts                            | logic (lib) |    14 | Imen                    |
 | components/reports/ReportForm.tsx                | component   |    11 | Imen                    |
 | lib/chat.ts                                      | logic (lib) |    11 | Imen                    |
 | lib/notifications.ts                             | logic (lib) |    11 | Imen                    |
 | app/(admin)/reports.tsx                          | screen      |     9 | Imen (Imen 2, Malek 1)  |
-| components/favourites/list.ts                    | component   |     9 | Rania                   |
 | components/notifications/NotificationsScreen.tsx | component   |     8 | Imen                    |
-| components/provider/profile.ts                   | component   |     8 | Rania                   |
 | components/chat/ChatScreen.tsx                   | component   |     7 | Imen                    |
 | components/reports/ReportSheet.tsx               | component   |     7 | Imen                    |
 | app/(app)/report/[bookingId].tsx                 | screen      |     5 | Imen                    |
 | app/(provider)/_layout.tsx                       | screen      |     5 | Malek (Malek 2, Imen 1) |
-| components/provider/refresh.ts                   | component   |     5 | Rania                   |
-| lib/favourites.ts                                | logic (lib) |     5 | Rania                   |
 | components/ui/TextField.tsx                      | component   |     2 | Imen (Imen 2, Malek 1)  |
 | app/(client)/bookings.tsx                        | screen      |     1 | Imen (Imen 8, Malek 1)  |
 | components/bookings/BookingRow.tsx               | component   |     1 | Imen                    |
@@ -68,13 +90,28 @@ another. It was written from `origin/develop` after PR #90 (i18n) and PR #91 (de
 | lib/local-notifications.ts                       | logic (lib) |     1 | Imen                    |
 | lib/notification-alerts.ts                       | logic (lib) |     1 | Imen                    |
 
-## A bug found on the way (not a missing text)
+## Two problems found on the way (not missing texts)
 
-`components/provider/strings.ts` chooses its language with `getProviderLocale()`. It does not use
-`getAppLocale()`: it returns Arabic when the layout is RTL, and otherwise the language of the phone. The file
-says this is temporary. Result: the provider profile, services and location screens do **not** follow the
-language picker. A phone set to English shows English even if the user picked French in the app. The fix is to
-use `getAppLocale()`. The other four tables already do.
+### The provider page did not follow the language picker (fixed in step 2)
+
+`components/provider/strings.ts` chose its language with `getProviderLocale()`, which did not use
+`getAppLocale()`: it gave Arabic when the layout was RTL, and otherwise the language of the phone. The public
+provider page (`app/(app)/provider/[id].tsx`) and the booking form that reads the same table did **not**
+follow the language picker. Step 2 made `getProviderLocale()` return `getAppLocale()`, and the provider page
+passes the language of `useAppLocale()`, like the other four tables.
+
+### A bare `useTranslation()` does not refresh texts read from a module object
+
+React Compiler is on. A component that calls `useTranslation();` without using `t`, then shows
+`strings.title` from a `liveTexts` object, keeps that text from its first render: the compiler sees no value
+that changes and caches the element. After a change in the picker, the text stays in the old language until
+the screen is opened again. This was checked by compiling a small component with the project's compiler.
+
+Step 2 reads the texts with the `t` of `useTranslation()` (`textsWith(t, keys)` in `i18n/live.ts`) in every
+file it changed. These files still use the bare form and were not changed here: `app/(auth)/login.tsx`,
+`app/(auth)/register.tsx`, `components/auth/AccountSection.tsx`, `components/ui/OfflineBanner.tsx` and
+`components/ui/RouteErrorBoundary.tsx`. Check them on a phone (change the language, look at the screen
+without leaving it).
 
 ## 1. French only, outside the dictionaries
 
@@ -122,37 +159,6 @@ Owner: Malek (Malek 2, Imen 1). Kind: screen.
 - `app/(provider)/_layout.tsx:11`: "Alertes": French only: missing en, ar
 - `app/(provider)/_layout.tsx:12`: "Profil": French only: missing en, ar
 
-### components/account/strings.ts
-
-Owner: Rania. Kind: component.
-
-- `components/account/strings.ts:4`: "Supprimer mon compte": French only: missing en, ar
-- `components/account/strings.ts:5`: "Supprimer mon compte": French only: missing en, ar
-- `components/account/strings.ts:7`: "Cette action est définitive. Elle ne peut pas être annulée.": French only: missing en, ar
-- `components/account/strings.ts:8`: "Ce qui est effacé": French only: missing en, ar
-- `components/account/strings.ts:10`: "Votre nom, votre e-mail et votre numéro de téléphone": French only: missing en, ar
-- `components/account/strings.ts:11`: "Votre présentation et votre photo": French only: missing en, ar
-- `components/account/strings.ts:12`: "Vos conversations avec le chatbot": French only: missing en, ar
-- `components/account/strings.ts:13`: "Vos notifications": French only: missing en, ar
-- `components/account/strings.ts:15`: "Ce qui est conservé": French only: missing en, ar
-- `components/account/strings.ts:16`: "Vos réservations et vos avis, affichés sous le nom « Utilisateur supprimé »": French only: missing en, ar
-- `components/account/strings.ts:19`: "Vos réservations à venir (en attente ou acceptées) sont annulées.": French only: missing en, ar
-- `components/account/strings.ts:20`: "Si vous êtes artisan, votre profil n’apparaît plus dans la recherche.": French only: missing en, ar
-- `components/account/strings.ts:21`: "Vous ne pourrez plus vous connecter avec ce compte.": French only: missing en, ar
-- `components/account/strings.ts:23`: "Mot de passe": French only: missing en, ar
-- `components/account/strings.ts:24`: "Entrez votre mot de passe pour confirmer.": French only: missing en, ar
-- `components/account/strings.ts:25`: "Votre mot de passe": French only: missing en, ar
-- `components/account/strings.ts:26`: "Afficher le mot de passe": French only: missing en, ar
-- `components/account/strings.ts:27`: "Masquer le mot de passe": French only: missing en, ar
-- `components/account/strings.ts:28`: "Entrez votre mot de passe": French only: missing en, ar
-- `components/account/strings.ts:29`: "Mot de passe incorrect": French only: missing en, ar
-- `components/account/strings.ts:30`: "Supprimer mon compte": French only: missing en, ar
-- `components/account/strings.ts:31`: "Supprimer définitivement ?": French only: missing en, ar
-- `components/account/strings.ts:33`: "Votre compte sera supprimé et vous serez déconnecté. Il ne sera pas possible de revenir en arrière.": French only: missing en, ar
-- `components/account/strings.ts:34`: "Oui, supprimer mon compte": French only: missing en, ar
-- `components/account/strings.ts:37`: "Votre compte a été supprimé.": French only: missing en, ar
-- `components/account/strings.ts:38`: "Un compte administrateur ne peut pas être supprimé ici.": French only: missing en, ar
-
 ### components/bookings/BookingRow.tsx
 
 Owner: Imen. Kind: component.
@@ -171,20 +177,6 @@ Owner: Imen. Kind: component.
 - `components/chat/ChatScreen.tsx:144`: "Votre message": French only: missing en, ar
 - `components/chat/ChatScreen.tsx:170`: "Envoyer": French only: missing en, ar
 
-### components/favourites/list.ts
-
-Owner: Rania. Kind: component.
-
-- `components/favourites/list.ts:11`: "Mes favoris": French only: missing en, ar
-- `components/favourites/list.ts:12`: "Mes favoris": French only: missing en, ar
-- `components/favourites/list.ts:14`: "Chargement de vos favoris": French only: missing en, ar
-- `components/favourites/list.ts:15`: "Favoris indisponibles": French only: missing en, ar
-- `components/favourites/list.ts:16`: "Aucun favori pour le moment": French only: missing en, ar
-- `components/favourites/list.ts:17`: "Touchez le cœur d'un artisan pour le retrouver ici.": French only: missing en, ar
-- `components/favourites/list.ts:18`: "Chercher un artisan": French only: missing en, ar
-- `components/favourites/list.ts:19`: "La liste n'a pas pu être actualisée.": French only: missing en, ar
-- `components/favourites/list.ts:20`: "Seul un client a des favoris.": French only: missing en, ar
-
 ### components/notifications/NotificationsScreen.tsx
 
 Owner: Imen. Kind: component.
@@ -197,121 +189,6 @@ Owner: Imen. Kind: component.
 - `components/notifications/NotificationsScreen.tsx:74`: "Aucune notification": French only: missing en, ar
 - `components/notifications/NotificationsScreen.tsx:75`: "Les nouvelles de vos réservations apparaîtront ici.": French only: missing en, ar
 - `components/notifications/NotificationsScreen.tsx:83`: "Chargement de la suite": French only: missing en, ar
-
-### components/provider/location.ts
-
-Owner: Rania. Kind: component.
-
-- `components/provider/location.ts:13`: "Choisir sur la carte": French only: missing en, ar
-- `components/provider/location.ts:14`: "Aucune position choisie pour l'instant.": French only: missing en, ar
-- `components/provider/location.ts:15`: "Choisir ma position": French only: missing en, ar
-- `components/provider/location.ts:17`: "Touchez la carte pour placer le repère, ou déplacez-le.": French only: missing en, ar
-- `components/provider/location.ts:18`: "Position choisie": French only: missing en, ar
-- `components/provider/location.ts:19`: "Confirmer cette position": French only: missing en, ar
-- `components/provider/location.ts:20`: "Ma position": French only: missing en, ar
-- `components/provider/location.ts:21`: "Recherche de votre position…": French only: missing en, ar
-- `components/provider/location.ts:22`: "Carte de choix de la position": French only: missing en, ar
-- `components/provider/location.ts:23`: "Votre position": French only: missing en, ar
-- `components/provider/location.ts:24`: "Cette position est invalide. Choisissez un autre point sur la carte.": French only: missing en, ar
-- `components/provider/location.ts:26`: "Vous avez refusé l'accès à la position. Touchez la carte pour placer le repère vous-même.": French only: missing en, ar
-- `components/provider/location.ts:28`: "L'accès à la position est bloqué. Autorisez-le dans les réglages du téléphone, ou touchez la carte.": French only: missing en, ar
-- `components/provider/location.ts:29`: "Votre position n'a pas pu être trouvée. Réessayez, ou touchez la carte.": French only: missing en, ar
-
-### components/provider/profile-edit.ts
-
-Owner: Rania. Kind: component.
-
-- `components/provider/profile-edit.ts:47`: "Modifier mon profil": French only: missing en, ar
-- `components/provider/profile-edit.ts:49`: "Modifier mon profil": French only: missing en, ar
-- `components/provider/profile-edit.ts:50`: "Présentation": French only: missing en, ar
-- `components/provider/profile-edit.ts:51`: "Parlez de votre expérience et de vos méthodes.": French only: missing en, ar
-- `components/provider/profile-edit.ts:52`: "Téléphone": French only: missing en, ar
-- `components/provider/profile-edit.ts:53`: "Zone d'intervention": French only: missing en, ar
-- `components/provider/profile-edit.ts:54`: "Choisir une zone": French only: missing en, ar
-- `components/provider/profile-edit.ts:55`: "Choisir votre zone d'intervention": French only: missing en, ar
-- `components/provider/profile-edit.ts:57`: "Métiers": French only: missing en, ar
-- `components/provider/profile-edit.ts:58`: "Chargement des métiers": French only: missing en, ar
-- `components/provider/profile-edit.ts:59`: "Métiers indisponibles": French only: missing en, ar
-- `components/provider/profile-edit.ts:62`: "Profil mis à jour.": French only: missing en, ar
-- `components/provider/profile-edit.ts:63`: "Aucune modification à enregistrer.": French only: missing en, ar
-- `components/provider/profile-edit.ts:64`: "La présentation ne peut pas dépasser {…} caractères.": French only: missing en, ar
-- `components/provider/profile-edit.ts:65`: "Saisissez votre numéro de téléphone.": French only: missing en, ar
-- `components/provider/profile-edit.ts:66`: "Numéro invalide : 8 chiffres, qui commencent par 2 à 9.": French only: missing en, ar
-- `components/provider/profile-edit.ts:67`: "Choisissez votre zone d’intervention.": French only: missing en, ar
-- `components/provider/profile-edit.ts:68`: "Cette zone n’est pas dans la liste.": French only: missing en, ar
-- `components/provider/profile-edit.ts:69`: "Choisissez au moins un métier.": French only: missing en, ar
-- `components/provider/profile-edit.ts:70`: "Un des métiers choisis n’existe plus. Rechargez la liste.": French only: missing en, ar
-- `components/provider/profile-edit.ts:71`: "Votre profil artisan est introuvable. Contactez le support.": French only: missing en, ar
-- `components/provider/profile-edit.ts:72`: "Seul un artisan peut modifier ce profil.": French only: missing en, ar
-
-### components/provider/profile.ts
-
-Owner: Rania. Kind: component.
-
-- `components/provider/profile.ts:80`: "Chargement de votre profil": French only: missing en, ar
-- `components/provider/profile.ts:81`: "Profil indisponible": French only: missing en, ar
-- `components/provider/profile.ts:82`: "Votre profil artisan est introuvable. Contactez le support.": French only: missing en, ar
-- `components/provider/profile.ts:83`: "Présentation": French only: missing en, ar
-- `components/provider/profile.ts:84`: "Vous n'avez pas encore écrit de présentation.": French only: missing en, ar
-- `components/provider/profile.ts:85`: "Métiers": French only: missing en, ar
-- `components/provider/profile.ts:86`: "Aucun métier n'est choisi pour l'instant.": French only: missing en, ar
-- `components/provider/profile.ts:87`: "Zone d'intervention": French only: missing en, ar
-
-### components/provider/refresh.ts
-
-Owner: Rania. Kind: component.
-
-- `components/provider/refresh.ts:5`: "Le profil n'a pas pu être actualisé.": French only: missing en, ar
-- `components/provider/refresh.ts:6`: "La liste n'a pas pu être actualisée.": French only: missing en, ar
-- `components/provider/refresh.ts:7`: "Aucun service pour le moment": French only: missing en, ar
-- `components/provider/refresh.ts:8`: "Ajoutez votre premier service pour que les clients le voient.": French only: missing en, ar
-- `components/provider/refresh.ts:9`: "Ajouter un service": French only: missing en, ar
-
-### components/provider/services.ts
-
-Owner: Rania. Kind: component.
-
-- `components/provider/services.ts:28`: "Mes services": French only: missing en, ar
-- `components/provider/services.ts:29`: "Chargement de vos services": French only: missing en, ar
-- `components/provider/services.ts:30`: "Services indisponibles": French only: missing en, ar
-- `components/provider/services.ts:31`: "Ajouter un service": French only: missing en, ar
-- `components/provider/services.ts:32`: "Nouveau service": French only: missing en, ar
-- `components/provider/services.ts:33`: "Modifier le service": French only: missing en, ar
-- `components/provider/services.ts:38`: "Réparation de fuite": French only: missing en, ar
-- `components/provider/services.ts:40`: "Ce que comprend ce service (facultatif).": French only: missing en, ar
-- `components/provider/services.ts:41`: "Métier": French only: missing en, ar
-- `components/provider/services.ts:42`: "Choisir un métier": French only: missing en, ar
-- `components/provider/services.ts:43`: "Choisir un métier": French only: missing en, ar
-- `components/provider/services.ts:44`: "Prix minimum": French only: missing en, ar
-- `components/provider/services.ts:45`: "Prix maximum": French only: missing en, ar
-- `components/provider/services.ts:46`: "En dinars (DT), facultatif.": French only: missing en, ar
-- `components/provider/services.ts:47`: "Durée (minutes)": French only: missing en, ar
-- `components/provider/services.ts:50`: "Service ajouté.": French only: missing en, ar
-- `components/provider/services.ts:51`: "Service modifié.": French only: missing en, ar
-- `components/provider/services.ts:52`: "Service supprimé.": French only: missing en, ar
-- `components/provider/services.ts:53`: "Supprimer ce service ?": French only: missing en, ar
-- `components/provider/services.ts:55`: "« {…} » sera supprimé. Les réservations déjà faites sont conservées.": French only: missing en, ar
-- `components/provider/services.ts:58`: "Le titre doit avoir entre {…} et {…} caractères.": French only: missing en, ar
-- `components/provider/services.ts:59`: "La description ne peut pas dépasser {…} caractères.": French only: missing en, ar
-- `components/provider/services.ts:60`: "Choisissez un métier.": French only: missing en, ar
-- `components/provider/services.ts:61`: "Ce métier n'existe plus. Fermez et rouvrez le formulaire.": French only: missing en, ar
-- `components/provider/services.ts:62`: "Saisissez un prix en dinars, avec 3 décimales au plus (par exemple 40 ou 40,5).": French only: missing en, ar
-- `components/provider/services.ts:63`: "Le prix doit être supérieur à 0.": French only: missing en, ar
-- `components/provider/services.ts:64`: "Ce prix est trop élevé.": French only: missing en, ar
-- `components/provider/services.ts:65`: "Le prix maximum doit être au moins égal au prix minimum.": French only: missing en, ar
-- `components/provider/services.ts:66`: "Saisissez un nombre entier de minutes, supérieur à 0.": French only: missing en, ar
-- `components/provider/services.ts:67`: "Ce service n'existe plus. La liste va se recharger.": French only: missing en, ar
-- `components/provider/services.ts:68`: "Seul un artisan peut gérer ses services.": French only: missing en, ar
-- `components/provider/services.ts:69`: "Votre profil artisan est introuvable. Contactez le support.": French only: missing en, ar
-- `components/provider/services.ts:70`: "Prix sur demande": French only: missing en, ar
-- `components/provider/services.ts:71`: "Les métiers ne sont pas disponibles. Réessayez.": French only: missing en, ar
-- `components/provider/services.ts:268`: "{…} DT": French only: missing en, ar
-- `components/provider/services.ts:268`: "{…} – {…} DT": French only: missing en, ar
-- `components/provider/services.ts:270`: "À partir de {…} DT": French only: missing en, ar
-- `components/provider/services.ts:270`: "Jusqu'à {…} DT": French only: missing en, ar
-- `components/provider/services.ts:276`: "{…} min": French only: missing en, ar
-- `components/provider/services.ts:279`: "{…} h": French only: missing en, ar
-- `components/provider/services.ts:279`: "{…} h {…}": French only: missing en, ar
 
 ### components/reports/ReportForm.tsx
 
@@ -433,16 +310,6 @@ Owner: Imen. Kind: logic (lib).
 - `lib/chat.ts:184`: "Envoyer un message à {…}": French only: missing en, ar
 - `lib/chat.ts:186`: "message non lu": French only: missing en, ar
 - `lib/chat.ts:186`: "messages non lus": French only: missing en, ar
-
-### lib/favourites.ts
-
-Owner: Rania. Kind: logic (lib).
-
-- `lib/favourites.ts:186`: "Ajouter {…} aux favoris": French only: missing en, ar
-- `lib/favourites.ts:187`: "Retirer {…} des favoris": French only: missing en, ar
-- `lib/favourites.ts:188`: "Impossible d'ajouter ce prestataire aux favoris. Réessayez.": French only: missing en, ar
-- `lib/favourites.ts:189`: "Impossible de retirer ce prestataire des favoris. Réessayez.": French only: missing en, ar
-- `lib/favourites.ts:190`: "Ce prestataire n'est plus disponible.": French only: missing en, ar
 
 ### lib/local-notifications.ts
 
@@ -592,7 +459,7 @@ apart from the rest. Moving them into `fr.json`, `en.json` and `ar.json` is a se
 | ----------------------------------- | ----------: | ----------------------- | ------------------------------------------------------- |
 | components/booking/strings.ts       |         111 | Imen                    |                                                         |
 | components/home/strings.ts          |          73 | Rania                   | has a fixed HOME_LOCALE = fr-FR, check where it is used |
-| components/provider/strings.ts      |         119 | Rania (Rania 5, Imen 2) | uses getProviderLocale(), see the bug above             |
+| components/provider/strings.ts      |         119 | Rania (Rania 5, Imen 2) | follows the language picker since step 2                |
 | components/search/screen-strings.ts |         120 | Rania                   |                                                         |
 | components/search/strings.ts        |          39 | Rania                   |                                                         |
 
