@@ -3,6 +3,7 @@ import {
   calendarTabTexts,
   providerTabTitles,
 } from '@/components/provider/calendar-tab';
+import i18n from '@/i18n';
 import type { AppLocale } from '@/lib/locale';
 
 // The texts that tie the two sections of the Calendrier tab together, and the five tabs of a provider.
@@ -29,8 +30,18 @@ describe('the Calendrier tab', () => {
     for (const value of Object.values(ar)) expect(value).toMatch(/[\u0600-\u06FF]/);
   });
 
-  it('follows the language of the app by default', () => {
-    expect(calendarTabTexts()).toEqual(calendarTabTexts('fr'));
+  // The language of the app is set here, so the test gives the same result whatever the language of the
+  // machine (the CI runner is English) and it puts the language back afterwards.
+  describe('by default', () => {
+    const before = i18n.language;
+    afterEach(async () => {
+      await i18n.changeLanguage(before);
+    });
+
+    it.each(LOCALES)('follows the language of the app (%s)', async (locale) => {
+      await i18n.changeLanguage(locale);
+      expect(calendarTabTexts()).toEqual(calendarTabTexts(locale));
+    });
   });
 });
 
