@@ -11,6 +11,7 @@ type Profile = {
   status: string;
   bio: string;
   area: string | null;
+  governorate: string | null;
   ratingAvg: number;
   ratingCount: number;
   servicesCount: number;
@@ -167,6 +168,7 @@ function makeProfile(number: number, status: string, daysAgo = number): Profile 
     status,
     bio: `Bio ${number}`,
     area: 'Ben Arous',
+    governorate: 'BEN_AROUS',
     ratingAvg: 4.5,
     ratingCount: 3,
     servicesCount: 2,
@@ -244,10 +246,12 @@ async function change(id: string, body: unknown, token?: string): Promise<Respon
 }
 
 const ITEM_KEYS = [
+  'area',
   'bio',
   'categories',
   'delegation',
   'email',
+  'governorate',
   'id',
   'name',
   'phone',
@@ -307,6 +311,8 @@ describe('GET /api/admin/providers: the answer', () => {
       name: 'Provider 1',
       email: 'provider1@proxiservice.tn',
       phone: '+21698765432',
+      governorate: 'BEN_AROUS',
+      area: 'Ben Arous',
       delegation: 'Ben Arous',
       bio: 'Bio 1',
       categories: [{ slug: 'plumbing', nameFr: 'Plomberie', nameAr: 'سباكة', nameEn: 'Plumbing' }],

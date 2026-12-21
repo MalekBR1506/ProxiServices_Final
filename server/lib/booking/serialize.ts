@@ -1,4 +1,4 @@
-import type { BookingStatus, Prisma } from '@/app/generated/prisma/client';
+import type { BookingStatus, Governorate, Prisma } from '@/app/generated/prisma/client';
 import { reviewSelect, serializeReview, type ReviewObject } from '@/lib/review/serialize';
 
 // The booking object of docs/api-contract.md ("The booking object"), shared by the booking routes.
@@ -10,6 +10,10 @@ export const bookingSelect = {
   status: true,
   scheduledAt: true,
   address: true,
+  latitude: true,
+  longitude: true,
+  governorate: true,
+  area: true,
   description: true,
   createdAt: true,
   updatedAt: true,
@@ -40,6 +44,10 @@ export const bookingWithPartiesSelect = {
   status: true,
   scheduledAt: true,
   address: true,
+  latitude: true,
+  longitude: true,
+  governorate: true,
+  area: true,
   description: true,
   createdAt: true,
   updatedAt: true,
@@ -67,6 +75,12 @@ export type BookingObject = {
   status: BookingStatus;
   scheduledAt: string;
   address: string;
+  // The position of the job, sent by the client, and the governorate and area derived from it
+  // (lib/geo, approximate near a border). All null for a booking made without a position.
+  latitude: number | null;
+  longitude: number | null;
+  governorate: Governorate | null;
+  area: string | null;
   description: string;
   createdAt: string;
   updatedAt: string;
@@ -100,6 +114,10 @@ export function serializeBooking(row: BookingRow): BookingObject {
     status: row.status,
     scheduledAt: row.scheduledAt.toISOString(),
     address: row.address,
+    latitude: row.latitude,
+    longitude: row.longitude,
+    governorate: row.governorate,
+    area: row.area,
     description: row.description,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),

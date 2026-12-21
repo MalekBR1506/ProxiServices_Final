@@ -1,4 +1,4 @@
-import type { Prisma, ProviderStatus } from '@/app/generated/prisma/client';
+import type { Governorate, Prisma, ProviderStatus } from '@/app/generated/prisma/client';
 import { placeOf, type Point } from '@/lib/geo';
 import { prisma } from '@/lib/prisma';
 import type { ProfileUpdateInput, ServiceInput } from '@/lib/validation/provider';
@@ -41,6 +41,7 @@ const profileSelect = {
   bio: true,
   phone: true,
   area: true,
+  governorate: true,
   latitude: true,
   longitude: true,
   ratingAvg: true,
@@ -60,6 +61,10 @@ export type ProviderProfileObject = {
   name: string;
   email: string;
   phone: string;
+  // Derived from the position (lib/geo, approximate near a border); null before a position is set.
+  governorate: Governorate | null;
+  area: string | null;
+  // The old field: the same value as `area`, '' when unknown. Kept until the apps read `area`.
   delegation: string;
   bio: string;
   latitude: number | null;
@@ -83,7 +88,8 @@ function toProfile(row: ProfileRow): ProviderProfileObject {
     name: row.user.name,
     email: row.user.email,
     phone: row.phone,
-    // The old field, kept for the apps until they read `area`.
+    governorate: row.governorate,
+    area: row.area,
     delegation: row.area ?? '',
     bio: row.bio,
     latitude: row.latitude,

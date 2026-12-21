@@ -213,6 +213,7 @@ describe('GET /api/admin/stats: the answer', () => {
         '2026-11-30',
         '2026-12-07',
       ].map((weekStart) => ({ weekStart, count: 0 })),
+      providersByGovernorate: [],
     });
   });
 
@@ -226,6 +227,7 @@ describe('GET /api/admin/stats: the answer', () => {
       'bookings',
       'reports',
       'bookingsPerWeek',
+      'providersByGovernorate',
     ]);
   });
 
@@ -444,7 +446,8 @@ describe('GET /api/admin/stats: it counts in the database', () => {
     await stats(await adminToken());
 
     expect(prismaMock.user.groupBy).toHaveBeenCalledTimes(1);
-    expect(prismaMock.providerProfile.groupBy).toHaveBeenCalledTimes(1);
+    // One by status, one by governorate.
+    expect(prismaMock.providerProfile.groupBy).toHaveBeenCalledTimes(2);
     expect(prismaMock.booking.groupBy).toHaveBeenCalledTimes(1);
     expect(prismaMock.review.aggregate).toHaveBeenCalledTimes(1);
     expect(prismaMock.booking.count).toHaveBeenCalledTimes(8); // one per week

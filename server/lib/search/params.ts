@@ -1,5 +1,7 @@
 ﻿import { z } from 'zod';
 
+import { GOVERNORATES } from '@/lib/geo';
+
 import { SORTS } from './sort';
 
 const text = (max: number) => z.string().trim().min(1, 'Must not be empty').max(max);
@@ -14,7 +16,15 @@ const numberParam = (min: number, max: number) =>
 
 export const providersQuerySchema = z.object({
   category: text(64).optional(), // category slug
-  delegation: text(100).optional(), // plain string for now (exact match)
+  // One of the 24 governorates (TUNIS, SFAX...), derived from the position of the provider.
+  governorate: z
+    .enum(
+      GOVERNORATES.map(({ code }) => code),
+      { error: 'Must be one of the 24 governorates' },
+    )
+    .optional(),
+  area: text(100).optional(), // exact match on the area name
+  delegation: text(100).optional(), // the old name of `area`, kept until the apps send `area`
   // Trimmed; an empty q is ignored (it is not an error).
   q: z.string().trim().max(100).optional(),
   lat: numberParam(-90, 90).optional(),

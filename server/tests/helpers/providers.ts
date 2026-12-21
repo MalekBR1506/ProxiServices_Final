@@ -30,6 +30,7 @@ export type ProviderRow = {
   id: string;
   bio: string | null;
   area: string | null;
+  governorate: string | null;
   latitude: number | null;
   longitude: number | null;
   ratingAvg: number;
@@ -79,6 +80,8 @@ export type CreateProviderOptions = Readonly<{
   name?: string;
   /** The display name of the area ('Ben Arous' by default). */
   area?: string | null;
+  /** The governorate code ('BEN_AROUS' by default). */
+  governorate?: string | null;
   lat?: number | null;
   lng?: number | null;
   /** Category slugs. */
@@ -97,6 +100,7 @@ export function createProvider(options: CreateProviderOptions = {}): ProviderRow
     id,
     bio: null,
     area: options.area === undefined ? 'Ben Arous' : options.area,
+    governorate: options.governorate === undefined ? 'BEN_AROUS' : options.governorate,
     latitude: options.lat ?? null,
     longitude: options.lng ?? null,
     ratingAvg: options.rating ?? 4,
@@ -111,9 +115,9 @@ export function createProvider(options: CreateProviderOptions = {}): ProviderRow
 type Range = { gte?: number; lte?: number };
 
 // The keys of the search that this fake understands: status, services.some, categories.some.slug,
-// area and the latitude / longitude range of the radius. A key it does not know makes the
+// governorate, area and the latitude / longitude range of the radius. A key it does not know makes the
 // test fail, so a query that builds a filter nobody tested is noticed.
-const KNOWN = ['status', 'services', 'categories', 'area', 'latitude', 'longitude'];
+const KNOWN = ['status', 'services', 'categories', 'governorate', 'area', 'latitude', 'longitude'];
 
 function inRange(value: number | null, range: Range): boolean {
   if (value === null) return false;
@@ -133,6 +137,7 @@ export function matchesWhere(provider: ProviderRow, where: Record<string, unknow
     const slug = (where.categories as { some: { slug: string } }).some.slug;
     if (!provider.categories.some((category) => category.slug === slug)) return false;
   }
+  if (where.governorate !== undefined && provider.governorate !== where.governorate) return false;
   if (where.area !== undefined && provider.area !== where.area) return false;
   if (where.latitude !== undefined && !inRange(provider.latitude, where.latitude as Range)) {
     return false;

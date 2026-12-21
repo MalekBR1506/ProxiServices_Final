@@ -265,6 +265,8 @@ describe('GET /api/provider/profile', () => {
         name: 'Sami Trabelsi',
         email: 'provider@proxiservice.tn',
         phone: '+21698765432',
+        governorate: 'BEN_AROUS',
+        area: 'Ben Arous',
         delegation: 'Ben Arous',
         bio: 'Plombier depuis 10 ans.',
         latitude: 36.7517,
