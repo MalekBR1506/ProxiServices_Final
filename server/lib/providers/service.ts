@@ -1,4 +1,5 @@
 import type { Prisma, ProviderStatus } from '@/app/generated/prisma/client';
+import { placeOf, type Point } from '@/lib/geo';
 import { prisma } from '@/lib/prisma';
 import type { ProfileUpdateInput, ServiceInput } from '@/lib/validation/provider';
 
@@ -12,14 +13,24 @@ import { findDelegation, GOVERNORATE_CODES } from '../../prisma/data/delegations
 // (`userId`) that comes from the token, never from an id sent by the client, so a provider can only
 // ever read and change their own profile and services.
 
-// The old `delegation` field (one of the 27 delegations of Greater Tunis), still accepted until the
-// apps send a position: it becomes the area and the governorate of the profile. The validation already
-// checked that the name is in the list.
-function delegationFields(name: string) {
-  const delegation = findDelegation(name);
-  return delegation === undefined
-    ? {}
-    : { area: delegation.name, governorate: GOVERNORATE_CODES[delegation.governorate] };
+// The governorate and the area of the profile are never sent by the app: they are derived.
+//  - From the position (latitude + longitude) when one is sent: the nearest reference point of
+//    lib/geo (approximate near a border). The route already refused a position outside Tunisia.
+//  - Otherwise from the old `delegation` field (one of the 27 delegations of Greater Tunis), still
+//    accepted until the apps send a position. The validation already checked the name.
+function placeFields(input: ProfileUpdateInput) {
+  if (input.latitude !== undefined && input.longitude !== undefined) {
+    const point: Point = { latitude: input.latitude, longitude: input.longitude };
+    const place = placeOf(point);
+    return place === null ? {} : { area: place.area, governorate: place.governorate };
+  }
+  if (input.delegation !== undefined) {
+    const delegation = findDelegation(input.delegation);
+    return delegation === undefined
+      ? {}
+      : { area: delegation.name, governorate: GOVERNORATE_CODES[delegation.governorate] };
+  }
+  return {};
 }
 
 // ---- Profile -------------------------------------------------------------------------------------
@@ -129,7 +140,7 @@ export async function updateProfile(
     where: { id: current.id },
     data: {
       ...(input.bio !== undefined && { bio: input.bio }),
-      ...(input.delegation !== undefined && delegationFields(input.delegation)),
+      ...placeFields(input),
       ...(input.latitude !== undefined && { latitude: input.latitude }),
       ...(input.longitude !== undefined && { longitude: input.longitude }),
       ...(input.phone !== undefined && {
