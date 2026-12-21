@@ -22,7 +22,8 @@
     "retry": "Réessayer",
     "back": "Retour",
     "cancel": "Annuler",
-    "close": "Fermer"
+    "close": "Fermer",
+    "save": "Enregistrer"
   },
   "states": {
     "loading": "Chargement",
@@ -195,5 +196,58 @@
     "failedAdd": "Impossible d'ajouter ce prestataire aux favoris. Réessayez.",
     "failedRemove": "Impossible de retirer ce prestataire des favoris. Réessayez.",
     "notFound": "Ce prestataire n'est plus disponible."
+  },
+  "provider": {
+    "profileNotFound": "Votre profil artisan est introuvable. Contactez le support.",
+    "profile": {
+      "loading": "Chargement de votre profil",
+      "errorTitle": "Profil indisponible",
+      "refreshFailed": "Le profil n'a pas pu être actualisé.",
+      "bioTitle": "Présentation",
+      "emptyBio": "Vous n'avez pas encore écrit de présentation.",
+      "categoriesTitle": "Métiers",
+      "noCategories": "Aucun métier n'est choisi pour l'instant.",
+      "delegationLabel": "Zone d'intervention",
+      "delegationA11y": "Zone d'intervention : {{delegation}}"
+    },
+    "edit": {
+      "title": "Modifier mon profil",
+      "bioPlaceholder": "Parlez de votre expérience et de vos méthodes.",
+      "delegationPlaceholder": "Choisir une zone",
+      "delegationSheetTitle": "Choisir votre zone d'intervention",
+      "categoriesLoading": "Chargement des métiers",
+      "categoriesErrorTitle": "Métiers indisponibles",
+      "saved": "Profil mis à jour.",
+      "noChange": "Aucune modification à enregistrer.",
+      "bioTooLong": "La présentation ne peut pas dépasser {{max}} caractères.",
+      "phoneRequired": "Saisissez votre numéro de téléphone.",
+      "phoneInvalid": "Numéro invalide : 8 chiffres, qui commencent par 2 à 9.",
+      "delegationRequired": "Choisissez votre zone d’intervention.",
+      "delegationInvalid": "Cette zone n’est pas dans la liste.",
+      "categoriesRequired": "Choisissez au moins un métier.",
+      "categoriesInvalid": "Un des métiers choisis n’existe plus. Rechargez la liste.",
+      "forbidden": "Seul un artisan peut modifier ce profil."
+    },
+    "location": {
+      "button": "Choisir sur la carte",
+      "none": "Aucune position choisie pour l'instant.",
+      "title": "Choisir ma position",
+      "hint": "Touchez la carte pour placer le repère, ou déplacez-le.",
+      "chosen": "Position choisie : {{coordinates}}",
+      "confirm": "Confirmer cette position",
+      "myPosition": "Ma position",
+      "locating": "Recherche de votre position…",
+      "map": "Carte de choix de la position",
+      "pin": "Votre position",
+      "invalid": "Cette position est invalide. Choisissez un autre point sur la carte.",
+      "denied": "Vous avez refusé l'accès à la position. Touchez la carte pour placer le repère vous-même.",
+      "blocked": "L'accès à la position est bloqué. Autorisez-le dans les réglages du téléphone, ou touchez la carte.",
+      "failed": "Votre position n'a pas pu être trouvée. Réessayez, ou touchez la carte."
+    },
+    "services": {
+      "add": "Ajouter un service",
+      "emptyTitle": "Aucun service pour le moment",
+      "emptyMessage": "Ajoutez votre premier service pour que les clients le voient."
+    }
   }
 }

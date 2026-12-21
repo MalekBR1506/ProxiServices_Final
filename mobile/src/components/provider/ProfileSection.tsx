@@ -1,12 +1,15 @@
 import Feather from '@expo/vector-icons/Feather';
 import { useRouter } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 
 import { Avatar, Badge, Button, Card, ErrorState, LoadingState } from '@/components/ui';
+import { textsWith } from '@/i18n/live';
+import { useAppLocale } from '@/lib/locale';
 import { useTheme } from '@/lib/theme';
 
-import { bioText, categoryLabel, profileStrings, type ProviderProfile } from './profile';
-import { editStrings } from './profile-edit';
+import { bioText, categoryLabel, profileKeys, type ProviderProfile } from './profile';
+import { editKeys } from './profile-edit';
 import { RefreshNotice } from './RefreshNotice';
 import type { ProviderProfileHook } from './useProviderProfile';
 
@@ -15,14 +18,16 @@ import type { ProviderProfileHook } from './useProviderProfile';
 // state with a retry button. The hook is called by the screen (it needs the pull to refresh of the
 // Screen); after a failed pull the card stays and a line above it says why.
 export function ProfileSection({ profile }: Readonly<{ profile: ProviderProfileHook }>) {
+  const { t } = useTranslation();
+  const profileTexts = textsWith(t, profileKeys);
   const { state, retry, notice } = profile;
   const { spacing } = useTheme();
 
   if (state.status === 'loading') {
-    return <LoadingState variant="skeleton" rows={2} label={profileStrings.loading} />;
+    return <LoadingState variant="skeleton" rows={2} label={profileTexts.loading} />;
   }
   if (state.status === 'error') {
-    return <ErrorState title={profileStrings.errorTitle} message={state.message} onRetry={retry} />;
+    return <ErrorState title={profileTexts.errorTitle} message={state.message} onRetry={retry} />;
   }
   return (
     <View style={{ gap: spacing.md }}>
@@ -33,6 +38,10 @@ export function ProfileSection({ profile }: Readonly<{ profile: ProviderProfileH
 }
 
 function ProfileCard({ profile }: Readonly<{ profile: ProviderProfile }>) {
+  const { t } = useTranslation();
+  const profileTexts = textsWith(t, profileKeys);
+  const editTexts = textsWith(t, editKeys);
+  const locale = useAppLocale();
   const router = useRouter();
   const { colors, typography, spacing } = useTheme();
   const bio = bioText(profile);
@@ -48,7 +57,9 @@ function ProfileCard({ profile }: Readonly<{ profile: ProviderProfile }>) {
             </Text>
             <View
               accessible
-              accessibilityLabel={`${profileStrings.delegationLabel} : ${profile.delegation}`}
+              accessibilityLabel={t('provider.profile.delegationA11y', {
+                delegation: profile.delegation,
+              })}
               style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}
             >
               <Feather name="map-pin" size={16} color={colors.textMuted} />
@@ -61,32 +72,32 @@ function ProfileCard({ profile }: Readonly<{ profile: ProviderProfile }>) {
 
         <View style={{ gap: spacing.sm }}>
           <Text accessibilityRole="header" style={[typography.bodyStrong, { color: colors.text }]}>
-            {profileStrings.bioTitle}
+            {profileTexts.bioTitle}
           </Text>
           <Text style={[typography.body, { color: bio ? colors.text : colors.textMuted }]}>
-            {bio || profileStrings.emptyBio}
+            {bio || profileTexts.emptyBio}
           </Text>
         </View>
 
         <View style={{ gap: spacing.sm }}>
           <Text accessibilityRole="header" style={[typography.bodyStrong, { color: colors.text }]}>
-            {profileStrings.categoriesTitle}
+            {profileTexts.categoriesTitle}
           </Text>
           {profile.categories.length > 0 ? (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
               {profile.categories.map((category) => (
-                <Badge key={category.id} variant="trade" label={categoryLabel(category)} />
+                <Badge key={category.id} variant="trade" label={categoryLabel(category, locale)} />
               ))}
             </View>
           ) : (
             <Text style={[typography.body, { color: colors.textMuted }]}>
-              {profileStrings.noCategories}
+              {profileTexts.noCategories}
             </Text>
           )}
         </View>
 
         <Button
-          label={editStrings.editButton}
+          label={editTexts.editButton}
           variant="secondary"
           icon="edit-2"
           onPress={() => router.push('/profile-edit')}

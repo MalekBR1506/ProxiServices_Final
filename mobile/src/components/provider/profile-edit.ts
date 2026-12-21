@@ -1,4 +1,5 @@
 import { compactPhone, validatePhone } from '@/components/auth/validation';
+import { liveTexts } from '@/i18n/live';
 import { api, ApiError } from '@/lib/api';
 import { DELEGATIONS, isDelegation } from '@/lib/delegations';
 import { errorMessage } from '@/lib/error-messages';
@@ -13,8 +14,8 @@ import {
 import { isProviderProfile, type ProfileCategory, type ProviderProfile } from './profile';
 
 // The edit form of the provider profile: PUT /api/provider/profile (docs/api-contract.md, "Update the
-// profile"). The values, the check before sending, the body (only what changed) and the French texts
-// of the errors, without React, so they are tested in __tests__/profile-edit.test.ts.
+// profile"). The values, the check before sending, the body (only what changed) and the texts of
+// the errors, without React, so they are tested in __tests__/profile-edit.test.ts.
 // The location (latitude and longitude) is chosen on the map screen (components/provider/location.ts)
 // and comes back as one value: both are sent together, or none.
 
@@ -43,34 +44,39 @@ export type UpdateBody = Readonly<{
   longitude?: number;
 }>;
 
-export const editStrings = {
-  title: 'Modifier mon profil',
-  back: 'Retour',
-  editButton: 'Modifier mon profil',
-  bioLabel: 'Présentation',
-  bioPlaceholder: 'Parlez de votre expérience et de vos méthodes.',
-  phoneLabel: 'Téléphone',
-  delegationLabel: "Zone d'intervention",
-  delegationPlaceholder: 'Choisir une zone',
-  delegationSheetTitle: "Choisir votre zone d'intervention",
-  close: 'Fermer',
-  categoriesLabel: 'Métiers',
-  categoriesLoading: 'Chargement des métiers',
-  categoriesErrorTitle: 'Métiers indisponibles',
-  save: 'Enregistrer',
-  cancel: 'Annuler',
-  saved: 'Profil mis à jour.',
-  noChange: 'Aucune modification à enregistrer.',
-  bioTooLong: `La présentation ne peut pas dépasser ${BIO_MAX} caractères.`,
-  phoneRequired: 'Saisissez votre numéro de téléphone.',
-  phoneInvalid: 'Numéro invalide : 8 chiffres, qui commencent par 2 à 9.',
-  delegationRequired: 'Choisissez votre zone d’intervention.',
-  delegationInvalid: 'Cette zone n’est pas dans la liste.',
-  categoriesRequired: 'Choisissez au moins un métier.',
-  categoriesInvalid: 'Un des métiers choisis n’existe plus. Rechargez la liste.',
-  notFound: 'Votre profil artisan est introuvable. Contactez le support.',
-  forbidden: 'Seul un artisan peut modifier ce profil.',
+// The keys of the texts in the dictionaries (src/i18n/*.json, group "provider"). The components read
+// them with the `t` of useTranslation() (textsWith); the code here and the tests read editStrings,
+// which looks up the current language each time.
+export const editKeys = {
+  title: 'provider.edit.title',
+  back: 'buttons.back',
+  editButton: 'provider.edit.title',
+  bioLabel: 'provider.profile.bioTitle',
+  bioPlaceholder: 'provider.edit.bioPlaceholder',
+  phoneLabel: 'auth.phoneLabel',
+  delegationLabel: 'provider.profile.delegationLabel',
+  delegationPlaceholder: 'provider.edit.delegationPlaceholder',
+  delegationSheetTitle: 'provider.edit.delegationSheetTitle',
+  close: 'buttons.close',
+  categoriesLabel: 'provider.profile.categoriesTitle',
+  categoriesLoading: 'provider.edit.categoriesLoading',
+  categoriesErrorTitle: 'provider.edit.categoriesErrorTitle',
+  save: 'buttons.save',
+  cancel: 'buttons.cancel',
+  saved: 'provider.edit.saved',
+  noChange: 'provider.edit.noChange',
+  bioTooLong: ['provider.edit.bioTooLong', { max: BIO_MAX }],
+  phoneRequired: 'provider.edit.phoneRequired',
+  phoneInvalid: 'provider.edit.phoneInvalid',
+  delegationRequired: 'provider.edit.delegationRequired',
+  delegationInvalid: 'provider.edit.delegationInvalid',
+  categoriesRequired: 'provider.edit.categoriesRequired',
+  categoriesInvalid: 'provider.edit.categoriesInvalid',
+  notFound: 'provider.profileNotFound',
+  forbidden: 'provider.edit.forbidden',
 } as const;
+
+export const editStrings = liveTexts(editKeys);
 
 export function bioCounter(bio: string): string {
   return `${bio.length} / ${BIO_MAX}`;
@@ -167,7 +173,7 @@ export function hasBody(body: UpdateBody): boolean {
   return Object.keys(body).length > 0;
 }
 
-// The error fields of the API turned into our French texts (the messages of the API are English and
+// The error fields of the API turned into our own texts (the messages of the API are English and
 // for developers). `form` is the message for the whole form, shown above the button.
 export function describeUpdateFailure(error: unknown): { fields: EditErrors; form: string | null } {
   if (!(error instanceof ApiError)) return { fields: {}, form: errorMessage(undefined) };

@@ -2,6 +2,7 @@ import Feather from '@expo/vector-icons/Feather';
 import * as Location from 'expo-location';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { I18nManager, Pressable, Text, View } from 'react-native';
 import MapView, { Marker, type MapPressEvent } from 'react-native-maps';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -12,7 +13,7 @@ import {
   fromParams,
   locateFailureMessage,
   locateMe,
-  locationStrings,
+  locationKeys,
   regionFor,
   roundCoordinates,
   startingPoint,
@@ -20,12 +21,15 @@ import {
   type Coordinates,
 } from '@/components/provider/location';
 import { Button } from '@/components/ui';
+import { textsWith } from '@/i18n/live';
 import { minTouchTarget, useTheme } from '@/lib/theme';
 
 // "Choisir ma position": a map where the provider taps to move the pin, or uses "Ma position". The
 // point goes back to the edit form (/profile-edit) as route params; the form saves it with the rest.
 // It lives in (app)/ like every screen that is not a tab.
 export default function PickLocationScreen() {
+  const { t } = useTranslation();
+  const locationTexts = textsWith(t, locationKeys);
   const router = useRouter();
   const { colors, typography, spacing, radius, isDark } = useTheme();
   const insets = useSafeAreaInsets();
@@ -81,7 +85,7 @@ export default function PickLocationScreen() {
       >
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={locationStrings.back}
+          accessibilityLabel={locationTexts.back}
           hitSlop={spacing.sm}
           onPress={goBack}
           style={{
@@ -104,14 +108,14 @@ export default function PickLocationScreen() {
           numberOfLines={2}
           style={[typography.title, { color: colors.text, flex: 1 }]}
         >
-          {locationStrings.title}
+          {locationTexts.title}
         </Text>
       </View>
 
       <MapView
         ref={mapRef}
         style={{ flex: 1 }}
-        accessibilityLabel={locationStrings.map}
+        accessibilityLabel={locationTexts.map}
         initialRegion={regionFor(initialStart)}
         userInterfaceStyle={isDark ? 'dark' : 'light'}
         onPress={onMapPress}
@@ -119,7 +123,7 @@ export default function PickLocationScreen() {
         {point ? (
           <Marker
             coordinate={point}
-            title={locationStrings.pin}
+            title={locationTexts.pin}
             draggable
             onDragEnd={(event) => choose(event.nativeEvent.coordinate)}
           />
@@ -138,17 +142,19 @@ export default function PickLocationScreen() {
           accessibilityLiveRegion="polite"
           style={[typography.small, { color: colors.textMuted }]}
         >
-          {point ? `${locationStrings.chosen} : ${formatCoordinates(point)}` : locationStrings.hint}
+          {point
+            ? t('provider.location.chosen', { coordinates: formatCoordinates(point) })
+            : locationTexts.hint}
         </Text>
         <FormError message={message ?? undefined} />
         <Button
-          label={locating ? locationStrings.locating : locationStrings.myPosition}
+          label={locating ? locationTexts.locating : locationTexts.myPosition}
           variant="secondary"
           icon="crosshair"
           loading={locating}
           onPress={findMyPosition}
         />
-        <Button label={locationStrings.confirm} disabled={point === null} onPress={confirm} />
+        <Button label={locationTexts.confirm} disabled={point === null} onPress={confirm} />
       </View>
     </View>
   );
