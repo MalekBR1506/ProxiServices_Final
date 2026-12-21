@@ -166,6 +166,70 @@
         "openReports": "بلاغات مفتوحة"
       },
       "toHandle": "للمعالجة"
+    },
+    "providers": {
+      "filterLabel": "حالة الحرفيين",
+      "filters": {
+        "PENDING": "بانتظار الموافقة",
+        "APPROVED": "مقبولون",
+        "SUSPENDED": "موقوفون"
+      },
+      "status": {
+        "PENDING": "قيد الانتظار",
+        "APPROVED": "مقبول",
+        "SUSPENDED": "موقوف"
+      },
+      "loading": "جارٍ تحميل الحرفيين",
+      "loadingMore": "جارٍ تحميل المزيد",
+      "empty": {
+        "PENDING": "لا يوجد حرفي بانتظار الموافقة",
+        "APPROVED": "لا يوجد حرفي مقبول",
+        "SUSPENDED": "لا يوجد حرفي موقوف"
+      },
+      "emptyText": "اسحب إلى الأسفل لتحديث القائمة.",
+      "services_zero": "{{value}} خدمة",
+      "services_one": "خدمة واحدة",
+      "services_two": "خدمتان",
+      "services_few": "{{value}} خدمات",
+      "services_many": "{{value}} خدمة",
+      "services_other": "{{value}} خدمة",
+      "registered": "سجّل في {{date}}",
+      "actions": {
+        "approve": "قبول",
+        "reinstate": "إعادة التفعيل",
+        "reject": "رفض",
+        "suspend": "إيقاف"
+      },
+      "confirm": {
+        "approve": {
+          "title": "قبول هذا الحرفي؟",
+          "message": "سيظهر {{name}} في البحث ويمكنه تلقي الحجوزات."
+        },
+        "reinstate": {
+          "title": "إعادة تفعيل هذا الحرفي؟",
+          "message": "سيتمكن {{name}} من تسجيل الدخول مجددًا وسيظهر في البحث."
+        },
+        "reject": {
+          "title": "رفض هذا الحرفي؟",
+          "message": "لن يتمكن {{name}} من تسجيل الدخول ولن يظهر في البحث."
+        },
+        "suspend": {
+          "title": "إيقاف هذا الحرفي؟",
+          "message": "لن يتمكن {{name}} من تسجيل الدخول وسيختفي من البحث."
+        }
+      },
+      "done": {
+        "approve": "تم قبول {{name}}.",
+        "reinstate": "تمت إعادة تفعيل {{name}}.",
+        "reject": "تم رفض {{name}}.",
+        "suspend": "تم إيقاف {{name}}."
+      },
+      "errors": {
+        "emailNotVerified": "لم يؤكد هذا الحرفي بريده الإلكتروني بعد: لا يمكن قبوله.",
+        "invalidTransition": "تغيّرت حالة هذا الحرفي بالفعل. يتم تحديث القائمة.",
+        "notFound": "هذا الحرفي لم يعد موجودًا. يتم تحديث القائمة.",
+        "forbidden": "هذا الإجراء للمسؤول فقط."
+      }
     }
   },
   "units": {

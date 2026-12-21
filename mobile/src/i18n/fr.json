@@ -154,6 +154,66 @@
         "openReports": "Signalements ouverts"
       },
       "toHandle": "À traiter"
+    },
+    "providers": {
+      "filterLabel": "Statut des artisans",
+      "filters": {
+        "PENDING": "À valider",
+        "APPROVED": "Validés",
+        "SUSPENDED": "Suspendus"
+      },
+      "status": {
+        "PENDING": "En attente",
+        "APPROVED": "Validé",
+        "SUSPENDED": "Suspendu"
+      },
+      "loading": "Chargement des artisans",
+      "loadingMore": "Chargement de la suite",
+      "empty": {
+        "PENDING": "Aucun artisan à valider",
+        "APPROVED": "Aucun artisan validé",
+        "SUSPENDED": "Aucun artisan suspendu"
+      },
+      "emptyText": "Tirez vers le bas pour actualiser la liste.",
+      "services_one": "{{value}} service",
+      "services_other": "{{value}} services",
+      "registered": "inscrit le {{date}}",
+      "actions": {
+        "approve": "Valider",
+        "reinstate": "Réactiver",
+        "reject": "Refuser",
+        "suspend": "Suspendre"
+      },
+      "confirm": {
+        "approve": {
+          "title": "Valider cet artisan ?",
+          "message": "{{name}} apparaîtra dans la recherche et pourra recevoir des réservations."
+        },
+        "reinstate": {
+          "title": "Réactiver cet artisan ?",
+          "message": "{{name}} pourra de nouveau se connecter et apparaîtra dans la recherche."
+        },
+        "reject": {
+          "title": "Refuser cet artisan ?",
+          "message": "{{name}} ne pourra plus se connecter et n'apparaîtra pas dans la recherche."
+        },
+        "suspend": {
+          "title": "Suspendre cet artisan ?",
+          "message": "{{name}} ne pourra plus se connecter et disparaîtra de la recherche."
+        }
+      },
+      "done": {
+        "approve": "{{name}} est validé.",
+        "reinstate": "{{name}} est réactivé.",
+        "reject": "{{name}} est refusé.",
+        "suspend": "{{name}} est suspendu."
+      },
+      "errors": {
+        "emailNotVerified": "Cet artisan n'a pas encore vérifié son adresse e-mail : il ne peut pas être validé.",
+        "invalidTransition": "Le statut de cet artisan a déjà changé. La liste est actualisée.",
+        "notFound": "Cet artisan n'existe plus. La liste est actualisée.",
+        "forbidden": "Seul un administrateur peut faire cette action."
+      }
     }
   },
   "units": {
