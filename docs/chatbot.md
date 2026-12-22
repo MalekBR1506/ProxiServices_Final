@@ -92,11 +92,12 @@ app  ──message──▶  server (POST /api/chat, planned)  ──▶  Gemini
   "reply": "string", // what the client sees, in the language of the client
   "category": "plumbing", // one slug from the list below, or null
   "urgency": "normal", // "low" | "normal" | "urgent"
-  "action": "suggest_providers", // "ask_more" | "suggest_providers" | "open_booking" | "answer"
+  "action": "suggest_providers", // "ask_more" | "suggest_providers" | "open_booking" | "offer_save_need" | "answer"
   "language": "fr", // "fr" | "ar" | "derja" | "en"
   "safety": "ok", // "ok" | "off_topic" | "abusive" | "harmful"
   "quickReplies": [], // optional: 0 to 4 answers to the question, 30 characters at most each
   "summary": null, // optional: one line about the problem (suggest_providers / open_booking), else null
+  "need": null, // optional: the client's own words (offer_save_need), else null
 }
 ```
 
@@ -110,6 +111,7 @@ app  ──message──▶  server (POST /api/chat, planned)  ──▶  Gemini
 | `safety`       | What the model thinks of the client's message, see "Safety" below. Required: a reply without it is invalid.                                                                                         |
 | `quickReplies` | Optional, up to 4 strings of at most 30 characters, in the language and script of the client. A longer list or a longer string makes the whole reply invalid. Only an `ask_more` question has some. |
 | `summary`      | Optional, a string of at most 120 characters or `null`. Only `suggest_providers` and `open_booking` have one.                                                                                       |
+| `need`         | Optional, a string of at most 100 characters or `null`. Only `offer_save_need` has one: the client's own words, as written.                                                                         |
 
 **Actions**
 
@@ -118,10 +120,11 @@ app  ──message──▶  server (POST /api/chat, planned)  ──▶  Gemini
 | `ask_more`          | The problem is too vague to choose a category                   | Shows the reply, waits for the next message             |
 | `suggest_providers` | The category is clear                                           | Shows the reply and the providers found by the search   |
 | `open_booking`      | The client clearly wants to book now                            | Shows a button that opens the booking screen, prefilled |
+| `offer_save_need`   | No trade fits (see "Offer to save a need")                      | Shows the reply and a button "Enregistrer ma demande"   |
 | `answer`            | A question about the app or booking, an emergency, or off-topic | Shows the reply only                                    |
 
 Consistency rules, checked by zod after the structure: `suggest_providers` and `open_booking` need a
-`category`; `ask_more` has `category: null`.
+`category`; `ask_more` has `category: null`; `offer_save_need` has `category: null` and a `need`.
 
 **Emergencies.** For a danger to people (gas smell, fire, electric shock) the bot does not look for
 a provider: `category: null`, `urgency: "urgent"`, `action: "answer"`, and the reply tells the client
@@ -352,6 +355,29 @@ The schema already has what is needed (`server/prisma/schema.prisma`); no migrat
 
 A conversation belongs to its user: only that user can read or continue it. A conversation without
 a `userId` is only reachable with its id.
+
+## Offer to save a need
+
+When no trade of the app fits what the client looks for (a beekeeper, a magician, a pool technician...), the
+bot does not suggest unrelated providers. The reply says, in the language and script of the client, that
+there is no professional for this yet, and `action` is `offer_save_need` with `category: null` and `need`:
+the **client's own words** for what they look for, copied as written (never translated, corrected or
+completed, at most 100 characters). The app then shows "Enregistrer ma demande", and a tap sends the
+message and the `need` to `POST /api/needs` (`text` and `keyword`, task M31, server part).
+
+- **Gemini and Groq.** Both prompts explain it: first reason about the closest trade (slang, a part, a brand
+  of one of our trades); only when sure that no trade covers the request, or when the 2 questions are used,
+  answer with `offer_save_need`. A vague message or a word that may be one of our trades stays `ask_more`.
+- **The model is never trusted.** The server keeps `need` only if these words are really in the message of
+  the client (or in the previous one), as whole words, with no insult. Otherwise it takes the word of the
+  client itself (the same rule as "The words of the client"); if there is none, the offer is dropped and the
+  keyword fallback answers (it asks for details). Any other action has `need: null`.
+- **Keyword fallback.** It asks for details first (`ask_more`, with the word of the client). When the
+  previous message already had a word of the client that no trade matches, and this message has another
+  one or says it again, it does not ask a third time: `offer_save_need`, with a fixed sentence that repeats
+  the word between quotes, in the script of the client. A place after a vague message ("Fl koujina" after
+  "chnowa na3mel") is not this case: it asks again. An insult is never repeated or offered.
+- The derja sentences of the fixed offer are new: to be read by Malek, like the other fixed texts.
 
 ## Privacy and limits
 
