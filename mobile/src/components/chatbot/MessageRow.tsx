@@ -12,7 +12,14 @@ import { Button } from '@/components/ui';
 import type { ChatMessage } from '@/lib/chatbot';
 import { cardBookingHref, openBookingHref } from '@/lib/chat-booking';
 import { providersToShow } from '@/lib/chat-format';
-import { canFlag, flagArea, type FlagAnswerState, type FlagReasonValue } from '@/lib/flag-answer';
+import {
+  canFlag,
+  flagArea,
+  flagSheetOpen,
+  pendingReason,
+  type FlagAnswerState,
+  type FlagReasonValue,
+} from '@/lib/flag-answer';
 import { offersSaveNeed, type SaveNeedState } from '@/lib/need-save';
 import { useTheme } from '@/lib/theme';
 
@@ -37,17 +44,27 @@ export function MessageRow({
   const router = useRouter();
   const { colors, typography, spacing } = useTheme();
   const [menuOpen, setMenuOpen] = useState(false);
+  // The reason that was picked: the menu stays open with a spinner on it until the flag is sent.
+  const [picked, setPicked] = useState<FlagReasonValue | null>(null);
   const providers = providersToShow(message);
   const offer = offersSaveNeed(message) && onSaveNeed !== undefined;
   const area = flagArea(flagState);
   const flaggable = onFlag !== undefined && canFlag(message);
+  const sheetVisible = flagSheetOpen(menuOpen, picked, flagState);
   const bookingHref = openBookingHref(message);
 
   return (
     <View>
       <MessageBubble
         message={message}
-        onLongPress={flaggable && area.canOpenMenu ? () => setMenuOpen(true) : undefined}
+        onLongPress={
+          flaggable && area.canOpenMenu
+            ? () => {
+                setPicked(null);
+                setMenuOpen(true);
+              }
+            : undefined
+        }
         longPressLabel={t('chat.flag.title')}
       />
       {providers.length > 0 ? (
@@ -100,11 +117,12 @@ export function MessageRow({
       ) : null}
       {flaggable ? (
         <FlagSheet
-          visible={menuOpen}
+          visible={sheetVisible}
           disabled={area.reasonsDisabled}
+          pending={pendingReason(picked, flagState)}
           onClose={() => setMenuOpen(false)}
           onPick={(reason) => {
-            setMenuOpen(false);
+            setPicked(reason);
             onFlag(message, reason);
           }}
         />

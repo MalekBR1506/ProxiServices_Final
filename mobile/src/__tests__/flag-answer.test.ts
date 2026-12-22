@@ -1,6 +1,14 @@
 import { ApiError } from '@/lib/api';
 import { assistantMessage, userMessage, type ChatAnswer } from '@/lib/chatbot';
-import { FLAG_REASONS, canFlag, flagArea, flagBody, isAlreadyFlagged } from '@/lib/flag-answer';
+import {
+  FLAG_REASONS,
+  canFlag,
+  flagArea,
+  flagBody,
+  flagSheetOpen,
+  isAlreadyFlagged,
+  pendingReason,
+} from '@/lib/flag-answer';
 
 function answer(overrides: Partial<ChatAnswer> = {}): ChatAnswer {
   return {
@@ -78,5 +86,27 @@ describe('isAlreadyFlagged', () => {
       isAlreadyFlagged(new ApiError({ status: 500, code: 'INTERNAL_ERROR', message: 'x' })),
     ).toBe(false);
     expect(isAlreadyFlagged(new Error('x'))).toBe(false);
+  });
+});
+
+describe('the menu of reasons while the flag is sent (loading state)', () => {
+  it('is closed until the long press', () => {
+    expect(flagSheetOpen(false, null, undefined)).toBe(false);
+  });
+  it('is open after the long press and while the reason is being sent', () => {
+    expect(flagSheetOpen(true, null, undefined)).toBe(true);
+    expect(flagSheetOpen(true, 'RUDE', 'sending')).toBe(true);
+  });
+  it('closes by itself when the answer is there, thanks or error', () => {
+    expect(flagSheetOpen(true, 'RUDE', 'flagged')).toBe(false);
+    expect(flagSheetOpen(true, 'RUDE', 'error')).toBe(false);
+  });
+  it('opens again after an error: the old state is not read as an answer to the new pick', () => {
+    expect(flagSheetOpen(true, null, 'error')).toBe(true);
+  });
+  it('shows the spinner on the picked reason only while sending', () => {
+    expect(pendingReason('RUDE', 'sending')).toBe('RUDE');
+    expect(pendingReason('RUDE', 'error')).toBeNull();
+    expect(pendingReason(null, 'sending')).toBeNull();
   });
 });

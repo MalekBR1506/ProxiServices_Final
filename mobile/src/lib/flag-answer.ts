@@ -66,3 +66,22 @@ export async function sendFlag(body: FlagBody): Promise<void> {
     throw error;
   }
 }
+
+// Is the menu of reasons on screen? It opens on the long press and stays open while the flag is sent (the
+// picked reason shows a spinner); once the answer is there, thanks or error, it closes by itself.
+export function flagSheetOpen(
+  menuOpen: boolean,
+  picked: FlagReasonValue | null,
+  state: FlagAnswerState | undefined,
+): boolean {
+  if (!menuOpen) return false;
+  return !(picked !== null && (state === 'flagged' || state === 'error'));
+}
+
+// The reason whose button shows the spinner: only while the request is on its way.
+export function pendingReason(
+  picked: FlagReasonValue | null,
+  state: FlagAnswerState | undefined,
+): FlagReasonValue | null {
+  return state === 'sending' ? picked : null;
+}
