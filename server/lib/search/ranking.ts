@@ -32,8 +32,19 @@ export const PRIOR_WEIGHT = 5;
 /** Average of the platform's ratings. A parameter: pass the real average when it is known. */
 export const DEFAULT_PRIOR_MEAN = 4;
 
+/**
+ * The hook for a badge (for example "verified" or "top provider"): a provider with a badge gets this much
+ * added to its score, up to 1. It is 0, so OFF: a badge changes nothing until someone sets a value in the
+ * options (`badgeBonus`). Keep it small (0.05 at most): a badge must not beat a better rating or a much
+ * closer provider.
+ */
+export const DEFAULT_BADGE_BONUS = 0;
+export const MAX_BADGE_BONUS = 0.05;
+
 export interface RankingOptions {
   priorMean?: number;
+  /** Added to the score of a provider with `badge: true`. 0 (the default) turns the hook off. */
+  badgeBonus?: number;
 }
 
 export function bayesianAverage(
@@ -61,6 +72,8 @@ export interface RankingInput {
   availableToday?: boolean | null;
   /** Share of accepted bookings that were completed, 0 to 1. */
   completionRate?: number | null;
+  /** The provider has a badge. Only used when the options give a `badgeBonus`. */
+  badge?: boolean | null;
 }
 
 export interface RankingScore {
@@ -91,6 +104,12 @@ function parts(input: RankingInput, options: RankingOptions): Record<Part, numbe
   };
 }
 
+// The bonus of the options, kept between 0 and MAX_BADGE_BONUS (a wrong value can not break the order).
+function badgeBonusOf(options: RankingOptions): number {
+  const bonus = options.badgeBonus ?? DEFAULT_BADGE_BONUS;
+  return Number.isFinite(bonus) ? Math.min(MAX_BADGE_BONUS, Math.max(0, bonus)) : 0;
+}
+
 export function scoreProvider(input: RankingInput, options: RankingOptions = {}): RankingScore {
   const values = parts(input, options);
   let weighted = 0;
@@ -108,7 +127,9 @@ export function scoreProvider(input: RankingInput, options: RankingOptions = {})
   if (input.availableToday === true) reasons.push('available_today');
 
   // The rating is always known, so `weights` is never 0.
-  return { score: Math.round((weighted / weights) * 1e6) / 1e6, reasons };
+  const base = weighted / weights;
+  const bonus = input.badge === true ? badgeBonusOf(options) : 0;
+  return { score: Math.round(clamp01(base + bonus) * 1e6) / 1e6, reasons };
 }
 
 // Best first. Equal scores are ordered by id so the order never changes between calls.
