@@ -1,9 +1,12 @@
 import type Feather from '@expo/vector-icons/Feather';
 
+import i18n, { type AppLanguage } from '@/i18n';
+import { currentLanguage, formatRelativeDate } from '@/lib/format';
+
 // The history of the admin actions (docs/api-contract.md, "Admin log"): types of the answer of
 // GET /api/admin/log and the pure helpers of the screen (labels, badges, dates, paging). No React here,
-// so everything is tested in __tests__/admin-log.test.ts. The texts are French for now: they move to
-// i18n when it is added.
+// so everything is tested in __tests__/admin-log.test.ts. The texts are in the dictionaries
+// (group "admin.history") and the dates come from lib/format.ts.
 
 export type AdminActionType =
   'PROVIDER_APPROVED' | 'PROVIDER_SUSPENDED' | 'REPORT_STATUS_CHANGED' | 'CHAT_FLAG_REVIEWED';
@@ -33,10 +36,10 @@ export type AdminLogPage = {
 // ---------- Filters ----------
 
 export const LOG_FILTERS = [
-  { value: 'all', label: 'Tout', targetType: undefined },
-  { value: 'providers', label: 'Artisans', targetType: 'PROVIDER' },
-  { value: 'reports', label: 'Signalements', targetType: 'REPORT' },
-  { value: 'chatbot', label: 'Chatbot', targetType: 'CHAT_MESSAGE' },
+  { value: 'all', labelKey: 'admin.history.filters.all', targetType: undefined },
+  { value: 'providers', labelKey: 'admin.history.filters.providers', targetType: 'PROVIDER' },
+  { value: 'reports', labelKey: 'admin.history.filters.reports', targetType: 'REPORT' },
+  { value: 'chatbot', labelKey: 'admin.history.filters.chatbot', targetType: 'CHAT_MESSAGE' },
 ] as const;
 
 export type LogFilter = (typeof LOG_FILTERS)[number]['value'];
@@ -64,16 +67,32 @@ export type ActionLook = {
 export function describeAction(action: string): ActionLook {
   switch (action) {
     case 'PROVIDER_APPROVED':
-      return { label: 'Approuvé', variant: 'good', icon: 'check-circle' };
+      return {
+        label: i18n.t('admin.history.actions.approved'),
+        variant: 'good',
+        icon: 'check-circle',
+      };
     case 'PROVIDER_SUSPENDED':
-      return { label: 'Suspendu', variant: 'critical', icon: 'x-circle' };
+      return {
+        label: i18n.t('admin.history.actions.suspended'),
+        variant: 'critical',
+        icon: 'x-circle',
+      };
     case 'REPORT_STATUS_CHANGED':
-      return { label: 'Signalement traité', variant: 'neutral', icon: 'flag' };
+      return {
+        label: i18n.t('admin.history.actions.reportHandled'),
+        variant: 'neutral',
+        icon: 'flag',
+      };
     case 'CHAT_FLAG_REVIEWED':
-      return { label: 'Message examiné', variant: 'neutral', icon: 'message-circle' };
+      return {
+        label: i18n.t('admin.history.actions.messageReviewed'),
+        variant: 'neutral',
+        icon: 'message-circle',
+      };
     default:
       // An action added by the server after this version of the app.
-      return { label: 'Action', variant: 'neutral', icon: 'activity' };
+      return { label: i18n.t('admin.history.actions.other'), variant: 'neutral', icon: 'activity' };
   }
 }
 
@@ -81,56 +100,26 @@ export function describeAction(action: string): ActionLook {
 export function targetLabel(item: Pick<AdminLogItem, 'targetType' | 'targetName'>): string {
   switch (item.targetType) {
     case 'PROVIDER':
-      return item.targetName ?? 'Artisan supprimé';
+      return item.targetName ?? i18n.t('admin.history.targets.providerDeleted');
     case 'REPORT':
-      return 'Signalement';
+      return i18n.t('admin.history.targets.report');
     case 'CHAT_MESSAGE':
-      return 'Message du chatbot';
+      return i18n.t('admin.history.targets.chatMessage');
     default:
-      return 'Élément';
+      return i18n.t('admin.history.targets.other');
   }
 }
 
 // ---------- Relative date ----------
 
-const MONTHS = [
-  'janv.',
-  'févr.',
-  'mars',
-  'avr.',
-  'mai',
-  'juin',
-  'juil.',
-  'août',
-  'sept.',
-  'oct.',
-  'nov.',
-  'déc.',
-];
-
-const MINUTE = 60_000;
-const HOUR = 60 * MINUTE;
-
-function startOfDay(date: Date): number {
-  return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
-}
-
-// "à l'instant", "il y a 5 min", "il y a 3 h", "hier", then "4 déc." (with the year when it is not
-// this year). Days are calendar days of the phone: 00:10 is "hier" for an action at 23:50.
-export function relativeDate(iso: string, now: Date = new Date()): string {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return '';
-
-  const elapsed = now.getTime() - date.getTime();
-  if (elapsed < MINUTE) return "à l'instant"; // also a date a little in the future (clock gap)
-  if (elapsed < HOUR) return `il y a ${Math.floor(elapsed / MINUTE)} min`;
-
-  const days = Math.round((startOfDay(now) - startOfDay(date)) / (24 * HOUR));
-  if (days <= 0) return `il y a ${Math.floor(elapsed / HOUR)} h`;
-  if (days === 1) return 'hier';
-
-  const text = `${date.getDate()} ${MONTHS[date.getMonth()]}`;
-  return date.getFullYear() === now.getFullYear() ? text : `${text} ${date.getFullYear()}`;
+// "just now", "5 min ago", "yesterday", "4 Dec": see formatRelativeDate (lib/format.ts), in the
+// current language unless one is given.
+export function relativeDate(
+  iso: string,
+  now: Date = new Date(),
+  language: AppLanguage = currentLanguage(),
+): string {
+  return formatRelativeDate(iso, language, now);
 }
 
 // ---------- Paging ----------
@@ -146,15 +135,22 @@ export function hasMore(shown: number, total: number): boolean {
   return shown < total;
 }
 
-// The French message of a failed load, from the code of the ApiError.
+// The message of a failed load, in the current language, from the code of the ApiError.
 export function loadErrorMessage(code: string): string {
   switch (code) {
     case 'NETWORK_ERROR':
     case 'NO_API_URL':
-      return 'Impossible de joindre le serveur. Vérifiez la connexion.';
+      return i18n.t('admin.history.loadErrors.network');
     case 'FORBIDDEN':
-      return "Vous n'avez pas accès à cet historique.";
+      return i18n.t('admin.history.loadErrors.forbidden');
     default:
-      return "L'historique n'a pas pu être chargé.";
+      return i18n.t('admin.history.loadErrors.generic');
   }
+}
+
+// The message of a failed load when it is NOT the shared one (lib/error-messages.ts). An admin who
+// lost the right to see the history gets its own sentence (in the current language); every other code
+// (network, server...) has undefined here, so ErrorState uses the shared text of the code.
+export function historyErrorMessage(code: string): string | undefined {
+  return code === 'FORBIDDEN' ? i18n.t('admin.history.loadErrors.forbidden') : undefined;
 }
