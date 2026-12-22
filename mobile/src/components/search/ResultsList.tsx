@@ -1,16 +1,18 @@
 import Feather from '@expo/vector-icons/Feather';
 import type { ReactElement } from 'react';
-import { ActivityIndicator, FlatList, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PulseBox } from '@/components/home/RailSection';
 import { useTabBarClearance } from '@/components/navigation/FloatingTabBar';
 import { useTabBarScroll } from '@/components/navigation/tab-bar-scroll';
 import { Button, Card } from '@/components/ui';
+import { pagePadding } from '@/lib/layout';
 import type { AppLocale } from '@/lib/locale';
 import { useTheme } from '@/lib/theme';
 
 import { ProviderRow } from './ProviderRow';
+import { resultsState } from './results-state';
 import type { ScreenStrings } from './screen-strings';
 import type { ProviderListItem } from './types';
 
@@ -50,17 +52,19 @@ export function ResultsList({
   onEndReached: () => void;
   onRetryMore: () => void;
 }>) {
-  const { colors, typography, spacing, radius, search } = useTheme();
+  const { colors, typography, spacing, radius, search, screen: page } = useTheme();
   const { screen, row } = search;
   const insets = useSafeAreaInsets();
   const clearance = useTabBarClearance();
   const scrollProps = useTabBarScroll();
+  const { width: windowWidth } = useWindowDimensions();
 
-  const rows = placeholder === null ? (items ?? []) : [];
+  const state = resultsState({ map: placeholder !== null, error, items, loading });
+  const rows = state === 'rows' ? (items ?? []) : [];
 
   let empty: ReactElement | null = placeholder;
-  if (placeholder === null && rows.length === 0) {
-    if (error) {
+  if (state !== 'rows' && state !== 'placeholder') {
+    if (state === 'error') {
       empty = (
         <Card style={{ gap: screen.messageGap, marginTop: spacing.lg }}>
           <Text accessibilityLiveRegion="polite" style={[typography.body, { color: colors.error }]}>
@@ -69,7 +73,7 @@ export function ResultsList({
           <Button variant="primary" size="sm" label={text.retry} onPress={onRetry} />
         </Card>
       );
-    } else if (items && !loading) {
+    } else if (state === 'empty') {
       empty = (
         <View
           accessibilityLiveRegion="polite"
@@ -163,10 +167,15 @@ export function ResultsList({
       onEndReached={onEndReached}
       onEndReachedThreshold={0.5}
       keyboardShouldPersistTaps="handled"
+      // The keyboard never hides the reset button of an empty result: a drag closes it (both platforms)
+      // and iOS adds its height to the end of the list.
+      keyboardDismissMode="on-drag"
+      automaticallyAdjustKeyboardInsets
       contentContainerStyle={{
         paddingTop: insets.top + spacing.xl,
         paddingBottom: clearance,
-        paddingHorizontal: spacing.page,
+        // Wider on a tablet: the rows keep a readable width in the middle.
+        paddingHorizontal: pagePadding(windowWidth, spacing.page, page.maxContentWidth),
       }}
       style={{ flex: 1, backgroundColor: colors.background }}
     />
