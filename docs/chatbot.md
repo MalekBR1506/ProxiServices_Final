@@ -51,8 +51,9 @@ app  ──message──▶  server (POST /api/chat, planned)  ──▶  Gemini
   SDK; Groq speaks the OpenAI chat completions protocol). The server asks Gemini first and asks Groq
   only when Gemini fails for any reason (not set up, timeout, refused, quota, invalid answer); when
   both fail the keyword fallback answers (see "Fallback"). Key `GROQ_API_KEY`, model `GROQ_MODEL`, both in `server/.env`; an
-  empty one skips Groq. Groq gets the same cleaned text, the same history and the same system prompt
-  as Gemini, nothing more, with `response_format: json_object` (valid JSON, but no schema, so the
+  empty one skips Groq. Groq gets the same cleaned text as Gemini and the latest 8 messages of the
+  history, with a **short system prompt** built for the last message of the client
+  (`server/lib/chatbot/groq-prompt.ts`), with `response_format: json_object` (valid JSON, but no schema, so the
   fields are in the prompt) and the same zod check.
 - **Groq model: `qwen/qwen3.8-27b`**, chosen on 2026-12-06 by testing the same prompt on the three
   chat models the account can use. All three returned valid JSON in under 2 seconds. The two
@@ -65,8 +66,15 @@ app  ──message──▶  server (POST /api/chat, planned)  ──▶  Gemini
   messages per minute.
   **Measured on 2026-12-18 for `qwen/qwen3.8-27b`:** the limit is **7,000 input tokens per minute**
   and our system prompt alone is about **4.8k tokens**, so Groq serves about one request per minute
-  (the next one in the same minute gets HTTP 429 and the keyword fallback answers). To be handled
-  before the deployment: a shorter prompt for Groq, a model with a higher limit, or a paid plan.
+  (the next one in the same minute gets HTTP 429 and the keyword fallback answers).
+  **Handled on 2026-12-22:** Groq now gets `buildGroqPrompt(message)`: the format, the categories, the
+  safety values, the emergencies and the script rules, but only the derja style guide of the script of
+  the message (none for French or English) and 3 examples of its kind instead of 17. The prompt goes
+  from 20,096 characters (Gemini's, about 4.8k tokens) to about **4,200 to 5,500 characters** (about
+  1.2k to 1.6k tokens), so about 4 requests fit in one minute. Gemini's prompt is unchanged.
+  On **HTTP 429** `groq.ts` reads `retry-after`: up to 2 seconds it waits and asks once more (inside the
+  8 s deadline); longer, or a second 429, it throws `rate_limited` at once and the keyword fallback
+  answers. Gemini is never asked again after Groq: the order stays Gemini, Groq, keywords.
   Groq also answers **HTTP 400 `json_validate_failed`** when the model writes a plain text instead of
   a JSON object (it copies the style of the earlier answers of the history); `groq.ts` treats it as an
   invalid answer and asks once more, inside the same 8 s deadline.
