@@ -241,6 +241,9 @@ export type EmptyStateProps = Readonly<{
   // The action that fixes the emptiness. The button shows only when both are given.
   actionLabel?: string;
   onAction?: () => void;
+  // A second, quieter way out (for example "Effacer les filtres" under "Élargir la zone").
+  secondaryActionLabel?: string;
+  onSecondaryAction?: () => void;
   style?: StyleProp<ViewStyle>;
   testID?: string;
 }>;
@@ -251,6 +254,8 @@ export function EmptyState({
   message,
   actionLabel,
   onAction,
+  secondaryActionLabel,
+  onSecondaryAction,
   style,
   testID,
 }: EmptyStateProps) {
@@ -282,6 +287,10 @@ export function EmptyState({
       </View>
       {hasEmptyAction(actionLabel, onAction) && actionLabel !== undefined ? (
         <Button label={actionLabel} variant="secondary" onPress={onAction} />
+      ) : null}
+      {hasEmptyAction(secondaryActionLabel, onSecondaryAction) &&
+      secondaryActionLabel !== undefined ? (
+        <Button label={secondaryActionLabel} variant="ghost" onPress={onSecondaryAction} />
       ) : null}
     </View>
   );

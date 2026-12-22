@@ -145,6 +145,10 @@
       "by": "by {{name}}"
     }
   },
+  "searchEmpty": {
+    "widenArea": "Widen the area",
+    "clearFilters": "Clear the filters"
+  },
   "units": {
     "currency": "DT"
   },

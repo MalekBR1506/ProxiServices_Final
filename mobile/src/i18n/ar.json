@@ -157,6 +157,10 @@
       "by": "بواسطة {{name}}"
     }
   },
+  "searchEmpty": {
+    "widenArea": "توسيع المنطقة",
+    "clearFilters": "مسح المرشحات"
+  },
   "units": {
     "currency": "د.ت"
   },

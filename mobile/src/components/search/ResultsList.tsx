@@ -1,12 +1,12 @@
-import Feather from '@expo/vector-icons/Feather';
 import type { ReactElement } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, FlatList, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PulseBox } from '@/components/home/RailSection';
 import { useTabBarClearance } from '@/components/navigation/FloatingTabBar';
 import { useTabBarScroll } from '@/components/navigation/tab-bar-scroll';
-import { Button, Card } from '@/components/ui';
+import { Button, Card, EmptyState } from '@/components/ui';
 import { pagePadding } from '@/lib/layout';
 import type { AppLocale } from '@/lib/locale';
 import { useTheme } from '@/lib/theme';
@@ -31,8 +31,10 @@ export function ResultsList({
   locale,
   text,
   canReset,
+  canWiden,
   onRetry,
   onReset,
+  onWiden,
   onEndReached,
   onRetryMore,
 }: Readonly<{
@@ -46,9 +48,12 @@ export function ResultsList({
   loadMoreFailed: boolean;
   locale: AppLocale;
   text: ScreenStrings;
+  // The actions of an empty result: "Effacer les filtres" and "Élargir la zone" (empty-actions.ts).
   canReset: boolean;
+  canWiden: boolean;
   onRetry: () => void;
   onReset: () => void;
+  onWiden: () => void;
   onEndReached: () => void;
   onRetryMore: () => void;
 }>) {
@@ -58,6 +63,7 @@ export function ResultsList({
   const clearance = useTabBarClearance();
   const scrollProps = useTabBarScroll();
   const { width: windowWidth } = useWindowDimensions();
+  const { t } = useTranslation();
 
   const state = resultsState({ map: placeholder !== null, error, items, loading });
   const rows = state === 'rows' ? (items ?? []) : [];
@@ -74,21 +80,25 @@ export function ResultsList({
         </Card>
       );
     } else if (state === 'empty') {
+      // "Élargir la zone" first when there is a radius, then "Effacer les filtres"; only the one that applies.
+      const widen = { label: t('searchEmpty.widenArea'), onPress: onWiden };
+      const clear = { label: t('searchEmpty.clearFilters'), onPress: onReset };
+      const actions = [canWiden ? widen : null, canReset ? clear : null].filter(
+        (action) => action !== null,
+      );
       empty = (
-        <View
-          accessibilityLiveRegion="polite"
-          style={{ alignItems: 'center', gap: screen.messageGap, padding: screen.messagePadding }}
-        >
-          <Feather name="search" size={screen.iconSize * 2} color={colors.textMuted} />
-          <Text style={[typography.heading, { color: colors.text, textAlign: 'center' }]}>
-            {text.emptyTitle}
-          </Text>
-          <Text style={[typography.body, { color: colors.textMuted, textAlign: 'center' }]}>
-            {text.emptyText}
-          </Text>
-          {canReset ? (
-            <Button variant="primary" size="sm" label={text.resetFilters} onPress={onReset} />
-          ) : null}
+        // Read out when it appears, as the old message did.
+        <View accessibilityLiveRegion="polite">
+          <EmptyState
+            icon="search"
+            title={text.emptyTitle}
+            message={text.emptyText}
+            actionLabel={actions[0]?.label}
+            onAction={actions[0]?.onPress}
+            secondaryActionLabel={actions[1]?.label}
+            onSecondaryAction={actions[1]?.onPress}
+            testID="search-empty"
+          />
         </View>
       );
     } else {
