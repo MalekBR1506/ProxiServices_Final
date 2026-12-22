@@ -4,6 +4,7 @@ import { decideTradeRequest } from '@/lib/admin/trade-requests';
 import { requireRole } from '@/lib/auth';
 import { readJsonObject } from '@/lib/auth/request';
 import { authJson } from '@/lib/auth/responses';
+import { clearTradesCache } from '@/lib/chatbot/trades';
 import { providerIdSchema, tradeRequestDecisionSchema } from '@/lib/validation/admin';
 
 // Admin route: accept or refuse a PENDING trade request. Body
@@ -41,6 +42,8 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     });
     return authJson({ error: { code: 'INTERNAL_ERROR', message: 'Something went wrong.' } }, 500);
   }
+  // A trade may have been created: the chatbot must know it at once.
+  if (result.kind === 'ok' && result.created) clearTradesCache();
   switch (result.kind) {
     case 'ok':
       return authJson(
