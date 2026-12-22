@@ -155,5 +155,27 @@
     "minutesAgo_other": "il y a {{count}} min",
     "hoursAgo_one": "il y a {{count}} h",
     "hoursAgo_other": "il y a {{count}} h"
+  },
+  "activity": {
+    "title": "Activité",
+    "periodLabel": "Période",
+    "periods": {
+      "day": "Aujourd'hui",
+      "week": "Cette semaine",
+      "month": "Ce mois",
+      "all": "Total"
+    },
+    "jobs": "Travaux terminés",
+    "earned": "Gains",
+    "average": "Moyenne par travail",
+    "unpriced_one": "{{count}} travail sans prix",
+    "unpriced_other": "{{count}} travaux sans prix",
+    "chartTitle": "Gains des 6 derniers mois",
+    "showNumbers": "Voir les chiffres",
+    "hideNumbers": "Masquer les chiffres",
+    "jobsCount_one": "{{count}} travail",
+    "jobsCount_other": "{{count}} travaux",
+    "emptyTitle": "Pas encore d'activité",
+    "emptyMessage": "Vos travaux terminés et vos gains apparaîtront ici."
   }
 }

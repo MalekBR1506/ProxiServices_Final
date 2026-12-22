@@ -155,5 +155,27 @@
     "minutesAgo_other": "{{count}} min ago",
     "hoursAgo_one": "{{count}} h ago",
     "hoursAgo_other": "{{count}} h ago"
+  },
+  "activity": {
+    "title": "Activity",
+    "periodLabel": "Period",
+    "periods": {
+      "day": "Today",
+      "week": "This week",
+      "month": "This month",
+      "all": "Total"
+    },
+    "jobs": "Jobs done",
+    "earned": "Earnings",
+    "average": "Average per job",
+    "unpriced_one": "{{count}} job without a price",
+    "unpriced_other": "{{count}} jobs without a price",
+    "chartTitle": "Earnings of the last 6 months",
+    "showNumbers": "Show the numbers",
+    "hideNumbers": "Hide the numbers",
+    "jobsCount_one": "{{count}} job",
+    "jobsCount_other": "{{count}} jobs",
+    "emptyTitle": "No activity yet",
+    "emptyMessage": "Your finished jobs and your earnings will appear here."
   }
 }
