@@ -114,6 +114,105 @@
       "passwordNoDigit": "Ajoutez au moins un chiffre"
     }
   },
+  "reports": {
+    "reasons": {
+      "NO_SHOW": "Absence au rendez-vous",
+      "QUALITY": "Travail mal fait ou non terminé",
+      "PRICE": "Prix différent du devis",
+      "BEHAVIOUR": "Comportement inapproprié",
+      "OTHER": "Autre problème"
+    },
+    "reasonsByRole": {
+      "client": {
+        "NO_SHOW": "L'artisan n'est pas venu"
+      },
+      "provider": {
+        "NO_SHOW": "Le client n'était pas présent",
+        "QUALITY": "Désaccord sur la qualité du travail",
+        "PRICE": "Désaccord sur le prix"
+      }
+    },
+    "unknownReason": "Problème signalé",
+    "report": "Signaler un problème",
+    "reportWith": "Signaler un problème avec {{name}}",
+    "openReport": "Signalement en cours",
+    "status": {
+      "OPEN": "Ouvert",
+      "IN_REVIEW": "En cours",
+      "RESOLVED": "Résolu",
+      "REJECTED": "Rejeté"
+    },
+    "actions": {
+      "IN_REVIEW": "Prendre en charge",
+      "RESOLVED": "Marquer comme résolu",
+      "REJECTED": "Rejeter le signalement"
+    },
+    "filters": {
+      "all": "Tous",
+      "open": "Ouverts",
+      "review": "En cours",
+      "resolved": "Résolus",
+      "rejected": "Rejetés"
+    },
+    "bookingRef": "Réservation #{{ref}}",
+    "parties": "{{reporter}} contre {{other}}",
+    "resolution": {
+      "value": "{{value}} j",
+      "goal_one": "objectif : moins de {{count}} jour",
+      "goal_other": "objectif : moins de {{count}} jours"
+    },
+    "loadErrors": {
+      "forbidden": "Vous n'avez pas accès aux signalements.",
+      "generic": "Les signalements n'ont pas pu être chargés."
+    },
+    "changeErrors": {
+      "alreadyHandled": "Ce signalement a déjà été traité par un autre administrateur.",
+      "gone": "Ce signalement n'existe plus.",
+      "noteTooLong": "La note est trop longue.",
+      "generic": "Le signalement n'a pas pu être modifié. Réessayez."
+    },
+    "validation": {
+      "reasonRequired": "Choisissez un motif.",
+      "descriptionRequired": "Décrivez le problème.",
+      "descriptionTooShort_one": "Écrivez au moins {{count}} caractère.",
+      "descriptionTooShort_other": "Écrivez au moins {{count}} caractères.",
+      "descriptionTooLong_one": "Écrivez au plus {{count}} caractère.",
+      "descriptionTooLong_other": "Écrivez au plus {{count}} caractères."
+    },
+    "sendErrors": {
+      "alreadyOpen": "Vous avez déjà un signalement en cours pour cette réservation.",
+      "notReportable": "Cette réservation ne peut pas être signalée : elle n'a pas été acceptée.",
+      "notFound": "Cette réservation est introuvable.",
+      "forbidden": "Vous ne pouvez pas signaler cette réservation.",
+      "generic": "Le signalement n'a pas pu être envoyé. Réessayez."
+    },
+    "form": {
+      "sent": "Signalement envoyé",
+      "thanksTitle": "Merci, votre signalement est envoyé",
+      "thanksText": "Un administrateur va l'examiner. Vous serez contacté si besoin.",
+      "reason": "Motif",
+      "reasonPlaceholder": "Choisir un motif",
+      "description": "Décrivez le problème",
+      "descriptionPlaceholder": "Que s'est-il passé ?",
+      "counterSpoken": "{{length}} caractères sur {{max}}",
+      "submit": "Envoyer le signalement"
+    },
+    "row": {
+      "hint": "Ouvre le signalement"
+    },
+    "sheet": {
+      "updated": "Signalement mis à jour",
+      "adminNote": "Note de l'administrateur",
+      "closed": "Ce signalement est clos : il ne peut plus être modifié.",
+      "noteLabel": "Note (facultative)",
+      "notePlaceholder": "Par exemple : artisan rappelé, problème réglé"
+    },
+    "loading": "Chargement des signalements",
+    "screen": {
+      "notFoundTitle": "Réservation introuvable",
+      "notFoundText": "Ouvrez le signalement depuis une de vos réservations."
+    }
+  },
   "admin": {
     "summary": "Résumé",
     "history": {

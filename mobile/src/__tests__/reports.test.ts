@@ -1,5 +1,8 @@
+import i18n from '@/i18n';
+import ar from '@/i18n/ar.json';
 import {
   ACTION_LABELS,
+  actionLabel,
   appendReports,
   bookingRef,
   changeErrorMessage,
@@ -23,10 +26,13 @@ import {
   reportBody,
   reportsPath,
   RESOLUTION_GOAL_TEXT,
+  resolutionGoalText,
   resolutionValue,
   rowDate,
   rowSpoken,
   rowSubtitle,
+  reportLabel,
+  openReportLabel,
   sendErrorMessage,
   validateReport,
   type AdminReport,
@@ -367,5 +373,71 @@ describe('openReportIds', () => {
       { bookingId: 'd', status: 'REJECTED' },
     ]);
     expect([...ids]).toEqual(['a', 'b']);
+  });
+});
+
+describe('the texts follow the language', () => {
+  afterEach(async () => {
+    await i18n.changeLanguage('fr');
+  });
+
+  it('French is the word-for-word text of the screens before the translation', () => {
+    expect(reportLabel()).toBe('Signaler un problème');
+    expect(openReportLabel()).toBe('Signalement en cours');
+    expect(resolutionGoalText()).toBe(RESOLUTION_GOAL_TEXT);
+    expect(actionLabel('RESOLVED')).toBe('Marquer comme résolu');
+    expect(REPORT_FILTERS.map((entry) => entry.label)).toEqual([
+      'Tous',
+      'Ouverts',
+      'En cours',
+      'Résolus',
+      'Rejetés',
+    ]);
+    expect(validateReport({ reason: null, description: 'court' })).toEqual({
+      reason: 'Choisissez un motif.',
+      description: 'Écrivez au moins 10 caractères.',
+    });
+    expect(sendErrorMessage('NETWORK_ERROR')).toBe(
+      'Impossible de joindre le serveur. Vérifiez votre connexion.',
+    );
+    expect(changeErrorMessage('NETWORK_ERROR')).toBe(
+      'Impossible de joindre le serveur. Vérifiez la connexion.',
+    );
+  });
+
+  it('English: the same helpers and constants give the English texts', async () => {
+    await i18n.changeLanguage('en');
+
+    expect(reportLabel()).toBe('Report a problem');
+    expect(reportAccessibilityLabel('Sami')).toBe('Report a problem with Sami');
+    expect(REASONS[0].label).toBe('Missed appointment');
+    expect(reasonsFor('CLIENT')[0].label).toBe('The provider did not come');
+    expect(ACTION_LABELS.IN_REVIEW).toBe('Take it on');
+    expect(chipLabel('open', { OPEN: 2, IN_REVIEW: 0, RESOLVED: 0, REJECTED: 0 })).toBe('Open · 2');
+    expect(describeStatus('RESOLVED').label).toBe('Resolved');
+    expect(describeStatus('ESCALATED').label).toBe('Report');
+    expect(bookingRef('abcd4f2a')).toBe('Booking #4F2A');
+    expect(resolutionValue(1.6)).toBe('1.6 d');
+    expect(resolutionGoalText()).toBe('goal: under 2 days');
+    expect(validateReport({ reason: 'OTHER', description: 'x'.repeat(1001) }).description).toBe(
+      'Write at most 1000 characters.',
+    );
+    expect(loadErrorMessage('FORBIDDEN')).toBe('You do not have access to the reports.');
+  });
+
+  it('Arabic: the texts of ar.json, with the Arabic plural', async () => {
+    await i18n.changeLanguage('ar');
+
+    expect(reportLabel()).toBe(ar.reports.report);
+    expect(describeStatus('OPEN').label).toBe(ar.reports.status.OPEN);
+    expect(resolutionGoalText()).toBe(ar.reports.resolution.goal_two);
+    expect(sendErrorMessage('NOT_FOUND')).toBe(ar.reports.sendErrors.notFound);
+  });
+
+  it('uses the t of a component when it is given', () => {
+    const t = i18n.getFixedT('en');
+    expect(reportLabel(t)).toBe('Report a problem');
+    expect(reasonLabel('UNKNOWN', t)).toBe('Reported problem');
+    expect(rowSubtitle(makeReport(), t)).toMatch(/^Booking #/);
   });
 });

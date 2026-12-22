@@ -114,6 +114,105 @@
       "passwordNoDigit": "Add at least one digit"
     }
   },
+  "reports": {
+    "reasons": {
+      "NO_SHOW": "Missed appointment",
+      "QUALITY": "Poor or unfinished work",
+      "PRICE": "Price different from the quote",
+      "BEHAVIOUR": "Inappropriate behaviour",
+      "OTHER": "Other problem"
+    },
+    "reasonsByRole": {
+      "client": {
+        "NO_SHOW": "The provider did not come"
+      },
+      "provider": {
+        "NO_SHOW": "The client was not there",
+        "QUALITY": "Disagreement about the quality of the work",
+        "PRICE": "Disagreement about the price"
+      }
+    },
+    "unknownReason": "Reported problem",
+    "report": "Report a problem",
+    "reportWith": "Report a problem with {{name}}",
+    "openReport": "Report in progress",
+    "status": {
+      "OPEN": "Open",
+      "IN_REVIEW": "In review",
+      "RESOLVED": "Resolved",
+      "REJECTED": "Rejected"
+    },
+    "actions": {
+      "IN_REVIEW": "Take it on",
+      "RESOLVED": "Mark as resolved",
+      "REJECTED": "Reject the report"
+    },
+    "filters": {
+      "all": "All",
+      "open": "Open",
+      "review": "In review",
+      "resolved": "Resolved",
+      "rejected": "Rejected"
+    },
+    "bookingRef": "Booking #{{ref}}",
+    "parties": "{{reporter}} against {{other}}",
+    "resolution": {
+      "value": "{{value}} d",
+      "goal_one": "goal: under {{count}} day",
+      "goal_other": "goal: under {{count}} days"
+    },
+    "loadErrors": {
+      "forbidden": "You do not have access to the reports.",
+      "generic": "The reports could not be loaded."
+    },
+    "changeErrors": {
+      "alreadyHandled": "Another administrator has already handled this report.",
+      "gone": "This report no longer exists.",
+      "noteTooLong": "The note is too long.",
+      "generic": "The report could not be changed. Try again."
+    },
+    "validation": {
+      "reasonRequired": "Choose a reason.",
+      "descriptionRequired": "Describe the problem.",
+      "descriptionTooShort_one": "Write at least {{count}} character.",
+      "descriptionTooShort_other": "Write at least {{count}} characters.",
+      "descriptionTooLong_one": "Write at most {{count}} character.",
+      "descriptionTooLong_other": "Write at most {{count}} characters."
+    },
+    "sendErrors": {
+      "alreadyOpen": "You already have a report in progress for this booking.",
+      "notReportable": "This booking cannot be reported: it was not accepted.",
+      "notFound": "This booking cannot be found.",
+      "forbidden": "You cannot report this booking.",
+      "generic": "The report could not be sent. Try again."
+    },
+    "form": {
+      "sent": "Report sent",
+      "thanksTitle": "Thank you, your report has been sent",
+      "thanksText": "An administrator will look at it. You will be contacted if needed.",
+      "reason": "Reason",
+      "reasonPlaceholder": "Choose a reason",
+      "description": "Describe the problem",
+      "descriptionPlaceholder": "What happened?",
+      "counterSpoken": "{{length}} characters out of {{max}}",
+      "submit": "Send the report"
+    },
+    "row": {
+      "hint": "Opens the report"
+    },
+    "sheet": {
+      "updated": "Report updated",
+      "adminNote": "Administrator's note",
+      "closed": "This report is closed: it can no longer be changed.",
+      "noteLabel": "Note (optional)",
+      "notePlaceholder": "For example: provider called back, problem solved"
+    },
+    "loading": "Loading the reports",
+    "screen": {
+      "notFoundTitle": "Booking not found",
+      "notFoundText": "Open the report from one of your bookings."
+    }
+  },
   "admin": {
     "summary": "Summary",
     "history": {

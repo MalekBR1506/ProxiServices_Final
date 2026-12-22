@@ -126,6 +126,117 @@
       "passwordNoDigit": "أضف رقمًا واحدًا على الأقل"
     }
   },
+  "reports": {
+    "reasons": {
+      "NO_SHOW": "عدم الحضور إلى الموعد",
+      "QUALITY": "عمل سيئ أو غير مكتمل",
+      "PRICE": "سعر مختلف عن عرض السعر",
+      "BEHAVIOUR": "سلوك غير لائق",
+      "OTHER": "مشكلة أخرى"
+    },
+    "reasonsByRole": {
+      "client": {
+        "NO_SHOW": "الحرفي لم يأتِ"
+      },
+      "provider": {
+        "NO_SHOW": "العميل لم يكن حاضرًا",
+        "QUALITY": "خلاف حول جودة العمل",
+        "PRICE": "خلاف حول السعر"
+      }
+    },
+    "unknownReason": "مشكلة مُبلَّغ عنها",
+    "report": "الإبلاغ عن مشكلة",
+    "reportWith": "الإبلاغ عن مشكلة مع {{name}}",
+    "openReport": "بلاغ قيد المعالجة",
+    "status": {
+      "OPEN": "مفتوح",
+      "IN_REVIEW": "قيد المعالجة",
+      "RESOLVED": "تمّ الحل",
+      "REJECTED": "مرفوض"
+    },
+    "actions": {
+      "IN_REVIEW": "التكفّل به",
+      "RESOLVED": "وضع علامة تمّ الحل",
+      "REJECTED": "رفض البلاغ"
+    },
+    "filters": {
+      "all": "الكل",
+      "open": "المفتوحة",
+      "review": "قيد المعالجة",
+      "resolved": "المحلولة",
+      "rejected": "المرفوضة"
+    },
+    "bookingRef": "الحجز #{{ref}}",
+    "parties": "{{reporter}} ضد {{other}}",
+    "resolution": {
+      "value": "{{value}} يوم",
+      "goal_zero": "الهدف: أقل من {{count}} يوم",
+      "goal_one": "الهدف: أقل من يوم واحد",
+      "goal_two": "الهدف: أقل من يومين",
+      "goal_few": "الهدف: أقل من {{count}} أيام",
+      "goal_many": "الهدف: أقل من {{count}} يومًا",
+      "goal_other": "الهدف: أقل من {{count}} يوم"
+    },
+    "loadErrors": {
+      "forbidden": "ليس لديك صلاحية الوصول إلى البلاغات.",
+      "generic": "تعذّر تحميل البلاغات."
+    },
+    "changeErrors": {
+      "alreadyHandled": "عالج مسؤول آخر هذا البلاغ من قبل.",
+      "gone": "هذا البلاغ لم يعد موجودًا.",
+      "noteTooLong": "الملاحظة طويلة جدًا.",
+      "generic": "تعذّر تعديل البلاغ. أعد المحاولة."
+    },
+    "validation": {
+      "reasonRequired": "اختر سببًا.",
+      "descriptionRequired": "صِف المشكلة.",
+      "descriptionTooShort_zero": "اكتب {{count}} حرف على الأقل.",
+      "descriptionTooShort_one": "اكتب حرفًا واحدًا على الأقل.",
+      "descriptionTooShort_two": "اكتب حرفين على الأقل.",
+      "descriptionTooShort_few": "اكتب {{count}} أحرف على الأقل.",
+      "descriptionTooShort_many": "اكتب {{count}} حرفًا على الأقل.",
+      "descriptionTooShort_other": "اكتب {{count}} حرف على الأقل.",
+      "descriptionTooLong_zero": "اكتب {{count}} حرف على الأكثر.",
+      "descriptionTooLong_one": "اكتب حرفًا واحدًا على الأكثر.",
+      "descriptionTooLong_two": "اكتب حرفين على الأكثر.",
+      "descriptionTooLong_few": "اكتب {{count}} أحرف على الأكثر.",
+      "descriptionTooLong_many": "اكتب {{count}} حرفًا على الأكثر.",
+      "descriptionTooLong_other": "اكتب {{count}} حرف على الأكثر."
+    },
+    "sendErrors": {
+      "alreadyOpen": "لديك بلاغ قيد المعالجة لهذا الحجز.",
+      "notReportable": "لا يمكن الإبلاغ عن هذا الحجز: لم يتم قبوله.",
+      "notFound": "تعذّر العثور على هذا الحجز.",
+      "forbidden": "لا يمكنك الإبلاغ عن هذا الحجز.",
+      "generic": "تعذّر إرسال البلاغ. أعد المحاولة."
+    },
+    "form": {
+      "sent": "تمّ إرسال البلاغ",
+      "thanksTitle": "شكرًا، تمّ إرسال بلاغك",
+      "thanksText": "سيطّلع عليه أحد المسؤولين. سنتواصل معك عند الحاجة.",
+      "reason": "السبب",
+      "reasonPlaceholder": "اختر سببًا",
+      "description": "صِف المشكلة",
+      "descriptionPlaceholder": "ماذا حدث؟",
+      "counterSpoken": "{{length}} من أصل {{max}} حرف",
+      "submit": "إرسال البلاغ"
+    },
+    "row": {
+      "hint": "يفتح البلاغ"
+    },
+    "sheet": {
+      "updated": "تمّ تحديث البلاغ",
+      "adminNote": "ملاحظة المسؤول",
+      "closed": "هذا البلاغ مغلق: لم يعد بالإمكان تعديله.",
+      "noteLabel": "ملاحظة (اختيارية)",
+      "notePlaceholder": "مثلًا: تمّ الاتصال بالحرفي، حُلّت المشكلة"
+    },
+    "loading": "جارٍ تحميل البلاغات",
+    "screen": {
+      "notFoundTitle": "الحجز غير موجود",
+      "notFoundText": "افتح البلاغ من أحد حجوزاتك."
+    }
+  },
   "admin": {
     "summary": "الملخص",
     "history": {
