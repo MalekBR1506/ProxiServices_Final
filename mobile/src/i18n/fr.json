@@ -155,5 +155,32 @@
     "minutesAgo_other": "il y a {{count}} min",
     "hoursAgo_one": "il y a {{count}} h",
     "hoursAgo_other": "il y a {{count}} h"
+  },
+  "providerTips": {
+    "welcomeTitle": "Bienvenue sur Depanini",
+    "welcomeLead": "Complétez votre profil pour recevoir vos premières demandes.",
+    "progress": "{{done}} étapes sur {{total}} ({{percent}} %)",
+    "done": "fait",
+    "todo": "à faire",
+    "tipsTitle": "Conseils",
+    "checklist": {
+      "BIO": "Écrire une présentation (40 caractères ou plus)",
+      "CATEGORY": "Choisir votre métier",
+      "SERVICE": "Ajouter un service",
+      "PRICE": "Indiquer un prix",
+      "LOCATION": "Placer votre zone sur la carte",
+      "APPROVED": "Être validé par l'équipe"
+    },
+    "tips": {
+      "ADD_CATEGORY": "Choisissez votre métier pour apparaître dans les recherches.",
+      "ADD_SERVICE": "Ajoutez au moins un service pour que les clients sachent ce que vous proposez.",
+      "COMPLETE_BIO": "Complétez votre présentation : les profils détaillés inspirent confiance.",
+      "ADD_PRICES": "Indiquez un prix pour vos services : les clients comparent.",
+      "SET_LOCATION": "Placez votre position sur la carte pour être trouvé près de chez vous.",
+      "ANSWER_PENDING": "Une demande attend votre réponse depuis plus de 12 heures. Répondez vite.",
+      "ACCEPT_MORE": "Vous refusez beaucoup de demandes. Acceptez-en plus pour développer votre activité.",
+      "ASK_REVIEWS": "Demandez un avis à vos clients après chaque travail terminé.",
+      "IMPROVE_QUALITY": "Vos notes sont basses. Relisez les avis pour améliorer votre service."
+    }
   }
 }

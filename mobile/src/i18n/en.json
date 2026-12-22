@@ -155,5 +155,32 @@
     "minutesAgo_other": "{{count}} min ago",
     "hoursAgo_one": "{{count}} h ago",
     "hoursAgo_other": "{{count}} h ago"
+  },
+  "providerTips": {
+    "welcomeTitle": "Welcome to Depanini",
+    "welcomeLead": "Complete your profile to receive your first requests.",
+    "progress": "{{done}} of {{total}} steps ({{percent}}%)",
+    "done": "done",
+    "todo": "to do",
+    "tipsTitle": "Tips",
+    "checklist": {
+      "BIO": "Write an introduction (40 characters or more)",
+      "CATEGORY": "Choose your trade",
+      "SERVICE": "Add a service",
+      "PRICE": "Set a price",
+      "LOCATION": "Place your area on the map",
+      "APPROVED": "Get approved by the team"
+    },
+    "tips": {
+      "ADD_CATEGORY": "Choose your trade to appear in searches.",
+      "ADD_SERVICE": "Add at least one service so clients know what you offer.",
+      "COMPLETE_BIO": "Complete your introduction: detailed profiles build trust.",
+      "ADD_PRICES": "Set a price for your services: clients compare.",
+      "SET_LOCATION": "Place your position on the map to be found near you.",
+      "ANSWER_PENDING": "A request has been waiting for your answer for more than 12 hours. Answer quickly.",
+      "ACCEPT_MORE": "You decline many requests. Accept more to grow your activity.",
+      "ASK_REVIEWS": "Ask your clients for a review after each finished job.",
+      "IMPROVE_QUALITY": "Your ratings are low. Read your reviews to improve your service."
+    }
   }
 }
