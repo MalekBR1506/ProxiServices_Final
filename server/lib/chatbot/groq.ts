@@ -1,5 +1,6 @@
 import { LLM_ATTEMPTS, LlmError, parseReply } from './llm';
-import { SYSTEM_PROMPT, type GeminiContent } from './prompt';
+import { buildGroqPrompt } from './groq-prompt';
+import type { GeminiContent } from './prompt';
 import type { ChatReply } from './types';
 
 // The backup provider of the chatbot: Groq, used when Gemini fails (docs/chatbot.md, "Method"). It has
@@ -10,6 +11,14 @@ import type { ChatReply } from './types';
 
 // The whole call to Groq, with its retry, must end within this time (the deadline of Gemini is in llm.ts).
 export const GROQ_TIMEOUT_MS = 8_000;
+
+// When Groq answers 429 (too many tokens per minute), it says in `retry-after` how many seconds to wait.
+// A short wait is worth it (one retry); a long one is not: the client would wait too, so the call fails
+// at once with kind `rate_limited` and the keyword fallback answers.
+export const GROQ_MAX_RATE_WAIT_MS = 2_000;
+
+// The latest messages sent with the new one. Fewer than Gemini: the free plan of Groq counts tokens.
+export const GROQ_MAX_HISTORY = 8;
 
 const GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions';
 
@@ -28,14 +37,33 @@ function readSetting(name: 'GROQ_API_KEY' | 'GROQ_MODEL'): string | null {
 // The conversation in the OpenAI format: the roles are `user` and `assistant` (Gemini says `model`),
 // and the system prompt comes first.
 function toMessages(contents: readonly GeminiContent[]) {
+  const recent = contents.slice(-(GROQ_MAX_HISTORY + 1));
   return [
-    { role: 'system', content: SYSTEM_PROMPT },
-    ...contents.map(({ role, parts }) => ({
+    { role: 'system', content: buildGroqPrompt(lastClientMessage(contents)) },
+    ...recent.map(({ role, parts }) => ({
       role: role === 'model' ? 'assistant' : 'user',
       content: parts[0].text,
     })),
   ];
 }
+
+// The last message of the client, without the script correction that the assistant may add to it.
+function lastClientMessage(contents: readonly GeminiContent[]): string {
+  const last = [...contents].reverse().find(({ role }) => role === 'user');
+  const text = last?.parts[0].text ?? '';
+  const hint = text.indexOf('\n\n[Correction:');
+  return hint === -1 ? text : text.slice(0, hint);
+}
+
+// The seconds to wait asked by Groq (`retry-after`), or null when the header is missing or not a number.
+export function retryAfterMs(response: Response): number | null {
+  const seconds = Number(response.headers.get('retry-after'));
+  return Number.isFinite(seconds) && seconds >= 0 && response.headers.has('retry-after')
+    ? Math.ceil(seconds * 1000)
+    : null;
+}
+
+const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 // The text of the first choice, if the body has the shape of a chat completion.
 function textOf(body: unknown): string | undefined {
@@ -78,6 +106,7 @@ export async function callGroq(contents: readonly GeminiContent[]): Promise<Chat
   // One deadline for the whole call, retry included.
   const signal = AbortSignal.timeout(GROQ_TIMEOUT_MS);
 
+  let waited = false;
   for (let attempt = 1; attempt <= LLM_ATTEMPTS; attempt += 1) {
     let text: string | undefined;
     try {
@@ -89,6 +118,17 @@ export async function callGroq(contents: readonly GeminiContent[]): Promise<Chat
       });
       if (!response.ok) {
         if (response.status === 400 && (await isJsonValidateFailed(response))) continue;
+        if (response.status === 429) {
+          // One short wait at most, then one more try; otherwise give up: the fallback answers.
+          const wait = retryAfterMs(response);
+          if (waited || wait === null || wait > GROQ_MAX_RATE_WAIT_MS) {
+            throw new LlmError('rate_limited', 429);
+          }
+          waited = true;
+          await sleep(wait);
+          attempt -= 1;
+          continue;
+        }
         throw new LlmError('request_failed', response.status);
       }
       text = textOf(await response.json());
