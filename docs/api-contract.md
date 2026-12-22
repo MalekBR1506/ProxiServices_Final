@@ -296,12 +296,14 @@ Every route under `/api/admin/` is for admins only. The rules are the same for a
   demo admin `admin@proxiservice.tn`.
 - The routes of the reports (list, handle) are built by Imen (I18) and documented with them.
 
-| Method  | Path                        | What it does                       |
-| ------- | --------------------------- | ---------------------------------- |
-| `GET`   | `/api/admin/stats`          | The numbers of the overview screen |
-| `GET`   | `/api/admin/providers`      | The providers, with their status   |
-| `PATCH` | `/api/admin/providers/[id]` | Approve or suspend a provider      |
-| `GET`   | `/api/admin/log`            | The log of what the admins did     |
+| Method  | Path                             | What it does                       |
+| ------- | -------------------------------- | ---------------------------------- |
+| `GET`   | `/api/admin/stats`               | The numbers of the overview screen |
+| `GET`   | `/api/admin/providers`           | The providers, with their status   |
+| `PATCH` | `/api/admin/providers/[id]`      | Approve or suspend a provider      |
+| `GET`   | `/api/admin/log`                 | The log of what the admins did     |
+| `GET`   | `/api/admin/trade-requests`      | The trade requests of providers    |
+| `PATCH` | `/api/admin/trade-requests/[id]` | Accept or refuse a trade request   |
 
 ### Stats
 
@@ -453,7 +455,7 @@ date, so a page never repeats or skips a row). It is **read only**.
 | ------------ | ------- | ------- | ----------------------------------------------------------------------------------------------------------------- |
 | `page`       | integer | `1`     | 1 or more                                                                                                         |
 | `limit`      | integer | `20`    | from 1 to 50                                                                                                      |
-| `targetType` | string  | all     | `PROVIDER`, `REPORT` or `CHAT_MESSAGE` (capitals); no value lists them all                                        |
+| `targetType` | string  | all     | `PROVIDER`, `REPORT`, `CHAT_MESSAGE` or `TRADE_REQUEST` (capitals); no value lists them all                       |
 | `targetId`   | string  | all     | 1 to 64 characters: only the rows about this one target (a provider profile id, a report id or a chat message id) |
 
 The page, the filters and the `total` are done by the database. Success: `200` with
@@ -481,8 +483,9 @@ not an error. A bad parameter (a page below 1, a `limit` over 50, an unknown `ta
 }
 ```
 
-- `action`: `PROVIDER_APPROVED`, `PROVIDER_SUSPENDED`, `REPORT_STATUS_CHANGED` or `CHAT_FLAG_REVIEWED`.
-- `targetId` is the id of the provider **profile**, the report or the chat message. It has no foreign
+- `action`: `PROVIDER_APPROVED`, `PROVIDER_SUSPENDED`, `REPORT_STATUS_CHANGED`, `CHAT_FLAG_REVIEWED`,
+  `TRADE_REQUEST_ACCEPTED` or `TRADE_REQUEST_REFUSED`.
+- `targetId` is the id of the provider **profile**, the report, the chat message or the trade request. It has no foreign
   key: the row stays readable when its target is deleted.
 - `note` is the free text the admin left, or `null`.
 - `admin` is only `{ id, name }`: the email, the phone and the password hash of the admin are never in
@@ -500,6 +503,112 @@ in the same transaction as the action they record.
 | 400 `VALIDATION_ERROR` | A parameter is not valid (see above)     |
 | 401 `UNAUTHENTICATED`  | No token, or an invalid or expired token |
 | 403 `FORBIDDEN`        | The caller is not an admin               |
+
+### Admin trade requests
+
+| Method  | Path                             | What it does                     |
+| ------- | -------------------------------- | -------------------------------- |
+| `GET`   | `/api/admin/trade-requests`      | The trade requests of providers  |
+| `PATCH` | `/api/admin/trade-requests/[id]` | Accept or refuse a trade request |
+
+A provider whose trade is not in the list asks for it (see "Provider trade requests"). The admin
+answers here. Both routes are **admin only** (`401` without a valid token, `403` for a client or a
+provider) and every answer is `Cache-Control: no-store`.
+
+`GET /api/admin/trade-requests?status=&page=&limit=`: **the PENDING requests first**, the oldest first
+(the one that waits the longest is on top), then the ACCEPTED and the REFUSED ones (the id breaks a tie,
+so a page never repeats or skips a request).
+
+| Parameter | Type    | Default | Rule                                          |
+| --------- | ------- | ------- | --------------------------------------------- |
+| `status`  | string  | all     | `PENDING`, `ACCEPTED` or `REFUSED` (capitals) |
+| `page`    | integer | `1`     | 1 or more                                     |
+| `limit`   | integer | `20`    | from 1 to 50                                  |
+
+Success: `200` with `{ "items": [...], "page": 1, "limit": 20, "total": 1 }`. A bad parameter is a
+`400 VALIDATION_ERROR`.
+
+```json
+{
+  "items": [
+    {
+      "id": "cm4tr0001",
+      "text": "Pisciniste",
+      "status": "PENDING",
+      "reason": null,
+      "createdAt": "2026-12-18T10:00:00.000Z",
+      "decidedAt": null,
+      "provider": {
+        "id": "cmx8xpjt400007ger3clxqtdg",
+        "name": "Sami Trabelsi",
+        "delegation": "Ariana",
+        "categories": [{ "slug": "plumbing", "nameFr": "Plomberie" }]
+      }
+    }
+  ],
+  "page": 1,
+  "limit": 20,
+  "total": 1
+}
+```
+
+The email and the phone of the provider are not in the answer.
+
+`PATCH /api/admin/trade-requests/[id]` (`id` is the id of the request): decides a `PENDING` request.
+
+- **Accept**: `{ "status": "ACCEPTED", "category": { "slug", "nameFr", "nameAr", "nameEn", "icon" } }`.
+  `slug` is lower case words and digits joined by `-` (2 to 40 characters), the three names are 2 to 60
+  characters, `icon` is an Ionicons name (`leaf`). If a trade with this `slug` already exists it is used
+  as it is (the names and the icon sent are ignored); if not, it is **created**. Then the trade is added
+  to the provider (a provider who already has it keeps it once).
+- **Refuse**: `{ "status": "REFUSED", "reason": "..." }`. The `reason` is required (3 to 500 characters,
+  trimmed); the provider reads it in `GET /api/provider/trade-requests`.
+
+Success: `200` with the decided request, the trade that was given (`null` for a refusal) and whether
+this decision created it:
+
+```json
+{
+  "tradeRequest": {
+    "id": "cm4tr0001",
+    "text": "Pisciniste",
+    "status": "ACCEPTED",
+    "reason": null,
+    "decidedAt": "2026-12-19T09:00:00.000Z",
+    "createdAt": "2026-12-18T10:00:00.000Z",
+    "provider": {
+      "id": "cmx8xpjt400007ger3clxqtdg",
+      "name": "Sami Trabelsi",
+      "delegation": "Ariana",
+      "categories": [{ "slug": "pool-care", "nameFr": "Entretien de piscine" }]
+    }
+  },
+  "category": {
+    "id": "cmx9cat0001",
+    "slug": "pool-care",
+    "nameFr": "Entretien de piscine",
+    "nameAr": "صيانة المسابح",
+    "nameEn": "Pool care",
+    "icon": "water"
+  },
+  "categoryCreated": true
+}
+```
+
+The decision, the trade and its link to the provider, and the row of the admin log
+(`TRADE_REQUEST_ACCEPTED` with the slug as `note`, or `TRADE_REQUEST_REFUSED` with the reason as `note`;
+`targetType` `TRADE_REQUEST`, `targetId` the request id) are **one transaction**: if one step fails,
+nothing changed. The status is changed by one conditional update, so two admins who answer at the same
+moment can not both win.
+
+| Error                    | When                                                                                                                                                                                                |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 400 `VALIDATION_ERROR`   | The body is not a JSON object, `status` is not `ACCEPTED` or `REFUSED`, `category` or `reason` is missing or breaks a rule (the problem is under its name in `fields`, for example `category.slug`) |
+| 401 `UNAUTHENTICATED`    | No token, or an invalid or expired token                                                                                                                                                            |
+| 403 `FORBIDDEN`          | The caller is not an admin                                                                                                                                                                          |
+| 404 `NOT_FOUND`          | The request does not exist                                                                                                                                                                          |
+| 409 `INVALID_TRANSITION` | The request is already `ACCEPTED` or `REFUSED`                                                                                                                                                      |
+| 500 `INTERNAL_ERROR`     | The change or its log row failed: nothing was changed                                                                                                                                               |
 
 ## Provider profile
 
@@ -1222,8 +1331,9 @@ contract needs and that commit does not have yet:
 - `Notification` does not change. `type` is a string, so new values need no migration.
 - `AdminAction` (task M21, migration `add_admin_action_log`, reviewed by Rania) is the log of what the admins do:
   `id`, `adminId` (relation to the admin `User`, `onDelete: Restrict`), `action` (`PROVIDER_APPROVED`,
-  `PROVIDER_SUSPENDED`, `REPORT_STATUS_CHANGED`, `CHAT_FLAG_REVIEWED`), `targetType` (`PROVIDER`, `REPORT`,
-  `CHAT_MESSAGE`), `targetId` (no foreign key), `note?`, `createdAt`; indexes on `createdAt` and on
+  `PROVIDER_SUSPENDED`, `REPORT_STATUS_CHANGED`, `CHAT_FLAG_REVIEWED`, and `TRADE_REQUEST_ACCEPTED` and
+  `TRADE_REQUEST_REFUSED` added with the trade requests API), `targetType` (`PROVIDER`, `REPORT`,
+  `CHAT_MESSAGE`, and `TRADE_REQUEST`), `targetId` (no foreign key), `note?`, `createdAt`; indexes on `createdAt` and on
   (`targetType`, `targetId`). It only adds a table. The routes come in the next steps of M21.
 
 | Model          | Fields already in the schema                                                                                              | To add                                              |
