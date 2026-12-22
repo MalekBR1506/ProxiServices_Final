@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 
 import { Avatar, Button, Card, Sheet } from '@/components/ui';
@@ -12,8 +13,16 @@ import { authStrings } from './strings';
 // route on the server: signOut() deletes the token and the user from the phone, then the root layout
 // (lib/auth-routes.ts) closes the tabs and opens the login.
 // `title` is the heading of the tab: "Profil" for a client and a provider, "Résumé" for an admin.
-export function AccountSection({ title = authStrings.profileTitle }: Readonly<{ title?: string }>) {
+// `children` are shown between who is logged in and the logout button (the provider profile).
+// `identity` false hides the name and e-mail card, when the children already show them.
+export function AccountSection({
+  title = authStrings.profileTitle,
+  children,
+  identity = true,
+}: Readonly<{ title?: string; children?: ReactNode; identity?: boolean }>) {
   const { colors, typography, spacing, auth } = useTheme();
+  // Renders again when the language changes (authStrings reads the current language).
+  useTranslation();
   const { user, signOut } = useAuth();
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -32,7 +41,7 @@ export function AccountSection({ title = authStrings.profileTitle }: Readonly<{ 
         {title}
       </Text>
 
-      {user ? (
+      {user && identity ? (
         <Card>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
             <Avatar name={user.name} size="lg" />
@@ -47,6 +56,8 @@ export function AccountSection({ title = authStrings.profileTitle }: Readonly<{ 
           </View>
         </Card>
       ) : null}
+
+      {children}
 
       <Button
         label={authStrings.logout}

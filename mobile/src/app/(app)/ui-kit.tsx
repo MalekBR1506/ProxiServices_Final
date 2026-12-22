@@ -1,7 +1,7 @@
 import Feather from '@expo/vector-icons/Feather';
 import { Redirect, useRouter } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
-import { Appearance, Pressable, Text, View } from 'react-native';
+import { Appearance, I18nManager, Pressable, Text, View } from 'react-native';
 
 import {
   Avatar,
@@ -143,7 +143,11 @@ function UiKit() {
           justifyContent: 'center',
         }}
       >
-        <Feather name="chevron-left" size={24} color={lightColors.text} />
+        <Feather
+          name={I18nManager.isRTL ? 'chevron-right' : 'chevron-left'}
+          size={24}
+          color={lightColors.text}
+        />
       </Pressable>
       <Text accessibilityRole="header" style={[typography.title, { color: lightColors.surface }]}>
         UI kit · Atelier

@@ -1,12 +1,41 @@
-import { AccountSection } from '@/components/auth/AccountSection';
-import { Screen } from '@/components/ui';
+import { RefreshControl } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-// Compte tab of a provider: who is logged in and the logout. The rest of the account is built in
-// its own task.
+import { DeleteAccountRow } from '@/components/account/DeleteAccountRow';
+import { AccountSection } from '@/components/auth/AccountSection';
+import { ProfileSection } from '@/components/provider/ProfileSection';
+import { useProviderProfile } from '@/components/provider/useProviderProfile';
+import { LanguagePicker } from '@/components/profile/LanguagePicker';
+import { Screen } from '@/components/ui';
+import { useTheme } from '@/lib/theme';
+
+// Profil tab of a provider (the file is account.tsx, the tab title is "Profil"): the profile of the
+// provider from GET /api/provider/profile, then the logout. The name and the delegation are in the
+// profile card, so the plain name and e-mail card of AccountSection is hidden. Pulling the screen down
+// reloads the profile quietly.
 export default function AccountScreen() {
+  const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
+  const profile = useProviderProfile({ refreshOnFocus: true });
   return (
-    <Screen tabBar>
-      <AccountSection />
+    <Screen
+      tabBar
+      refreshControl={
+        <RefreshControl
+          refreshing={profile.refreshing}
+          onRefresh={profile.refresh}
+          tintColor={colors.text}
+          colors={[colors.primary]}
+          progressBackgroundColor={colors.surface}
+          progressViewOffset={insets.top}
+        />
+      }
+    >
+      <AccountSection identity={false}>
+        <ProfileSection profile={profile} />
+      </AccountSection>
+      <LanguagePicker />
+      <DeleteAccountRow />
     </Screen>
   );
 }

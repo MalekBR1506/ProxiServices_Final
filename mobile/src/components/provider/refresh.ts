@@ -1,0 +1,41 @@
+// Pull to refresh on the provider lists (profile and services): what happens to what is on screen
+// when the reload fails. Without React, so it is tested in __tests__/provider-refresh.test.ts.
+
+export const refreshStrings = {
+  profileFailed: "Le profil n'a pas pu être actualisé.",
+  servicesFailed: "La liste n'a pas pu être actualisée.",
+  emptyServicesTitle: 'Aucun service pour le moment',
+  emptyServicesMessage: 'Ajoutez votre premier service pour que les clients le voient.',
+  emptyServicesAction: 'Ajouter un service',
+} as const;
+
+// The line shown above what stays on screen when a reload failed: what failed, then why.
+export function refreshNotice(failed: string, reason: string): string {
+  return `${failed} ${reason}`;
+}
+
+type Loadable = { status: 'loading' } | { status: 'error'; message: string } | { status: 'ready' };
+
+// What to do after a reload failed:
+//  - something is on screen (`ready`): keep it, and give a notice to show above it;
+//  - the error screen is showing: it shows the new message, no notice;
+//  - still loading: nothing changes (a pull while the first load runs is ignored anyway).
+export function afterRefreshFailure<S extends Loadable>(
+  state: S,
+  message: string,
+): { state: S | { status: 'error'; message: string }; notice: string | null } {
+  if (state.status === 'ready') return { state, notice: message };
+  if (state.status === 'error') return { state: { status: 'error', message }, notice: null };
+  return { state, notice: null };
+}
+
+// A pull is only taken when nothing is loading yet and no other reload is running.
+export function canRefresh(status: Loadable['status'], refreshing: boolean): boolean {
+  return status !== 'loading' && !refreshing;
+}
+
+// The add button above the list: only when the list has services. An empty list has its own button in
+// the empty state.
+export function showsTopAddButton(status: Loadable['status'], count: number): boolean {
+  return status === 'ready' && count > 0;
+}
