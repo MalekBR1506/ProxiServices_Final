@@ -184,6 +184,17 @@
     "title": "Job photos",
     "before": "Before",
     "after": "After",
-    "photoLabel": "Job photo: {{kind}}"
+    "photoLabel": "Job photo: {{kind}}",
+    "stepTitle": "Add photos of the job?",
+    "stepText": "Optional: up to {{max}} before / after photos. They stay private: only you and the client see them. You can then choose which ones to show in your portfolio.",
+    "saved": "Photo added",
+    "remove": "Delete the photo: {{kind}}",
+    "count": "Photos: {{done}} / {{max}}",
+    "kindLabel": "Photo type",
+    "skip": "Skip",
+    "done": "Done",
+    "tooMany": "This job already has 3 photos.",
+    "notAllowed": "Photos are only possible for a job in progress or finished.",
+    "failed": "The photo could not be sent. Try again."
   }
 }

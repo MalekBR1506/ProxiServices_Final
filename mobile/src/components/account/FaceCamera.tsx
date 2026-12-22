@@ -21,17 +21,27 @@ export type Picture = { uri: string; width: number; height: number };
 // "Placez votre visage dans le cadre", a shutter, a close button and a switch of camera. The frame only
 // guides: nothing checks that there is a face. The permission is asked before it opens
 // (ChangePhotoButton), so this screen only opens when the camera is allowed.
+// With `frame={false}` it is a plain camera (no oval, no hint), for the photos of a job; it then opens
+// on `initialFacing` (the back camera for a job).
 export function FaceCamera({
   visible,
   onClose,
   onPicture,
-}: Readonly<{ visible: boolean; onClose: () => void; onPicture: (picture: Picture) => void }>) {
+  frame = true,
+  initialFacing = 'front',
+}: Readonly<{
+  visible: boolean;
+  onClose: () => void;
+  onPicture: (picture: Picture) => void;
+  frame?: boolean;
+  initialFacing?: CameraType;
+}>) {
   const { t } = useTranslation();
   const { camera, typography, spacing } = useTheme();
   const insets = useSafeAreaInsets();
   const { width: screenWidth, height: screenHeight } = useWindowDimensions();
   const cameraRef = useRef<CameraView>(null);
-  const [facing, setFacing] = useState<CameraType>('front');
+  const [facing, setFacing] = useState<CameraType>(initialFacing);
   const [ready, setReady] = useState(false);
   const [taking, setTaking] = useState(false);
 
@@ -94,49 +104,53 @@ export function FaceCamera({
         ) : null}
 
         {/* The dim mask with an oval hole, and the white frame on the hole. */}
-        <View
-          pointerEvents="none"
-          style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }]}
-        >
+        {frame ? (
           <View
-            style={{
-              width: frameWidth + maskBorder * 2,
-              height: frameHeight + maskBorder * 2,
-              borderWidth: maskBorder,
-              borderColor: camera.mask,
-              borderRadius: frameWidth / 2 + maskBorder,
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
+            pointerEvents="none"
+            style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }]}
           >
             <View
               style={{
-                width: frameWidth,
-                height: frameHeight,
-                borderRadius: frameWidth / 2,
-                borderWidth: camera.frameBorder,
-                borderColor: camera.onCamera,
+                width: frameWidth + maskBorder * 2,
+                height: frameHeight + maskBorder * 2,
+                borderWidth: maskBorder,
+                borderColor: camera.mask,
+                borderRadius: frameWidth / 2 + maskBorder,
+                alignItems: 'center',
+                justifyContent: 'center',
               }}
-            />
+            >
+              <View
+                style={{
+                  width: frameWidth,
+                  height: frameHeight,
+                  borderRadius: frameWidth / 2,
+                  borderWidth: camera.frameBorder,
+                  borderColor: camera.onCamera,
+                }}
+              />
+            </View>
           </View>
-        </View>
+        ) : null}
 
-        <View
-          style={{
-            position: 'absolute',
-            top: insets.top + spacing.xl,
-            start: spacing.lg,
-            end: spacing.lg,
-          }}
-          accessibilityLiveRegion="polite"
-        >
-          <Text
-            accessibilityRole="header"
-            style={[typography.heading, { color: camera.onCamera, textAlign: 'center' }]}
+        {frame ? (
+          <View
+            style={{
+              position: 'absolute',
+              top: insets.top + spacing.xl,
+              start: spacing.lg,
+              end: spacing.lg,
+            }}
+            accessibilityLiveRegion="polite"
           >
-            {t('photo.frameHint')}
-          </Text>
-        </View>
+            <Text
+              accessibilityRole="header"
+              style={[typography.heading, { color: camera.onCamera, textAlign: 'center' }]}
+            >
+              {t('photo.frameHint')}
+            </Text>
+          </View>
+        ) : null}
 
         <View
           style={{

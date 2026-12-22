@@ -184,6 +184,17 @@
     "title": "Photos du travail",
     "before": "Avant",
     "after": "Après",
-    "photoLabel": "Photo du travail : {{kind}}"
+    "photoLabel": "Photo du travail : {{kind}}",
+    "stepTitle": "Ajouter des photos du travail ?",
+    "stepText": "Facultatif : jusqu’à {{max}} photos avant / après. Elles restent privées : seuls vous et le client les voyez. Vous choisirez ensuite celles à montrer dans vos réalisations.",
+    "saved": "Photo ajoutée",
+    "remove": "Supprimer la photo : {{kind}}",
+    "count": "Photos : {{done}} / {{max}}",
+    "kindLabel": "Type de photo",
+    "skip": "Passer",
+    "done": "Terminé",
+    "tooMany": "Ce travail a déjà 3 photos.",
+    "notAllowed": "Les photos ne sont possibles que pour un travail en cours ou terminé.",
+    "failed": "La photo n’a pas pu être envoyée. Réessayez."
   }
 }

@@ -1,6 +1,8 @@
+import { useState } from 'react';
 import { ActivityIndicator, RefreshControl, SectionList, Text, View } from 'react-native';
 
 import { RequestCard } from '@/components/bookings/RequestCard';
+import { JobPhotosSheet } from '@/components/job-photos/JobPhotosSheet';
 import { useOpenReports } from '@/components/reports/useOpenReports';
 import { useProviderBookings } from '@/components/bookings/useProviderBookings';
 import { useTabBarClearance } from '@/components/navigation/FloatingTabBar';
@@ -37,6 +39,8 @@ export default function RequestsScreen() {
   const bookings = useProviderBookings();
   const reported = useOpenReports();
   const toast = useToast();
+  // The optional photo step after "Terminer" (components/job-photos/JobPhotosSheet.tsx).
+  const [photosFor, setPhotosFor] = useState<string | null>(null);
 
   // Accepts or declines a request and tells the provider how it went. A request that already changed
   // (409) or is gone (404) is shown again as the server has it.
@@ -57,6 +61,7 @@ export default function RequestsScreen() {
     try {
       await bookings.advance(booking.id, action);
       toast.show(JOB_SUCCESS[action], 'success');
+      if (action === 'COMPLETED') setPhotosFor(booking.id);
     } catch (error) {
       const code = error instanceof ApiError ? error.code : 'UNKNOWN';
       toast.show(jobErrorMessage(code), 'error');
@@ -163,6 +168,7 @@ export default function RequestsScreen() {
         }
         contentContainerStyle={{ paddingBottom: clearance }}
       />
+      <JobPhotosSheet bookingId={photosFor} onClose={() => setPhotosFor(null)} />
     </Screen>
   );
 }
