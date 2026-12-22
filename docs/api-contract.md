@@ -73,9 +73,11 @@ from `code`.
 | `POST` | `/api/auth/register` | Anyone           |
 | `POST` | `/api/auth/login`    | Anyone           |
 | `GET`  | `/api/auth/me`       | Anyone logged in |
+| `POST` | `/api/auth/refresh`  | Anyone logged in |
 
 Register or log in to get a **token**, and send it in the header `Authorization: Bearer <token>` on
-every route that needs a login. A token is valid for **7 days**; after that the user logs in again.
+every route that needs a login. A token is valid for **30 days**. The app renews it at each start (see "Renew the token"), so a user who
+opens the app at least once a month stays logged in; after 30 days without use the user logs in again.
 
 **There is no logout route.** A token is a signed JWT that the server does not store, so logging out
 is done by the app: it deletes the token from secure storage (`expo-secure-store`).
@@ -189,6 +191,26 @@ with the token they already hold. A provider that an admin suspended also gets t
 The 401 is always the same, whatever is wrong with the token: message `Not logged in.` and header
 `WWW-Authenticate: Bearer`. A server without `JWT_SECRET` answers a
 server error, not a 401.
+
+### Renew the token
+
+`POST /api/auth/refresh` (anyone logged in). No body. The app calls it when it starts and saves the token
+of the answer. Success: `200` with `{ "token": "...", "user": { ... }, "renewed": true }`.
+
+- A token that was issued **1 day ago or more** is replaced by a **new token valid for 30 days**
+  (`renewed: true`). The role of the new token is the current one of the database.
+- A younger token is given back as it is (`renewed: false`), so opening the app often does not sign a token
+  each time.
+- The user is the [user object](#the-user-object) read from the database, like `GET /api/auth/me`, so the app
+  can use this route instead of `me`.
+- It uses the same guard as every private route: a token that is expired, forged, or whose user was deleted
+  or suspended gets `401 UNAUTHENTICATED`. A token that was issued before the last password change is also
+  refused once the password routes are merged (they use the same guard), so a password change or a reset
+  logs the other sessions out.
+
+| Error                 | When                                                        |
+| --------------------- | ----------------------------------------------------------- |
+| 401 `UNAUTHENTICATED` | No token, or an invalid, expired or stale token, or no user |
 
 ### Protecting a route (for the people who write routes)
 
