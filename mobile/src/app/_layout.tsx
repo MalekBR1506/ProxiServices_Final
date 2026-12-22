@@ -20,6 +20,7 @@ import { useFavouritesSync } from '@/components/favourites/useFavourite';
 import { OfflineBanner, ToastProvider } from '@/components/ui';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { canOpenGroup, homeHref } from '@/lib/auth-routes';
+import { cancelAllReminders } from '@/lib/local-notifications';
 import { applyDevRtl } from '@/lib/locale';
 import { initSentry } from '@/lib/sentry';
 import { fontFamilies, useTheme } from '@/lib/theme';
@@ -82,6 +83,11 @@ function RootNavigator() {
   useEffect(() => {
     if (!loading) SplashScreen.hideAsync();
   }, [loading]);
+
+  // Nobody is logged in (a logout, or a start without a login): the reminders of the last person go.
+  useEffect(() => {
+    if (!loading && user === null) void cancelAllReminders();
+  }, [loading, user]);
 
   // After a login, a logout or a change of role the groups open and close at once. Expo Router 58.1 does
   // not choose a screen on its own then (it showed an empty screen after a logout), so go to the right
