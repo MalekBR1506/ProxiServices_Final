@@ -143,6 +143,20 @@
         "generic": "L'historique n'a pas pu être chargé."
       },
       "by": "par {{name}}"
+    },
+    "needs": {
+      "title": "Besoins non couverts",
+      "summary": "À traiter : {{n}}",
+      "loading": "Chargement des besoins",
+      "emptyTitle": "Aucun besoin non couvert",
+      "emptyText": "Ce que les clients cherchent sans le trouver apparaîtra ici.",
+      "count": "Demandes : {{n}}",
+      "quote": "Exemple : « {{text}} »",
+      "noPlace": "Gouvernorat non précisé",
+      "status": {
+        "open": "À traiter",
+        "covered": "Couvert"
+      }
     }
   },
   "units": {
