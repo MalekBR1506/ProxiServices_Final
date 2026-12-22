@@ -47,8 +47,8 @@ export function textOf(result: CallToolResult): string {
 }
 
 // A real MCP client connected in memory to the server: the same path as an AI tool, without stdio.
-export async function connect(api: ApiClient): Promise<Client> {
-  const server = createServer(api);
+export async function connect(api: ApiClient, token: string | null = null): Promise<Client> {
+  const server = createServer(api, token);
   const client = new Client({ name: 'test', version: '0.0.0' });
   const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
   await Promise.all([server.connect(serverSide), client.connect(clientSide)]);

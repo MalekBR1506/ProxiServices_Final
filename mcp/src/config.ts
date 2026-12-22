@@ -18,5 +18,14 @@ export function getApiUrl(env: NodeJS.ProcessEnv = process.env): string {
   if (url.protocol !== 'http:' && url.protocol !== 'https:') {
     throw new Error(`PROXISERVICE_API_URL must start with http:// or https://: ${raw}`);
   }
-  return url.toString().replace(/\/+$/, '');
+  const text = url.toString();
+  return text.endsWith('/') ? text.slice(0, -1) : text;
+}
+
+// PROXISERVICE_TOKEN: the JWT of the logged-in user, needed only by list_bookings. It is read once, when
+// the program starts, from the environment of that one process. It is never written to a file, a
+// config, a log or an answer. Missing: null, and list_bookings answers a short message instead.
+export function getToken(env: NodeJS.ProcessEnv = process.env): string | null {
+  const token = env.PROXISERVICE_TOKEN?.trim();
+  return token || null;
 }

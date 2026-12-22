@@ -7,8 +7,10 @@ API. It is a bonus task (R16).
 
 - Read-only: it only calls `GET` routes of our API. It never opens the database and never writes.
 - It must never be connected to the production API or database. Use your local server.
-- No secret is stored here. The only setting is `PROXISERVICE_API_URL` (default
-  `http://localhost:3000`).
+- No secret is stored here. Two environment variables, read when the program starts:
+  - `PROXISERVICE_API_URL`: the API to read (default `http://localhost:3000`).
+  - `PROXISERVICE_TOKEN`: your login token, only for `list_bookings`. Set it in your own terminal
+    when you start the server. Never write it in a file, a config, a log, a test or a message.
 
 ## Build and run
 
@@ -31,14 +33,21 @@ The inspector lists the server `proxiservice` and its tools.
 
 ## Tools
 
-| Tool               | API route (GET only)                     | Login |
-| ------------------ | ---------------------------------------- | ----- |
-| `search_providers` | `/api/categories`, then `/api/providers` | no    |
+| Tool               | API route (GET only)                     | Login                      |
+| ------------------ | ---------------------------------------- | -------------------------- |
+| `search_providers` | `/api/categories`, then `/api/providers` | no                         |
+| `get_provider`     | `/api/providers/{id}`                    | no                         |
+| `list_bookings`    | `/api/bookings`                          | yes (`PROXISERVICE_TOKEN`) |
 
 - `search_providers(category?, near?, page?)`: `category` is a slug (`plumbing`) or its French,
   English or Arabic name (`Plomberie`); it is checked against `GET /api/categories`. `near` is a
   delegation of Greater Tunis, exact spelling (`Ben Arous`), sent as the `delegation` parameter of the
   search route. Answers at most 12 providers per page, best rated first, without phone or email.
+- `get_provider(id)`: the public page of one provider: bio, area, trades, services with prices,
+  rating and the latest reviews (first name of the author only).
+- `list_bookings(status?, page?)`: the bookings of the logged-in client or provider, 20 per page,
+  optionally one of the six statuses. Each booking is short: no phone, no address, no description.
+  Without a token, or with an expired one, it answers a short message and the server keeps running.
 
 ## Tests
 
