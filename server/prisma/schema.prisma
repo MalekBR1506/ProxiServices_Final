@@ -140,14 +140,14 @@ model UnmetNeed {
   id             String          @id @default(cuid())
   clientId       String
   text           String          @db.VarChar(200)
-  normalizedWord String          @db.VarChar(200)
-  governorate    String?         @db.VarChar(60)
+  keyword        String          @db.VarChar(100)
+  governorate    String?         @db.VarChar(20)
   status         UnmetNeedStatus @default(OPEN)
   createdAt      DateTime        @default(now())
 
   client User @relation(fields: [clientId], references: [id], onDelete: Cascade)
 
-  @@index([status, normalizedWord])
+  @@index([status, keyword])
   @@index([clientId])
   @@map("unmet_needs")
 }
