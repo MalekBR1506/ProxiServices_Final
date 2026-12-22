@@ -175,5 +175,17 @@
     "hoursAgo_few": "قبل {{count}} ساعات",
     "hoursAgo_many": "قبل {{count}} ساعة",
     "hoursAgo_other": "قبل {{count}} ساعة"
+  },
+  "reminders": {
+    "evening": {
+      "title": "موعد غدا",
+      "body": "غدا على الساعة {{time}} مع {{who}}.",
+      "bodyAlone": "غدا على الساعة {{time}}."
+    },
+    "hour": {
+      "title": "موعد بعد ساعة",
+      "body": "بعد ساعة، على الساعة {{time}}، مع {{who}}.",
+      "bodyAlone": "بعد ساعة، على الساعة {{time}}."
+    }
   }
 }
