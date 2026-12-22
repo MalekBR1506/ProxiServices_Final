@@ -175,5 +175,9 @@
     "hoursAgo_few": "قبل {{count}} ساعات",
     "hoursAgo_many": "قبل {{count}} ساعة",
     "hoursAgo_other": "قبل {{count}} ساعة"
+  },
+  "searchMap": {
+    "view2d": "ثنائي الأبعاد",
+    "view3d": "ثلاثي الأبعاد"
   }
 }

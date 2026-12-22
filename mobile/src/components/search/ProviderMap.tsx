@@ -1,5 +1,6 @@
 import Feather from '@expo/vector-icons/Feather';
 import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import MapView, { Callout, Circle, Marker } from 'react-native-maps';
 
@@ -48,6 +49,7 @@ export function ProviderMap({
   radiusKm: number | null;
   onOpenProvider: (id: string) => void;
 }>) {
+  const { t } = useTranslation();
   const { colors, typography, spacing, radius, isDark } = useTheme();
   const mapRef = useRef<MapView>(null);
   // The button was tapped while there was no position: the map moves when the position arrives.
@@ -236,7 +238,7 @@ export function ProviderMap({
         }}
       >
         <Text style={[typography.small, { color: tilted ? colors.onPrimary : colors.text }]}>
-          {tilted ? '2D' : '3D'}
+          {tilted ? t('searchMap.view2d') : t('searchMap.view3d')}
         </Text>
       </Pressable>
     </View>

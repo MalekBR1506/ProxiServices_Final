@@ -20,6 +20,9 @@ import {
   type MapMarker,
 } from '@/components/search/map';
 import { searchScreenStrings } from '@/components/search/screen-strings';
+import ar from '@/i18n/ar.json';
+import en from '@/i18n/en.json';
+import fr from '@/i18n/fr.json';
 import type { ProviderListItem } from '@/components/search/types';
 
 // The providers that become markers on the map of the search.
@@ -355,5 +358,28 @@ describe('regionForCluster', () => {
     const same = { markers: [at2('a', 36.8, 10.18), at2('b', 36.8, 10.18)] };
     const region = regionForCluster(same, { latitudeDelta: 0.001, longitudeDelta: 0.001 });
     expect(region.longitudeDelta).toBe(CLUSTER_OFF_DELTA / 2);
+  });
+});
+
+describe('the text of the 2D / 3D button', () => {
+  it('is in the three dictionaries, with the same keys', () => {
+    for (const dictionary of [fr, en, ar]) {
+      expect(Object.keys(dictionary.searchMap).sort()).toEqual(['view2d', 'view3d']);
+      expect(dictionary.searchMap.view2d).not.toBe(dictionary.searchMap.view3d);
+    }
+  });
+
+  it('is written in Arabic letters in ar.json, and keeps the 2D and 3D names in fr and en', () => {
+    expect(ar.searchMap.view2d).toMatch(/^[\u0600-\u06FF ]+$/);
+    expect(ar.searchMap.view3d).toMatch(/^[\u0600-\u06FF ]+$/);
+    expect([fr.searchMap, en.searchMap]).toEqual([
+      { view2d: '2D', view3d: '3D' },
+      { view2d: '2D', view3d: '3D' },
+    ]);
+  });
+
+  it('leaves the accessibility labels (Vue 2D / Vue 3D) as they were', () => {
+    expect(searchScreenStrings.fr.map.tiltTo2d).toBe('Vue 2D');
+    expect(searchScreenStrings.fr.map.tiltTo3d).toBe('Vue 3D');
   });
 });
