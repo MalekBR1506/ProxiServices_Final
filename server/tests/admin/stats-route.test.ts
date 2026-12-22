@@ -16,30 +16,72 @@ type UserRow = {
 
 const db = vi.hoisted(() => ({
   users: [] as Record<string, unknown>[],
-  profiles: [] as { status: string }[],
-  bookings: [] as { status: string; createdAt: Date }[],
+  profiles: [] as { status: string; id?: string; delegation?: string }[],
+  bookings: [] as {
+    status: string;
+    createdAt: Date;
+    serviceId?: string | null;
+    providerId?: string;
+  }[],
+  services: [] as { id: string; category: Record<string, string> }[],
   reviews: [] as { rating: number }[],
-  reports: [] as { status: string }[],
+  reports: [] as { status: string; resolvedAt?: Date | null }[],
   // What the average of the closing times answers: seconds as a number, a string or a decimal, or null.
   closingSeconds: null as unknown,
 }));
 
-function groupCount(rows: Record<string, unknown>[], field: string) {
+// The `where` of the route, applied like Prisma: a date range { gte, lt }, a list { in }, { not } and
+// a plain value. A row without the field counts as null.
+function matches(row: Record<string, unknown>, where: Record<string, unknown> = {}) {
+  return Object.entries(where).every(([key, rule]) => {
+    const value = row[key] ?? null;
+    if (rule !== null && typeof rule === 'object' && !(rule instanceof Date)) {
+      const r = rule as { gte?: Date; lt?: Date; in?: unknown[]; not?: unknown };
+      if (r.gte !== undefined && !(value instanceof Date && value >= r.gte)) return false;
+      if (r.lt !== undefined && !(value instanceof Date && value < r.lt)) return false;
+      if (r.in !== undefined && !r.in.includes(value)) return false;
+      if ('not' in r && value === r.not) return false;
+      return true;
+    }
+    return value === rule;
+  });
+}
+
+function groupCount(
+  rows: Record<string, unknown>[],
+  field: string,
+  where?: Record<string, unknown>,
+) {
   const counts = new Map<unknown, number>();
-  for (const row of rows) counts.set(row[field], (counts.get(row[field]) ?? 0) + 1);
+  for (const row of rows.filter((candidate) => matches(candidate, where))) {
+    counts.set(row[field], (counts.get(row[field]) ?? 0) + 1);
+  }
   return [...counts].map(([value, count]) => ({ [field]: value, _count: { _all: count } }));
 }
+
+type GroupArgs = { by: string[]; where?: Record<string, unknown> };
 
 const prismaMock = vi.hoisted(() => ({
   user: {
     findUnique: vi.fn(),
-    groupBy: vi.fn(async ({ by }: { by: string[] }) => groupCount(db.users, by[0])),
+    groupBy: vi.fn(async ({ by, where }: GroupArgs) => groupCount(db.users, by[0], where)),
   },
   providerProfile: {
-    groupBy: vi.fn(async ({ by }: { by: string[] }) => groupCount(db.profiles, by[0])),
+    groupBy: vi.fn(async ({ by, where }: GroupArgs) => groupCount(db.profiles, by[0], where)),
+    // Only the labels of the ranking: { id, delegation } of the providers asked for.
+    findMany: vi.fn(async ({ where }: { where: { id: { in: string[] } } }) =>
+      db.profiles
+        .filter((profile) => profile.id !== undefined && where.id.in.includes(profile.id))
+        .map((profile) => ({ id: profile.id, delegation: profile.delegation ?? '' })),
+    ),
+  },
+  service: {
+    findMany: vi.fn(async ({ where }: { where: { id: { in: string[] } } }) =>
+      db.services.filter((service) => where.id.in.includes(service.id)),
+    ),
   },
   booking: {
-    groupBy: vi.fn(async ({ by }: { by: string[] }) => groupCount(db.bookings, by[0])),
+    groupBy: vi.fn(async ({ by, where }: GroupArgs) => groupCount(db.bookings, by[0], where)),
     count: vi.fn(
       async ({ where }: { where: { createdAt: { gte: Date; lt: Date } } }) =>
         db.bookings.filter(
@@ -52,8 +94,8 @@ const prismaMock = vi.hoisted(() => ({
   $queryRaw: vi.fn(async () => [{ seconds: db.closingSeconds }]),
   report: {
     count: vi.fn(
-      async ({ where }: { where: { status: { in: string[] } } }) =>
-        db.reports.filter((report) => where.status.in.includes(report.status)).length,
+      async ({ where }: { where: Record<string, unknown> }) =>
+        db.reports.filter((report) => matches(report, where)).length,
     ),
   },
   review: {
@@ -70,6 +112,14 @@ const prismaMock = vi.hoisted(() => ({
 vi.mock('@/lib/prisma', () => ({ prisma: prismaMock }));
 
 const SECRET = 'test-secret-for-admin-stats-tests-0123456789abcdef';
+const NO_BOOKINGS = {
+  PENDING: 0,
+  ACCEPTED: 0,
+  DECLINED: 0,
+  IN_PROGRESS: 0,
+  COMPLETED: 0,
+  CANCELLED: 0,
+};
 const NOW = new Date('2026-12-09T10:00:00Z'); // a Wednesday; this week starts Monday 2026-12-07 in Tunis
 
 const person = (id: string, role: string): UserRow => ({
@@ -92,6 +142,7 @@ beforeEach(() => {
   ];
   db.profiles = [];
   db.bookings = [];
+  db.services = [];
   db.reviews = [];
   db.reports = [];
   db.closingSeconds = null;
@@ -213,6 +264,30 @@ describe('GET /api/admin/stats: the answer', () => {
         '2026-11-30',
         '2026-12-07',
       ].map((weekStart) => ({ weekStart, count: 0 })),
+      // The default period: the 7 days up to today (Wednesday 9 December) in Tunis.
+      period: {
+        period: '7d',
+        unit: 'day',
+        from: '2026-12-03',
+        to: '2026-12-09',
+        newClients: 0,
+        newProviders: 0,
+        pendingProviders: 0,
+        bookings: {
+          total: 0,
+          byStatus: NO_BOOKINGS,
+          completionRate: null,
+          cancellationRate: null,
+          series: ['03', '04', '05', '06', '07', '08', '09'].map((day) => ({
+            start: `2026-12-${day}`,
+            total: 0,
+            byStatus: NO_BOOKINGS,
+          })),
+        },
+        topTrades: [],
+        topDelegations: [],
+        reports: { open: 0, resolved: 0, avgResolutionDays: null },
+      },
     });
   });
 
@@ -226,6 +301,7 @@ describe('GET /api/admin/stats: the answer', () => {
       'bookings',
       'reports',
       'bookingsPerWeek',
+      'period',
     ]);
   });
 
@@ -443,9 +519,11 @@ describe('GET /api/admin/stats: it counts in the database', () => {
   it('uses groupBy, count and aggregate and loads no row', async () => {
     await stats(await adminToken());
 
-    expect(prismaMock.user.groupBy).toHaveBeenCalledTimes(1);
+    // All time by role, then the new accounts of the period by role.
+    expect(prismaMock.user.groupBy).toHaveBeenCalledTimes(2);
     expect(prismaMock.providerProfile.groupBy).toHaveBeenCalledTimes(1);
-    expect(prismaMock.booking.groupBy).toHaveBeenCalledTimes(1);
+    // All time by status; the period by status; one per day of the chart (7); by service; by provider.
+    expect(prismaMock.booking.groupBy).toHaveBeenCalledTimes(11);
     expect(prismaMock.review.aggregate).toHaveBeenCalledTimes(1);
     expect(prismaMock.booking.count).toHaveBeenCalledTimes(8); // one per week
     // The fake has no findMany at all: loading rows would have thrown.

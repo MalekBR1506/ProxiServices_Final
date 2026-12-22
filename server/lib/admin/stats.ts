@@ -1,11 +1,15 @@
 import { BookingStatus, ProviderStatus, Role } from '@/app/generated/prisma/client';
 import { prisma } from '@/lib/prisma';
+import type { StatsPeriod } from '@/lib/validation/admin';
 
+import { getPeriodStats, secondsToDays, type PeriodStats } from './period-stats';
+import { statsWindow } from './periods';
 import { lastWeeks, WEEKS_SHOWN } from './weeks';
 
 // The numbers of the admin overview (GET /api/admin/stats, docs/api-contract.md, "Admin").
 // Everything is counted by the database (groupBy, count, aggregate): no row is loaded.
-// The weeks (Monday 00:00 in Tunis) are in ./weeks.ts.
+// The weeks (Monday 00:00 in Tunis) are in ./weeks.ts. The numbers of the chosen period (7d, 30d, 12m)
+// are in `period` (./period-stats.ts); every other field is about all time, whatever the period.
 
 export type AdminStats = {
   users: { total: number; clients: number; providers: number; admins: number };
@@ -16,6 +20,7 @@ export type AdminStats = {
   // time to close one (RESOLVED or REJECTED), in days with one decimal, null when none is closed.
   reports: { open: number; avgResolutionDays: number | null };
   bookingsPerWeek: { weekStart: string; count: number }[];
+  period: PeriodStats;
 };
 
 // What a groupBy returns: one row per value that exists. A value with no row is 0.
@@ -27,17 +32,10 @@ function countOf<Row extends { _count: { _all: number } }>(
   return group ? group._count._all : 0;
 }
 
-const SECONDS_PER_DAY = 86_400;
-
-// The database gives the average as a number, a string or a decimal, and null when no report is closed.
-// The answer is in days with one decimal.
-function toDays(seconds: unknown): number | null {
-  if (seconds === null || seconds === undefined) return null;
-  const value = Number(String(seconds));
-  return Number.isFinite(value) ? Math.round((value / SECONDS_PER_DAY) * 10) / 10 : null;
-}
-
-export async function getAdminStats(now: Date = new Date()): Promise<AdminStats> {
+export async function getAdminStats(
+  now: Date = new Date(),
+  period: StatsPeriod = '7d',
+): Promise<AdminStats> {
   const weeks = lastWeeks(now, WEEKS_SHOWN);
 
   const [userGroups, providerGroups, bookingGroups, reviewStats, openReports, closing, weekCounts] =
@@ -68,11 +66,16 @@ export async function getAdminStats(now: Date = new Date()): Promise<AdminStats>
   const providersWith = (status: ProviderStatus) =>
     countOf(providerGroups, (row) => row.status === status);
   const average = reviewStats._avg.rating;
+  const pending = providersWith(ProviderStatus.PENDING);
+  const periodStats = await getPeriodStats(statsWindow(period, now), {
+    pendingProviders: pending,
+    openReports,
+  });
 
   return {
     users: { total: clients + providers + admins, clients, providers, admins },
     providers: {
-      pending: providersWith(ProviderStatus.PENDING),
+      pending,
       approved: providersWith(ProviderStatus.APPROVED),
       suspended: providersWith(ProviderStatus.SUSPENDED),
     },
@@ -92,10 +95,11 @@ export async function getAdminStats(now: Date = new Date()): Promise<AdminStats>
         CANCELLED: bookingsWith(BookingStatus.CANCELLED),
       },
     },
-    reports: { open: openReports, avgResolutionDays: toDays(closing[0]?.seconds) },
+    reports: { open: openReports, avgResolutionDays: secondsToDays(closing[0]?.seconds) },
     bookingsPerWeek: weeks.map((week, index) => ({
       weekStart: week.weekStart,
       count: weekCounts[index],
     })),
+    period: periodStats,
   };
 }

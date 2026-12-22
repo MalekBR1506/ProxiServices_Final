@@ -69,3 +69,15 @@ export const providerActionSchema = z.object({
 // The id of a provider profile. An id that is empty or absurdly long can not exist: the route
 // answers 404 for it, like for any unknown id.
 export const providerIdSchema = z.string().min(1).max(64);
+
+// GET /api/admin/stats?period=7d|30d|12m. Without `period`: 7d. Any other value (an empty one
+// included) is a 400.
+export const STATS_PERIODS = ['7d', '30d', '12m'] as const;
+export type StatsPeriod = (typeof STATS_PERIODS)[number];
+
+export const statsQuerySchema = z.object({
+  period: z
+    .enum(STATS_PERIODS, { error: () => 'Must be 7d, 30d or 12m' })
+    .optional()
+    .default('7d'),
+});

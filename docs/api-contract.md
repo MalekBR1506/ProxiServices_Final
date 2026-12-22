@@ -370,8 +370,11 @@ Every route under `/api/admin/` is for admins only. The rules are the same for a
 
 ### Stats
 
-`GET /api/admin/stats` (admin only). No parameters. Success: `200` with `{ "stats": { ... } }`.
-Everything is counted by the database. Every key is always present: a value with nothing to count is
+`GET /api/admin/stats?period=7d` (admin only). `period` is `7d`, `30d` or `12m`; without it, `7d`. Any
+other value (an empty one too) is a `400 VALIDATION_ERROR` with `fields.period`. A client or a provider
+gets `403 FORBIDDEN`. Success: `200` with `{ "stats": { ... } }`. Everything is counted by the database,
+read-only, and nothing personal is in the answer (no name, email, phone or address).
+The fields before `period` are about **all time** and do not change with `period`. Every key is always present: a value with nothing to count is
 `0` (or `null` for the average of no review).
 
 ```json
@@ -401,10 +404,60 @@ Everything is counted by the database. Every key is always present: a value with
       { "weekStart": "2026-11-23", "count": 1 },
       { "weekStart": "2026-11-30", "count": 5 },
       { "weekStart": "2026-12-07", "count": 3 }
-    ]
+    ],
+    "period": {
+      "period": "7d",
+      "unit": "day",
+      "from": "2026-12-03",
+      "to": "2026-12-09",
+      "newClients": 4,
+      "newProviders": 1,
+      "pendingProviders": 2,
+      "bookings": {
+        "total": 6,
+        "byStatus": {
+          "PENDING": 1,
+          "ACCEPTED": 1,
+          "DECLINED": 0,
+          "IN_PROGRESS": 0,
+          "COMPLETED": 3,
+          "CANCELLED": 1
+        },
+        "completionRate": 50,
+        "cancellationRate": 16.7,
+        "series": [
+          {
+            "start": "2026-12-03",
+            "total": 1,
+            "byStatus": {
+              "PENDING": 0,
+              "ACCEPTED": 0,
+              "DECLINED": 0,
+              "IN_PROGRESS": 0,
+              "COMPLETED": 1,
+              "CANCELLED": 0
+            }
+          }
+        ]
+      },
+      "topTrades": [
+        {
+          "slug": "plumbing",
+          "nameFr": "Plomberie",
+          "nameAr": "سباكة",
+          "nameEn": "Plumbing",
+          "icon": "droplet",
+          "bookings": 3
+        }
+      ],
+      "topDelegations": [{ "delegation": "Ben Arous", "bookings": 2 }],
+      "reports": { "open": 2, "resolved": 1, "avgResolutionDays": 0.5 }
+    }
   }
 }
 ```
+
+(The example shows one item of `series`; a `7d` answer has 7.)
 
 | Field                         | Meaning                                                                                      |
 | ----------------------------- | -------------------------------------------------------------------------------------------- |
@@ -421,10 +474,41 @@ Everything is counted by the database. Every key is always present: a value with
 A week starts on **Monday at 00:00 in Tunis time (Africa/Tunis)**, not in UTC: a booking made on
 Sunday at 23:59 in Tunis is in the old week, one made on Monday at 00:00 is in the new one.
 
-Not in the answer yet:
+**The period** (`stats.period`). Days start at midnight in Tunis, and a period ends at the end of today
+in Tunis:
 
-- The bookings by trade ("Par métier" of the overview screen) and a choice of period (7 days,
-  30 days, 12 months): on request, when the overview screen needs them.
+| `period` | The period                                 | `unit`  | `series`                                                              |
+| -------- | ------------------------------------------ | ------- | --------------------------------------------------------------------- |
+| `7d`     | The last 7 days, today included            | `day`   | 7 days                                                                |
+| `30d`    | The last 30 days, today included           | `week`  | One per week (Monday), 5 or 6; the first week only counts from `from` |
+| `12m`    | This month and the 11 before, from the 1st | `month` | 12 months                                                             |
+
+The items of `series` touch each other and cover the whole period, oldest first: their `total`s add up
+to `bookings.total`. `series[].start` is the first day of the item (`YYYY-MM-DD`): the day, the Monday
+of the week, or the 1st of the month.
+
+| Field                                 | Meaning                                                                                               |
+| ------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `from`, `to`                          | The first and the last day of the period in Tunis, both included                                      |
+| `newClients`, `newProviders`          | Accounts (role `CLIENT`, `PROVIDER`) created in the period; a deleted account still counts            |
+| `pendingProviders`                    | **Now**, not in the period: provider profiles `PENDING` (waiting for validation)                      |
+| `bookings.total`, `bookings.byStatus` | Bookings **made** (`createdAt`) in the period, by their status today                                  |
+| `bookings.completionRate`             | `COMPLETED` / `total`, in %, 1 decimal; `null` when `total` is 0                                      |
+| `bookings.cancellationRate`           | `CANCELLED` / `total`, in %, 1 decimal; `null` when `total` is 0 (`DECLINED` is not a cancellation)   |
+| `topTrades`                           | The 5 trades with the most bookings in the period (by the trade of the booked service), most first    |
+| `topDelegations`                      | The 5 delegations (of the provider) with the most bookings in the period, most first                  |
+| `reports.open`                        | **Now**: reports `OPEN` or `IN_REVIEW` (the same as `stats.reports.open`)                             |
+| `reports.resolved`                    | Reports closed (`RESOLVED` or `REJECTED`) in the period                                               |
+| `reports.avgResolutionDays`           | Average days from creation to closing of the reports closed in the period, 1 decimal (`null` if none) |
+
+In the rankings, a trade or a delegation without a booking is not listed, and equal counts are sorted by
+name. A booking whose service was deleted has no trade: it counts everywhere except in `topTrades`.
+
+| Error                  | When                                     |
+| ---------------------- | ---------------------------------------- |
+| 400 `VALIDATION_ERROR` | `period` is not `7d`, `30d` or `12m`     |
+| 401 `UNAUTHENTICATED`  | No token or an invalid token             |
+| 403 `FORBIDDEN`        | The caller is a `CLIENT` or a `PROVIDER` |
 
 ### Providers
 
