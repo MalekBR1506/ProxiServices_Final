@@ -545,3 +545,335 @@ describe('GET /api/admin/stats: it counts in the database', () => {
     expect(Object.keys(routeModule)).toEqual(['GET']);
   });
 });
+
+// ---------- The period (?period=7d|30d|12m) ----------
+
+async function statsFor(query: string, token?: string): Promise<Response> {
+  return GET(
+    new Request(`http://localhost/api/admin/stats${query}`, {
+      headers: { Authorization: `Bearer ${token ?? (await adminToken())}` },
+    }),
+  );
+}
+const periodOf = async (query: string) => (await (await statsFor(query)).json()).stats.period;
+
+const trade = (slug: string, nameFr: string) => ({
+  slug,
+  nameFr,
+  nameAr: `${nameFr} (ar)`,
+  nameEn: `${nameFr} (en)`,
+  icon: 'tool',
+});
+
+// Small fake data around NOW (Wednesday 9 December 2026, 11:00 in Tunis). 7d is 3 to 9 December, 30d is
+// 10 November to 9 December, 12m is 1 January to 9 December 2026.
+function seedPeriodData() {
+  const user = (id: string, role: string, createdAt: string) => ({
+    ...person(id, role),
+    createdAt: new Date(createdAt),
+  });
+  // The three users of beforeEach were created on 1 December: in 30d and 12m, not in 7d.
+  db.users.push(
+    user('client-dec5', 'CLIENT', '2026-12-05T09:00:00Z'),
+    user('client-nov20', 'CLIENT', '2026-11-20T09:00:00Z'),
+    user('client-mar1', 'CLIENT', '2026-03-01T09:00:00Z'),
+    user('client-old', 'CLIENT', '2025-11-30T09:00:00Z'),
+    user('provider-dec8', 'PROVIDER', '2026-12-08T09:00:00Z'),
+  );
+  db.profiles = [
+    { id: 'prov-a', status: 'APPROVED', delegation: 'Ben Arous' },
+    { id: 'prov-b', status: 'APPROVED', delegation: 'Ariana' },
+    { id: 'prov-c', status: 'APPROVED', delegation: 'La Marsa' },
+    { id: 'prov-new', status: 'PENDING', delegation: 'Bardo' },
+  ];
+  db.services = [
+    { id: 'svc-plumb', category: trade('plumbing', 'Plomberie') },
+    { id: 'svc-elec', category: trade('electricity', 'Électricité') },
+    { id: 'svc-paint', category: trade('painting', 'Peinture') },
+  ];
+  const booking = (
+    createdAt: string,
+    status: string,
+    serviceId: string | null,
+    providerId: string,
+  ) => ({ createdAt: new Date(createdAt), status, serviceId, providerId });
+  db.bookings = [
+    booking('2026-12-09T08:00:00Z', 'COMPLETED', 'svc-plumb', 'prov-a'),
+    booking('2026-12-04T08:00:00Z', 'COMPLETED', 'svc-plumb', 'prov-a'),
+    booking('2026-12-03T08:00:00Z', 'CANCELLED', 'svc-elec', 'prov-b'),
+    // Its service was deleted: it counts everywhere but in the top trades.
+    booking('2026-12-06T08:00:00Z', 'DECLINED', null, 'prov-b'),
+    booking('2026-11-25T08:00:00Z', 'PENDING', 'svc-elec', 'prov-b'),
+    // Monday 9 November: in the first week of 30d by its label, but before the period.
+    booking('2026-11-09T12:00:00Z', 'COMPLETED', 'svc-plumb', 'prov-a'),
+    booking('2026-06-15T08:00:00Z', 'COMPLETED', 'svc-paint', 'prov-c'),
+    booking('2025-12-20T08:00:00Z', 'COMPLETED', 'svc-paint', 'prov-c'),
+  ];
+  db.reports = [
+    { status: 'RESOLVED', resolvedAt: new Date('2026-12-05T08:00:00Z') },
+    { status: 'REJECTED', resolvedAt: new Date('2026-10-01T08:00:00Z') },
+    { status: 'OPEN', resolvedAt: null },
+    { status: 'IN_REVIEW', resolvedAt: null },
+  ];
+}
+
+const counts = (changes: Partial<typeof NO_BOOKINGS>) => ({ ...NO_BOOKINGS, ...changes });
+
+describe('GET /api/admin/stats?period=: the numbers of each period', () => {
+  beforeEach(seedPeriodData);
+
+  it('7d is the default, and counts the last 7 days', async () => {
+    expect(await periodOf('')).toEqual(await periodOf('?period=7d'));
+
+    const period = await periodOf('?period=7d');
+    expect(period).toMatchObject({
+      period: '7d',
+      unit: 'day',
+      from: '2026-12-03',
+      to: '2026-12-09',
+      newClients: 1,
+      newProviders: 1,
+      pendingProviders: 1,
+    });
+    expect(period.bookings).toMatchObject({
+      total: 4,
+      byStatus: counts({ COMPLETED: 2, CANCELLED: 1, DECLINED: 1 }),
+      completionRate: 50,
+      cancellationRate: 25,
+    });
+    expect(period.bookings.series.map((item: { total: number }) => item.total)).toEqual([
+      1, 1, 0, 1, 0, 0, 1,
+    ]);
+    expect(period.bookings.series[0]).toEqual({
+      start: '2026-12-03',
+      total: 1,
+      byStatus: counts({ CANCELLED: 1 }),
+    });
+  });
+
+  it('7d: the top trades skip the booking without a service, equal delegations by name', async () => {
+    const period = await periodOf('?period=7d');
+
+    expect(period.topTrades).toEqual([
+      { ...trade('plumbing', 'Plomberie'), bookings: 2 },
+      { ...trade('electricity', 'Électricité'), bookings: 1 },
+    ]);
+    expect(period.topDelegations).toEqual([
+      { delegation: 'Ariana', bookings: 2 },
+      { delegation: 'Ben Arous', bookings: 2 },
+    ]);
+  });
+
+  it('30d counts the last 30 days, per week from Monday, without the day before the period', async () => {
+    const period = await periodOf('?period=30d');
+
+    expect(period).toMatchObject({
+      unit: 'week',
+      from: '2026-11-10',
+      to: '2026-12-09',
+      newClients: 3,
+      newProviders: 2,
+    });
+    expect(period.bookings.total).toBe(5);
+    expect(
+      period.bookings.series.map((item: { start: string; total: number }) => [
+        item.start,
+        item.total,
+      ]),
+    ).toEqual([
+      ['2026-11-09', 0],
+      ['2026-11-16', 0],
+      ['2026-11-23', 1],
+      ['2026-11-30', 3],
+      ['2026-12-07', 1],
+    ]);
+    expect(period.bookings.completionRate).toBe(40);
+    expect(period.bookings.cancellationRate).toBe(20);
+  });
+
+  it('12m counts this month and the 11 before, per month', async () => {
+    const period = await periodOf('?period=12m');
+
+    expect(period).toMatchObject({
+      unit: 'month',
+      from: '2026-01-01',
+      newClients: 4,
+      newProviders: 2,
+    });
+    expect(period.bookings.total).toBe(7);
+    expect(period.bookings.series).toHaveLength(12);
+    const byMonth = Object.fromEntries(
+      period.bookings.series.map((item: { start: string; total: number }) => [
+        item.start,
+        item.total,
+      ]),
+    );
+    expect(byMonth['2026-06-01']).toBe(1);
+    expect(byMonth['2026-11-01']).toBe(2);
+    expect(byMonth['2026-12-01']).toBe(4);
+    expect(period.topTrades.map((item: { slug: string }) => item.slug)).toEqual([
+      'plumbing',
+      'electricity',
+      'painting',
+    ]);
+    expect(period.topTrades[0].bookings).toBe(3);
+  });
+
+  it.each(['7d', '30d', '12m'])('%s: the series adds up to the total', async (key) => {
+    const period = await periodOf(`?period=${key}`);
+    const sum = period.bookings.series.reduce(
+      (total: number, item: { total: number }) => total + item.total,
+      0,
+    );
+
+    expect(sum).toBe(period.bookings.total);
+  });
+
+  it('counts the reports closed in the period; the open ones are now', async () => {
+    expect((await periodOf('?period=7d')).reports).toEqual({
+      open: 2,
+      resolved: 1,
+      avgResolutionDays: null,
+    });
+    expect((await periodOf('?period=12m')).reports.resolved).toBe(2);
+  });
+
+  it('asks the database for the average time of the reports closed in the period only', async () => {
+    db.closingSeconds = 43_200; // 12 hours
+    const period = await periodOf('?period=7d');
+
+    expect(period.reports.avgResolutionDays).toBe(0.5);
+    // The second raw query is the one of the period: its two values are the start and the end.
+    const [, start, end] = prismaMock.$queryRaw.mock.calls[1] as unknown as [unknown, Date, Date];
+    expect(start.toISOString()).toBe('2026-12-02T23:00:00.000Z');
+    expect(end.toISOString()).toBe('2026-12-09T23:00:00.000Z');
+  });
+
+  it('gives null rates, empty rankings and zeros when there is no booking', async () => {
+    db.bookings = [];
+    prismaMock.service.findMany.mockClear();
+    const period = await periodOf('?period=30d');
+
+    expect(period.bookings.total).toBe(0);
+    expect(period.bookings.completionRate).toBeNull();
+    expect(period.bookings.cancellationRate).toBeNull();
+    expect(period.topTrades).toEqual([]);
+    expect(period.topDelegations).toEqual([]);
+    expect(prismaMock.service.findMany).not.toHaveBeenCalled();
+  });
+
+  it('keeps only the top 5 of a ranking', async () => {
+    // One booking for each of the 7 providers, and a second one for A to E: F and G are left out.
+    db.bookings = ['A', 'B', 'C', 'D', 'E', 'F', 'G'].map((letter) => ({
+      createdAt: new Date('2026-12-08T08:00:00Z'),
+      status: 'PENDING',
+      serviceId: null,
+      providerId: `prov-${letter}`,
+    }));
+    db.bookings.push(
+      ...['A', 'B', 'C', 'D', 'E'].map((letter) => ({
+        createdAt: new Date('2026-12-08T09:00:00Z'),
+        status: 'PENDING',
+        serviceId: null,
+        providerId: `prov-${letter}`,
+      })),
+    );
+    db.profiles = ['A', 'B', 'C', 'D', 'E', 'F', 'G'].map((letter) => ({
+      id: `prov-${letter}`,
+      status: 'APPROVED',
+      delegation: `Délégation ${letter}`,
+    }));
+
+    const period = await periodOf('?period=7d');
+
+    expect(period.topDelegations).toHaveLength(5);
+    expect(period.topDelegations.map((item: { delegation: string }) => item.delegation)).toEqual(
+      ['A', 'B', 'C', 'D', 'E'].map((letter) => `Délégation ${letter}`),
+    );
+  });
+
+  it('keeps every field it returned before the period was added', async () => {
+    const { stats: result } = await (await statsFor('?period=12m')).json();
+
+    expect(result.users).toEqual({ total: 8, clients: 5, providers: 2, admins: 1 });
+    expect(result.bookingsPerWeek).toHaveLength(8);
+    expect(result.reports.open).toBe(2);
+    expect(result.bookings.byStatus.COMPLETED).toBe(5);
+  });
+
+  it('never sends a name, an email, a phone or an address', async () => {
+    const text = await (await statsFor('?period=12m')).text();
+
+    expect(text).not.toMatch(/User |@proxiservice|\+216|address|clientId|providerId|serviceId/);
+  });
+});
+
+describe('GET /api/admin/stats?period=: Tunisia time at the day boundary', () => {
+  it('a booking of 00:30 in Tunis on the first day is in 7d, one of 23:59 the day before is not', async () => {
+    db.bookings = [
+      { createdAt: new Date('2026-12-02T23:30:00Z'), status: 'PENDING' }, // 3 Dec, 00:30 Tunis
+      { createdAt: new Date('2026-12-02T22:59:59Z'), status: 'PENDING' }, // 2 Dec, 23:59 Tunis
+    ];
+    const period = await periodOf('?period=7d');
+
+    expect(period.bookings.total).toBe(1);
+    expect(period.bookings.series[0]).toMatchObject({ start: '2026-12-03', total: 1 });
+  });
+
+  it('puts Monday 00:00 (Tunis) in the new week of 30d and Sunday 23:59 in the old one', async () => {
+    db.bookings = [
+      { createdAt: new Date('2026-11-29T23:00:00Z'), status: 'PENDING' }, // Mon 30 Nov 00:00
+      { createdAt: new Date('2026-11-29T22:59:59Z'), status: 'PENDING' }, // Sun 29 Nov 23:59
+    ];
+    const series = (await periodOf('?period=30d')).bookings.series;
+    const totalOf = (start: string) =>
+      series.find((item: { start: string }) => item.start === start).total;
+
+    expect(totalOf('2026-11-30')).toBe(1);
+    expect(totalOf('2026-11-23')).toBe(1);
+  });
+
+  it('late in the evening UTC it is already the next day in Tunis', async () => {
+    vi.setSystemTime(new Date('2026-12-09T23:30:00Z')); // Thursday 10 December, 00:30 in Tunis
+    db.bookings = [{ createdAt: new Date('2026-12-09T23:10:00Z'), status: 'PENDING' }];
+    const period = await periodOf('?period=7d');
+
+    expect(period.to).toBe('2026-12-10');
+    expect(period.from).toBe('2026-12-04');
+    expect(period.bookings.series.at(-1)).toMatchObject({ start: '2026-12-10', total: 1 });
+  });
+});
+
+describe('GET /api/admin/stats?period=: refused', () => {
+  it.each(['1y', '7D', '7', '', 'all', '30d,12m'])(
+    'answers 400 VALIDATION_ERROR for period=%s, and counts nothing',
+    async (value) => {
+      const response = await statsFor(`?period=${encodeURIComponent(value)}`);
+
+      expect(response.status).toBe(400);
+      expect(response.headers.get('cache-control')).toBe('no-store');
+      expect(await response.json()).toEqual({
+        error: {
+          code: 'VALIDATION_ERROR',
+          message: 'Some fields are invalid.',
+          fields: { period: 'Must be 7d, 30d or 12m' },
+        },
+      });
+      expect(prismaMock.booking.count).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    ['a client', 'client-1', 'CLIENT'],
+    ['a provider', 'provider-1', 'PROVIDER'],
+  ] as const)(
+    'answers 403 FORBIDDEN for %s, even with a valid period',
+    async (_who, userId, role) => {
+      const response = await statsFor('?period=30d', await signToken({ userId, role }));
+
+      expect(response.status).toBe(403);
+      expect((await response.json()).error.code).toBe('FORBIDDEN');
+      expect(prismaMock.user.groupBy).not.toHaveBeenCalled();
+    },
+  );
+});
