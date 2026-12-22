@@ -100,3 +100,83 @@ describe('notification routes (real database)', () => {
     expect(await prisma.notification.count({ where: { userId: other.id, readAt: null } })).toBe(1);
   });
 });
+
+describe('notification categories (real database)', () => {
+  async function fill() {
+    const { me, other, myToken } = await world();
+    const make = (userId: string, type: string, minute: number, read = false) =>
+      prisma.notification.create({
+        data: {
+          userId,
+          type,
+          title: type,
+          body: type,
+          createdAt: new Date(Date.UTC(2026, 11, 1, 0, minute)),
+          readAt: read ? new Date() : null,
+        },
+      });
+    await make(me.id, 'BOOKING_ACCEPTED', 1);
+    await make(me.id, 'BOOKING_COMPLETED', 2, true);
+    await make(me.id, 'REVIEW_RECEIVED', 3);
+    await make(me.id, 'REPORT_STATUS_CHANGED', 4);
+    await make(me.id, 'MESSAGE_RECEIVED', 5);
+    await make(me.id, 'ACCOUNT_WARNING', 6);
+    await make(me.id, 'PROVIDER_SUSPENDED', 7);
+    await make(me.id, 'SOMETHING_NEW', 8);
+    await make(other.id, 'BOOKING_ACCEPTED', 9);
+    return myToken;
+  }
+
+  const get = async (token: string, query = '') =>
+    (await listRoute(call(token, `/api/notifications${query}`))).json();
+  const types = (body: { items: { type: string }[] }) => body.items.map((item) => item.type);
+
+  it('leaves the messages out of every category, and out of "all"', async () => {
+    const token = await fill();
+
+    expect(types(await get(token, '?category=bookings'))).toEqual([
+      'BOOKING_COMPLETED',
+      'BOOKING_ACCEPTED',
+    ]);
+    expect(types(await get(token, '?category=reviews'))).toEqual(['REVIEW_RECEIVED']);
+    expect(types(await get(token, '?category=reports'))).toEqual(['REPORT_STATUS_CHANGED']);
+    expect(types(await get(token, '?category=account'))).toEqual([
+      'SOMETHING_NEW',
+      'PROVIDER_SUSPENDED',
+      'ACCOUNT_WARNING',
+    ]);
+    const all = await get(token, '?category=all');
+    expect(all.total).toBe(7);
+    expect(types(all)).not.toContain('MESSAGE_RECEIVED');
+  });
+
+  it('keeps every notification without a category, and counts the unread ones per category', async () => {
+    const token = await fill();
+
+    const body = await get(token);
+
+    expect(body.total).toBe(8);
+    expect(body.unreadCount).toBe(7);
+    // The read booking is not counted; the message has no category.
+    expect(body.unreadByCategory).toEqual({ bookings: 1, reviews: 1, reports: 1, account: 3 });
+    expect(body.pinned).toEqual([]);
+  });
+
+  it('gives the unread warnings and suspensions first, for "all" and "account" only', async () => {
+    const token = await fill();
+
+    for (const category of ['all', 'account']) {
+      const body = await get(token, `?category=${category}`);
+      expect(types({ items: body.pinned })).toEqual(['PROVIDER_SUSPENDED', 'ACCOUNT_WARNING']);
+    }
+    expect((await get(token, '?category=bookings')).pinned).toEqual([]);
+  });
+
+  it('refuses an unknown category', async () => {
+    const token = await fill();
+
+    const response = await listRoute(call(token, '/api/notifications?category=messages'));
+
+    expect(response.status).toBe(400);
+  });
+});

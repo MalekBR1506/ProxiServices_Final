@@ -21,6 +21,8 @@ type BookingWhere = { id: string; clientId?: string; provider?: { userId: string
 type MessageWhere = {
   id?: string;
   bookingId: string;
+  senderId?: string;
+  readAt?: { not: null };
   OR?: [{ createdAt: { gt: Date } }, { createdAt: Date; id: { gt: string } }];
 };
 
@@ -61,6 +63,8 @@ vi.mock('@/lib/prisma', () => {
   };
   const matches = (row: MessageRow, where: MessageWhere) => {
     if (row.bookingId !== where.bookingId) return false;
+    if (where.senderId !== undefined && row.senderId !== where.senderId) return false;
+    if (where.readAt && row.readAt === null) return false;
     if (where.id !== undefined && row.id !== where.id) return false;
     if (!where.OR) return true;
     const [later, same] = where.OR;
@@ -88,8 +92,17 @@ vi.mock('@/lib/prisma', () => {
         )
         .slice(0, take);
     },
-    findFirst: async ({ where }: { where: MessageWhere }) =>
-      db.messages.find((row) => matches(row, where)) ?? null,
+    findFirst: async ({
+      where,
+      orderBy,
+    }: {
+      where: MessageWhere;
+      orderBy?: { createdAt?: 'asc' | 'desc' }[];
+    }) => {
+      const found = db.messages.filter((row) => matches(row, where));
+      if (orderBy) found.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+      return found[0] ?? null;
+    },
     create: async ({ data }: { data: Pick<MessageRow, 'bookingId' | 'senderId' | 'text'> }) => {
       const row = { id: `new-${db.messages.length}`, createdAt: new Date(), readAt: null, ...data };
       db.messages.push(row);
@@ -234,6 +247,7 @@ describe('GET messages', () => {
       text: 'Message 1',
       createdAt: '2026-12-01T00:01:00.000Z',
       readAt: null,
+      replyTo: null,
     });
   });
 
@@ -353,5 +367,29 @@ describe('POST a message', () => {
 
   it('answers 400 for a body that is not JSON', async () => {
     expect((await post('client-1', 'not json')).status).toBe(400);
+  });
+});
+
+describe('lastSeen', () => {
+  const lastSeen = async (userId: string) => (await (await get(userId)).json()).lastSeen;
+
+  it('is null while nothing of the caller was read', async () => {
+    expect(await lastSeen('client-1')).toBeNull();
+  });
+
+  it('is the latest read message of the caller, not one of the other party', async () => {
+    const readAt = new Date('2026-12-20T13:32:00.000Z');
+    db.messages = [
+      message(1, { readAt }),
+      message(2, { readAt }),
+      message(3, { readAt }),
+      message(5),
+    ];
+
+    expect(await lastSeen('client-1')).toEqual({ id: 'msg-003', readAt: readAt.toISOString() });
+    expect(await lastSeen('provider-user-1')).toEqual({
+      id: 'msg-002',
+      readAt: readAt.toISOString(),
+    });
   });
 });

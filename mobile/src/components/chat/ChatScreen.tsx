@@ -1,24 +1,30 @@
 import Feather from '@expo/vector-icons/Feather';
+import * as Clipboard from 'expo-clipboard';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import {
-  FlatList,
-  I18nManager,
-  KeyboardAvoidingView,
-  Pressable,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { I18nManager, KeyboardAvoidingView, Pressable, Text, TextInput, View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useTranslation } from 'react-i18next';
 
 import { EmptyState, ErrorState, LoadingState, Screen, useToast } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
-import { isRtlText, MESSAGE_MAX, messageToSend, partnerName, readOnlyText } from '@/lib/chat';
+import {
+  isRtlText,
+  MESSAGE_MAX,
+  messageToSend,
+  partnerName,
+  readOnlyText,
+  TYPING_LABEL,
+  type ChatMessage,
+} from '@/lib/chat';
+import type { MenuAction } from '@/lib/chat-menu';
 import { errorMessage } from '@/lib/error-messages';
 import { minTouchTarget, useTheme } from '@/lib/theme';
 
-import { MessageBubble } from './MessageBubble';
+import { MessageList } from './MessageList';
+import { MessageMenu } from './MessageMenu';
+import { ReplyBar } from './ReplyBar';
 import { useChat } from './useChat';
 
 const INPUT_MAX_HEIGHT = 120;
@@ -33,19 +39,57 @@ export function ChatScreen({ bookingId }: Readonly<{ bookingId: string }>) {
   const insets = useSafeAreaInsets();
   const chat = useChat(bookingId);
   const [draft, setDraft] = useState('');
-  // The reference of the times of the bubbles: one value per render, the same for every one.
-  const now = new Date();
+  const [replyingTo, setReplyingTo] = useState<ChatMessage | null>(null);
+  // The message of the menu is kept while the sheet closes, so its content does not vanish first.
+  const [menu, setMenu] = useState<{ message: ChatMessage; confirming: boolean } | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const { t } = useTranslation();
 
   const partner = chat.booking ? partnerName(chat.booking, user?.role ?? 'CLIENT') : 'Discussion';
   const ready = messageToSend(draft) !== null && !chat.sending;
   const rtlDraft = isRtlText(draft);
 
   const onSend = async () => {
-    const failed = await chat.send(draft);
-    if (failed === null) setDraft('');
-    else if (failed !== 'IGNORED' && failed !== 'CHAT_CLOSED') {
+    const failed = await chat.send(draft, replyingTo?.id);
+    if (failed === null) {
+      setDraft('');
+      setReplyingTo(null);
+    } else if (failed !== 'IGNORED' && failed !== 'CHAT_CLOSED') {
       toast.show(errorMessage(failed), 'error');
     }
+  };
+
+  const openMenu = (message: ChatMessage, confirming = false) => {
+    setMenu({ message, confirming });
+    setMenuOpen(true);
+  };
+
+  const copy = async (message: ChatMessage) => {
+    try {
+      await Clipboard.setStringAsync(message.text);
+      toast.show(t('chat.copied'), 'success');
+    } catch {
+      toast.show(t('chat.copyFailed'), 'error');
+    }
+  };
+
+  const onMenuAction = (action: MenuAction) => {
+    if (!menu) return;
+    if (action === 'delete') {
+      setMenu({ ...menu, confirming: true });
+      return;
+    }
+    setMenuOpen(false);
+    if (action === 'reply') setReplyingTo(menu.message);
+    else void copy(menu.message);
+  };
+
+  const onConfirmDelete = async () => {
+    if (!menu) return;
+    const { id } = menu.message;
+    setMenuOpen(false);
+    if (!(await chat.remove(id))) toast.show(t('chat.deleteFailed'), 'error');
+    else if (replyingTo?.id === id) setReplyingTo(null);
   };
 
   const header = (
@@ -106,22 +150,15 @@ export function ChatScreen({ bookingId }: Readonly<{ bookingId: string }>) {
     );
   } else {
     conversation = (
-      // Inverted: the list opens on the newest message and stays there when one is added.
-      <FlatList
-        inverted
-        data={[...chat.messages].reverse()}
-        keyExtractor={(item) => item.id}
-        renderItem={({ item }) => (
-          <MessageBubble
-            message={item}
-            mine={item.senderId === user?.id}
-            partner={partner}
-            now={now}
-          />
-        )}
-        keyboardShouldPersistTaps="handled"
-        style={{ flex: 1 }}
-        contentContainerStyle={{ padding: spacing.page, gap: spacing.sm }}
+      <MessageList
+        messages={chat.messages}
+        userId={user?.id ?? ''}
+        partner={partner}
+        lastSeen={chat.lastSeen}
+        onReply={chat.canSend ? setReplyingTo : undefined}
+        onMenu={openMenu}
+        onCopy={(message) => void copy(message)}
+        onDelete={(message) => openMenu(message, true)}
       />
     );
   }
@@ -144,7 +181,10 @@ export function ChatScreen({ bookingId }: Readonly<{ bookingId: string }>) {
           placeholder="Votre message"
           placeholderTextColor={colors.textMuted}
           value={draft}
-          onChangeText={setDraft}
+          onChangeText={(text) => {
+            setDraft(text);
+            chat.notifyTyping(text);
+          }}
           multiline
           maxLength={MESSAGE_MAX}
           style={[
@@ -218,11 +258,40 @@ export function ChatScreen({ bookingId }: Readonly<{ bookingId: string }>) {
       contentStyle={{ flex: 1, paddingBottom: 0 }}
     >
       {/* "padding" on Android too: with edge-to-edge the window does not shrink for the keyboard. */}
-      <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
-        {header}
-        {conversation}
-        {footer}
-      </KeyboardAvoidingView>
+      <GestureHandlerRootView style={{ flex: 1 }}>
+        <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
+          {header}
+          {conversation}
+          {chat.canSend && chat.typing ? (
+            <Text
+              accessibilityLiveRegion="polite"
+              style={[
+                typography.small,
+                { color: colors.textMuted, paddingHorizontal: spacing.page },
+              ]}
+            >
+              {TYPING_LABEL}
+            </Text>
+          ) : null}
+          {chat.canSend && replyingTo ? (
+            <ReplyBar
+              name={replyingTo.senderId === user?.id ? t('chat.you') : partner}
+              text={replyingTo.text}
+              onCancel={() => setReplyingTo(null)}
+            />
+          ) : null}
+          {footer}
+        </KeyboardAvoidingView>
+      </GestureHandlerRootView>
+      <MessageMenu
+        visible={menuOpen}
+        text={menu?.message.text ?? ''}
+        canReply={chat.canSend}
+        confirming={menu?.confirming ?? false}
+        onAction={onMenuAction}
+        onConfirmDelete={() => void onConfirmDelete()}
+        onClose={() => setMenuOpen(false)}
+      />
     </Screen>
   );
 }

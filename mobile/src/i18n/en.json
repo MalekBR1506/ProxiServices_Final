@@ -155,5 +155,46 @@
     "minutesAgo_other": "{{count}} min ago",
     "hoursAgo_one": "{{count}} h ago",
     "hoursAgo_other": "{{count}} h ago"
+  },
+  "messages": {
+    "title": "Messages",
+    "search": "Search by name",
+    "loading": "Loading your conversations",
+    "emptyTitle": "No conversation yet",
+    "emptyMessage": "The chats of your bookings will appear here.",
+    "noResult": "No result",
+    "unread_one": "{{count}} unread message",
+    "unread_other": "{{count}} unread messages",
+    "yesterday": "Yesterday",
+    "you": "You: {{text}}",
+    "unreadFrom_one": "{{count}} unread message from {{name}}",
+    "unreadFrom_other": "{{count}} unread messages from {{name}}"
+  },
+  "chat": {
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "you": "You",
+    "sent": "Sent",
+    "reply": "Reply",
+    "replyingTo": "Replying to {{name}}",
+    "cancelReply": "Cancel the reply",
+    "quote": "In reply to {{name}}: {{text}}",
+    "showOriginal": "Show the original message",
+    "menuTitle": "Message",
+    "copy": "Copy",
+    "copied": "Message copied",
+    "copyFailed": "The message was not copied.",
+    "delete": "Delete for me",
+    "deleteConfirm": "Delete this message from your chat? The other person will still see it.",
+    "deleteConfirmButton": "Delete",
+    "deleteFailed": "The message was not deleted. Try again."
+  },
+  "alerts": {
+    "all": "All",
+    "bookings": "Bookings",
+    "reviews": "Reviews",
+    "reports": "Reports",
+    "account": "Account",
+    "emptyCategory": "Nothing in this category"
   }
 }

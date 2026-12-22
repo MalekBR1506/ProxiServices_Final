@@ -52,6 +52,13 @@ vi.mock('@/lib/prisma', () => {
     },
     count: async ({ where }: { where: Where }) =>
       db.notifications.filter((row) => matches(row, where)).length,
+    groupBy: async ({ where }: { where: Where }) => {
+      const counts = new Map<string, number>();
+      for (const row of db.notifications.filter((entry) => matches(entry, where))) {
+        counts.set(row.type, (counts.get(row.type) ?? 0) + 1);
+      }
+      return [...counts].map(([type, all]) => ({ type, _count: { _all: all } }));
+    },
     updateMany: async ({ where, data }: { where: Where; data: { readAt: Date } }) => {
       const rows = db.notifications.filter((row) => matches(row, where));
       rows.forEach((row) => (row.readAt = data.readAt));

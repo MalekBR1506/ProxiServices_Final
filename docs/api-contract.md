@@ -957,6 +957,7 @@ gets `404`, as for a booking that does not exist.
 | `POST` | `/api/bookings/{id}/messages`      | The booking's two parties |
 | `POST` | `/api/bookings/{id}/messages/read` | The booking's two parties |
 | `GET`  | `/api/messages/unread`             | A client or a provider    |
+| `GET`  | `/api/messages/conversations`      | A client or a provider    |
 
 A message can be **sent** only while the booking is `ACCEPTED` or `IN_PROGRESS`. It can be **read**
 in any status, so the history stays after the booking is cancelled or completed.
@@ -979,9 +980,15 @@ in any status, so the history stays after the booking is cancelled or completed.
 
 `GET /api/bookings/{id}/messages?after=<message id>`
 
-Success: `200` with `{ "items": [...], "canSend": true }`, **oldest first**. Without `after` the answer
+Success: `200` with `{ "items": [...], "canSend": true, "lastSeen": null, "typing": false }`, **oldest first**. Without `after` the answer
 holds the latest 200 messages. With `after` (the id of the last message the app has) it holds only the
 newer ones. `canSend` says if a message can be sent now.
+
+`lastSeen` is the latest message **of the caller** that the other party has read, as
+`{ "id": "<message id>", "readAt": "2026-12-20T13:32:00.000Z" }`, or `null` when none was read yet. It
+does not depend on `after`, so the app learns that an older message has been read since.
+
+`typing` is `true` while the other party is typing (see Typing).
 
 | Error                  | When                                              |
 | ---------------------- | ------------------------------------------------- |
@@ -994,6 +1001,10 @@ newer ones. `canSend` says if a message can be sent now.
 
 `POST /api/bookings/{id}/messages` with `{ "text": "..." }`: 1 to 2000 characters after trimming.
 
+To answer a message, add `"replyToId"`: the id of a message of the same booking (else 400
+`VALIDATION_ERROR` on `replyToId`). Every message object carries `replyTo`: `null`, or
+`{ "id", "senderId", "text" }` of the answered message, with the text cut to 120 characters.
+
 Success: `201` with `{ "message": { ... } }`. The sender is the logged-in user.
 
 | Error                  | When                                              |
@@ -1003,6 +1014,36 @@ Success: `201` with `{ "message": { ... } }`. The sender is the logged-in user.
 | 403 `FORBIDDEN`        | An admin                                          |
 | 404 `NOT_FOUND`        | The booking does not exist or is not the caller's |
 | 409 `CHAT_CLOSED`      | The booking is not `ACCEPTED` or `IN_PROGRESS`    |
+
+### Delete a message for me
+
+`DELETE /api/bookings/{id}/messages/{messageId}`, for the two parties. The message is hidden for the
+caller only: it leaves their list, inbox preview, unread count and the quotes of it. The other party
+keeps it. Deleting it again changes nothing.
+
+Success: `200` with `{ "ok": true }`.
+
+| Error                 | When                                                     |
+| --------------------- | -------------------------------------------------------- |
+| 401 `UNAUTHENTICATED` | Not logged in                                            |
+| 403 `FORBIDDEN`       | An admin                                                 |
+| 404 `NOT_FOUND`       | Not the caller's booking, or not a message of this chat |
+
+### Typing
+
+`POST /api/bookings/{id}/typing` (no body): the caller is typing a message. The app sends it at most
+every 3 seconds while there is text in the input. The server keeps it for 5 seconds, or until that
+user sends a message. It is read with `typing` in the list of the messages, so it is approximate.
+
+Success: `200` with `{ "ok": true }`. The signal is kept in the memory of the server: with several
+instances of the server, it can sometimes be missed.
+
+| Error                 | When                                              |
+| --------------------- | ------------------------------------------------- |
+| 401 `UNAUTHENTICATED` | Not logged in                                     |
+| 403 `FORBIDDEN`       | An admin                                          |
+| 404 `NOT_FOUND`       | The booking does not exist or is not the caller's |
+| 409 `CHAT_CLOSED`     | The booking is not `ACCEPTED` or `IN_PROGRESS`    |
 
 ## Reviews
 
@@ -1153,6 +1194,34 @@ not listed.
 | 401 `UNAUTHENTICATED` | Not logged in |
 | 403 `FORBIDDEN`       | An admin      |
 
+### Conversations
+
+`GET /api/messages/conversations`, for a client or a provider: one row per booking of the caller that
+has at least one message, the latest message first (at most 100). `name` is the other party.
+`serviceTitle` is the booked service or `null`; `trade` is its category, else the first one of the
+provider, or `null`. `lastMessage.text` is cut to 120 characters and `mine` says the caller wrote it.
+`unreadCount` counts the unread messages of the other party.
+
+```json
+{
+  "items": [
+    {
+      "bookingId": "cm4bk0001",
+      "name": "Sami Trabelsi",
+      "serviceTitle": "Réparation de fuite",
+      "trade": { "nameFr": "Plombier", "nameAr": "سباك", "nameEn": "Plumber" },
+      "lastMessage": { "text": "J’arrive.", "mine": false, "createdAt": "2026-12-20T09:30:00.000Z" },
+      "unreadCount": 2
+    }
+  ]
+}
+```
+
+| Error                 | When          |
+| --------------------- | ------------- |
+| 401 `UNAUTHENTICATED` | Not logged in |
+| 403 `FORBIDDEN`       | An admin      |
+
 ## Notifications
 
 | Method  | Path                           | Who can call it    |
@@ -1182,11 +1251,21 @@ status (the admin's note is never in them).
 
 ### List my notifications
 
-`GET /api/notifications?page=1&limit=20` (any logged in user)
+`GET /api/notifications?page=1&limit=20&category=all` (any logged in user)
 
 Returns only the caller's notifications, newest first. `page` and `limit` follow
 [Pagination](#pagination). No request body. Success: `200`. `unreadCount` counts all unread
 notifications, not only those of this page.
+
+`category` is optional. Without it the list holds every notification, `MESSAGE_RECEIVED` included (the
+app uses it to show new messages as phone notifications). With it the messages are left out:
+`all` (every other one), `bookings` (`BOOKING_*`), `reviews` (`REVIEW_*`), `reports` (`REPORT_*`) or
+`account` (every other type, for example a warning or a suspension). `total` then counts that category.
+
+`unreadByCategory` always holds the unread notifications of `bookings`, `reviews`, `reports` and
+`account`. `pinned` holds, for `category=all` and `category=account`, the unread warnings and
+suspensions (a type that contains `WARNING` or `SUSPEN`), newest first; the app shows them first, in
+red. It is empty otherwise.
 
 ```json
 {
@@ -1204,7 +1283,9 @@ notifications, not only those of this page.
   "page": 1,
   "limit": 20,
   "total": 1,
-  "unreadCount": 1
+  "unreadCount": 1,
+  "unreadByCategory": { "bookings": 1, "reviews": 0, "reports": 0, "account": 0 },
+  "pinned": []
 }
 ```
 

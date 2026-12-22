@@ -152,12 +152,20 @@ model BookingMessage {
   text      String    @db.Text
   createdAt DateTime  @default(now())
   readAt    DateTime?
+  // The message of the same booking this one answers.
+  replyToId String?
+  // "Delete for me": each party hides the message for themselves.
+  hiddenBySenderAt    DateTime?
+  hiddenByRecipientAt DateTime?
 
   booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
   // Restrict: a message never loses its author.
   sender  User    @relation(fields: [senderId], references: [id], onDelete: Restrict)
+  replyTo BookingMessage?  @relation("MessageReply", fields: [replyToId], references: [id], onDelete: SetNull)
+  replies BookingMessage[] @relation("MessageReply")
 
   @@index([bookingId])
+  @@index([replyToId])
   @@map("booking_messages")
 }
 

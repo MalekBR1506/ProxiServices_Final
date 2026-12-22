@@ -1,5 +1,7 @@
 import type Feather from '@expo/vector-icons/Feather';
 
+import type { CategoryKey, UnreadByCategory } from './notification-categories';
+
 // The in-app notifications (docs/api-contract.md, "Notifications"): types of the answers of
 // GET /api/notifications and PATCH /api/notifications/{id}/read, and the pure helpers of the screen and
 // of the tab badge. No React here, so everything is tested in __tests__/notifications.test.ts. The
@@ -27,13 +29,18 @@ export type NotificationsPage = {
   total: number;
   // All the unread notifications of the user, not only those of this page.
   unreadCount: number;
+  // The unread ones per category (never the messages) and the unread warnings and suspensions.
+  unreadByCategory?: UnreadByCategory;
+  pinned?: AppNotification[];
 };
 
 export const NOTIFICATIONS_PAGE_SIZE = 20;
 
 // One page of the list.
-export function notificationsPath(page: number): string {
-  return `/api/notifications?page=${page}&limit=${NOTIFICATIONS_PAGE_SIZE}`;
+// With `category`, the messages are left out (they have their own inbox).
+export function notificationsPath(page: number, category?: CategoryKey): string {
+  const path = `/api/notifications?page=${page}&limit=${NOTIFICATIONS_PAGE_SIZE}`;
+  return category ? `${path}&category=${category}` : path;
 }
 
 export function readPath(id: string): string {

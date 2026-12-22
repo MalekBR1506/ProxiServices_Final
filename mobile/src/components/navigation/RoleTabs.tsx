@@ -1,7 +1,10 @@
 import Feather from '@expo/vector-icons/Feather';
 import { Tabs } from 'expo-router';
+import { useSyncExternalStore } from 'react';
 
 import { NotificationsProvider, useUnread } from '@/components/notifications/NotificationsProvider';
+import { subscribeUnread, totalUnread } from '@/lib/chat-unread';
+import { alertsBadge } from '@/lib/notification-categories';
 import { badgeLabel, tabAccessibilityLabel } from '@/lib/notifications';
 import { useTheme } from '@/lib/theme';
 
@@ -31,8 +34,10 @@ export function RoleTabs({ tabs }: { tabs: readonly TabConfig[] }) {
 }
 
 function BadgedTabs({ tabs }: { tabs: readonly TabConfig[] }) {
-  const { unreadCount } = useUnread();
-  return <TabsView tabs={tabs} unreadCount={unreadCount} />;
+  const { counts } = useUnread();
+  const unreadMessages = useSyncExternalStore(subscribeUnread, totalUnread);
+  // The notifications that are not messages, and the unread messages of the inbox.
+  return <TabsView tabs={tabs} unreadCount={alertsBadge(counts, unreadMessages)} />;
 }
 
 function TabsView({ tabs, unreadCount }: { tabs: readonly TabConfig[]; unreadCount: number }) {

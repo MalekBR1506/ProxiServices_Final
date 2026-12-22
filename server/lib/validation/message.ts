@@ -12,6 +12,8 @@ export const createMessageSchema = z.object({
     .trim()
     .min(1, 'Required')
     .max(MESSAGE_MAX, `Must be at most ${MESSAGE_MAX} characters`),
+  // The message this one answers.
+  replyToId: z.string().min(1, 'Required').max(64, 'Must be at most 64 characters').optional(),
 });
 
 export type CreateMessageInput = z.infer<typeof createMessageSchema>;

@@ -10,10 +10,15 @@ import {
   MESSAGE_MAX,
   messagesPath,
   readMessagesPath,
+  removeMessage,
   messageTime,
   messageToSend,
   partnerName,
   readOnlyText,
+  seenAt,
+  seenText,
+  shouldPingTyping,
+  TYPING_PING_MS,
   type ChatBooking,
   type ChatMessage,
 } from '@/lib/chat';
@@ -99,6 +104,25 @@ describe('appendMessages', () => {
   it('adds without a duplicate', () => {
     const next = appendMessages([message('a')], [message('a'), message('b')]);
     expect(next.map((entry) => entry.id)).toEqual(['a', 'b']);
+  });
+});
+
+describe('replies', () => {
+  const quoted = { id: 'a', senderId: 'u2', text: 'Texte a' };
+
+  it('keeps the quote of an answer when messages are merged', () => {
+    const answer = { ...message('b'), replyTo: quoted };
+    const next = appendMessages([message('a')], [answer]);
+    expect(next[1].replyTo).toEqual(quoted);
+  });
+
+  it('removes a message and the quote of it in the answers, and leaves the others', () => {
+    const answer = { ...message('b'), replyTo: quoted };
+    const other = { ...message('c'), replyTo: { ...quoted, id: 'z' } };
+    const next = removeMessage([message('a'), answer, other], 'a');
+    expect(next.map((entry) => entry.id)).toEqual(['b', 'c']);
+    expect(next[0].replyTo).toBeNull();
+    expect(next[1].replyTo?.id).toBe('z');
   });
 });
 
@@ -203,5 +227,49 @@ describe('the automatic refresh', () => {
     await jest.advanceTimersByTimeAsync(CHAT_POLL_MS);
     expect(check).toHaveBeenCalledTimes(2);
     poller.stop();
+  });
+});
+
+describe('"Vu" under the last message', () => {
+  const sent = (id: string, senderId: string) => ({ ...message(id), senderId });
+  const readAt = '2026-12-10T14:32:00';
+
+  it('shows when my last message was read', () => {
+    const chat = [sent('1', 'other'), sent('2', 'me')];
+
+    expect(seenAt(chat, 'me', { id: '2', readAt })).toBe(readAt);
+  });
+
+  it('shows nothing before it is read, even if an older one was', () => {
+    const chat = [sent('1', 'me'), sent('2', 'me')];
+
+    expect(seenAt(chat, 'me', null)).toBeNull();
+    expect(seenAt(chat, 'me', { id: '1', readAt })).toBeNull();
+    expect(seenAt([], 'me', null)).toBeNull();
+  });
+
+  it('shows nothing after a reply', () => {
+    const chat = [sent('1', 'me'), sent('2', 'other')];
+
+    expect(seenAt(chat, 'me', { id: '1', readAt })).toBeNull();
+  });
+
+  it('adds the time, and the date on another day', () => {
+    const sameDay = new Date('2026-12-10T18:00:00');
+    const later = new Date('2026-12-12T09:00:00');
+
+    expect(seenText(readAt, false, sameDay)).toBe('Vu');
+    expect(seenText(readAt, true, sameDay)).toBe('Vu à 14:32');
+    expect(seenText(readAt, true, later)).toBe('Vu le 10 déc. à 14:32');
+  });
+});
+
+describe('the typing signal', () => {
+  it('is sent at most every 3 seconds, and not for an empty input', () => {
+    expect(TYPING_PING_MS).toBe(3000);
+    expect(shouldPingTyping('Bon', 0, 10_000)).toBe(true);
+    expect(shouldPingTyping('Bonj', 10_000, 12_999)).toBe(false);
+    expect(shouldPingTyping('Bonjo', 10_000, 13_000)).toBe(true);
+    expect(shouldPingTyping('   ', 0, 10_000)).toBe(false);
   });
 });
