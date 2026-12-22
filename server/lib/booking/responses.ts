@@ -96,3 +96,8 @@ export function bookingTooEarly(): Response {
     409,
   );
 }
+
+// 400: a job is completed with the price the provider was paid (`fields.finalPriceMillimes`).
+export function finalPriceRequired(): Response {
+  return withNoStore(validationErrorResponse({ finalPriceMillimes: 'Required to complete a job' }));
+}

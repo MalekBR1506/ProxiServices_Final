@@ -306,6 +306,14 @@ function UiKit() {
           </View>
         </Section>
 
+        <Section title="Activité (prestataire)">
+          <Button
+            label="Ouvrir Activité"
+            variant="secondary"
+            onPress={() => router.push('/activity')}
+          />
+        </Section>
+
         <Section title="Avatar">
           <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: spacing.md }}>
             <Avatar name="Nour Haddad" size="sm" />

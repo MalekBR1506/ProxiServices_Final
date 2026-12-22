@@ -155,5 +155,42 @@
     "minutesAgo_other": "{{count}} min ago",
     "hoursAgo_one": "{{count}} h ago",
     "hoursAgo_other": "{{count}} h ago"
+  },
+  "activity": {
+    "title": "Activity",
+    "periodLabel": "Period",
+    "periods": {
+      "day": "Today",
+      "week": "This week",
+      "month": "This month",
+      "all": "Total"
+    },
+    "jobs": "Jobs done",
+    "earned": "Earnings",
+    "average": "Average per job",
+    "unpriced_one": "{{count}} job without a price",
+    "unpriced_other": "{{count}} jobs without a price",
+    "chartTitle": "Earnings of the last 6 months",
+    "showNumbers": "Show the numbers",
+    "hideNumbers": "Hide the numbers",
+    "jobsCount_one": "{{count}} job",
+    "jobsCount_other": "{{count}} jobs",
+    "emptyTitle": "No activity yet",
+    "emptyMessage": "Your finished jobs and your earnings will appear here."
+  },
+  "finalPrice": {
+    "title": "Final price of the job",
+    "close": "Close",
+    "label": "Final price (DT)",
+    "placeholder": "e.g. 85,500",
+    "hint": "Amount in dinars, up to 3 decimals",
+    "confirm": "Confirm and complete",
+    "cancel": "Cancel",
+    "errors": {
+      "empty": "Enter the final price in dinars.",
+      "invalid": "Invalid price. Write a number, for example 85,500.",
+      "zero": "The price must be more than 0.",
+      "tooBig": "The price cannot be more than 100 000 DT."
+    }
   }
 }

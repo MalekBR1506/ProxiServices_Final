@@ -175,5 +175,50 @@
     "hoursAgo_few": "قبل {{count}} ساعات",
     "hoursAgo_many": "قبل {{count}} ساعة",
     "hoursAgo_other": "قبل {{count}} ساعة"
+  },
+  "activity": {
+    "title": "النشاط",
+    "periodLabel": "الفترة",
+    "periods": {
+      "day": "اليوم",
+      "week": "هذا الأسبوع",
+      "month": "هذا الشهر",
+      "all": "المجموع"
+    },
+    "jobs": "الخدمات المكمّلة",
+    "earned": "المداخيل",
+    "average": "المعدّل لكل خدمة",
+    "unpriced_zero": "لا توجد خدمات بدون سعر",
+    "unpriced_one": "خدمة واحدة بدون سعر",
+    "unpriced_two": "خدمتان بدون سعر",
+    "unpriced_few": "{{count}} خدمات بدون سعر",
+    "unpriced_many": "{{count}} خدمة بدون سعر",
+    "unpriced_other": "{{count}} خدمة بدون سعر",
+    "chartTitle": "مداخيل آخر 6 أشهر",
+    "showNumbers": "عرض الأرقام",
+    "hideNumbers": "إخفاء الأرقام",
+    "jobsCount_zero": "لا خدمات",
+    "jobsCount_one": "خدمة واحدة",
+    "jobsCount_two": "خدمتان",
+    "jobsCount_few": "{{count}} خدمات",
+    "jobsCount_many": "{{count}} خدمة",
+    "jobsCount_other": "{{count}} خدمة",
+    "emptyTitle": "ما فماش نشاط توا",
+    "emptyMessage": "خدماتك المكمّلة و مداخيلك باش يظهرو هنا."
+  },
+  "finalPrice": {
+    "title": "السعر النهائي للتدخل",
+    "close": "إغلاق",
+    "label": "السعر النهائي (دينار)",
+    "placeholder": "مثال: 85,500",
+    "hint": "المبلغ بالدينار، حتى 3 أرقام بعد الفاصلة",
+    "confirm": "تأكيد وإنهاء",
+    "cancel": "إلغاء",
+    "errors": {
+      "empty": "أدخل السعر النهائي بالدينار.",
+      "invalid": "سعر غير صالح. اكتب رقمًا، مثلًا 85,500.",
+      "zero": "يجب أن يكون السعر أكبر من 0.",
+      "tooBig": "لا يمكن أن يتجاوز السعر 100 000 دينار."
+    }
   }
 }
