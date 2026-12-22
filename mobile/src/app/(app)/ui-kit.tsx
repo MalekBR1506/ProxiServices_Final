@@ -1,7 +1,7 @@
 import Feather from '@expo/vector-icons/Feather';
 import { Redirect, useRouter } from 'expo-router';
-import { useEffect, useState, type ReactNode } from 'react';
-import { Appearance, I18nManager, Pressable, Text, View } from 'react-native';
+import { useState, type ReactNode } from 'react';
+import { I18nManager, Pressable, Text, View } from 'react-native';
 
 import {
   Avatar,
