@@ -71,8 +71,14 @@ jobs:
           cache: npm
           cache-dependency-path: server/package-lock.json
       - run: npm ci
+      # Explicit, so the typed client is always there even if a postinstall script is skipped.
+      - run: npx prisma generate
       - run: npm run lint
       - run: npm run typecheck
+      # The MariaDB container starts with its own default collation. Our tables are utf8mb4_unicode_ci
+      # (see the migrations); give the database the same default as the local XAMPP database.
+      - name: Use utf8mb4_unicode_ci in the test database
+        run: echo 'ALTER DATABASE proxiservice_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;' | npx prisma db execute --stdin
       - name: Apply Prisma migrations
         if: ${{ hashFiles('server/prisma/**') != '' }}
         run: npx prisma migrate deploy
