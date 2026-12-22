@@ -106,6 +106,12 @@ function answeredInWindow(rows: readonly RequestRow[], now: Date) {
   });
 }
 
+// How many requests of the last 90 days the provider answered (the "Mes badges" screen shows it next
+// to a missing percentage: "3 of 5 answered requests").
+export function answeredCount(rows: readonly RequestRow[], now: Date): number {
+  return answeredInWindow(rows, now).length;
+}
+
 // The share of the answered requests of the last 90 days that were accepted, as a whole percent
 // rounded down (94.9 % is 94, so it never shows 95 when the badge says no). null below MIN_ANSWERED
 // answered requests: no percentage, never "0 %".

@@ -95,3 +95,111 @@ export function cardBadges<T extends AnyBadge>(
 ): T[] {
   return badges.filter((badge) => !hide.includes(badge.id)).slice(0, max);
 }
+
+// ---------- "Mes badges" (GET /api/account/badges) ----------
+
+export type ProviderProgress = Readonly<{
+  // Requests answered in the last 90 days. The rate and the median are null below 5 of them.
+  answeredRequests: number;
+  acceptanceRate: number | null;
+  medianAnswerMinutes: number | null;
+  ratingAvg: number;
+  ratingCount: number;
+  completedJobs: number;
+  totalRequests: number;
+}>;
+
+export type ClientProgress = Readonly<{
+  reviewsWritten: number;
+  completedBookings: number;
+  mostWithOneProvider: number;
+}>;
+
+export type MyBadges =
+  | Readonly<{ role: 'PROVIDER'; badges: readonly ProviderBadge[]; progress: ProviderProgress }>
+  | Readonly<{ role: 'CLIENT'; badges: readonly ClientBadge[]; progress: ClientProgress }>;
+
+export const MY_BADGES_PATH = '/api/account/badges';
+
+// The minimums the server uses (server/lib/badges/rules.ts), shown in the progress texts.
+export const MIN_ANSWERED = 5;
+const STEPS = { JOBS_50: 50, JOBS_100: 100, HELPFUL_REVIEWS: 10, LOYAL: 5, TOP_RATED_REVIEWS: 10 };
+
+// Never in the "to earn" list: "Nouveau sur …" is only for the first requests (it can only be lost),
+// and "Membre depuis" is always there.
+const NEVER_TO_EARN: readonly BadgeId[] = ['NEW', 'MEMBER_SINCE'];
+
+// The earned badges (in the server's order) and the ones still to earn (in the order of the list).
+// "100 travaux" includes "50 travaux": the server sends only the highest one, so 50 is not "to earn".
+export function badgeSections(data: MyBadges): { earned: AnyBadge[]; toEarn: AnyBadge[] } {
+  const earned: AnyBadge[] =
+    data.role === 'PROVIDER' ? readProviderBadges(data.badges) : readClientBadges(data.badges);
+  const all: readonly BadgeId[] = data.role === 'PROVIDER' ? PROVIDER_BADGE_IDS : CLIENT_BADGE_IDS;
+  const have = new Set<BadgeId>(earned.map((badge) => badge.id));
+  if (have.has('JOBS_100')) have.add('JOBS_50');
+  const toEarn = all
+    .filter((id) => !have.has(id) && !NEVER_TO_EARN.includes(id))
+    .map((id) => ({ id }));
+  return { earned, toEarn };
+}
+
+export type I18nText = { key: string; params: Record<string, string | number> };
+
+// How to earn a badge: one text per badge (badges.howTo.*).
+export function howToEarn(id: BadgeId): I18nText {
+  return id === 'NEW'
+    ? { key: 'badges.howTo.NEW', params: { brand: BRAND_NAME } }
+    : { key: `badges.howTo.${id}`, params: {} };
+}
+
+// Where the user stands for a badge still to earn ("4 / 10"), or null for a badge without a count
+// (Vérifié, Client fiable) or one that is about the rate and the time (see providerStats).
+export function progressText(
+  id: BadgeId,
+  data: MyBadges,
+  format: (value: number) => string,
+): I18nText | null {
+  const step = (done: number, goal: number): I18nText => ({
+    key: 'badges.progress.count',
+    params: { done: format(Math.min(done, goal)), goal: format(goal) },
+  });
+  if (data.role === 'PROVIDER') {
+    const { progress } = data;
+    if (id === 'JOBS_50' || id === 'JOBS_100') return step(progress.completedJobs, STEPS[id]);
+    if (id === 'TOP_RATED') {
+      return {
+        key: 'badges.progress.rating',
+        params: {
+          rating: format(progress.ratingAvg),
+          reviews: format(progress.ratingCount),
+          goal: format(STEPS.TOP_RATED_REVIEWS),
+        },
+      };
+    }
+    return null;
+  }
+  const { progress } = data;
+  if (id === 'HELPFUL_REVIEWS') return step(progress.reviewsWritten, STEPS.HELPFUL_REVIEWS);
+  if (id === 'LOYAL') return step(progress.mostWithOneProvider, STEPS.LOYAL);
+  return null;
+}
+
+// The acceptance rate and the median answer time of a provider, over 90 days. Below 5 answered
+// requests there is no number at all, never "0 %": a line says how many answers are still needed.
+export function providerStats(
+  progress: ProviderProgress,
+  format: (value: number) => string,
+): I18nText[] {
+  if (progress.acceptanceRate === null || progress.medianAnswerMinutes === null) {
+    return [
+      {
+        key: 'badges.stats.notYet',
+        params: { done: format(progress.answeredRequests), goal: format(MIN_ANSWERED) },
+      },
+    ];
+  }
+  return [
+    { key: 'badges.stats.rate', params: { rate: format(progress.acceptanceRate) } },
+    { key: 'badges.stats.median', params: { minutes: format(progress.medianAnswerMinutes) } },
+  ];
+}

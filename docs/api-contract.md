@@ -394,6 +394,55 @@ Client badges, in this order:
 - A **no-show** is a report with the reason `NO_SHOW` made by the provider of the booking, unless an
   admin rejected it (`REJECTED`). A report made by the client is about the provider and is not counted.
 
+### My badges
+
+| Method | Path                  | Who can call it    |
+| ------ | --------------------- | ------------------ |
+| `GET`  | `/api/account/badges` | Client or provider |
+
+The badges of the **logged-in** user (found from the token, never from an id) and the numbers that say
+how far they are from the missing ones: the "Mes badges" screen. `Cache-Control: no-store`.
+
+A provider:
+
+```json
+{
+  "role": "PROVIDER",
+  "badges": [{ "id": "VERIFIED" }, { "id": "NEW" }],
+  "progress": {
+    "answeredRequests": 3,
+    "acceptanceRate": null,
+    "medianAnswerMinutes": null,
+    "ratingAvg": 4.6,
+    "ratingCount": 3,
+    "completedJobs": 3,
+    "totalRequests": 3
+  }
+}
+```
+
+A client:
+
+```json
+{
+  "role": "CLIENT",
+  "badges": [{ "id": "MEMBER_SINCE", "year": 2026 }],
+  "progress": { "reviewsWritten": 2, "completedBookings": 3, "mostWithOneProvider": 2 }
+}
+```
+
+- `answeredRequests` counts the requests of the last 90 days the provider answered. `acceptanceRate`
+  (a whole percent, rounded down) and `medianAnswerMinutes` (whole minutes, rounded down) are `null`
+  below 5 answered requests: no percentage is shown, never "0 %".
+- `completedJobs` and `totalRequests` count every booking ever. `mostWithOneProvider` is the most
+  `COMPLETED` bookings of the client with one single provider.
+
+| Error                 | When                                   |
+| --------------------- | -------------------------------------- |
+| 401 `UNAUTHENTICATED` | Not logged in                          |
+| 403 `FORBIDDEN`       | The user is an admin                   |
+| 404 `NOT_FOUND`       | A provider account that has no profile |
+
 ## Admin
 
 Every route under `/api/admin/` is for admins only. The rules are the same for all of them:
