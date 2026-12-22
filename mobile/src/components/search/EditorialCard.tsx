@@ -55,7 +55,12 @@ export function EditorialCard({
           <Badge
             variant="trade"
             label={summary.categoryName}
-            style={{ position: 'absolute', top: editorial.inset, start: editorial.inset }}
+            style={{
+              position: 'absolute',
+              top: editorial.inset,
+              start: editorial.inset,
+              maxWidth: editorial.badgeMaxWidth,
+            }}
           />
         ) : null}
         {summary.rating ? (

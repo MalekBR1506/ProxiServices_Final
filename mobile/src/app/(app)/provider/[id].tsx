@@ -170,7 +170,8 @@ export default function ProviderScreen() {
         // Leave room under the content for the booking bar.
         contentStyle={{
           gap: spacing.lg,
-          paddingBottom: showBar ? barHeight + spacing.xl : undefined,
+          // Only with the bar: an undefined value would also replace the safe-area padding of Screen.
+          ...(showBar ? { paddingBottom: barHeight + spacing.xl } : null),
         }}
       >
         {back}

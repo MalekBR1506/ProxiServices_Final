@@ -67,7 +67,13 @@ export function Badge({ label, variant = 'neutral', icon, style, testID }: Badge
       ]}
     >
       {iconName ? <Feather name={iconName} size={badge.iconSize} color={foreground} /> : null}
-      <Text style={[font, { fontSize: badge.fontSize, color: foreground }]}>{label}</Text>
+      {/* Shrinks inside a narrow parent: a long label (Arabic, English) wraps instead of overflowing. */}
+      <Text
+        numberOfLines={2}
+        style={[font, { flexShrink: 1, fontSize: badge.fontSize, color: foreground }]}
+      >
+        {label}
+      </Text>
     </View>
   );
 }

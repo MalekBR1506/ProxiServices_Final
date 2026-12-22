@@ -1,6 +1,7 @@
 import { Image } from 'expo-image';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
+import { cappedHeight } from '@/lib/layout';
 import { useTheme } from '@/lib/theme';
 
 import { authStrings } from './strings';
@@ -11,9 +12,12 @@ const photo = require('../../../assets/images/login-hero.jpg');
 // capitals over a soft dark band. The photo is decorative; the logo is the only text.
 export function LoginHero() {
   const { typography, auth } = useTheme();
+  const { height: windowHeight } = useWindowDimensions();
+  // Lower on a small phone, so the title and the fields are not pushed under the keyboard.
+  const height = cappedHeight(auth.hero.height, windowHeight, auth.hero.maxShare);
 
   return (
-    <View style={{ height: auth.hero.height }}>
+    <View style={{ height }}>
       <Image source={photo} contentFit="cover" accessible={false} style={StyleSheet.absoluteFill} />
       <View
         pointerEvents="none"
