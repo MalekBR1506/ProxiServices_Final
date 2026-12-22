@@ -733,6 +733,54 @@ like an id that does not exist: a provider can not find out which ids exist.
 | 403 `FORBIDDEN`        | The caller is not a provider                                                                     |
 | 404 `NOT_FOUND`        | The service does not exist or is not the caller's, or the provider has no profile                |
 
+## Provider tips
+
+| Method | Path                 | Who can call it |
+| ------ | -------------------- | --------------- |
+| `GET`  | `/api/provider/tips` | Provider        |
+
+Up to 3 tips and the welcome checklist of the **logged-in** provider, worked out from their own numbers
+(the provider is found from the token). The server only sends **codes**: the app writes the sentences in
+the language of the user. Every answer is `Cache-Control: no-store`. Success: `200`.
+
+```json
+{
+  "tips": ["COMPLETE_BIO", "ADD_PRICES"],
+  "checklist": {
+    "percent": 67,
+    "items": [
+      { "code": "BIO", "done": false },
+      { "code": "CATEGORY", "done": true }
+    ]
+  }
+}
+```
+
+`tips` holds at most 3 codes, the most important first, each code once; it is `[]` when nothing applies.
+
+| Code              | When                                                      |
+| ----------------- | --------------------------------------------------------- |
+| `ADD_CATEGORY`    | The provider has no trade                                 |
+| `ADD_SERVICE`     | No service                                                |
+| `COMPLETE_BIO`    | The bio is under 40 characters                            |
+| `ADD_PRICES`      | There are services, and none has a price                  |
+| `SET_LOCATION`    | No position on the map                                    |
+| `ANSWER_PENDING`  | A request has waited for an answer for more than 12 hours |
+| `ACCEPT_MORE`     | After 5 answered requests, more than half were declined   |
+| `ASK_REVIEWS`     | At least 3 jobs done, and fewer reviews than half of them |
+| `IMPROVE_QUALITY` | At least 5 reviews, and an average under 3.5              |
+
+`checklist` is the welcome list ("Bienvenue"): `percent` is a whole number from 0 to 100 (the done steps
+over the 6 steps), `items` the 6 steps in this order, each with `done`: `BIO` (bio of 40 characters or
+more), `CATEGORY`, `SERVICE`, `PRICE` (a service with a price), `LOCATION`, `APPROVED` (an admin approved
+the account).
+
+| Error                 | When                                                  |
+| --------------------- | ----------------------------------------------------- |
+| 401 `UNAUTHENTICATED` | No token, or an invalid or expired token              |
+| 403 `FORBIDDEN`       | The caller is not a provider                          |
+| 404 `NOT_FOUND`       | The provider has no profile (an account made by hand) |
+
 ## Bookings
 
 | Method  | Path                        | Who can call it           |
