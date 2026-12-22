@@ -1,6 +1,7 @@
 import {
   barBoxes,
   barPath,
+  columnAt,
   gridValues,
   labelledIndexes,
   niceMax,
@@ -67,5 +68,24 @@ describe('trend', () => {
     expect(trend([9, 5, 2])).toBe('down');
     expect(trend([3, 8, 3])).toBe('flat');
     expect(trend([3])).toBe('flat');
+  });
+});
+
+describe('columnAt', () => {
+  it('picks the column under the tap: 8 columns of 35 pt', () => {
+    expect(columnAt(0, 35, 8)).toBe(0);
+    expect(columnAt(34.9, 35, 8)).toBe(0);
+    expect(columnAt(35, 35, 8)).toBe(1);
+    expect(columnAt(279, 35, 8)).toBe(7);
+  });
+
+  it('keeps a tap outside the columns on the first or the last one', () => {
+    expect(columnAt(-10, 35, 8)).toBe(0);
+    expect(columnAt(400, 35, 8)).toBe(7);
+  });
+
+  it('answers null when there is no column', () => {
+    expect(columnAt(10, 35, 0)).toBeNull();
+    expect(columnAt(10, 0, 8)).toBeNull();
   });
 });
