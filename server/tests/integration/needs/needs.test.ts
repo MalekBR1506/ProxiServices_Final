@@ -6,7 +6,7 @@ import { NEEDS_LIMIT, POST as postNeed } from '@/app/api/needs/route';
 import { signToken } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { resetRateLimits } from '@/lib/rate-limit';
-import { normalizeNeed } from '@/lib/unmet-needs/normalize';
+import { needKeyword } from '@/lib/unmet-needs/normalize';
 
 import { createUser, disconnectDb, resetDb } from '../../helpers/db';
 
@@ -48,7 +48,7 @@ beforeEach(async () => {
 afterAll(disconnectDb);
 
 describe('POST /api/needs', () => {
-  it('saves the need as written, with its normalized word, for a client', async () => {
+  it('saves the need as written, with its keyword, for a client', async () => {
     const { user, token } = await tokenOf('CLIENT');
 
     const response = await post(token, { text: ' Maçon ', governorate: 'Ariana' });
@@ -62,9 +62,20 @@ describe('POST /api/needs', () => {
     expect(stored[0]).toMatchObject({
       clientId: user.id,
       text: 'Maçon',
-      normalizedWord: normalizeNeed('Maçon'),
+      keyword: 'macon',
       status: 'OPEN',
     });
+  });
+
+  it('keeps the keyword of the chatbot, or the text without its stop words', async () => {
+    const { token } = await tokenOf('CLIENT');
+
+    await post(token, { text: 'je cherche un pisciniste', governorate: 'Sfax' });
+    await post(token, { text: 'un truc pour mon bassin', keyword: 'Bassin' });
+
+    const stored = await prisma.unmetNeed.findMany({ orderBy: { createdAt: 'asc' } });
+    expect(stored.map((need) => need.keyword)).toEqual(['pisciniste', 'bassin']);
+    expect(stored[0].governorate).toBe('Sfax');
   });
 
   it('is for clients only: 401 without a token, 403 for a provider and an admin', async () => {
@@ -85,6 +96,7 @@ describe('POST /api/needs', () => {
       { text: 'a'.repeat(201) },
       { text: '???' },
       { text: 'x', a: 1 },
+      { text: 'maçon', governorate: 'Paris' },
     ]) {
       expect((await post(token, body)).status, JSON.stringify(body)).toBe(400);
     }
@@ -116,12 +128,12 @@ describe('GET /api/admin/needs', () => {
     }
   });
 
-  it('groups by normalized word with counts, the OPEN ones first, and hides the clients', async () => {
+  it('groups by keyword with counts, the OPEN ones first, and hides the clients', async () => {
     const { user } = await createUser({ role: 'CLIENT' });
     const admin = await tokenOf('ADMIN');
     const make = (text: string, status: 'OPEN' | 'COVERED' = 'OPEN') =>
       prisma.unmetNeed.create({
-        data: { clientId: user.id, text, normalizedWord: normalizeNeed(text), status },
+        data: { clientId: user.id, text, keyword: needKeyword(text), status },
       });
     await make('Piscine', 'COVERED');
     await make('Maçon');
@@ -133,12 +145,13 @@ describe('GET /api/admin/needs', () => {
 
     expect(response.status).toBe(200);
     expect(response.headers.get('cache-control')).toBe('no-store');
-    expect(body.items.map((item: { word: string }) => item.word)).toEqual([
+    expect(body.items.map((item: { keyword: string }) => item.keyword)).toEqual([
       'macon',
       'apiculteur',
       'piscine',
     ]);
     expect(body.items[0]).toMatchObject({ count: 2, openCount: 2, status: 'OPEN' });
+    expect(body.items[0].samples).toHaveLength(2);
     expect(body.items[2]).toMatchObject({ count: 1, openCount: 0, status: 'COVERED' });
     expect(JSON.stringify(body)).not.toContain(user.id);
   });
@@ -181,7 +194,7 @@ describe('accepting a trade request that creates a trade', () => {
   async function need(text: string) {
     const { user } = await createUser({ role: 'CLIENT' });
     return prisma.unmetNeed.create({
-      data: { clientId: user.id, text, normalizedWord: normalizeNeed(text) },
+      data: { clientId: user.id, text, keyword: needKeyword(text) },
     });
   }
 

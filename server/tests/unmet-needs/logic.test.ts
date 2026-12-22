@@ -5,7 +5,8 @@ vi.mock('@/lib/prisma', () => ({ prisma: {} }));
 
 import { needMatchesTrade, type CoveredTrade } from '../../lib/unmet-needs/cover';
 import { groupNeeds } from '../../lib/unmet-needs/list';
-import { normalizeNeed } from '../../lib/unmet-needs/normalize';
+import { NEED_GOVERNORATES } from '../../lib/unmet-needs/governorates';
+import { needKeyword, normalizeNeed } from '../../lib/unmet-needs/normalize';
 import { createNeedSchema, NEED_MAX_LENGTH } from '../../lib/validation/needs';
 
 const GARDENING: CoveredTrade = {
@@ -46,6 +47,9 @@ describe('createNeedSchema', () => {
     ['a text that is not a string', { text: 5 }],
     ['an unknown field', { text: 'x', clientId: 'someone' }],
     ['an empty governorate', { text: 'x', governorate: ' ' }],
+    ['a place that is not a governorate', { text: 'x', governorate: 'Paris' }],
+    ['an empty keyword', { text: 'x', keyword: ' ' }],
+    ['a keyword over 100 characters', { text: 'x', keyword: 'a'.repeat(101) }],
   ])('refuses %s', (_name, body) => {
     expect(createNeedSchema.safeParse(body).success).toBe(false);
   });
@@ -88,7 +92,7 @@ describe('groupNeeds', () => {
     governorate: string | null = null,
   ) => ({
     text,
-    normalizedWord: normalizeNeed(text),
+    keyword: needKeyword(text),
     governorate,
     status,
     createdAt: new Date(Date.UTC(2026, 11, day)),
@@ -102,7 +106,7 @@ describe('groupNeeds', () => {
     ]);
 
     expect(groups).toHaveLength(1);
-    expect(groups[0]).toMatchObject({ word: 'macon', count: 3, openCount: 3, status: 'OPEN' });
+    expect(groups[0]).toMatchObject({ keyword: 'macon', count: 3, openCount: 3, status: 'OPEN' });
     expect(groups[0].lastAskedAt).toEqual(new Date(Date.UTC(2026, 11, 3)));
   });
 
@@ -115,7 +119,7 @@ describe('groupNeeds', () => {
       row('magicien', 'OPEN', 5),
     ]);
 
-    expect(groups.map((group) => group.word)).toEqual(['magicien', 'apiculteur', 'piscine']);
+    expect(groups.map((group) => group.keyword)).toEqual(['magicien', 'apiculteur', 'piscine']);
     expect(groups.map((group) => group.status)).toEqual(['OPEN', 'OPEN', 'COVERED']);
   });
 
@@ -125,14 +129,24 @@ describe('groupNeeds', () => {
     expect(group).toMatchObject({ status: 'OPEN', count: 2, openCount: 1 });
   });
 
-  it('counts the governorates and keeps the commonest way of writing as the example', () => {
+  it('gives up to 2 different texts, the newest first', () => {
+    const [group] = groupNeeds([
+      row('Macon', 'OPEN', 1),
+      row('maçon', 'OPEN', 2),
+      row('maçon', 'OPEN', 3),
+      row('MACON', 'OPEN', 4),
+    ]);
+
+    expect(group.samples).toEqual(['MACON', 'maçon']);
+  });
+
+  it('counts the governorates', () => {
     const [group] = groupNeeds([
       row('Macon', 'OPEN', 1, 'Tunis'),
       row('maçon', 'OPEN', 2, 'Ariana'),
       row('maçon', 'OPEN', 3, 'Ariana'),
     ]);
 
-    expect(group.example).toBe('maçon');
     expect(group.governorates).toEqual([
       { name: 'Ariana', count: 2 },
       { name: 'Tunis', count: 1 },
@@ -141,5 +155,44 @@ describe('groupNeeds', () => {
 
   it('is empty without needs', () => {
     expect(groupNeeds([])).toEqual([]);
+  });
+});
+
+describe('needKeyword', () => {
+  it.each([
+    ['je cherche un pisciniste', 'pisciniste'],
+    ["j'ai besoin d'un plombier", 'plombier'],
+    ["Je cherche une femme de ménage pour l'été", 'femme menage ete'],
+    ['i want a magician', 'magician'],
+    ['I need someone for my roof', 'roof'],
+    ['n7eb 7added', '7added'],
+    ['nheb nlawej 3la bannay', '3la bannay'],
+    ['l kouba ma t7elch', 'kouba ma t7elch'],
+    ['نحب بنّاي', 'بناي'],
+  ])('takes the keyword of "%s"', (text, keyword) => {
+    expect(needKeyword(text)).toBe(keyword);
+  });
+
+  it('keeps the spelling of the client (no translation, no correction)', () => {
+    expect(needKeyword('n7eb zrrrb4a')).toBe('zrrrb4a');
+  });
+
+  it('keeps the whole text when only stop words are left', () => {
+    expect(needKeyword('je cherche')).toBe('je cherche');
+  });
+
+  it('uses the keyword of the chatbot when it gives one', () => {
+    expect(needKeyword('je cherche un truc pour mon bassin', 'Bassin')).toBe('bassin');
+  });
+
+  it('is at most 100 characters', () => {
+    expect(needKeyword('mot '.repeat(60)).length).toBeLessThanOrEqual(100);
+  });
+});
+
+describe('the governorates', () => {
+  it('are the 24 of Tunisia, with no duplicate', () => {
+    expect(NEED_GOVERNORATES).toHaveLength(24);
+    expect(new Set(NEED_GOVERNORATES).size).toBe(24);
   });
 });
