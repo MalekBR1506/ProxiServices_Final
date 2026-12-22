@@ -23,6 +23,7 @@ import {
 //    `user` is the cached user at once, and it is refreshed from the server in the background.
 //  - signIn(token, user): after a successful login or register (the answer of the API).
 //  - signOut(): deletes the token and the user from the phone. There is no logout route on the server.
+//  - updateUser(changes): after a change of the account (the profile photo), keeps the same login.
 // The storage and the refresh are in lib/session.ts. The API client (lib/api.ts) gets the token from
 // here, and signs the user out when the server refuses it.
 type AuthValue = {
@@ -31,6 +32,7 @@ type AuthValue = {
   loading: boolean;
   signIn: (token: string, user: User) => Promise<void>;
   signOut: () => Promise<void>;
+  updateUser: (changes: Partial<Omit<User, 'id' | 'role'>>) => Promise<void>;
 };
 
 const AuthContext = createContext<AuthValue | null>(null);
@@ -94,6 +96,18 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
     }
   }
 
+  async function updateUser(changes: Partial<Omit<User, 'id' | 'role'>>) {
+    const current = session;
+    if (!current?.user) return;
+    const user = { ...current.user, ...changes };
+    applySession({ token: current.token, user });
+    try {
+      await saveSession(current.token, user);
+    } catch {
+      // Not stored: the next refresh from the server brings it back.
+    }
+  }
+
   // Connects the API client to the login. A layout effect runs before the effects of the screens, so
   // a screen that calls the API as soon as it opens already finds it connected.
   useLayoutEffect(() => {
@@ -109,6 +123,7 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
         loading,
         signIn,
         signOut,
+        updateUser,
       }}
     >
       {children}
