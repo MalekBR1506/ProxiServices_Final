@@ -131,6 +131,10 @@ Feather from `@expo/vector-icons`, stroke 1.8, size 22. An icon-only button alwa
 
 All motion with Reanimated. **Respect "reduce motion"** (`AccessibilityInfo`): no parallax, no auto-playing videos, instant transitions.
 
+**Screen transitions.** A screen opened on top of another fades in during `dur.fast` (250 ms), no slide; a tab change is instant (only the pill of the tab bar moves); with reduce motion nothing is animated. In code: `useStackScreenOptions()` (`lib/transitions.ts`).
+
+**Haptics.** Light only (`expo-haptics`, through `haptic()` in `lib/haptics.ts`): a selection tick when a segmented control changes, a success pulse after a login or a registration, an error pulse when they fail. Nothing on a simple press.
+
 | Name | Reanimated | Duration | Where |
 |---|---|---|---|
 | `ease` | `Easing.bezier(0.22, 0.8, 0.2, 1)` | 350-900 ms | screen transitions, fades, reveals |

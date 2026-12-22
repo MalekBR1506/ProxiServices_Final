@@ -2,6 +2,7 @@ import { useRef, useState, type ComponentRef } from 'react';
 import { Keyboard, type TextInput } from 'react-native';
 
 import { useAuth } from '@/lib/auth';
+import { haptic } from '@/lib/haptics';
 
 import { describeFailure, loginRequest } from './requests';
 import { authErrors } from './strings';
@@ -60,7 +61,9 @@ export function useLoginForm() {
     try {
       const answer = await loginRequest(values.email, values.password);
       await signIn(answer.token, answer.user);
+      haptic('success');
     } catch (error) {
+      haptic('error');
       const failure = describeFailure(error, 'login');
       setFormError(failure.general);
       setInvalidFields(failure.invalid.filter((name): name is Field => name in values));
