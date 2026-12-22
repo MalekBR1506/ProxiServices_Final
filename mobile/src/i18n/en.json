@@ -247,6 +247,41 @@
       "noResult": "No result",
       "noResultText": "Try another word or remove the filter.",
       "clear": "Clear the search"
+    },
+    "stats": {
+      "periodLabel": "Period",
+      "periods": {
+        "7d": "7 days",
+        "30d": "30 days",
+        "12m": "12 months"
+      },
+      "range": "From {{from}} to {{to}}",
+      "tiles": {
+        "newClients": "New clients",
+        "newProviders": "New providers",
+        "pendingProviders": "Providers to approve",
+        "bookings": "Bookings",
+        "completionRate": "Completion rate",
+        "cancellationRate": "Cancellation rate",
+        "openReports": "Open reports",
+        "resolvedReports": "Handled reports",
+        "avgResolutionDays": "Average handling time"
+      },
+      "days_one": "{{value}} day",
+      "days_other": "{{value}} days",
+      "noBookings": "No bookings",
+      "noneClosed": "No report handled",
+      "openList": "Opens the list",
+      "chart": {
+        "day": "Bookings per day",
+        "week": "Bookings per week",
+        "month": "Bookings per month",
+        "empty": "No bookings in this period."
+      },
+      "topTrades": "Most requested trades",
+      "topDelegations": "Most active delegations",
+      "rankingEmpty": "No bookings in this period yet.",
+      "allTime": "Since the start"
     }
   },
   "units": {

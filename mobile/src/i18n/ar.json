@@ -267,6 +267,45 @@
       "noResult": "لا توجد نتائج",
       "noResultText": "جرّب كلمة أخرى أو أزل التصفية.",
       "clear": "مسح البحث"
+    },
+    "stats": {
+      "periodLabel": "الفترة",
+      "periods": {
+        "7d": "7 أيام",
+        "30d": "30 يومًا",
+        "12m": "12 شهرًا"
+      },
+      "range": "من {{from}} إلى {{to}}",
+      "tiles": {
+        "newClients": "حرفاء جدد",
+        "newProviders": "حرفيون جدد",
+        "pendingProviders": "حرفيون بانتظار الموافقة",
+        "bookings": "الحجوزات",
+        "completionRate": "نسبة الإنجاز",
+        "cancellationRate": "نسبة الإلغاء",
+        "openReports": "بلاغات مفتوحة",
+        "resolvedReports": "بلاغات معالجة",
+        "avgResolutionDays": "متوسط مدة المعالجة"
+      },
+      "days_zero": "{{value}} يوم",
+      "days_one": "يوم واحد",
+      "days_two": "يومان",
+      "days_few": "{{value}} أيام",
+      "days_many": "{{value}} يومًا",
+      "days_other": "{{value}} يوم",
+      "noBookings": "لا توجد حجوزات",
+      "noneClosed": "لم تتم معالجة أي بلاغ",
+      "openList": "يفتح القائمة",
+      "chart": {
+        "day": "الحجوزات في اليوم",
+        "week": "الحجوزات في الأسبوع",
+        "month": "الحجوزات في الشهر",
+        "empty": "لا توجد حجوزات في هذه الفترة."
+      },
+      "topTrades": "الحرف الأكثر طلبًا",
+      "topDelegations": "المعتمديات الأكثر نشاطًا",
+      "rankingEmpty": "لا توجد حجوزات في هذه الفترة بعد.",
+      "allTime": "منذ البداية"
     }
   },
   "units": {

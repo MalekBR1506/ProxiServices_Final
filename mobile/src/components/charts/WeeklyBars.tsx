@@ -18,10 +18,19 @@ const AXIS_WIDTH = 32;
 // a label under every other week and always under the last one. A tap on a column shows its value and
 // its week; the other bars dim. For screen readers the chart is one image with a summary, and "Voir les
 // chiffres" lists every week. The chart is drawn left to right in every language: time goes that way.
+// The bars can be days or months too (the period overview): `label` gives the short text under a bar
+// and `name` the longer one of the tooltip and of the list; without them, the bars are weeks.
 export function WeeklyBars({
   title,
   weeks,
-}: Readonly<{ title: string; weeks: readonly WeekPoint[] }>) {
+  label,
+  name,
+}: Readonly<{
+  title: string;
+  weeks: readonly WeekPoint[];
+  label?: (start: string) => string;
+  name?: (start: string) => string;
+}>) {
   const { t } = useTranslation();
   const { colors, typography, spacing } = useTheme();
   const [width, setWidth] = useState(0);
@@ -34,7 +43,12 @@ export function WeeklyBars({
   const plotWidth = Math.max(0, width - AXIS_WIDTH);
   const boxes = barBoxes(values, plotWidth, PLOT_HEIGHT, top);
   const column = weeks.length > 0 ? plotWidth / weeks.length : 0;
-  const weekLabel = (index: number) => formatDate(weeks[index].weekStart, language);
+  const weekLabel = (index: number) =>
+    label ? label(weeks[index].weekStart) : formatDate(weeks[index].weekStart, language);
+  const pointName = (index: number) =>
+    name
+      ? name(weeks[index].weekStart)
+      : t('admin.overview.chart.weekOf', { date: weekLabel(index) });
   const countText = (count: number) =>
     t('admin.overview.chart.bookings', { count, value: formatNumber(count, language) });
 
@@ -159,7 +173,7 @@ export function WeeklyBars({
           style={[typography.small, { color: colors.text, textAlign: 'center' }]}
         >
           <Text style={typography.bodyStrong}>{countText(weeks[selected].count)}</Text>
-          {` · ${t('admin.overview.chart.weekOf', { date: weekLabel(selected) })}`}
+          {` · ${pointName(selected)}`}
         </Text>
       ) : null}
 
@@ -182,7 +196,7 @@ export function WeeklyBars({
               style={{ flexDirection: 'row', justifyContent: 'space-between' }}
             >
               <Text style={[typography.small, { color: colors.textMuted }]}>
-                {t('admin.overview.chart.weekOf', { date: weekLabel(index) })}
+                {pointName(index)}
               </Text>
               <Text style={[typography.small, { color: colors.text }]}>
                 {countText(week.count)}

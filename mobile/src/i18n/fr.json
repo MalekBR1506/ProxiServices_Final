@@ -247,6 +247,41 @@
       "noResult": "Aucun résultat",
       "noResultText": "Essayez un autre mot ou enlevez le filtre.",
       "clear": "Effacer la recherche"
+    },
+    "stats": {
+      "periodLabel": "Période",
+      "periods": {
+        "7d": "7 jours",
+        "30d": "30 jours",
+        "12m": "12 mois"
+      },
+      "range": "Du {{from}} au {{to}}",
+      "tiles": {
+        "newClients": "Nouveaux clients",
+        "newProviders": "Nouveaux artisans",
+        "pendingProviders": "Artisans à valider",
+        "bookings": "Réservations",
+        "completionRate": "Taux de réalisation",
+        "cancellationRate": "Taux d’annulation",
+        "openReports": "Signalements ouverts",
+        "resolvedReports": "Signalements traités",
+        "avgResolutionDays": "Délai moyen de traitement"
+      },
+      "days_one": "{{value}} jour",
+      "days_other": "{{value}} jours",
+      "noBookings": "Aucune réservation",
+      "noneClosed": "Aucun signalement traité",
+      "openList": "Ouvre la liste",
+      "chart": {
+        "day": "Réservations par jour",
+        "week": "Réservations par semaine",
+        "month": "Réservations par mois",
+        "empty": "Aucune réservation sur cette période."
+      },
+      "topTrades": "Métiers les plus demandés",
+      "topDelegations": "Délégations les plus actives",
+      "rankingEmpty": "Pas encore de réservation sur cette période.",
+      "allTime": "Depuis le début"
     }
   },
   "units": {
