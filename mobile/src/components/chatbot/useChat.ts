@@ -9,6 +9,12 @@ import {
   userMessage,
   type ChatMessage,
 } from '@/lib/chatbot';
+import {
+  needBody,
+  offersSaveNeed,
+  saveNeed as postNeed,
+  type SaveNeedState,
+} from '@/lib/need-save';
 
 // The state of the chat screen: the bubbles, the conversation id, the message being sent and the last
 // error. At most ONE message is sent at a time. A message that failed stays in the list: "Réessayer"
@@ -24,6 +30,9 @@ export function useChat() {
   const failedText = useRef<string | null>(null);
   const busy = useRef(false);
   const controller = useRef<AbortController | null>(null);
+  // "Enregistrer ma demande": the state of the button of each assistant message, by message id.
+  const [needStates, setNeedStates] = useState<Record<string, SaveNeedState>>({});
+  const savingNeeds = useRef(new Set<string>());
 
   // A call that is still running when the screen closes is cancelled.
   useEffect(() => {
@@ -46,7 +55,7 @@ export function useChat() {
       try {
         const answer = await sendChatMessage(text, conversationId.current, request.signal);
         conversationId.current = answer.conversationId;
-        setMessages((current) => [...current, assistantMessage(nextId(), answer)]);
+        setMessages((current) => [...current, assistantMessage(nextId(), answer, text)]);
       } catch (error) {
         if (request.signal.aborted) return;
         const code = error instanceof ApiError ? error.code : 'INTERNAL_ERROR';
@@ -80,5 +89,22 @@ export function useChat() {
     void deliver(text);
   }, [deliver]);
 
-  return { messages, sending, errorCode, send, retry };
+  // Saves the need offered by a message. One request per message at a time; a saved message is never
+  // saved twice, a failed one can be tried again.
+  const saveNeed = useCallback((message: ChatMessage) => {
+    if (!offersSaveNeed(message) || savingNeeds.current.has(message.id)) return;
+    const body = needBody(message);
+    if (body === null) return;
+    savingNeeds.current.add(message.id);
+    setNeedStates((current) => ({ ...current, [message.id]: 'sending' }));
+    postNeed(body).then(
+      () => setNeedStates((current) => ({ ...current, [message.id]: 'saved' })),
+      () => {
+        savingNeeds.current.delete(message.id);
+        setNeedStates((current) => ({ ...current, [message.id]: 'error' }));
+      },
+    );
+  }, []);
+
+  return { messages, sending, errorCode, send, retry, needStates, saveNeed };
 }

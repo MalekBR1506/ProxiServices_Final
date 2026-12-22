@@ -155,5 +155,12 @@
     "minutesAgo_other": "{{count}} min ago",
     "hoursAgo_one": "{{count}} h ago",
     "hoursAgo_other": "{{count}} h ago"
+  },
+  "chat": {
+    "saveNeed": {
+      "button": "Save my request",
+      "saved": "Request saved, the team will see it.",
+      "error": "The request could not be saved. Try again."
+    }
   }
 }

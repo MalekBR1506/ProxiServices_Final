@@ -286,7 +286,14 @@ export default function ChatScreen() {
         ref={list}
         data={messages}
         keyExtractor={(item) => item.id}
-        renderItem={({ item }) => <MessageRow message={item} />}
+        extraData={chat.needStates}
+        renderItem={({ item }) => (
+          <MessageRow
+            message={item}
+            needState={chat.needStates[item.id]}
+            onSaveNeed={chat.saveNeed}
+          />
+        )}
         ListHeaderComponent={header}
         ListFooterComponent={footer}
         // The content grows after a new message is rendered: its text, the cards, the chips, the typing

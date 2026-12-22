@@ -155,5 +155,12 @@
     "minutesAgo_other": "il y a {{count}} min",
     "hoursAgo_one": "il y a {{count}} h",
     "hoursAgo_other": "il y a {{count}} h"
+  },
+  "chat": {
+    "saveNeed": {
+      "button": "Enregistrer ma demande",
+      "saved": "Demande enregistrée, l’équipe la verra.",
+      "error": "La demande n’a pas pu être enregistrée. Réessayez."
+    }
   }
 }

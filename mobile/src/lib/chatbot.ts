@@ -17,14 +17,18 @@ export type ChatProvider = {
 // code never needs it to be there.
 export type ChatAnswer = {
   conversationId: string;
+  // The id of the saved answer (the assistant message): the app sends it to flag the answer.
+  messageId?: string;
   reply: string;
   category: string | null;
   urgency: 'low' | 'normal' | 'urgent';
-  action: 'ask_more' | 'suggest_providers' | 'open_booking' | 'answer';
+  action: 'ask_more' | 'suggest_providers' | 'open_booking' | 'offer_save_need' | 'answer';
   language: 'fr' | 'ar' | 'derja' | 'en';
   quickReplies: string[];
   summary: string | null;
   providers: ChatProvider[];
+  // The client's own words for what they look for, only with `offer_save_need` (else null).
+  need?: string | null;
 };
 
 // One bubble of the list. The assistant bubble keeps its whole answer for the next steps
@@ -34,6 +38,8 @@ export type ChatMessage = {
   role: 'user' | 'assistant';
   text: string;
   answer?: ChatAnswer;
+  // For an assistant bubble: the text of the user message it answers (what "Enregistrer ma demande" saves).
+  asked?: string;
 };
 
 // The assistant can take up to ~16 s when Gemini is slow and Groq answers instead (8 s per provider on the
@@ -67,8 +73,8 @@ export function userMessage(id: string, text: string): ChatMessage {
   return { id, role: 'user', text };
 }
 
-export function assistantMessage(id: string, answer: ChatAnswer): ChatMessage {
-  return { id, role: 'assistant', text: answer.reply, answer };
+export function assistantMessage(id: string, answer: ChatAnswer, asked?: string): ChatMessage {
+  return { id, role: 'assistant', text: answer.reply, answer, asked };
 }
 
 // The conversation id to keep after a failed call: a conversation the server does not know any more
