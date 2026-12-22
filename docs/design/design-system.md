@@ -8,27 +8,27 @@ The rules and values every screen and component of the app follows. It comes fro
 
 Every colour is a token with a light and a dark value. Never write a hex in a screen: read the token from the theme.
 
-| Token | Light | Dark | Used for |
-|---|---|---|---|
-| `primary` (olive) | `#5F6B3A` | `#8E9A5E` | main buttons, active tab, checks |
-| `primaryDeep` (deep olive) | `#2C321C` | `#1B1E13` | dark sections, success screen, assistant, selected day |
-| `primaryDeep2` | `#394126` | `#252A1A` | text on light olive badges |
-| `accent` (terracotta) | `#B5562F` | `#D0714A` | fills only: the one action button of a screen (Commencer, Trouver un artisan, Confirmer, assistant button), selected time slot, progress bar, destination pin; text only at 24 px or larger |
-| `accentText` | `#9C4524` | `#E08A63` | links and small terracotta text (always this, never `accent`) |
-| `accentSoft` | `#F4DDD1` | `#3A2418` | background of trade badges and "Nouveau" badges |
-| `onAccentSoft` | `#8E3F1F` | `#E08A63` | text and icons on `accentSoft` |
-| `onPrimary` | `#FFFFFF` | `#171A10` | labels and icons on olive (`primary`) buttons |
-| `onAccent` | `#FFFFFF` | `#171A10` | labels and icons on terracotta (`accent`) fills |
-| `background` (sand) | `#F3ECE2` | `#171A10` | screen background |
-| `surface` (cream) | `#FBF8F3` | `#22261A` | cards, bottom sheets, inputs |
-| `surfaceAlt` | `#E7DCCB` | `#2C3122` | segmented control track, placeholders |
-| `text` (ink) | `#241C17` | `#F1EADF` | main text |
-| `textMuted` | `#6F6257` | `#A9A391` | secondary text |
-| `line` | `#E1D6C6` | `#3A3F2C` | dividers, borders |
-| `onDarkMuted` | `#B9B79F` | `#B9B79F` | secondary text on deep olive |
-| `success` | `#9DC26A` | `#9DC26A` | "online" dot |
-| `disabled` | `#B7AF9F` | `#4A4A3C` | disabled buttons |
-| `error` | `#B3261E` | `#F28B82` | field errors: the message, its alert icon and the 1.5 px field border (always an icon and a message; `status.critical` is for badges only) |
+| Token                      | Light     | Dark      | Used for                                                                                                                                                                                    |
+| -------------------------- | --------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `primary` (olive)          | `#5F6B3A` | `#8E9A5E` | main buttons, active tab, checks                                                                                                                                                            |
+| `primaryDeep` (deep olive) | `#2C321C` | `#1B1E13` | dark sections, success screen, assistant, selected day                                                                                                                                      |
+| `primaryDeep2`             | `#394126` | `#252A1A` | text on light olive badges                                                                                                                                                                  |
+| `accent` (terracotta)      | `#B5562F` | `#D0714A` | fills only: the one action button of a screen (Commencer, Trouver un artisan, Confirmer, assistant button), selected time slot, progress bar, destination pin; text only at 24 px or larger |
+| `accentText`               | `#9C4524` | `#E08A63` | links and small terracotta text (always this, never `accent`)                                                                                                                               |
+| `accentSoft`               | `#F4DDD1` | `#3A2418` | background of trade badges and "Nouveau" badges                                                                                                                                             |
+| `onAccentSoft`             | `#8E3F1F` | `#E08A63` | text and icons on `accentSoft`                                                                                                                                                              |
+| `onPrimary`                | `#FFFFFF` | `#171A10` | labels and icons on olive (`primary`) buttons                                                                                                                                               |
+| `onAccent`                 | `#FFFFFF` | `#171A10` | labels and icons on terracotta (`accent`) fills                                                                                                                                             |
+| `background` (sand)        | `#F3ECE2` | `#171A10` | screen background                                                                                                                                                                           |
+| `surface` (cream)          | `#FBF8F3` | `#22261A` | cards, bottom sheets, inputs                                                                                                                                                                |
+| `surfaceAlt`               | `#E7DCCB` | `#2C3122` | segmented control track, placeholders                                                                                                                                                       |
+| `text` (ink)               | `#241C17` | `#F1EADF` | main text                                                                                                                                                                                   |
+| `textMuted`                | `#6F6257` | `#A9A391` | secondary text                                                                                                                                                                              |
+| `line`                     | `#E1D6C6` | `#3A3F2C` | dividers, borders                                                                                                                                                                           |
+| `onDarkMuted`              | `#B9B79F` | `#B9B79F` | secondary text on deep olive                                                                                                                                                                |
+| `success`                  | `#9DC26A` | `#9DC26A` | "online" dot                                                                                                                                                                                |
+| `disabled`                 | `#B7AF9F` | `#4A4A3C` | disabled buttons                                                                                                                                                                            |
+| `error`                    | `#B3261E` | `#F28B82` | field errors: the message, its alert icon and the 1.5 px field border (always an icon and a message; `status.critical` is for badges only)                                                  |
 
 Rules:
 
@@ -45,11 +45,11 @@ Rules:
 
 Always an icon and a word, never the colour alone.
 
-| Status | Text | Background |
-|---|---|---|
-| good | `#335220` | `#DFEBD3` |
-| warning | `#7A4E0B` | `#F6E7CC` |
-| critical | `#8C1D18` | `#F6DEDB` |
+| Status   | Text      | Background |
+| -------- | --------- | ---------- |
+| good     | `#335220` | `#DFEBD3`  |
+| warning  | `#7A4E0B` | `#F6E7CC`  |
+| critical | `#8C1D18` | `#F6DEDB`  |
 
 ### Password strength bar
 
@@ -68,19 +68,19 @@ The two role cards are 190 high with a 22 radius and a 2 border when selected, w
 
 Two families: **Bricolage Grotesque** (headings, numbers, prices) and **Manrope** (everything else). In Expo: `@expo-google-fonts/bricolage-grotesque` and `@expo-google-fonts/manrope` (ask before installing: it is a new package).
 
-| Style | Font | Weight | Size / line height | Letter spacing |
-|---|---|---|---|---|
-| `display` | Bricolage Grotesque | 800 | 44 / 42 | -1.1 |
-| `title` | Bricolage Grotesque | 800 | 30 / 31 | -0.6 |
-| `heading` | Bricolage Grotesque | 600 | 21 / 24 | -0.2 |
-| `quote` | Bricolage Grotesque | 400 | 18 / 27 | 0 |
-| `number` | Bricolage Grotesque | 800 | 26 | 0 |
-| `body` | Manrope | 500 | 15 / 23 | 0 |
-| `bodyStrong` | Manrope | 700 | 15 / 23 | 0 |
-| `button` | Manrope | 800 | 16 | 0 |
-| `small` | Manrope | 600 | 13 / 19 | 0 |
-| `tiny` | Manrope | 700 | 11-12 | 0 |
-| `logo` | Bricolage Grotesque | 600 | 14 | 4 (spaced capitals, logo only) |
+| Style        | Font                | Weight | Size / line height | Letter spacing                 |
+| ------------ | ------------------- | ------ | ------------------ | ------------------------------ |
+| `display`    | Bricolage Grotesque | 800    | 44 / 42            | -1.1                           |
+| `title`      | Bricolage Grotesque | 800    | 30 / 31            | -0.6                           |
+| `heading`    | Bricolage Grotesque | 600    | 21 / 24            | -0.2                           |
+| `quote`      | Bricolage Grotesque | 400    | 18 / 27            | 0                              |
+| `number`     | Bricolage Grotesque | 800    | 26                 | 0                              |
+| `body`       | Manrope             | 500    | 15 / 23            | 0                              |
+| `bodyStrong` | Manrope             | 700    | 15 / 23            | 0                              |
+| `button`     | Manrope             | 800    | 16                 | 0                              |
+| `small`      | Manrope             | 600    | 13 / 19            | 0                              |
+| `tiny`       | Manrope             | 700    | 11-12              | 0                              |
+| `logo`       | Bricolage Grotesque | 600    | 14                 | 4 (spaced capitals, logo only) |
 
 No all-caps labels anywhere except the logo. Where the table gives no line height or spacing, the design does not specify one: do not invent it.
 
@@ -91,16 +91,16 @@ Text must keep working at font scale 1.3 without being clipped.
 - **Spacing scale:** 4, 8, 12, 16, 22, 28, 34, 40. Page side padding is 22.
 - **Radius:**
 
-| Where | Radius |
-|---|---|
-| thumbnails | 12 |
-| time slots | 14 |
-| inputs and icon buttons | 16 |
-| day chips | 18 |
-| category cards | 20 |
-| quotes | 22 |
-| editorial cards | 26 |
-| top corners of a sheet | 28 |
+| Where                   | Radius      |
+| ----------------------- | ----------- |
+| thumbnails              | 12          |
+| time slots              | 14          |
+| inputs and icon buttons | 16          |
+| day chips               | 18          |
+| category cards          | 20          |
+| quotes                  | 22          |
+| editorial cards         | 26          |
+| top corners of a sheet  | 28          |
 | buttons, chips, tab bar | full (pill) |
 
 - **Buttons:** height 58, fully rounded. **Action** = terracotta with `onAccent` label (the one forward action of a screen). **Primary** = olive with `onPrimary` label (every other main button). **Secondary** = cream with ink text and a round dark arrow on the right.
@@ -131,23 +131,27 @@ Feather from `@expo/vector-icons`, stroke 1.8, size 22. An icon-only button alwa
 
 All motion with Reanimated. **Respect "reduce motion"** (`AccessibilityInfo`): no parallax, no auto-playing videos, instant transitions.
 
-| Name | Reanimated | Duration | Where |
-|---|---|---|---|
-| `ease` | `Easing.bezier(0.22, 0.8, 0.2, 1)` | 350-900 ms | screen transitions, fades, reveals |
-| `spring` | `withSpring(value, { damping: 18, stiffness: 180, overshootClamping: true })` | n/a | small sliding things only: segmented pill, day marker, tab bar pill, selected slot, press scale. `overshootClamping` stops anything from visibly passing its target |
-| `sheet` | `withTiming(0, { duration: 380, easing: ease })` to open, 260 ms to close | 380 / 260 ms | bottom sheets (Sheet, Select): a smooth slide, **no spring, no bounce** |
+**Screen transitions.** A screen opened on top of another fades in during `dur.fast` (250 ms), no slide; a tab change is instant (only the pill of the tab bar moves); with reduce motion nothing is animated. In code: `useStackScreenOptions()` (`lib/transitions.ts`).
 
-| Moment | What happens |
-|---|---|
-| Welcome | 3 videos crossfade every 4 s with a slow zoom (1.08 → 1); progress bar of 3 segments; logo letters appear one by one (50 ms apart); headline lines slide up from a mask (90 ms apart) |
-| Welcome → Home | welcome scales to 1.12 and fades out (900 ms) while home appears |
-| Home scroll | hero moves at 0.35× scroll speed (parallax); top bar becomes glass after the hero; tab bar hides on scroll down; trust numbers count up once (1.2 s, ease-out) |
-| Card → Provider | shared element: the card photo grows into the 470-high header (750 ms `ease`); then the provider content rises in, 70 ms apart |
-| Provider gallery | thumbnails on the right; the selected photo crossfades (600 ms) and settles from scale 1.06 |
-| Booking sheet | dim + light blur behind; sheet slides up smoothly (380 ms, `ease`, no bounce); service pill and day marker slide with `spring`; the price rolls (old number up and out, new one in) |
-| Confirm | button shrinks into a 58 circle with a spinner; the success screen opens as a growing circle from the button (900 ms); the check draws itself; the summary card rises |
-| Tracking | animated dashed route with a moving marker; the 4 steps fill one after another (Demande envoyée → Acceptée → Sur place → Terminé, no "En route") |
-| Assistant | typing dots, then the answer and the artisan cards rise in one by one |
+**Haptics.** Light only (`expo-haptics`, through `haptic()` in `lib/haptics.ts`): a selection tick when a segmented control changes, a success pulse after a login or a registration, an error pulse when they fail. Nothing on a simple press.
+
+| Name     | Reanimated                                                                    | Duration     | Where                                                                                                                                                               |
+| -------- | ----------------------------------------------------------------------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ease`   | `Easing.bezier(0.22, 0.8, 0.2, 1)`                                            | 350-900 ms   | screen transitions, fades, reveals                                                                                                                                  |
+| `spring` | `withSpring(value, { damping: 18, stiffness: 180, overshootClamping: true })` | n/a          | small sliding things only: segmented pill, day marker, tab bar pill, selected slot, press scale. `overshootClamping` stops anything from visibly passing its target |
+| `sheet`  | `withTiming(0, { duration: 380, easing: ease })` to open, 260 ms to close     | 380 / 260 ms | bottom sheets (Sheet, Select): a smooth slide, **no spring, no bounce**                                                                                             |
+
+| Moment           | What happens                                                                                                                                                                          |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Welcome          | 3 videos crossfade every 4 s with a slow zoom (1.08 → 1); progress bar of 3 segments; logo letters appear one by one (50 ms apart); headline lines slide up from a mask (90 ms apart) |
+| Welcome → Home   | welcome scales to 1.12 and fades out (900 ms) while home appears                                                                                                                      |
+| Home scroll      | hero moves at 0.35× scroll speed (parallax); top bar becomes glass after the hero; tab bar hides on scroll down; trust numbers count up once (1.2 s, ease-out)                        |
+| Card → Provider  | shared element: the card photo grows into the 470-high header (750 ms `ease`); then the provider content rises in, 70 ms apart                                                        |
+| Provider gallery | thumbnails on the right; the selected photo crossfades (600 ms) and settles from scale 1.06                                                                                           |
+| Booking sheet    | dim + light blur behind; sheet slides up smoothly (380 ms, `ease`, no bounce); service pill and day marker slide with `spring`; the price rolls (old number up and out, new one in)   |
+| Confirm          | button shrinks into a 58 circle with a spinner; the success screen opens as a growing circle from the button (900 ms); the check draws itself; the summary card rises                 |
+| Tracking         | animated dashed route with a moving marker; the 4 steps fill one after another (Demande envoyée → Acceptée → Sur place → Terminé, no "En route")                                      |
+| Assistant        | typing dots, then the answer and the artisan cards rise in one by one                                                                                                                 |
 
 The exact timings of the other moments are in the CSS of [prototype/index.html](prototype/index.html) and in the walkthrough [video/atelier-parcours-complet.mp4](video/atelier-parcours-complet.mp4).
 
@@ -169,30 +173,30 @@ The exact timings of the other moments are in the CSS of [prototype/index.html](
 
 ### Measured contrast (WCAG ratio)
 
-| Pair | Light | Dark |
-|---|---|---|
-| `text` on `background` | 14.3 | 14.8 |
-| `text` on `surface` | 15.8 | 12.9 |
-| `text` on `surfaceAlt` | 12.4 | 11.2 |
-| `textMuted` on `background` | 5.0 | 7.0 |
-| `textMuted` on `surface` | 5.6 | 6.1 |
-| `accentText` on `background` | 5.4 | 6.7 |
-| `accentText` on `surface` | 6.0 | 5.9 |
-| `onPrimary` on `primary` | 5.7 | 5.8 |
-| `onAccent` on `accent` | 4.8 | 5.2 |
-| `onAccentSoft` on `accentSoft` | 5.6 | 5.5 |
-| `error` on `background` | 5.6 | 7.4 |
-| `error` on `surface` | 6.2 | 6.5 |
-| `error` on `surfaceAlt` | 4.8 | 5.6 |
-| tab bar: inactive icons on the bar | 5.6 | 5.2 |
-| tab bar: bar against the page | n/a (dark glass) | 5.2 |
-| tab bar: active label on the active pill | 15.8 | 14.8 |
-| `onDarkMuted` on `primaryDeep` | 6.5 | 8.3 |
-| `primary` on `background` (olive text or icon) | 4.9 | 5.8 |
-| `primary` on `surface` | 5.4 | 5.1 |
-| status good `#335220` on `#DFEBD3` | 7.2 | n/a |
-| status warning `#7A4E0B` on `#F6E7CC` | 5.9 | n/a |
-| status critical `#8C1D18` on `#F6DEDB` | 7.1 | n/a |
+| Pair                                           | Light            | Dark |
+| ---------------------------------------------- | ---------------- | ---- |
+| `text` on `background`                         | 14.3             | 14.8 |
+| `text` on `surface`                            | 15.8             | 12.9 |
+| `text` on `surfaceAlt`                         | 12.4             | 11.2 |
+| `textMuted` on `background`                    | 5.0              | 7.0  |
+| `textMuted` on `surface`                       | 5.6              | 6.1  |
+| `accentText` on `background`                   | 5.4              | 6.7  |
+| `accentText` on `surface`                      | 6.0              | 5.9  |
+| `onPrimary` on `primary`                       | 5.7              | 5.8  |
+| `onAccent` on `accent`                         | 4.8              | 5.2  |
+| `onAccentSoft` on `accentSoft`                 | 5.6              | 5.5  |
+| `error` on `background`                        | 5.6              | 7.4  |
+| `error` on `surface`                           | 6.2              | 6.5  |
+| `error` on `surfaceAlt`                        | 4.8              | 5.6  |
+| tab bar: inactive icons on the bar             | 5.6              | 5.2  |
+| tab bar: bar against the page                  | n/a (dark glass) | 5.2  |
+| tab bar: active label on the active pill       | 15.8             | 14.8 |
+| `onDarkMuted` on `primaryDeep`                 | 6.5              | 8.3  |
+| `primary` on `background` (olive text or icon) | 4.9              | 5.8  |
+| `primary` on `surface`                         | 5.4              | 5.1  |
+| status good `#335220` on `#DFEBD3`             | 7.2              | n/a  |
+| status warning `#7A4E0B` on `#F6E7CC`          | 5.9              | n/a  |
+| status critical `#8C1D18` on `#F6DEDB`         | 7.1              | n/a  |
 
 Every pair above passes AA. Three things to respect so it stays true:
 
