@@ -20,7 +20,7 @@ import {
 
 // Who is logged in, for the whole app:  const { user, token, loading, signIn, signOut } = useAuth();
 //  - loading: true only while the phone reads what it remembers (a few milliseconds). After that,
-//    `user` is the cached user at once, and it is refreshed from the server in the background.
+//    `user` is the cached user at once, and it is renewed with the server in the background (POST /api/auth/refresh).
 //  - signIn(token, user): after a successful login or register (the answer of the API).
 //  - signOut(): deletes the token and the user from the phone. There is no logout route on the server.
 // The storage and the refresh are in lib/session.ts. The API client (lib/api.ts) gets the token from

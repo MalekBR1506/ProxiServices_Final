@@ -8,6 +8,7 @@ import * as SecureStore from 'expo-secure-store';
 //  - the safe user ({ id, name, email, phone, role, createdAt }), in a separate key, so the app can
 //    show who is logged in at once, even without network. It never contains a password.
 // There is no logout route on the server (stateless JWT): logging out only deletes both from here.
+// The token lasts 30 days and is renewed at each start (POST /api/auth/refresh): see refreshSession.
 
 export type Role = 'CLIENT' | 'PROVIDER' | 'ADMIN';
 
@@ -86,10 +87,11 @@ export function getApiUrl(): string | null {
   return url;
 }
 
-// Asks the server who the token belongs to (GET /api/auth/me) and returns the session to use:
-//  - 200: the fresh user, saved in the cache.
-//  - 401: the token is no longer valid (expired, or the account was deleted): both are deleted and
-//    the answer is null, the app goes back to the login.
+// Asks the server to renew the login (POST /api/auth/refresh) and returns the session to use:
+//  - 200: the fresh user and the token of the answer (a new one when the old one is more than 1 day old,
+//    valid 30 days), both saved. An answer with no token keeps the token that was sent.
+//  - 401: the token is no longer valid (expired after 30 days without use, a password change, or the
+//    account was deleted): both are deleted and the answer is null, the app goes back to the login.
 //  - anything else (no network, no API url, a 5xx, an answer that is not a user): the session is
 //    returned as it was. A server or network problem must not log the client out.
 export async function refreshSession(session: Session): Promise<Session | null> {
@@ -97,7 +99,8 @@ export async function refreshSession(session: Session): Promise<Session | null> 
   if (!apiUrl) return session;
 
   try {
-    const response = await fetch(`${apiUrl}/api/auth/me`, {
+    const response = await fetch(`${apiUrl}/api/auth/refresh`, {
+      method: 'POST',
       headers: { Authorization: `Bearer ${session.token}` },
     });
     if (response.status === 401) {
@@ -107,12 +110,14 @@ export async function refreshSession(session: Session): Promise<Session | null> 
     if (!response.ok) return session;
 
     const body: unknown = await response.json();
-    const user =
-      typeof body === 'object' && body !== null ? (body as { user?: unknown }).user : null;
-    if (!isUser(user)) return session;
+    const answer =
+      typeof body === 'object' && body !== null ? (body as Record<string, unknown>) : {};
+    if (!isUser(answer.user)) return session;
 
-    await saveSession(session.token, user);
-    return { token: session.token, user: toSafeUser(user) };
+    const token =
+      typeof answer.token === 'string' && answer.token !== '' ? answer.token : session.token;
+    await saveSession(token, answer.user);
+    return { token, user: toSafeUser(answer.user) };
   } catch {
     return session;
   }

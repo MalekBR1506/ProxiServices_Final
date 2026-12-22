@@ -127,15 +127,58 @@ describe('clearSession', () => {
 describe('refreshSession', () => {
   const session = { token: 'token-123', user };
 
-  it('asks GET /api/auth/me with the Bearer token', async () => {
+  it('asks POST /api/auth/refresh with the Bearer token', async () => {
     answer(200, { user: freshUser });
 
     await refreshSession(session);
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(fetchMock).toHaveBeenCalledWith(`${API}/api/auth/me`, {
+    expect(fetchMock).toHaveBeenCalledWith(`${API}/api/auth/refresh`, {
+      method: 'POST',
       headers: { Authorization: 'Bearer token-123' },
     });
+  });
+
+  it('saves the new token of the answer, and the old one is gone', async () => {
+    await saveSession('token-123', user);
+    answer(200, { token: 'token-456', user: freshUser, renewed: true });
+
+    const result = await refreshSession(session);
+
+    expect(result).toEqual({ token: 'token-456', user: freshUser });
+    expect(mockStore.get(TOKEN_KEY)).toBe('token-456');
+    expect(JSON.parse(mockStore.get(USER_KEY) as string)).toEqual(freshUser);
+  });
+
+  it('keeps the same token when the server gives it back (renewed: false)', async () => {
+    await saveSession('token-123', user);
+    answer(200, { token: 'token-123', user, renewed: false });
+
+    expect(await refreshSession(session)).toEqual({ token: 'token-123', user });
+    expect(mockStore.get(TOKEN_KEY)).toBe('token-123');
+  });
+
+  it.each([
+    ['an empty token', ''],
+    ['a token that is not text', 42],
+  ])('keeps the old token for %s in the answer', async (_label, token) => {
+    await saveSession('token-123', user);
+    answer(200, { token, user });
+
+    expect((await refreshSession(session))?.token).toBe('token-123');
+    expect(mockStore.get(TOKEN_KEY)).toBe('token-123');
+  });
+
+  it('logs out on 401 (30 days without use, or a password change) and keeps the session offline', async () => {
+    await saveSession('token-123', user);
+    answer(401, { error: { code: 'UNAUTHENTICATED', message: 'Not logged in.' } });
+    expect(await refreshSession(session)).toBeNull();
+    expect(mockStore.size).toBe(0);
+
+    await saveSession('token-123', user);
+    fetchMock.mockRejectedValue(new TypeError('Network request failed'));
+    expect(await refreshSession(session)).toEqual(session);
+    expect(mockStore.get(TOKEN_KEY)).toBe('token-123');
   });
 
   it('returns the fresh user and saves it in the cache (200)', async () => {
@@ -235,7 +278,7 @@ describe('refreshSession', () => {
 
     await refreshSession(session);
 
-    expect(fetchMock.mock.calls[0][0]).toBe(`${API}/api/auth/me`);
+    expect(fetchMock.mock.calls[0][0]).toBe(`${API}/api/auth/refresh`);
   });
 });
 
