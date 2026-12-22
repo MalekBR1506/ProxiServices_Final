@@ -12,6 +12,9 @@ export type AdminStats = {
   providers: { pending: number; approved: number; suspended: number };
   reviews: { count: number; average: number | null };
   bookings: { thisWeek: number; byStatus: Record<BookingStatus, number> };
+  // The reports an admin still has to handle: OPEN (new) and IN_REVIEW (being handled), and the average
+  // time to close one (RESOLVED or REJECTED), in days with one decimal, null when none is closed.
+  reports: { open: number; avgResolutionDays: number | null };
   bookingsPerWeek: { weekStart: string; count: number }[];
 };
 
@@ -24,21 +27,38 @@ function countOf<Row extends { _count: { _all: number } }>(
   return group ? group._count._all : 0;
 }
 
+const SECONDS_PER_DAY = 86_400;
+
+// The database gives the average as a number, a string or a decimal, and null when no report is closed.
+// The answer is in days with one decimal.
+function toDays(seconds: unknown): number | null {
+  if (seconds === null || seconds === undefined) return null;
+  const value = Number(String(seconds));
+  return Number.isFinite(value) ? Math.round((value / SECONDS_PER_DAY) * 10) / 10 : null;
+}
+
 export async function getAdminStats(now: Date = new Date()): Promise<AdminStats> {
   const weeks = lastWeeks(now, WEEKS_SHOWN);
 
-  const [userGroups, providerGroups, bookingGroups, reviewStats, weekCounts] = await Promise.all([
-    prisma.user.groupBy({ by: ['role'], _count: { _all: true } }),
-    prisma.providerProfile.groupBy({ by: ['status'], _count: { _all: true } }),
-    prisma.booking.groupBy({ by: ['status'], _count: { _all: true } }),
-    prisma.review.aggregate({ _count: { _all: true }, _avg: { rating: true } }),
-    // "A booking of this week" is a booking made this week (createdAt).
-    Promise.all(
-      weeks.map((week) =>
-        prisma.booking.count({ where: { createdAt: { gte: week.start, lt: week.end } } }),
+  const [userGroups, providerGroups, bookingGroups, reviewStats, openReports, closing, weekCounts] =
+    await Promise.all([
+      prisma.user.groupBy({ by: ['role'], _count: { _all: true } }),
+      prisma.providerProfile.groupBy({ by: ['status'], _count: { _all: true } }),
+      prisma.booking.groupBy({ by: ['status'], _count: { _all: true } }),
+      prisma.review.aggregate({ _count: { _all: true }, _avg: { rating: true } }),
+      prisma.report.count({ where: { status: { in: ['OPEN', 'IN_REVIEW'] } } }),
+      // The average, counted by the database, of the seconds between the creation of a report and the
+      // moment it was closed. Prisma has no aggregate for the difference of two dates.
+      prisma.$queryRaw<{ seconds: unknown }[]>`
+        SELECT AVG(TIMESTAMPDIFF(SECOND, createdAt, resolvedAt)) AS seconds
+        FROM reports WHERE resolvedAt IS NOT NULL`,
+      // "A booking of this week" is a booking made this week (createdAt).
+      Promise.all(
+        weeks.map((week) =>
+          prisma.booking.count({ where: { createdAt: { gte: week.start, lt: week.end } } }),
+        ),
       ),
-    ),
-  ]);
+    ]);
 
   const clients = countOf(userGroups, (row) => row.role === Role.CLIENT);
   const providers = countOf(userGroups, (row) => row.role === Role.PROVIDER);
@@ -72,6 +92,7 @@ export async function getAdminStats(now: Date = new Date()): Promise<AdminStats>
         CANCELLED: bookingsWith(BookingStatus.CANCELLED),
       },
     },
+    reports: { open: openReports, avgResolutionDays: toDays(closing[0]?.seconds) },
     bookingsPerWeek: weeks.map((week, index) => ({
       weekStart: week.weekStart,
       count: weekCounts[index],
