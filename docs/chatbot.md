@@ -89,7 +89,7 @@ to get to safety first and to call the Protection Civile (198). For urgent damag
 
 ## Categories
 
-The exact slugs of the first 8 categories of `server/prisma/data/categories.ts` (`baseCategories`; the trades added later are not known by the bot yet). The bot never invents a category.
+The exact slugs of the first 8 categories of `server/prisma/data/categories.ts` (`baseCategories`). The 8 trades of `newCategories` (below the table) are known too. The bot never invents a category.
 
 | Slug          | Français                  | العربية        | English     |
 | ------------- | ------------------------- | -------------- | ----------- |
@@ -101,6 +101,34 @@ The exact slugs of the first 8 categories of `server/prisma/data/categories.ts` 
 | `cleaning`    | Nettoyage                 | تنظيف          | Cleaning    |
 | `locksmith`   | Serrurerie                | حدادة وأقفال   | Locksmith   |
 | `appliances`  | Électroménager            | أجهزة منزلية   | Appliances  |
+
+Trades added with the trade requests (R21, M25): `gardening` (Jardinage), `masonry` (Maçonnerie), `tiling`
+(Carrelage), `heating` (Chauffage et chauffe-eau), `ironwork` (Ferronnerie), `aluminium-joinery`
+(Menuiserie aluminium), `moving` (Déménagement), `satellite-tv` (Parabole et TV). A water heater stays
+with `plumbing` (its keywords were there first); `heating` has radiator, boiler and central heating.
+
+**Trades read from the database.** `server/lib/chatbot/trades.ts` reads the table `categories` (cached 5
+minutes, cleared when an admin accepts a trade request that creates a trade) and gives the list for the
+prompt (`tradeListForPrompt`) and the schema that checks the answer (`getChatReplySchema`), so a trade
+created by an admin is known by the bot without a code change. When the database can not be read, the
+last list is used, then the static slugs of the seed. Keywords for the keyword fallback are still written
+in `categories.ts`: a trade created by an admin has none until someone adds them, so the fallback asks
+for more details for it, while Gemini and Groq can answer for it.
+
+**Derja words to validate.** The keywords of the 8 new trades hold French, English, standard Arabic and
+the French words that derja uses as they are (jardin, macon, carrelage, parabole...). These derja
+spellings are proposed, **not in the code until Malek validates them**:
+
+| Trade               | Latin letters                       | Arabic letters   |
+| ------------------- | ----------------------------------- | ---------------- |
+| `gardening`         | jnina, jardin, gazon                | جنينة, جردين     |
+| `masonry`           | bennay, ma9ssouna (to check), tafla | بنّاي, ماصون      |
+| `tiling`            | carro, carrelage, blat              | كارو, بلاط       |
+| `heating`           | chauffage, chofaj, sakhen           | شوفاج, سخان      |
+| `ironwork`          | 7added, soudure, portail            | حدّاد, سوديرة     |
+| `aluminium-joinery` | alu, fenetre alu, vitrier           | ألو, فينيتر ألو  |
+| `moving`            | demenagement, 7ammel el 3afech      | ترحيل, نقل العفش |
+| `satellite-tv`      | parabole, antenne, recepteur        | بارابول, ريسيفور |
 
 If a category is added to the seed, it must be added to the zod enum and to the prompt in the same
 change. The enum is built from one list in `server/lib/chatbot/` _(planned, step 2)_ and a test
