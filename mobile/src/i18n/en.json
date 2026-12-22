@@ -155,5 +155,28 @@
     "minutesAgo_other": "{{count}} min ago",
     "hoursAgo_one": "{{count}} h ago",
     "hoursAgo_other": "{{count}} h ago"
+  },
+  "mapPicker": {
+    "searchLabel": "Search for a place",
+    "searchPlaceholder": "Search for an address or a place",
+    "clear": "Clear the search",
+    "suggestions": "Suggested places",
+    "searching": "Searching",
+    "noResults": "No place found. Try another name, or tap the map.",
+    "searchFailed": "The search is not available right now.",
+    "map": "Map to choose a place",
+    "pin": "Chosen place",
+    "hint": "Search for a place, tap the map or move the pin.",
+    "chosen": "Chosen place: {{place}}",
+    "myPosition": "My location",
+    "locating": "Finding your location…",
+    "denied": "You refused access to your location. Search for a place or tap the map.",
+    "blocked": "Access to your location is blocked. Allow it in the phone settings, or tap the map.",
+    "failed": "Your location could not be found. Try again, or tap the map.",
+    "credit": "© OpenStreetMap contributors",
+    "radiusLabel": "Radius",
+    "radiusValue": "{{km}} km",
+    "radiusMore": "Increase the radius",
+    "radiusLess": "Decrease the radius"
   }
 }
