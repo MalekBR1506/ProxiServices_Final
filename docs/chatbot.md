@@ -115,20 +115,22 @@ last list is used, then the static slugs of the seed. Keywords for the keyword f
 in `categories.ts`: a trade created by an admin has none until someone adds them, so the fallback asks
 for more details for it, while Gemini and Groq can answer for it.
 
-**Derja words to validate.** The keywords of the 8 new trades hold French, English, standard Arabic and
-the French words that derja uses as they are (jardin, macon, carrelage, parabole...). These derja
-spellings are proposed, **not in the code until Malek validates them**:
+**Derja words, validated by Malek (2026-12-22).** The `derjaLatin` and `derjaAr` keywords of the 8 new
+trades are exactly these words, nothing else (the French, English and standard Arabic keywords are in
+`categories.ts`). "alu" is never a keyword.
 
-| Trade               | Latin letters                       | Arabic letters   |
-| ------------------- | ----------------------------------- | ---------------- |
-| `gardening`         | jnina, jardin, gazon                | جنينة, جردين     |
-| `masonry`           | bennay, ma9ssouna (to check), tafla | بنّاي, ماصون      |
-| `tiling`            | carro, carrelage, blat              | كارو, بلاط       |
-| `heating`           | chauffage, chofaj, sakhen           | شوفاج, سخان      |
-| `ironwork`          | 7added, soudure, portail            | حدّاد, سوديرة     |
-| `aluminium-joinery` | alu, fenetre alu, vitrier           | ألو, فينيتر ألو  |
-| `moving`            | demenagement, 7ammel el 3afech      | ترحيل, نقل العفش |
-| `satellite-tv`      | parabole, antenne, recepteur        | بارابول, ريسيفور |
+| Trade               | Latin letters                | Arabic letters   |
+| ------------------- | ---------------------------- | ---------------- |
+| `gardening`         | jnina, jardin, gazon         | جنينة            |
+| `masonry`           | banney, maçon                | بنّاي, ماصون      |
+| `tiling`            | carro, carrelage, blat       | كارو, بلاط       |
+| `heating`           | chauffage, sakhan            | شوفاج, سخان      |
+| `ironwork`          | 7added                       | حدّاد             |
+| `aluminium-joinery` | aluminium, fenetre aluminium | ألومينيوم        |
+| `moving`            | demenagement, tan9il         | تنقيل            |
+| `satellite-tv`      | parabole, antenne, recepteur | بارابول, ريسيفور |
+
+"حداد" now belongs to `ironwork` only: it was removed from `locksmith` (which keeps حدادة, قفل, مفتاح...).
 
 If a category is added to the seed, it must be added to the zod enum and to the prompt in the same
 change. The enum is built from one list in `server/lib/chatbot/` _(planned, step 2)_ and a test

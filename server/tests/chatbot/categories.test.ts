@@ -226,6 +226,34 @@ describe('matchCategories: the trades of the trade requests', () => {
     expect(findCategory(message)).toBe(expected);
   });
 
+  it.each([
+    ['jnina', 'gardening'],
+    ['n7eb jardin w gazon', 'gardening'],
+    ['n7eb banney', 'masonry'],
+    ['n7eb maçon', 'masonry'],
+    ['carro fl koujina', 'tiling'],
+    ['blat fl hammem', 'tiling'],
+    ['sakhan ma yskhounch', 'heating'],
+    ['n7eb 7added', 'ironwork'],
+    ['fenetre aluminium', 'aluminium-joinery'],
+    ['tan9il el 3afech demenagement', 'moving'],
+    ['n7eb parabole w recepteur', 'satellite-tv'],
+    ['عندي جنينة', 'gardening'],
+    ['نحب بنّاي', 'masonry'],
+    ['كارو في الكوجينة', 'tiling'],
+    ['شوفاج', 'heating'],
+    ['نحب حدّاد', 'ironwork'],
+    ['ألومينيوم', 'aluminium-joinery'],
+    ['تنقيل', 'moving'],
+    ['ريسيفور', 'satellite-tv'],
+  ])('derja word validated by Malek: %s → %s', (message, expected) => {
+    expect(findCategory(message)).toBe(expected);
+  });
+
+  it('does not use "alu" as a keyword', () => {
+    expect(findCategory('alu')).toBeNull();
+  });
+
   it('leaves the water heater to plumbing, as before', () => {
     expect(findCategory('Mon chauffe eau fuit')).toBe('plumbing');
   });
