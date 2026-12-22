@@ -1,4 +1,10 @@
-import { BOLD_LETTER_WIDTH, cappedHeight, fitWordFontSize, scaledLineHeight } from '@/lib/layout';
+import {
+  BOLD_LETTER_WIDTH,
+  cappedHeight,
+  fitWordFontSize,
+  pagePadding,
+  scaledLineHeight,
+} from '@/lib/layout';
 import { home } from '@/lib/theme';
 
 const { trades } = home;
@@ -64,5 +70,18 @@ describe('cappedHeight', () => {
 
   it('keeps the design height before the window is measured', () => {
     expect(cappedHeight(330, 0, 0.4)).toBe(330);
+  });
+});
+
+describe('pagePadding', () => {
+  it('is the design padding on a 360-wide phone and on a large phone', () => {
+    expect(pagePadding(360, 22, 640)).toBe(22);
+    expect(pagePadding(430, 22, 640)).toBe(22);
+  });
+
+  it('centres the content on a tablet, at most the readable width', () => {
+    expect(pagePadding(768, 22, 640)).toBe(64);
+    expect(768 - pagePadding(768, 22, 640) * 2).toBe(640);
+    expect(pagePadding(1024, 22, 640)).toBe(192);
   });
 });

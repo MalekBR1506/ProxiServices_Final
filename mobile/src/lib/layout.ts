@@ -31,3 +31,9 @@ export function cappedHeight(height: number, windowHeight: number, share: number
   if (windowHeight <= 0) return height;
   return Math.min(height, Math.round(windowHeight * share));
 }
+
+// The side padding of a page: the design padding on a phone, and more on a wide screen (a tablet), so
+// the content keeps a readable width of at most `maxWidth` in the middle.
+export function pagePadding(windowWidth: number, padding: number, maxWidth: number): number {
+  return Math.max(padding, Math.floor((windowWidth - maxWidth) / 2));
+}

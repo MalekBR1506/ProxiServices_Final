@@ -45,9 +45,19 @@ export function BookBar({
       }}
     >
       {price !== null ? (
-        <View accessible accessibilityLabel={`${price.label} ${price.value}`}>
-          <Text style={[typography.small, { color: colors.textMuted }]}>{price.label}</Text>
-          <Text style={[typography.number, { fontSize: 22, color: colors.accentText }]}>
+        <View
+          accessible
+          accessibilityLabel={`${price.label} ${price.value}`}
+          style={{ flexShrink: 1 }}
+        >
+          <Text numberOfLines={1} style={[typography.small, { color: colors.textMuted }]}>
+            {price.label}
+          </Text>
+          <Text
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            style={[typography.number, { fontSize: 22, color: colors.accentText }]}
+          >
             {price.value}
           </Text>
         </View>

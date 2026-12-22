@@ -8,7 +8,7 @@ import { RoleCard } from '@/components/auth/RoleCard';
 import { authStrings } from '@/components/auth/strings';
 import { useRegisterForm } from '@/components/auth/useRegisterForm';
 import { Button, Screen, TextField } from '@/components/ui';
-import { useTheme } from '@/lib/theme';
+import { minTouchTarget, useTheme } from '@/lib/theme';
 
 const clientPhoto = require('../../../assets/images/role-client.jpg');
 const providerPhoto = require('../../../assets/images/role-provider.jpg');
@@ -30,6 +30,8 @@ export default function RegisterScreen() {
         accessibilityRole="button"
         accessibilityLabel={authStrings.back}
         onPress={goBack}
+        // The circle is 44 wide: the touch area reaches 48.
+        hitSlop={(minTouchTarget - auth.backSize) / 2}
         style={{
           width: auth.backSize,
           height: auth.backSize,
