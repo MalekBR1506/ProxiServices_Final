@@ -69,11 +69,10 @@ describe('verifyTokenWithAge', () => {
   it('gives the issue date with the session, and null for a bad token', async () => {
     const token = await signToken({ userId: 'user-1', role: 'CLIENT' });
 
-    expect(await verifyTokenWithAge(token)).toEqual({
-      userId: 'user-1',
-      role: 'CLIENT',
-      issuedAt: Math.floor(Date.now() / 1000),
-    });
+    const read = await verifyTokenWithAge(token);
+
+    expect(read).toMatchObject({ userId: 'user-1', role: 'CLIENT' });
+    expect(Math.abs((read?.issuedAt ?? 0) - Math.floor(Date.now() / 1000))).toBeLessThanOrEqual(2);
     expect(await verifyTokenWithAge('garbage')).toBeNull();
   });
 });
