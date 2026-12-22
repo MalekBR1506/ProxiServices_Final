@@ -33,7 +33,7 @@ async function tokenOf(role: 'ADMIN' | 'CLIENT' | 'PROVIDER') {
       data: {
         userId: user.id,
         bio: 'Bio',
-        phone: user.phone,
+        phone: user.phone ?? '+21622123456',
         delegation: 'Tunis',
         status: 'APPROVED',
       },
@@ -48,7 +48,7 @@ async function providerWith(text: string, name = 'Sami Trabelsi') {
     data: {
       userId: user.id,
       bio: 'Bio',
-      phone: user.phone,
+      phone: user.phone ?? '+21622123456',
       delegation: 'Ariana',
       status: 'APPROVED',
     },

@@ -1,12 +1,14 @@
 import { RefreshControl } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { DeleteAccountRow } from '@/components/account/DeleteAccountRow';
 import { AccountSection } from '@/components/auth/AccountSection';
 import { ProfileSection } from '@/components/provider/ProfileSection';
 import { TradeRequestsSection } from '@/components/provider/TradeRequestsSection';
 import { tradeRequestStrings } from '@/components/provider/trade-requests';
 import { useTradeRequests } from '@/components/provider/useTradeRequests';
 import { useProviderProfile } from '@/components/provider/useProviderProfile';
+import { LanguagePicker } from '@/components/profile/LanguagePicker';
 import { Screen } from '@/components/ui';
 import { useTheme } from '@/lib/theme';
 
@@ -41,6 +43,8 @@ export default function AccountScreen() {
         <ProfileSection profile={profile} />
         <TradeRequestsSection requests={requests} />
       </AccountSection>
+      <LanguagePicker />
+      <DeleteAccountRow />
     </Screen>
   );
 }
