@@ -61,6 +61,10 @@ model ProviderProfile {
   ratingAvg   Float          @default(0)
   ratingCount Int            @default(0)
   status      ProviderStatus @default(PENDING)
+  // The provider is "En pause" until this date: hidden from the search, not bookable. null = available.
+  // A date in the past = available again (the pause ended by itself). "Until I come back" is stored as
+  // 9999-12-31 23:59:59.000 UTC (lib/providers/pause.ts, PAUSED_UNTIL_BACK).
+  pausedUntil DateTime?
 
   user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
   categories Category[]
