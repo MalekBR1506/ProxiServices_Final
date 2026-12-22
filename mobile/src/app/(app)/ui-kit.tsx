@@ -3,6 +3,8 @@ import { Redirect, useRouter } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Appearance, I18nManager, Pressable, Text, View } from 'react-native';
 
+import { TipsCard } from '@/components/provider/TipsCard';
+import { WelcomeChecklist } from '@/components/provider/WelcomeChecklist';
 import {
   Avatar,
   Badge,
@@ -304,6 +306,23 @@ function UiKit() {
             <Badge variant="warning" label="En attente" />
             <Badge variant="critical" label="Refusée" />
           </View>
+        </Section>
+
+        <Section title="Bienvenue et conseils (prestataire)">
+          <WelcomeChecklist
+            checklist={{
+              percent: 50,
+              items: [
+                { code: 'BIO', done: true },
+                { code: 'CATEGORY', done: true },
+                { code: 'SERVICE', done: true },
+                { code: 'PRICE', done: false },
+                { code: 'LOCATION', done: false },
+                { code: 'APPROVED', done: false },
+              ],
+            }}
+          />
+          <TipsCard tips={['ADD_PRICES', 'SET_LOCATION']} />
         </Section>
 
         <Section title="Avatar">
