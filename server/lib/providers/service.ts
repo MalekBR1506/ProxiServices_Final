@@ -1,6 +1,9 @@
-import type { Prisma, ProviderStatus } from '@/app/generated/prisma/client';
+import type { Governorate, Prisma, ProviderStatus } from '@/app/generated/prisma/client';
+import { placeOf, type Point } from '@/lib/geo';
 import { prisma } from '@/lib/prisma';
 import type { ProfileUpdateInput, ServiceInput } from '@/lib/validation/provider';
+
+import { findDelegation, GOVERNORATE_CODES } from '../../prisma/data/delegations';
 
 // The provider service layer: everything the provider routes do with the database. The route files
 // (app/api/provider/...) only parse the request, call one of these functions and shape the answer.
@@ -10,6 +13,26 @@ import type { ProfileUpdateInput, ServiceInput } from '@/lib/validation/provider
 // (`userId`) that comes from the token, never from an id sent by the client, so a provider can only
 // ever read and change their own profile and services.
 
+// The governorate and the area of the profile are never sent by the app: they are derived.
+//  - From the position (latitude + longitude) when one is sent: the nearest reference point of
+//    lib/geo (approximate near a border). The route already refused a position outside Tunisia.
+//  - Otherwise from the old `delegation` field (one of the 27 delegations of Greater Tunis), still
+//    accepted until the apps send a position. The validation already checked the name.
+function placeFields(input: ProfileUpdateInput) {
+  if (input.latitude !== undefined && input.longitude !== undefined) {
+    const point: Point = { latitude: input.latitude, longitude: input.longitude };
+    const place = placeOf(point);
+    return place === null ? {} : { area: place.area, governorate: place.governorate };
+  }
+  if (input.delegation !== undefined) {
+    const delegation = findDelegation(input.delegation);
+    return delegation === undefined
+      ? {}
+      : { area: delegation.name, governorate: GOVERNORATE_CODES[delegation.governorate] };
+  }
+  return {};
+}
+
 // ---- Profile -------------------------------------------------------------------------------------
 
 // The only fields that are read. The password hash is not in the list, so it can not leave by mistake.
@@ -17,7 +40,8 @@ const profileSelect = {
   id: true,
   bio: true,
   phone: true,
-  delegation: true,
+  area: true,
+  governorate: true,
   latitude: true,
   longitude: true,
   ratingAvg: true,
@@ -37,6 +61,10 @@ export type ProviderProfileObject = {
   name: string;
   email: string;
   phone: string;
+  // Derived from the position (lib/geo, approximate near a border); null before a position is set.
+  governorate: Governorate | null;
+  area: string | null;
+  // The old field: the same value as `area`, '' when unknown. Kept until the apps read `area`.
   delegation: string;
   bio: string;
   latitude: number | null;
@@ -60,7 +88,9 @@ function toProfile(row: ProfileRow): ProviderProfileObject {
     name: row.user.name,
     email: row.user.email,
     phone: row.phone,
-    delegation: row.delegation,
+    governorate: row.governorate,
+    area: row.area,
+    delegation: row.area ?? '',
     bio: row.bio,
     latitude: row.latitude,
     longitude: row.longitude,
@@ -116,7 +146,7 @@ export async function updateProfile(
     where: { id: current.id },
     data: {
       ...(input.bio !== undefined && { bio: input.bio }),
-      ...(input.delegation !== undefined && { delegation: input.delegation }),
+      ...placeFields(input),
       ...(input.latitude !== undefined && { latitude: input.latitude }),
       ...(input.longitude !== undefined && { longitude: input.longitude }),
       ...(input.phone !== undefined && {

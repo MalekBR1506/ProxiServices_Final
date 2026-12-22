@@ -13,6 +13,7 @@ import {
   type EditValues,
 } from '@/components/provider/profile-edit';
 import { ApiError, configureApi } from '@/lib/api';
+import { errorMessage } from '@/lib/error-messages';
 import { DELEGATIONS } from '@/lib/delegations';
 
 // The logic of the edit form of the provider profile (PUT /api/provider/profile).
@@ -209,6 +210,13 @@ describe('describeUpdateFailure', () => {
   it('says there is nothing to save when the body was empty', () => {
     const failure = describeUpdateFailure(apiError('VALIDATION_ERROR', { body: 'empty' }));
     expect(failure.form).toBe(editStrings.noChange);
+  });
+
+  it('shows a point outside Tunisia under the location field', () => {
+    expect(describeUpdateFailure(apiError('OUTSIDE_TUNISIA'))).toEqual({
+      fields: { location: errorMessage('OUTSIDE_TUNISIA') },
+      form: null,
+    });
   });
 
   it('has a text for the profile not found, the wrong role and the network', () => {

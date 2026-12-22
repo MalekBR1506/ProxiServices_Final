@@ -20,6 +20,10 @@ export type ProviderProfile = Readonly<{
   name: string;
   email: string;
   phone: string;
+  // The governorate (TUNIS, SFAX...) and the area name, derived by the server from the position.
+  // The old `delegation` holds the same value as `area` ('' when unknown).
+  governorate?: string | null;
+  area?: string | null;
   delegation: string;
   // Can be an empty text.
   bio: string;

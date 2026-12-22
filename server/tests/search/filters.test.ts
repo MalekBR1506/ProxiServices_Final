@@ -74,17 +74,17 @@ describe('GET /api/providers: category filter', () => {
   });
 });
 
-describe('GET /api/providers: delegation filter', () => {
+describe('GET /api/providers: delegation filter (matches the area)', () => {
   beforeEach(() => {
     findMany.mockImplementation(
       fakeFindMany([
-        createProvider({ id: 'marsa-plumber', delegation: 'La Marsa', categories: ['plumbing'] }),
+        createProvider({ id: 'marsa-plumber', area: 'La Marsa', categories: ['plumbing'] }),
         createProvider({
           id: 'marsa-electrician',
-          delegation: 'La Marsa',
+          area: 'La Marsa',
           categories: ['electricity'],
         }),
-        createProvider({ id: 'ariana', delegation: 'Ariana Ville', categories: ['plumbing'] }),
+        createProvider({ id: 'ariana', area: 'Ariana Ville', categories: ['plumbing'] }),
       ]),
     );
   });
@@ -109,10 +109,10 @@ describe('GET /api/providers: delegation filter', () => {
   it('does not list a provider that is not approved, even in the right delegation', async () => {
     findMany.mockImplementation(
       fakeFindMany([
-        createProvider({ id: 'ok', delegation: 'La Marsa' }),
-        createProvider({ id: 'suspended', delegation: 'La Marsa', status: 'SUSPENDED' }),
-        createProvider({ id: 'pending', delegation: 'La Marsa', status: 'PENDING' }),
-        createProvider({ id: 'no-service', delegation: 'La Marsa', services: [] }),
+        createProvider({ id: 'ok', area: 'La Marsa' }),
+        createProvider({ id: 'suspended', area: 'La Marsa', status: 'SUSPENDED' }),
+        createProvider({ id: 'pending', area: 'La Marsa', status: 'PENDING' }),
+        createProvider({ id: 'no-service', area: 'La Marsa', services: [] }),
       ]),
     );
     const { body } = await search(`?delegation=${encodeURIComponent('La Marsa')}`);
@@ -240,5 +240,84 @@ describe('GET /api/providers: distance sort', () => {
     );
     const { body } = await search(`?${AT_TUNIS}&sort=price`);
     expect(ids(body)).toEqual(['cheap', 'dear']);
+  });
+});
+
+describe('GET /api/providers: governorate and area', () => {
+  beforeEach(() => {
+    findMany.mockImplementation(
+      fakeFindMany([
+        createProvider({
+          id: 'sfax-1',
+          area: 'Sfax',
+          governorate: 'SFAX',
+          ...near(34.745, 10.755),
+        }),
+        createProvider({
+          id: 'sfax-2',
+          area: 'Sfax',
+          governorate: 'SFAX',
+          categories: ['cleaning'],
+        }),
+        createProvider({ id: 'sousse', area: 'Sousse', governorate: 'SOUSSE' }),
+        createProvider({ id: 'marsa', area: 'La Marsa', governorate: 'TUNIS' }),
+        createProvider({ id: 'no-position', area: null, governorate: null }),
+      ]),
+    );
+  });
+
+  it('returns only the providers of the governorate', async () => {
+    const { status, body } = await search('?governorate=SFAX');
+    expect(status).toBe(200);
+    expect(ids(body).sort()).toEqual(['sfax-1', 'sfax-2']);
+  });
+
+  it('combines the governorate with the category', async () => {
+    const { body } = await search('?governorate=SFAX&category=cleaning');
+    expect(ids(body)).toEqual(['sfax-2']);
+  });
+
+  it('filters on the area with `area`, like the old `delegation`', async () => {
+    expect(ids((await search('?area=Sousse')).body)).toEqual(['sousse']);
+    expect(ids((await search('?delegation=Sousse')).body)).toEqual(['sousse']);
+  });
+
+  it('answers 400 VALIDATION_ERROR for a governorate that is not one of the 24', async () => {
+    for (const value of ['sfax', 'GRAND_TUNIS', '']) {
+      const { status, body } = await search(`?governorate=${value}`);
+      expect(status).toBe(400);
+      expect(body.error.code).toBe('VALIDATION_ERROR');
+      expect(Object.keys(body.error.fields)).toEqual(['governorate']);
+    }
+  });
+
+  it('sends the governorate and the area of each item, and the old delegation with the same value', async () => {
+    const { body } = await search('?governorate=SOUSSE');
+    expect(body.items[0]).toMatchObject({
+      governorate: 'SOUSSE',
+      area: 'Sousse',
+      delegation: 'Sousse',
+    });
+  });
+
+  it('sends null and an empty delegation for a provider without a position yet', async () => {
+    const { body } = await search('');
+    const item = body.items.find((candidate: { id: string }) => candidate.id === 'no-position');
+    expect(item).toMatchObject({ governorate: null, area: null, delegation: '' });
+  });
+
+  it('searches around a point anywhere in Tunisia', async () => {
+    const { status, body } = await search('?lat=34.74&lng=10.76&radius=5');
+    expect(status).toBe(200);
+    expect(ids(body)).toEqual(['sfax-1']);
+  });
+
+  it('answers 400 OUTSIDE_TUNISIA for a point abroad, without asking the database', async () => {
+    const { status, body } = await search('?lat=48.8566&lng=2.3522&radius=10');
+    expect(status).toBe(400);
+    expect(body).toEqual({
+      error: { code: 'OUTSIDE_TUNISIA', message: 'This position is outside Tunisia.' },
+    });
+    expect(findMany).not.toHaveBeenCalled();
   });
 });

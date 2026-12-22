@@ -143,10 +143,20 @@ describe('GET /api/providers: invalid parameters answer 400 VALIDATION_ERROR', (
     expect(Object.keys(body.error.fields).sort()).toEqual(['lat', 'page', 'sort']);
   });
 
-  it('accepts the edges: radius 0.1 and 100, page 1, a pole', async () => {
-    for (const query of ['radius=0.1&lat=0&lng=0', 'radius=100&lat=90&lng=-180', 'page=1']) {
+  it('accepts the edges: radius 0.1 and 100, page 1, the corners of the Tunisia box', async () => {
+    for (const query of [
+      'radius=0.1&lat=30.2&lng=7.5',
+      'radius=100&lat=37.6&lng=11.65',
+      'page=1',
+    ]) {
       expect((await search(`?${query}`)).status).toBe(200);
     }
+  });
+
+  it('accepts a pole as a coordinate, then refuses it as outside Tunisia', async () => {
+    const { status, body } = await search('?radius=100&lat=90&lng=-180');
+    expect(status).toBe(400);
+    expect(body.error.code).toBe('OUTSIDE_TUNISIA');
   });
 
   it('ignores an empty q and an unknown parameter', async () => {

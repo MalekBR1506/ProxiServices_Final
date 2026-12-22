@@ -16,7 +16,7 @@ type UserRow = {
 
 const db = vi.hoisted(() => ({
   users: [] as Record<string, unknown>[],
-  profiles: [] as { status: string }[],
+  profiles: [] as { status: string; governorate?: string | null }[],
   bookings: [] as { status: string; createdAt: Date }[],
   reviews: [] as { rating: number }[],
   reports: [] as { status: string }[],
@@ -213,6 +213,7 @@ describe('GET /api/admin/stats: the answer', () => {
         '2026-11-30',
         '2026-12-07',
       ].map((weekStart) => ({ weekStart, count: 0 })),
+      providersByGovernorate: [],
     });
   });
 
@@ -226,6 +227,7 @@ describe('GET /api/admin/stats: the answer', () => {
       'bookings',
       'reports',
       'bookingsPerWeek',
+      'providersByGovernorate',
     ]);
   });
 
@@ -444,7 +446,8 @@ describe('GET /api/admin/stats: it counts in the database', () => {
     await stats(await adminToken());
 
     expect(prismaMock.user.groupBy).toHaveBeenCalledTimes(1);
-    expect(prismaMock.providerProfile.groupBy).toHaveBeenCalledTimes(1);
+    // One by status, one by governorate.
+    expect(prismaMock.providerProfile.groupBy).toHaveBeenCalledTimes(2);
     expect(prismaMock.booking.groupBy).toHaveBeenCalledTimes(1);
     expect(prismaMock.review.aggregate).toHaveBeenCalledTimes(1);
     expect(prismaMock.booking.count).toHaveBeenCalledTimes(8); // one per week
@@ -465,5 +468,53 @@ describe('GET /api/admin/stats: it counts in the database', () => {
     const routeModule = await import('@/app/api/admin/stats/route');
 
     expect(Object.keys(routeModule)).toEqual(['GET']);
+  });
+});
+
+describe('GET /api/admin/stats: providers by governorate', () => {
+  it('counts the providers of each governorate, most first, the same count in code order', async () => {
+    db.profiles = [
+      { status: 'APPROVED', governorate: 'SFAX' },
+      { status: 'PENDING', governorate: 'SFAX' },
+      { status: 'SUSPENDED', governorate: 'SFAX' },
+      { status: 'APPROVED', governorate: 'TUNIS' },
+      { status: 'APPROVED', governorate: 'TUNIS' },
+      { status: 'APPROVED', governorate: 'GABES' },
+      { status: 'APPROVED', governorate: 'BIZERTE' },
+    ];
+
+    const { stats: result } = await (await stats(await adminToken())).json();
+
+    expect(result.providersByGovernorate).toEqual([
+      { governorate: 'SFAX', count: 3 },
+      { governorate: 'TUNIS', count: 2 },
+      { governorate: 'BIZERTE', count: 1 },
+      { governorate: 'GABES', count: 1 },
+    ]);
+  });
+
+  it('puts the providers without a position yet in a null row, always last', async () => {
+    db.profiles = [
+      { status: 'PENDING', governorate: null },
+      { status: 'PENDING', governorate: null },
+      { status: 'PENDING', governorate: null },
+      { status: 'APPROVED', governorate: 'SOUSSE' },
+    ];
+
+    const { stats: result } = await (await stats(await adminToken())).json();
+
+    expect(result.providersByGovernorate).toEqual([
+      { governorate: 'SOUSSE', count: 1 },
+      { governorate: null, count: 3 },
+    ]);
+  });
+
+  it('groups by governorate in the database', async () => {
+    await stats(await adminToken());
+
+    expect(prismaMock.providerProfile.groupBy).toHaveBeenCalledWith({
+      by: ['governorate'],
+      _count: { _all: true },
+    });
   });
 });
