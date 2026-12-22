@@ -16,6 +16,7 @@ import {
   ratingText,
   regionAround,
   regionForCluster,
+  stillWaitingForPosition,
   type MapMarker,
   type MapRegion,
 } from './map';
@@ -47,6 +48,12 @@ export function ProviderMap({
   // The button was tapped while there was no position: the map moves when the position arrives.
   const waiting = useRef(false);
   const { point } = position;
+
+  // A refused permission or a position that can not be read: stop waiting, so the map does not jump
+  // to a position that arrives later without a tap.
+  useEffect(() => {
+    waiting.current = stillWaitingForPosition(waiting.current, position.status);
+  }, [position.status]);
 
   useEffect(() => {
     if (!waiting.current || point === null) return;

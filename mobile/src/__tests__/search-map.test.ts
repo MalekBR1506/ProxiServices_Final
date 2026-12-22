@@ -12,6 +12,7 @@ import {
   regionAround,
   regionForCluster,
   shouldLoadMorePages,
+  stillWaitingForPosition,
   toMarkers,
   withoutPosition,
   type MapMarker,
@@ -181,6 +182,27 @@ describe('radiusCircle', () => {
     expect(radiusCircle(point, null)).toBeNull();
     expect(radiusCircle(point, 0)).toBeNull();
     expect(radiusCircle(point, Number.NaN)).toBeNull();
+  });
+});
+
+describe('stillWaitingForPosition', () => {
+  it('keeps waiting while the position is being found', () => {
+    expect(stillWaitingForPosition(true, 'loading')).toBe(true);
+    expect(stillWaitingForPosition(true, 'idle')).toBe(true);
+    expect(stillWaitingForPosition(true, 'ready')).toBe(true);
+  });
+
+  it.each(['denied', 'blocked', 'failed'] as const)(
+    'stops waiting when the status is %s',
+    (status) => {
+      expect(stillWaitingForPosition(true, status)).toBe(false);
+    },
+  );
+
+  it('never starts waiting by itself', () => {
+    for (const status of ['idle', 'loading', 'ready', 'denied', 'blocked', 'failed'] as const) {
+      expect(stillWaitingForPosition(false, status)).toBe(false);
+    }
   });
 });
 

@@ -99,6 +99,13 @@ export function nearMeMessage(status: PositionStatus, text: ScreenStrings): stri
   return null;
 }
 
+// "Près de moi" was tapped while there was no position, so the map waits for one. When the permission
+// is refused (denied, blocked) or the position can not be read (failed), it stops waiting: a position
+// that arrives later, without a new tap, must not move the map.
+export function stillWaitingForPosition(waiting: boolean, status: PositionStatus): boolean {
+  return waiting && status !== 'denied' && status !== 'blocked' && status !== 'failed';
+}
+
 // The region to show around a position: about 5 km wide, or wide enough for the radius of the filter
 // (the circle of the radius fits in it).
 export function regionAround(point: Point, radiusKm: number | null = null): MapRegion {
