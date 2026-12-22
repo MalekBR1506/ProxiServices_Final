@@ -9,6 +9,7 @@ import { GET as logGET } from '@/app/api/admin/log/route';
 import { GET as providersGET } from '@/app/api/admin/providers/route';
 import { PATCH as providerPATCH } from '@/app/api/admin/providers/[id]/route';
 import { GET as statsGET } from '@/app/api/admin/stats/route';
+import { GET as needsGET } from '@/app/api/admin/needs/route';
 import { PATCH as tradeRequestPATCH } from '@/app/api/admin/trade-requests/[id]/route';
 import { GET as tradeRequestsGET } from '@/app/api/admin/trade-requests/route';
 import { signToken } from '@/lib/auth/session';
@@ -69,6 +70,10 @@ const prismaMock = vi.hoisted(() => ({
     findUnique: vi.fn(async () => PROFILE),
     updateMany: vi.fn(async () => ({ count: 1 })),
   },
+  unmetNeed: {
+    findMany: vi.fn(async () => []),
+    updateMany: vi.fn(async () => ({ count: 0 })),
+  },
   // A PENDING request that the PATCH case accepts.
   tradeRequest: {
     count: vi.fn(async () => 0),
@@ -110,6 +115,8 @@ const dataMocks = [
   prismaMock.providerProfile.findMany,
   prismaMock.providerProfile.findUnique,
   prismaMock.providerProfile.updateMany,
+  prismaMock.unmetNeed.findMany,
+  prismaMock.unmetNeed.updateMany,
   prismaMock.tradeRequest.count,
   prismaMock.tradeRequest.findMany,
   prismaMock.tradeRequest.findUnique,
@@ -197,6 +204,7 @@ const ROUTES: Record<string, Route> = {
       ),
     admin: 200,
   },
+  'GET /api/admin/needs': { call: get(needsGET, '/api/admin/needs'), admin: 200 },
   'GET /api/admin/trade-requests': {
     call: get(tradeRequestsGET, '/api/admin/trade-requests'),
     admin: 200,
