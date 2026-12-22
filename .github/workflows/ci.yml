@@ -106,7 +106,16 @@ jobs:
       - run: npx expo lint
       - run: npx tsc --noEmit
       - run: npm test -- --passWithNoTests
-      - run: npx expo-doctor
+      # Every expo-doctor check blocks the job, except the SDK version check: a new Expo patch release
+      # alone must not turn develop red. Updates go in their own PR, after a test on a phone.
+      - name: expo-doctor (without the SDK version check)
+        run: npx expo-doctor
+        env:
+          EXPO_DOCTOR_SKIP_DEPENDENCY_VERSION_CHECK: '1'
+      # Information only: shows the packages that have a newer version for this Expo SDK.
+      - name: Expo updates available (non-blocking)
+        run: npx expo install --check
+        continue-on-error: true
 
   # Always runs: catches AI co-author lines from cloud agents or a laptop where the hook did not run.
   no-ai-coauthors:
