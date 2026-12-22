@@ -247,14 +247,17 @@ enum AdminActionType {
   PROVIDER_SUSPENDED
   REPORT_STATUS_CHANGED
   CHAT_FLAG_REVIEWED
+  TRADE_REQUEST_ACCEPTED
+  TRADE_REQUEST_REFUSED
 }
 
-// What the action was done to. `targetId` is the id of a ProviderProfile, a report or a ChatMessage,
+// What the action was done to. `targetId` is the id of a ProviderProfile, a report, a ChatMessage or a TradeRequest,
 // with no foreign key: the log must stay readable if the target is deleted later.
 enum AdminTargetType {
   PROVIDER
   REPORT
   CHAT_MESSAGE
+  TRADE_REQUEST
 }
 
 model AdminAction {
