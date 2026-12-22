@@ -5,14 +5,6 @@
 
 import { getAppLocale, type AppLocale, type PluralForm } from '@/lib/locale';
 
-// The locale used to write the numbers of the home screen (1240 -> "1 240" in French).
-export const HOME_LOCALE = 'fr-FR';
-export const HOME_NUMBER_LOCALES: Record<AppLocale, string> = {
-  fr: 'fr-FR',
-  en: 'en-US',
-  ar: 'ar-TN',
-};
-
 export type HomeStrings = {
   greeting: string;
   headlineLines: readonly [string, string];
@@ -26,9 +18,11 @@ export type HomeStrings = {
   assistantSoon: string;
   trustTitle: string;
   trustLead: string;
-  trustVerified: string;
-  trustRating: string;
-  trustResponse: string;
+  // Three promises of the trust section. They are sentences, never numbers: the app does not show
+  // figures it cannot count.
+  trustIdentity: string;
+  trustReviews: string;
+  trustPrice: string;
 };
 
 export const homeStringsByLocale: Record<AppLocale, HomeStrings> = {
@@ -47,9 +41,9 @@ export const homeStringsByLocale: Record<AppLocale, HomeStrings> = {
     trustTitle: 'Vérifiés un par un.',
     trustLead:
       'Identité, diplômes et avis contrôlés avant la première mission. Le prix est annoncé avant la visite.',
-    trustVerified: 'artisans vérifiés',
-    trustRating: 'note moyenne',
-    trustResponse: 'min pour répondre',
+    trustIdentity: 'Identité contrôlée',
+    trustReviews: 'Avis contrôlés',
+    trustPrice: 'Prix annoncé avant la visite',
   },
   en: {
     greeting: 'Hello',
@@ -65,9 +59,9 @@ export const homeStringsByLocale: Record<AppLocale, HomeStrings> = {
     trustTitle: 'Checked one by one.',
     trustLead:
       'Identity, diplomas and reviews are checked before the first job. The price is announced before the visit.',
-    trustVerified: 'verified artisans',
-    trustRating: 'average rating',
-    trustResponse: 'min to reply',
+    trustIdentity: 'Identity checked',
+    trustReviews: 'Reviews checked',
+    trustPrice: 'Price announced before the visit',
   },
   ar: {
     greeting: 'مرحبًا',
@@ -82,9 +76,9 @@ export const homeStringsByLocale: Record<AppLocale, HomeStrings> = {
     assistantSoon: 'المساعد قريبًا.',
     trustTitle: 'تم التحقق منهم واحدًا واحدًا.',
     trustLead: 'يتم التحقق من الهوية والشهادات والتقييمات قبل أول مهمة. ويُعلَن السعر قبل الزيارة.',
-    trustVerified: 'حرفي موثّق',
-    trustRating: 'متوسط التقييم',
-    trustResponse: 'دقيقة للرد',
+    trustIdentity: 'التحقق من الهوية',
+    trustReviews: 'التحقق من التقييمات',
+    trustPrice: 'السعر معلن قبل الزيارة',
   },
 };
 
