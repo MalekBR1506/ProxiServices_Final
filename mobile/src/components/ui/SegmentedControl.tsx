@@ -3,6 +3,7 @@ import { I18nManager, Pressable, Text, View, type StyleProp, type ViewStyle } fr
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 
 import { spring, useReduceMotion } from '@/lib/motion';
+import { segmentedLabelColor, segmentedPillColor } from '@/lib/segmented';
 import { useTheme } from '@/lib/theme';
 
 export type SegmentedOption<T extends string = string> = Readonly<{ value: T; label: string }>;
@@ -74,7 +75,7 @@ export function SegmentedControl<T extends string = string>({
               width: segmentWidth,
               borderRadius: segmented.pillRadius,
               // Light: cream pill on the sand track. Dark: the `line` token, lighter than the track.
-              backgroundColor: isDark ? colors.line : colors.surface,
+              backgroundColor: segmentedPillColor(colors, isDark),
               ...segmented.pillShadow,
             },
             pillStyle,
@@ -103,7 +104,7 @@ export function SegmentedControl<T extends string = string>({
                 typography.bodyStrong,
                 {
                   fontSize: segmented.fontSize,
-                  color: selected ? colors.text : colors.textMuted,
+                  color: segmentedLabelColor(colors, isDark, selected),
                 },
               ]}
             >

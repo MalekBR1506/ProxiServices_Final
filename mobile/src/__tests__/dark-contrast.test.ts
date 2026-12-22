@@ -1,3 +1,4 @@
+import { segmentedLabelColor, segmentedPillColor } from '@/lib/segmented';
 import { darkColors, lightColors, tabBar, type Colors } from '@/lib/theme';
 
 // Contrast of the pairs that the screens and components really put together in dark mode (M17), beyond
@@ -94,5 +95,35 @@ describe('pairs that are known to be below 4.5:1 (documented, not hidden)', () =
 
   it('textMuted on surfaceAlt is forbidden by the design in light mode (4.35:1)', () => {
     expect(contrast(lightColors.textMuted, lightColors.surfaceAlt)).toBeLessThan(4.5);
+  });
+});
+
+describe.each([
+  ['light', lightColors, false],
+  ['dark', darkColors, true],
+] as const)('the SegmentedControl, %s mode', (_mode, colors, isDark) => {
+  const track = colors.surfaceAlt;
+  const pill = segmentedPillColor(colors, isDark);
+  const unselected = segmentedLabelColor(colors, isDark, false);
+  const selected = segmentedLabelColor(colors, isDark, true);
+
+  it('has a label that is not selected with AA contrast on the track', () => {
+    expect(contrast(unselected, track)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('has a selected label with AA contrast on the pill', () => {
+    expect(contrast(selected, pill)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('shows the selected option differently: another ink and a pill that stands out of the track', () => {
+    expect(selected).not.toBe(unselected);
+    expect(contrast(selected, track)).toBeGreaterThan(contrast(unselected, track));
+    expect(pill).not.toBe(track);
+    expect(contrast(pill, track)).toBeGreaterThan(1.05);
+  });
+
+  it('uses tokens of the theme only', () => {
+    const tokens = Object.values(colors).filter((value) => typeof value === 'string');
+    for (const colour of [pill, unselected, selected]) expect(tokens).toContain(colour);
   });
 });
