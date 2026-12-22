@@ -201,6 +201,8 @@ describe('readSubmitError', () => {
 
   it.each([
     [apiError(404, 'NOT_FOUND'), 'unavailable'],
+    // The provider went "En pause" while the form was open.
+    [apiError(409, 'PROVIDER_PAUSED'), 'unavailable'],
     [apiError(0, 'NETWORK_ERROR'), 'network'],
     [apiError(500, 'INTERNAL_ERROR'), 'generic'],
     [apiError(400, 'VALIDATION_ERROR', { providerId: 'x' }), 'generic'],
