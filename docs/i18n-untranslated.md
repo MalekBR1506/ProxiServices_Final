@@ -1,7 +1,7 @@
 # Untranslated texts (R29)
 
-Status: step 1 made the list. Step 2 translated the texts of Rania's files (see "Progress"). The texts of
-Imen and Malek are still to do.
+Status: step 1 made the list. Step 2 translated the texts of Rania's files. Step 3 translated the report
+screens of Imen (see "Progress"). The other files of Imen and Malek are in open PRs: they wait for them.
 
 This file lists the texts a user can see in `mobile/src` that are not in the i18next dictionaries
 (`mobile/src/i18n/{fr,en,ar}.json`), and that would stay in one language when the app is switched to
@@ -16,8 +16,9 @@ screens) are not in `develop` yet, so they are not in this list.
 | 1     | everyone |    29 |     354 | listed                                              |
 | 2     | Rania    |     8 |     130 | done: in `fr.json`, `en.json` and `ar.json`         |
 | 2     | Rania    |     1 | (table) | done: the provider page follows the language picker |
-| later | Imen     |    20 |     219 | to do (section 1)                                   |
-| later | Malek    |     1 |       5 | to do (section 1)                                   |
+| 3     | Imen     |     6 |      73 | done: the report screens (see "Step 3")             |
+| later | Imen     |    14 |     146 | to do, each file is in an open PR (section 1)       |
+| later | Malek    |     1 |       5 | to do, the file is in PR #120 (section 1)           |
 
 Done in step 2, with the screens and components that show these texts:
 
@@ -37,6 +38,74 @@ service prices use `formatPrice` and `formatPriceRange` from `lib/format.ts`, an
 own units per language. What is left in these files is technical: "Unexpected answer of the server" (an
 error for developers, never shown).
 
+## Step 3: the report screens
+
+Done in step 3, in the group `reports` of the dictionaries (keys `reports.*`). The texts that already
+existed are reused: `buttons.back`, `buttons.close`, `errors.network`, `admin.history.loadErrors.network` and
+`admin.history.targets.report`. The French wording is the same as before; a test checks it word for word.
+
+| File                                   | Texts |
+| -------------------------------------- | ----: |
+| lib/reports.ts                         |    48 |
+| components/reports/ReportForm.tsx      |    11 |
+| components/reports/ReportSheet.tsx     |     7 |
+| app/(app)/report/[bookingId].tsx       |     5 |
+| components/reports/ReportRow.tsx       |     1 |
+| components/reports/ReportsSkeleton.tsx |     1 |
+
+Also in step 3: `components/reports/ReportButton.tsx` ("Signaler un problème" on a booking) was not in the
+list, because it shows texts of `lib/reports.ts`. It now uses `reportLabel(t)` and `openReportLabel(t)`. The
+average time to resolve uses `formatNumber` ("1,6 j", "1.6 d"), and the minimum and maximum lengths of the
+form use the plural of each language.
+
+The helpers of `lib/reports.ts` keep their names. Each one takes the `t` of `useTranslation()` as an optional
+last argument; without it, it reads the current language. `REASONS`, `REPORT_FILTERS` and `ACTION_LABELS`
+read their labels in the current language. `REPORT_LABEL`, `OPEN_REPORT_LABEL` and `RESOLUTION_GOAL_TEXT`
+stay as French constants, so the code of the open PRs that imports them still builds.
+
+### Skipped: files with an open PR
+
+These files are changed by an open PR, so step 3 did not touch them (checked with `gh pr list` and the files
+of each PR on 22 December 2026). Translate them after these PRs are merged.
+
+| File                                             | Texts | Open PRs                                |
+| ------------------------------------------------ | ----: | --------------------------------------- |
+| app/(admin)/reports.tsx                          |     9 | #121                                    |
+| app/(client)/bookings.tsx                        |     1 | #109 #110 #114 #118                     |
+| app/(provider)/_layout.tsx                       |     5 | #120                                    |
+| components/bookings/BookingRow.tsx               |     1 | #108 #109 #110 #114 #116 #117 #119      |
+| components/chat/ChatScreen.tsx                   |     7 | #114 #116 #117 #118                     |
+| components/notifications/NotificationsScreen.tsx |     8 | #110 #114 #116 #117 #118                |
+| components/ui/TextField.tsx                      |     2 | #77                                     |
+| lib/booking-detail.ts                            |    14 | #108 #109 #110 #114                     |
+| lib/bookings.ts                                  |    34 | #108 #109 #110 #114 #119                |
+| lib/chat.ts                                      |    11 | #84 #108 #110 #114 #116 #117 #118       |
+| lib/local-notifications.ts                       |     1 | #110                                    |
+| lib/notification-alerts.ts                       |     1 | #110                                    |
+| lib/notifications.ts                             |    11 | #108 #109 #110 #114 #116 #117 #118 #119 |
+| lib/provider-bookings.ts                         |    28 | #108 #109 #110 #114 #119                |
+| lib/review.ts                                    |    18 | #109                                    |
+
+The admin "Signalements" screen (`app/(admin)/reports.tsx`, PR #121): its filters ("Tous", "Ouverts",
+"En cours", "Résolus"), the load errors and the average time already follow the language, because they come
+from `lib/reports.ts`. Still French: "Administration", "Signalements", "Aucun signalement" and its text,
+"Délai moyen de résolution", "Réessayer", "Chargement de la suite", and "objectif : moins de 2 jours"
+(`RESOLUTION_GOAL_TEXT`). After #121 is merged: pass `t` to `chipLabel`, `loadErrorMessage` and
+`resolutionValue`, and replace `RESOLUTION_GOAL_TEXT` with `resolutionGoalText(t)`.
+
+### Arabic to be read by a native speaker
+
+Every Arabic text of step 3 (the keys `reports.*` in `ar.json`) was written without a native speaker: all of
+them need a read. Check these first:
+
+- `reports.reasonsByRole.provider.NO_SHOW`: "العميل" for the client; Tunisian users may expect "الحريف".
+- `reports.actions.IN_REVIEW` "التكفّل به" and `reports.actions.RESOLVED` "وضع علامة تمّ الحل": admin buttons.
+- `reports.resolution.value` "{{value}} يوم" with a decimal ("1,6 يوم"), and the six forms of
+  `reports.resolution.goal`.
+- `reports.validation.descriptionTooShort` and `descriptionTooLong` (six plural forms each).
+- `reports.form.counterSpoken` "{{length}} من أصل {{max}} حرف": read aloud by the screen reader.
+- `reports.parties` "{{reporter}} ضد {{other}}" and `reports.bookingRef` "الحجز #{{ref}}".
+
 ## How it was made
 
 - A script read every non-test `.ts` and `.tsx` file in `mobile/src` (without `i18n/`) with the TypeScript
@@ -52,7 +121,7 @@ error for developers, never shown).
 
 | Group                                                           | Files | Texts | Missing                              | Owner               |
 | --------------------------------------------------------------- | ----: | ----: | ------------------------------------ | ------------------- |
-| French only, outside the dictionaries (section 1)               |    21 |   224 | en, ar                               | Imen 219, Malek 5   |
+| French only, outside the dictionaries (section 1)               |    15 |   151 | en, ar                               | Imen 146, Malek 5   |
 | Per-screen tables fr/en/ar, not in the dictionaries (section 2) |     5 |   462 | nothing missing, but outside i18next | Imen 111, Rania 351 |
 | Place names with no Arabic spelling (section 3)                 |     3 |    72 | ar                                   | see section 3       |
 | Developer screen (section 4)                                    |     2 |   120 | not for users                        | none                |
@@ -61,34 +130,28 @@ error for developers, never shown).
 
 | Owner | Files | Texts |
 | ----- | ----: | ----: |
-| Imen  |    20 |   219 |
+| Imen  |    14 |   146 |
 | Malek |     1 |     5 |
 
 ### Files of section 1
 
-| File                                             | Kind        | Texts | Owner                   |
-| ------------------------------------------------ | ----------- | ----: | ----------------------- |
-| lib/reports.ts                                   | logic (lib) |    48 | Imen                    |
-| lib/bookings.ts                                  | logic (lib) |    34 | Imen                    |
-| lib/provider-bookings.ts                         | logic (lib) |    28 | Imen                    |
-| lib/review.ts                                    | logic (lib) |    18 | Imen                    |
-| lib/booking-detail.ts                            | logic (lib) |    14 | Imen                    |
-| components/reports/ReportForm.tsx                | component   |    11 | Imen                    |
-| lib/chat.ts                                      | logic (lib) |    11 | Imen                    |
-| lib/notifications.ts                             | logic (lib) |    11 | Imen                    |
-| app/(admin)/reports.tsx                          | screen      |     9 | Imen (Imen 2, Malek 1)  |
-| components/notifications/NotificationsScreen.tsx | component   |     8 | Imen                    |
-| components/chat/ChatScreen.tsx                   | component   |     7 | Imen                    |
-| components/reports/ReportSheet.tsx               | component   |     7 | Imen                    |
-| app/(app)/report/[bookingId].tsx                 | screen      |     5 | Imen                    |
-| app/(provider)/_layout.tsx                       | screen      |     5 | Malek (Malek 2, Imen 1) |
-| components/ui/TextField.tsx                      | component   |     2 | Imen (Imen 2, Malek 1)  |
-| app/(client)/bookings.tsx                        | screen      |     1 | Imen (Imen 8, Malek 1)  |
-| components/bookings/BookingRow.tsx               | component   |     1 | Imen                    |
-| components/reports/ReportRow.tsx                 | component   |     1 | Imen                    |
-| components/reports/ReportsSkeleton.tsx           | component   |     1 | Imen                    |
-| lib/local-notifications.ts                       | logic (lib) |     1 | Imen                    |
-| lib/notification-alerts.ts                       | logic (lib) |     1 | Imen                    |
+| File                                             | Kind        | Texts | Owner                   | Open PRs                                |
+| ------------------------------------------------ | ----------- | ----: | ----------------------- | --------------------------------------- |
+| lib/bookings.ts                                  | logic (lib) |    34 | Imen                    | #108 #109 #110 #114 #119                |
+| lib/provider-bookings.ts                         | logic (lib) |    28 | Imen                    | #108 #109 #110 #114 #119                |
+| lib/review.ts                                    | logic (lib) |    18 | Imen                    | #109                                    |
+| lib/booking-detail.ts                            | logic (lib) |    14 | Imen                    | #108 #109 #110 #114                     |
+| lib/chat.ts                                      | logic (lib) |    11 | Imen                    | #84 #108 #110 #114 #116 #117 #118       |
+| lib/notifications.ts                             | logic (lib) |    11 | Imen                    | #108 #109 #110 #114 #116 #117 #118 #119 |
+| app/(admin)/reports.tsx                          | screen      |     9 | Imen (Imen 2, Malek 1)  | #121                                    |
+| components/notifications/NotificationsScreen.tsx | component   |     8 | Imen                    | #110 #114 #116 #117 #118                |
+| components/chat/ChatScreen.tsx                   | component   |     7 | Imen                    | #114 #116 #117 #118                     |
+| app/(provider)/_layout.tsx                       | screen      |     5 | Malek (Malek 2, Imen 1) | #120                                    |
+| components/ui/TextField.tsx                      | component   |     2 | Imen (Imen 2, Malek 1)  | #77                                     |
+| app/(client)/bookings.tsx                        | screen      |     1 | Imen (Imen 8, Malek 1)  | #109 #110 #114 #118                     |
+| components/bookings/BookingRow.tsx               | component   |     1 | Imen                    | #108 #109 #110 #114 #116 #117 #119      |
+| lib/local-notifications.ts                       | logic (lib) |     1 | Imen                    | #110                                    |
+| lib/notification-alerts.ts                       | logic (lib) |     1 | Imen                    | #110                                    |
 
 ## Two problems found on the way (not missing texts)
 
@@ -116,6 +179,7 @@ without leaving it).
 ## 1. French only, outside the dictionaries
 
 Each line is `file:line`, the text, and what is missing. All are French, so English and Arabic are missing.
+The line numbers are those of step 1. The report files translated in step 3 are no longer listed here.
 Month and weekday names (`lib/bookings.ts`, `lib/chat.ts`) are French abbreviations built by hand and should
 use `formatDate` from `lib/format.ts`. The currency "DT" and the hours "h", "min" are also fixed French.
 
@@ -132,16 +196,6 @@ Owner: Imen (Imen 2, Malek 1). Kind: screen.
 - `app/(admin)/reports.tsx:114`: "Réessayer": French only: missing en, ar
 - `app/(admin)/reports.tsx:118`: "Chargement de la suite": French only: missing en, ar
 - `app/(admin)/reports.tsx:125`: "Délai moyen de résolution": French only: missing en, ar
-
-### app/(app)/report/[bookingId].tsx
-
-Owner: Imen. Kind: screen.
-
-- `app/(app)/report/[bookingId].tsx:24`: "Retour": French only: missing en, ar
-- `app/(app)/report/[bookingId].tsx:47`: "Signaler un problème": French only: missing en, ar
-- `app/(app)/report/[bookingId].tsx:56`: "Réservation introuvable": French only: missing en, ar
-- `app/(app)/report/[bookingId].tsx:57`: "Ouvrez le signalement depuis une de vos réservations.": French only: missing en, ar
-- `app/(app)/report/[bookingId].tsx:58`: "Retour": French only: missing en, ar
 
 ### app/(client)/bookings.tsx
 
@@ -189,46 +243,6 @@ Owner: Imen. Kind: component.
 - `components/notifications/NotificationsScreen.tsx:74`: "Aucune notification": French only: missing en, ar
 - `components/notifications/NotificationsScreen.tsx:75`: "Les nouvelles de vos réservations apparaîtront ici.": French only: missing en, ar
 - `components/notifications/NotificationsScreen.tsx:83`: "Chargement de la suite": French only: missing en, ar
-
-### components/reports/ReportForm.tsx
-
-Owner: Imen. Kind: component.
-
-- `components/reports/ReportForm.tsx:46`: "Signalement envoyé": French only: missing en, ar
-- `components/reports/ReportForm.tsx:53`: "Choisissez un motif.": French only: missing en, ar
-- `components/reports/ReportForm.tsx:74`: "Merci, votre signalement est envoyé": French only: missing en, ar
-- `components/reports/ReportForm.tsx:77`: "Un administrateur va l&apos;examiner. Vous serez contacté si besoin.": French only: missing en, ar
-- `components/reports/ReportForm.tsx:79`: "Retour": French only: missing en, ar
-- `components/reports/ReportForm.tsx:88`: "Motif": French only: missing en, ar
-- `components/reports/ReportForm.tsx:89`: "Choisir un motif": French only: missing en, ar
-- `components/reports/ReportForm.tsx:102`: "Décrivez le problème": French only: missing en, ar
-- `components/reports/ReportForm.tsx:103`: "Que s'est-il passé ?": French only: missing en, ar
-- `components/reports/ReportForm.tsx:117`: "{…} caractères sur {…}": French only: missing en, ar
-- `components/reports/ReportForm.tsx:134`: "Envoyer le signalement": French only: missing en, ar
-
-### components/reports/ReportRow.tsx
-
-Owner: Imen. Kind: component.
-
-- `components/reports/ReportRow.tsx:29`: "Ouvre le signalement": French only: missing en, ar
-
-### components/reports/ReportSheet.tsx
-
-Owner: Imen. Kind: component.
-
-- `components/reports/ReportSheet.tsx:40`: "Signalement": French only: missing en, ar
-- `components/reports/ReportSheet.tsx:40`: "Fermer": French only: missing en, ar
-- `components/reports/ReportSheet.tsx:78`: "Signalement mis à jour": French only: missing en, ar
-- `components/reports/ReportSheet.tsx:111`: "Note de l&apos;administrateur": French only: missing en, ar
-- `components/reports/ReportSheet.tsx:119`: "Ce signalement est clos : il ne peut plus être modifié.": French only: missing en, ar
-- `components/reports/ReportSheet.tsx:124`: "Note (facultative)": French only: missing en, ar
-- `components/reports/ReportSheet.tsx:130`: "Par exemple : artisan rappelé, problème réglé": French only: missing en, ar
-
-### components/reports/ReportsSkeleton.tsx
-
-Owner: Imen. Kind: component.
-
-- `components/reports/ReportsSkeleton.tsx:11`: "Chargement des signalements": French only: missing en, ar
 
 ### components/ui/TextField.tsx
 
@@ -371,59 +385,6 @@ Owner: Imen. Kind: logic (lib).
 - `lib/provider-bookings.ts:242`: "En attente": French only: missing en, ar
 - `lib/provider-bookings.ts:243`: "En cours": French only: missing en, ar
 - `lib/provider-bookings.ts:244`: "Ce mois-ci": French only: missing en, ar
-
-### lib/reports.ts
-
-Owner: Imen. Kind: logic (lib).
-
-- `lib/reports.ts:49`: "Absence au rendez-vous": French only: missing en, ar
-- `lib/reports.ts:50`: "Travail mal fait ou non terminé": French only: missing en, ar
-- `lib/reports.ts:51`: "Prix différent du devis": French only: missing en, ar
-- `lib/reports.ts:52`: "Comportement inapproprié": French only: missing en, ar
-- `lib/reports.ts:53`: "Autre problème": French only: missing en, ar
-- `lib/reports.ts:59`: "L'artisan n'est pas venu": French only: missing en, ar
-- `lib/reports.ts:61`: "Le client n'était pas présent": French only: missing en, ar
-- `lib/reports.ts:62`: "Désaccord sur la qualité du travail": French only: missing en, ar
-- `lib/reports.ts:63`: "Désaccord sur le prix": French only: missing en, ar
-- `lib/reports.ts:74`: "Signaler un problème": French only: missing en, ar
-- `lib/reports.ts:77`: "{…} avec {…}": French only: missing en, ar
-- `lib/reports.ts:99`: "Signalement en cours": French only: missing en, ar
-- `lib/reports.ts:115`: "Problème signalé": French only: missing en, ar
-- `lib/reports.ts:130`: "Ouvert": French only: missing en, ar
-- `lib/reports.ts:132`: "En cours": French only: missing en, ar
-- `lib/reports.ts:134`: "Résolu": French only: missing en, ar
-- `lib/reports.ts:136`: "Rejeté": French only: missing en, ar
-- `lib/reports.ts:139`: "Signalement": French only: missing en, ar
-- `lib/reports.ts:160`: "Prendre en charge": French only: missing en, ar
-- `lib/reports.ts:161`: "Marquer comme résolu": French only: missing en, ar
-- `lib/reports.ts:162`: "Rejeter le signalement": French only: missing en, ar
-- `lib/reports.ts:177`: "Tous": French only: missing en, ar
-- `lib/reports.ts:178`: "Ouverts": French only: missing en, ar
-- `lib/reports.ts:179`: "En cours": French only: missing en, ar
-- `lib/reports.ts:180`: "Résolus": French only: missing en, ar
-- `lib/reports.ts:181`: "Rejetés": French only: missing en, ar
-- `lib/reports.ts:208`: "Réservation #{…}": French only: missing en, ar
-- `lib/reports.ts:215`: "{…} contre {…}": French only: missing en, ar
-- `lib/reports.ts:257`: "{…} j": French only: missing en, ar
-- `lib/reports.ts:260`: "objectif : moins de {…} jours": French only: missing en, ar
-- `lib/reports.ts:269`: "Impossible de joindre le serveur. Vérifiez la connexion.": French only: missing en, ar
-- `lib/reports.ts:271`: "Vous n'avez pas accès aux signalements.": French only: missing en, ar
-- `lib/reports.ts:273`: "Les signalements n'ont pas pu être chargés.": French only: missing en, ar
-- `lib/reports.ts:282`: "Impossible de joindre le serveur. Vérifiez la connexion.": French only: missing en, ar
-- `lib/reports.ts:284`: "Ce signalement a déjà été traité par un autre administrateur.": French only: missing en, ar
-- `lib/reports.ts:286`: "Ce signalement n'existe plus.": French only: missing en, ar
-- `lib/reports.ts:288`: "La note est trop longue.": French only: missing en, ar
-- `lib/reports.ts:290`: "Le signalement n'a pas pu être modifié. Réessayez.": French only: missing en, ar
-- `lib/reports.ts:306`: "Choisissez un motif.": French only: missing en, ar
-- `lib/reports.ts:310`: "Décrivez le problème.": French only: missing en, ar
-- `lib/reports.ts:312`: "Écrivez au moins {…} caractères.": French only: missing en, ar
-- `lib/reports.ts:314`: "Écrivez au plus {…} caractères.": French only: missing en, ar
-- `lib/reports.ts:332`: "Impossible de joindre le serveur. Vérifiez votre connexion.": French only: missing en, ar
-- `lib/reports.ts:334`: "Vous avez déjà un signalement en cours pour cette réservation.": French only: missing en, ar
-- `lib/reports.ts:336`: "Cette réservation ne peut pas être signalée : elle n'a pas été acceptée.": French only: missing en, ar
-- `lib/reports.ts:338`: "Cette réservation est introuvable.": French only: missing en, ar
-- `lib/reports.ts:340`: "Vous ne pouvez pas signaler cette réservation.": French only: missing en, ar
-- `lib/reports.ts:342`: "Le signalement n'a pas pu être envoyé. Réessayez.": French only: missing en, ar
 
 ### lib/review.ts
 
