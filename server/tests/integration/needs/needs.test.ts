@@ -173,7 +173,7 @@ describe('accepting a trade request that creates a trade', () => {
       data: {
         userId: user.id,
         bio: 'Bio',
-        phone: user.phone,
+        phone: user.phone ?? '+21622123456',
         delegation: 'Tunis',
         status: 'APPROVED',
       },
