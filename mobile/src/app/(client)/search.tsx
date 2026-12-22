@@ -6,7 +6,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useCategories } from '@/components/home/useCategories';
 import { FilterBar } from '@/components/search/FilterBar';
 import { FiltersSheet } from '@/components/search/FiltersSheet';
-import { MapPlaceholder } from '@/components/search/MapPlaceholder';
+import { shouldLoadMorePages } from '@/components/search/map';
+import { MapResults } from '@/components/search/MapResults';
 import { RecentSearches } from '@/components/search/RecentSearches';
 import { ResultsList } from '@/components/search/ResultsList';
 import { SearchBar } from '@/components/search/SearchBar';
@@ -21,6 +22,7 @@ import { searchScreenStrings } from '@/components/search/screen-strings';
 import { cleanSearch } from '@/components/search/recent';
 import { useDebouncedValue } from '@/components/search/useDebouncedValue';
 import { useProviderSearch } from '@/components/search/useProviderSearch';
+import { useOpenProvider } from '@/components/search/useOpenProvider';
 import { useRecentSearches } from '@/components/search/useRecentSearches';
 import { useUserPosition } from '@/components/search/useUserPosition';
 import { Button, SegmentedControl } from '@/components/ui';
@@ -37,6 +39,7 @@ export default function SearchScreen() {
   const { screen } = search;
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const openProvider = useOpenProvider();
   const locale = getAppLocale();
   const text = searchScreenStrings[locale];
   const params = useLocalSearchParams<{ category?: string }>();
@@ -68,6 +71,21 @@ export default function SearchScreen() {
     point: position.point,
     wait: wantsPosition && position.status === 'loading',
   });
+
+  // The map shows every result, so it asks the next pages by itself (the list asks them on scroll).
+  const { hasMore, loadingMore, loadMoreFailed, loadMore } = result;
+  useEffect(() => {
+    if (
+      shouldLoadMorePages({
+        mapOpen: view === 'map',
+        hasMore,
+        loadingMore,
+        failed: loadMoreFailed,
+      })
+    ) {
+      loadMore();
+    }
+  }, [view, hasMore, loadingMore, loadMoreFailed, loadMore]);
 
   // A search is remembered when it is submitted, or once its text has produced results (not at
   // each keystroke: the text is the debounced one).
@@ -197,28 +215,45 @@ export default function SearchScreen() {
           {countText + where}
         </Text>
       ) : null}
-      {view === 'map' ? <View style={{ height: screen.countMarginTop }} /> : null}
     </View>
   );
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
-      <ResultsList
-        header={header}
-        items={result.items}
-        placeholder={view === 'map' ? <MapPlaceholder text={text} /> : null}
-        error={result.error}
-        loading={result.loading}
-        loadingMore={result.loadingMore}
-        loadMoreFailed={result.loadMoreFailed}
-        locale={locale}
-        text={text}
-        canReset={hasActiveFilters(filters)}
-        onRetry={result.refresh}
-        onReset={() => change(EMPTY_FILTERS)}
-        onEndReached={() => result.loadMore()}
-        onRetryMore={() => result.loadMore(true)}
-      />
+      {view === 'map' ? (
+        <MapResults
+          header={header}
+          items={result.items}
+          total={result.total}
+          error={result.error}
+          loading={result.loading}
+          loadingMore={result.loadingMore}
+          loadMoreFailed={result.loadMoreFailed}
+          locale={locale}
+          text={text}
+          position={position}
+          radiusKm={filters.radiusKm}
+          onRetry={result.refresh}
+          onRetryMore={() => result.loadMore(true)}
+          onOpenProvider={openProvider}
+        />
+      ) : (
+        <ResultsList
+          header={header}
+          items={result.items}
+          error={result.error}
+          loading={result.loading}
+          loadingMore={result.loadingMore}
+          loadMoreFailed={result.loadMoreFailed}
+          locale={locale}
+          text={text}
+          canReset={hasActiveFilters(filters)}
+          onRetry={result.refresh}
+          onReset={() => change(EMPTY_FILTERS)}
+          onEndReached={() => result.loadMore()}
+          onRetryMore={() => result.loadMore(true)}
+        />
+      )}
       {/* Sand band over the status bar, so the rows never run under the clock. */}
       <View
         pointerEvents="none"
