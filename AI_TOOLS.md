@@ -14,6 +14,9 @@ Three MCP servers (remote, so nothing to install):
 | `context7` | Up-to-date docs of libraries (Expo, Next)  | None (a key is optional, not used here) |
 | `figma`    | Read Figma designs                         | Browser login (OAuth), no token         |
 
+And our own read-only server `proxiservice`, which runs on your laptop: see
+[section 7](#7-our-own-server-proxiservice-read-only).
+
 The config files are committed: [`.mcp.json`](.mcp.json) (Claude Code, and native Copilot),
 [`.vscode/mcp.json`](.vscode/mcp.json) (VS Code) and [`.cursor/mcp.json`](.cursor/mcp.json)
 (Cursor). **They contain no token.** The GitHub server is **read-only** (`X-MCP-Readonly`): commits,
@@ -123,11 +126,73 @@ and `.cursor/skills/` for Cursor. `.claude/skills/` is the source: edit only the
 
 A plugin is third-party code that runs on your laptop: install only the ones listed here.
 
-## 7. Problems
+## 7. Our own server: `proxiservice` (read-only)
 
-| You see                               | Do this                                                                           |
-| ------------------------------------- | --------------------------------------------------------------------------------- |
-| `github` warns about `${GITHUB_PAT}`  | The variable is not set. Redo step 2 and restart the app.                         |
-| `github` answers 401 or 403           | The token expired, or it does not have access to this repository. Make a new one. |
-| `figma` says it needs authentication  | Normal the first time: log in with the steps above.                               |
-| A server does not appear in your tool | Restart the tool, then check that you opened the repo root folder.                |
+`proxiservice` is a small MCP server of ours, in [`mcp/`](mcp/README.md). It lets the AI in your
+editor read **your local** ProxiService API: find providers, read one provider's page and list your
+own bookings. It runs on your laptop (stdio), started by your AI tool from the three config files
+above.
+
+- **Read-only.** It only sends `GET` requests to our API. It never writes, never opens the database
+  and must never point at the production API.
+- **Tools:**
+
+  | Tool               | What it does                                           | API route                 |
+  | ------------------ | ------------------------------------------------------ | ------------------------- |
+  | `search_providers` | Providers by trade (`category`) and area (`near`)      | `GET /api/providers`      |
+  | `get_provider`     | The public page of one provider                        | `GET /api/providers/{id}` |
+  | `list_bookings`    | Your bookings, optionally by status (needs your token) | `GET /api/bookings`       |
+
+- **Variables** (names only, never write a value in a file):
+  - `PROXISERVICE_API_URL`: the API to read. Default `http://localhost:3000`.
+  - `PROXISERVICE_TOKEN`: your login token, only for `list_bookings`. Without it, `list_bookings`
+    answers that it needs a login, and the two other tools still work.
+
+### Start it
+
+1. Start the API: in `server/`, `npx next dev -H 0.0.0.0` (see [AGENTS.md](AGENTS.md)).
+2. Build the MCP server once (and again after a `git pull` that changes `mcp/`):
+   `cd mcp`, `npm install`, `npm run build`.
+3. Only for `list_bookings`: log in with a demo client or provider (`POST /api/auth/login`); the
+   answer has a `token`. It expires after 7 days. In **your own terminal**, set it for that terminal
+   only, without saving it anywhere. In PowerShell, `$env:PROXISERVICE_TOKEN = Read-Host "Token"`
+   then paste it (what `Read-Host` reads is not kept in the command history). macOS / Linux:
+   `read -rs PROXISERVICE_TOKEN && export PROXISERVICE_TOKEN`.
+4. Start your AI tool **from that same terminal**, so the server it starts gets the variable:
+   `code .` (VS Code), `cursor .` (Cursor) or `claude` (Claude Code).
+5. Turn the server on:
+   - **VS Code:** in `.vscode/mcp.json`, click **Start** above `proxiservice`.
+   - **Claude Code:** approve the project server `proxiservice`; `claude mcp list` shows it.
+   - **Cursor:** Cursor Settings, **Tools & MCP**, turn `proxiservice` on.
+
+Not verified on our laptops: that each tool passes the variables to the server
+(`${env:PROXISERVICE_TOKEN}` in VS Code and Cursor, `${PROXISERVICE_TOKEN:-}` in Claude Code). If
+`list_bookings` says it needs a login although you set the token, check that you started the tool
+from the terminal where you set it.
+
+To try it without an editor: `npx @modelcontextprotocol/inspector node mcp/dist/index.js`.
+
+### Demo question
+
+In Copilot Chat (**Agent** mode), Claude Code or Cursor, ask:
+
+> which plumbers are near Ben Arous?
+
+The AI calls `search_providers` with `category: "plumbing"` and `near: "Ben Arous"` and answers with
+the listed plumbers of that delegation, best rated first. Then try "show me the first one" (it calls
+`get_provider`) and, with your token set, "what are my pending bookings?" (`list_bookings`).
+
+`near` is a delegation of Greater Tunis with its exact spelling (`Ben Arous`, `La Marsa`,
+`Ariana Ville`...). The trade can be the slug (`plumbing`) or its French, English or Arabic name.
+
+## 8. Problems
+
+| You see                               | Do this                                                                             |
+| ------------------------------------- | ----------------------------------------------------------------------------------- |
+| `github` warns about `${GITHUB_PAT}`  | The variable is not set. Redo step 2 and restart the app.                           |
+| `github` answers 401 or 403           | The token expired, or it does not have access to this repository. Make a new one.   |
+| `figma` says it needs authentication  | Normal the first time: log in with the steps above.                                 |
+| A server does not appear in your tool | Restart the tool, then check that you opened the repo root folder.                  |
+| `proxiservice` can not reach the API  | Start the API (section 7, step 1), or check `PROXISERVICE_API_URL`.                 |
+| `list_bookings` asks for a login      | `PROXISERVICE_TOKEN` is not set, or has expired (7 days): section 7, steps 3 and 4. |
+| `proxiservice` does not start         | Build it first: `cd mcp`, `npm install`, `npm run build`.                           |
