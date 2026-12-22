@@ -9,6 +9,8 @@ import { GET as logGET } from '@/app/api/admin/log/route';
 import { GET as providersGET } from '@/app/api/admin/providers/route';
 import { PATCH as providerPATCH } from '@/app/api/admin/providers/[id]/route';
 import { GET as statsGET } from '@/app/api/admin/stats/route';
+import { PATCH as tradeRequestPATCH } from '@/app/api/admin/trade-requests/[id]/route';
+import { GET as tradeRequestsGET } from '@/app/api/admin/trade-requests/route';
 import { signToken } from '@/lib/auth/session';
 
 // The permissions of the admin API in one table: for EVERY admin route and method, what each kind of
@@ -67,6 +69,28 @@ const prismaMock = vi.hoisted(() => ({
     findUnique: vi.fn(async () => PROFILE),
     updateMany: vi.fn(async () => ({ count: 1 })),
   },
+  // A PENDING request that the PATCH case accepts.
+  tradeRequest: {
+    count: vi.fn(async () => 0),
+    findMany: vi.fn(async () => []),
+    findUnique: vi.fn(async () => null),
+    findUniqueOrThrow: vi.fn(async () => ({
+      id: 'request-001',
+      providerId: 'profile-001',
+      text: 'Pisciniste',
+      status: 'REFUSED',
+      reason: 'No',
+      createdAt: new Date(),
+      decidedAt: new Date(),
+      provider: {
+        id: 'profile-001',
+        delegation: 'Ben Arous',
+        user: { name: 'Sami' },
+        categories: [],
+      },
+    })),
+    updateMany: vi.fn(async () => ({ count: 1 })),
+  },
   adminAction: {
     create: vi.fn(async () => ({ id: 'log-1' })),
     count: vi.fn(async () => 0),
@@ -86,6 +110,11 @@ const dataMocks = [
   prismaMock.providerProfile.findMany,
   prismaMock.providerProfile.findUnique,
   prismaMock.providerProfile.updateMany,
+  prismaMock.tradeRequest.count,
+  prismaMock.tradeRequest.findMany,
+  prismaMock.tradeRequest.findUnique,
+  prismaMock.tradeRequest.findUniqueOrThrow,
+  prismaMock.tradeRequest.updateMany,
   prismaMock.adminAction.create,
   prismaMock.adminAction.count,
   prismaMock.adminAction.findMany,
@@ -165,6 +194,25 @@ const ROUTES: Record<string, Route> = {
           body: JSON.stringify({ action: 'approve' }),
         }),
         { params: Promise.resolve({ id: 'profile-001' }) },
+      ),
+    admin: 200,
+  },
+  'GET /api/admin/trade-requests': {
+    call: get(tradeRequestsGET, '/api/admin/trade-requests'),
+    admin: 200,
+  },
+  'PATCH /api/admin/trade-requests/[id]': {
+    call: (token) =>
+      tradeRequestPATCH(
+        new Request('http://localhost/api/admin/trade-requests/request-001', {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
+          body: JSON.stringify({ status: 'REFUSED', reason: 'Not a trade' }),
+        }),
+        { params: Promise.resolve({ id: 'request-001' }) },
       ),
     admin: 200,
   },
