@@ -1,5 +1,6 @@
 ﻿import type { Prisma } from '@/app/generated/prisma/client';
 import { prisma } from '@/lib/prisma';
+import { availableWhere } from '@/lib/providers/pause';
 
 import { haversineKm, type Point } from './distance';
 import { listedWhere } from './listed';
@@ -102,9 +103,11 @@ export async function searchProviders(query: ProvidersQuery) {
       : null;
   const radiusKm = query.radius ?? DEFAULT_RADIUS_KM;
 
-  // Only the providers that are listed (listed.ts), then the filters.
+  // Only the providers that are listed (listed.ts) and not "En pause" (lib/providers/pause.ts), then
+  // the filters. The pause is in `AND`: it has its own `OR`, like the text search.
   const where: Prisma.ProviderProfileWhereInput = {
     ...listedWhere,
+    AND: [availableWhere(new Date())],
     ...(query.category ? { categories: { some: { slug: query.category } } } : {}),
     ...(query.delegation ? { delegation: query.delegation } : {}),
     ...(query.q ? textSearch(query.q) : {}),

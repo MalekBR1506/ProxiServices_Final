@@ -1429,7 +1429,8 @@ conditional update, so two admins who click at the same moment can not both win.
 Ordered by French name. `providerCount` is the number of providers listed for the category: the
 same providers that `GET /api/providers?category={slug}` finds. Only `APPROVED` providers are listed
 and counted: a `PENDING` or `SUSPENDED` provider is not (a provider is listed when it is approved and
-has at least one service). The answer is cached for an hour (`Cache-Control: public, s-maxage=3600`), so a
+has at least one service). A provider "En pause" ([Provider pause](#provider-pause)) is not counted, as the
+search does not find them. The answer is cached for an hour (`Cache-Control: public, s-maxage=3600`), so a
 count can be up to an hour old. No request body. Success: `200`.
 
 ```json
