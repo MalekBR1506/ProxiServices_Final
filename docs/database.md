@@ -111,6 +111,26 @@ category when a request is accepted.
 Account deletion (R17, PR #91, not merged yet) anonymises the user and keeps the row, so the cascade
 does not fire and the `TradeRequest` rows of a deleted provider stay in the table.
 
+## Unmet needs
+
+An unmet need is something a client looked for and the app could not give (M31). It is the table
+`unmet_needs` (migration `20261223100000_add_unmet_needs`, model `UnmetNeed`, enum `UnmetNeedStatus`):
+
+| Field            | Meaning                                                                    |
+| ---------------- | -------------------------------------------------------------------------- |
+| `id`             | cuid                                                                       |
+| `clientId`       | the `User.id` of the client who asked                                      |
+| `text`           | what the client wrote, as written (200 characters at most)                 |
+| `normalizedWord` | the same text without case, accents or diacritics: it groups the same need |
+| `governorate`    | optional, where the client is (60 characters at most)                      |
+| `status`         | `OPEN` (default) or `COVERED`                                              |
+| `createdAt`      | set by the database                                                        |
+
+There is an index on `(status, normalizedWord)` and one on `clientId`. The foreign key to `users` is
+`ON DELETE CASCADE`. A need becomes `COVERED` when an admin accepts a trade request that creates a
+trade matching it (`lib/unmet-needs/cover.ts`): the trade name in French, Arabic or English, its slug, or a
+keyword of the chatbot for that trade.
+
 ## Reset the database
 
 To delete everything and start again from the migrations (all data is lost):

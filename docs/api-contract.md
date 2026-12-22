@@ -206,6 +206,72 @@ with `Cache-Control: no-store`. A user who is not logged in always gets the 401,
 role is read from the database at each request, so a role that was changed applies at once, even to
 a token that was signed before.
 
+## Unmet needs
+
+| Method | Path               | Who can call it |
+| ------ | ------------------ | --------------- |
+| `POST` | `/api/needs`       | Client          |
+| `GET`  | `/api/admin/needs` | Admin           |
+
+### Save a need
+
+`POST /api/needs` saves what a client looked for and did not find ("Enregistrer ma demande").
+
+```json
+{ "text": "Maçon", "governorate": "Ariana" }
+```
+
+`text` is required, 1 to 200 characters, kept as written. `governorate` is optional (1 to 60 characters or
+`null`). Any other field is refused. A text with no letter or digit is refused. Success: `201`.
+
+```json
+{
+  "need": {
+    "id": "cm4nd0001",
+    "text": "Maçon",
+    "governorate": "Ariana",
+    "status": "OPEN",
+    "createdAt": "2026-12-23T09:00:00.000Z"
+  }
+}
+```
+
+The client id is never in the answer. A client can save 10 needs per hour.
+
+| Error                  | When                                                          |
+| ---------------------- | ------------------------------------------------------------- |
+| 400 `VALIDATION_ERROR` | Bad body (empty, over 200 characters, unknown field, no text) |
+| 401 `UNAUTHENTICATED`  | No token, or an invalid or expired token                      |
+| 403 `FORBIDDEN`        | The caller is not a client                                    |
+| 429 `RATE_LIMITED`     | More than 10 needs in an hour (`Retry-After` in seconds)      |
+
+### Admin needs
+
+`GET /api/admin/needs` (admin) gives the needs grouped by normalized word (no case, no accents), the groups
+that are still `OPEN` first (the most asked first), then the `COVERED` ones. Every answer is
+`Cache-Control: no-store`. Success: `200`.
+
+```json
+{
+  "items": [
+    {
+      "word": "macon",
+      "example": "Maçon",
+      "count": 3,
+      "openCount": 3,
+      "status": "OPEN",
+      "governorates": [{ "name": "Ariana", "count": 2 }],
+      "lastAskedAt": "2026-12-23T09:00:00.000Z"
+    }
+  ]
+}
+```
+
+`example` is the most common way the clients wrote it. A group is `OPEN` while one of its needs is `OPEN`.
+The admin never sees who asked. When an admin accepts a trade request that **creates** a trade, the `OPEN`
+needs that match it become `COVERED` (the trade name in French, Arabic or English, its slug, or a keyword
+of the chatbot) in the same transaction. Errors: `401` and `403` as above.
+
 ## Public provider
 
 | Method | Path                  | Who can call it   |
