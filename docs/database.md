@@ -117,7 +117,7 @@ favourites of that user itself.
 
 ## Availability and time off
 
-Two tables hold when a provider can work (migration `20261218200000_add_availability`):
+Two tables hold when a provider can work (migration `20261222110000_add_availability`):
 
 - `weekly_availabilities` (`WeeklyAvailability`): the opening hours of the week. One row is one interval:
   `weekday` (0 to 6), `startMinute` and `endMinute`, in **minutes since midnight** (for example 9:00 is
