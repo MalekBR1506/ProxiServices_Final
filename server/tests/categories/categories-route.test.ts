@@ -69,11 +69,20 @@ describe('GET /api/categories', () => {
     expect(items[0]).not.toHaveProperty('_count');
   });
 
-  it('counts the providers the search lists: the same rule (approved, at least one service)', async () => {
+  it('counts the providers the search lists: the same rule (approved, at least one service, not paused)', async () => {
     await GET();
 
     const { select, orderBy } = findMany.mock.calls[0][0];
-    expect(select._count).toEqual({ select: { providers: { where: listedWhere } } });
+    expect(select._count).toEqual({
+      select: {
+        providers: {
+          where: {
+            ...listedWhere,
+            AND: [{ OR: [{ pausedUntil: null }, { pausedUntil: { lte: expect.any(Date) } }] }],
+          },
+        },
+      },
+    });
     expect(listedWhere).toEqual({ status: 'APPROVED', services: { some: {} } });
     expect(orderBy).toEqual({ nameFr: 'asc' });
   });

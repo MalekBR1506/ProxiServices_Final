@@ -38,6 +38,8 @@ export type ProviderRow = {
   categories: CategoryRow[];
   services: ServiceRow[];
   status: ProviderStatus;
+  // "En pause" until this date (lib/providers/pause.ts). null = available.
+  pausedUntil: Date | null;
 };
 
 let counter = 0;
@@ -87,6 +89,8 @@ export type CreateProviderOptions = Readonly<{
   status?: ProviderStatus;
   /** Without it the provider has one service, so it is listed. Pass [] for none. */
   services?: readonly ServiceRow[];
+  /** "En pause" until this date. Without it the provider is available. */
+  pausedUntil?: Date | null;
 }>;
 
 export function createProvider(options: CreateProviderOptions = {}): ProviderRow {
@@ -104,15 +108,36 @@ export function createProvider(options: CreateProviderOptions = {}): ProviderRow
     categories: (options.categories ?? ['plumbing']).map(createCategory),
     services: options.services ? [...options.services] : [createService()],
     status: options.status ?? 'APPROVED',
+    pausedUntil: options.pausedUntil ?? null,
   };
 }
 
 type Range = { gte?: number; lte?: number };
 
 // The keys of the search that this fake understands: status, services.some, categories.some.slug,
-// delegation and the latitude / longitude range of the radius. A key it does not know makes the
-// test fail, so a query that builds a filter nobody tested is noticed.
-const KNOWN = ['status', 'services', 'categories', 'delegation', 'latitude', 'longitude'];
+// delegation, the latitude / longitude range of the radius, and the pause (`AND` / `OR` lists and
+// `pausedUntil`: null or { lte: date }). A key it does not know makes the test fail, so a query that
+// builds a filter nobody tested is noticed.
+const KNOWN = [
+  'status',
+  'services',
+  'categories',
+  'delegation',
+  'latitude',
+  'longitude',
+  'AND',
+  'OR',
+  'pausedUntil',
+];
+
+function matchesPausedUntil(value: Date | null, condition: unknown): boolean {
+  if (condition === null) return value === null;
+  const { lte, ...rest } = condition as { lte?: Date };
+  if (Object.keys(rest).length > 0 || lte === undefined) {
+    throw new Error(`the fake findMany does not know: pausedUntil ${JSON.stringify(condition)}`);
+  }
+  return value !== null && value.getTime() <= lte.getTime();
+}
 
 function inRange(value: number | null, range: Range): boolean {
   if (value === null) return false;
@@ -139,6 +164,16 @@ export function matchesWhere(provider: ProviderRow, where: Record<string, unknow
   if (where.longitude !== undefined && !inRange(provider.longitude, where.longitude as Range)) {
     return false;
   }
+  if (
+    where.pausedUntil !== undefined &&
+    !matchesPausedUntil(provider.pausedUntil, where.pausedUntil)
+  ) {
+    return false;
+  }
+  const all = (where.AND ?? []) as Record<string, unknown>[];
+  if (!all.every((part) => matchesWhere(provider, part))) return false;
+  const any = where.OR as Record<string, unknown>[] | undefined;
+  if (any !== undefined && !any.some((part) => matchesWhere(provider, part))) return false;
   return true;
 }
 

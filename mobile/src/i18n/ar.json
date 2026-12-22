@@ -157,6 +157,26 @@
       "by": "بواسطة {{name}}"
     }
   },
+  "pause": {
+    "available": "متاح",
+    "paused": "متوقف مؤقتًا",
+    "switchLabel": "متاح لطلبات جديدة",
+    "availableHint": "يمكن للعملاء العثور عليك وحجزك.",
+    "pausedHint": "لم تعد تظهر في البحث. حجوزاتك المقبولة تستمر.",
+    "pausedUntil": "متوقف مؤقتًا حتى {{date}}",
+    "pausedUntilBack": "متوقف مؤقتًا حتى عودتك",
+    "chooseTitle": "حتى متى؟",
+    "presets": {
+      "tomorrow": "حتى الغد",
+      "threeDays": "لمدة 3 أيام",
+      "week": "لمدة أسبوع",
+      "untilBack": "حتى عودتي"
+    },
+    "pausedToast": "أنت الآن متوقف مؤقتًا",
+    "resumedToast": "أنت متاح من جديد",
+    "failed": "تعذّر حفظ التغيير. أعد المحاولة.",
+    "unavailable": "غير متاح حاليًا"
+  },
   "units": {
     "currency": "د.ت"
   },

@@ -145,6 +145,26 @@
       "by": "par {{name}}"
     }
   },
+  "pause": {
+    "available": "Disponible",
+    "paused": "En pause",
+    "switchLabel": "Disponible pour de nouvelles demandes",
+    "availableHint": "Les clients peuvent vous trouver et vous réserver.",
+    "pausedHint": "Vous n'apparaissez plus dans la recherche. Vos réservations acceptées continuent.",
+    "pausedUntil": "En pause jusqu'au {{date}}",
+    "pausedUntilBack": "En pause jusqu'à votre retour",
+    "chooseTitle": "Jusqu'à quand ?",
+    "presets": {
+      "tomorrow": "Jusqu'à demain",
+      "threeDays": "Pendant 3 jours",
+      "week": "Pendant 1 semaine",
+      "untilBack": "Jusqu'à mon retour"
+    },
+    "pausedToast": "Vous êtes en pause",
+    "resumedToast": "Vous êtes de nouveau disponible",
+    "failed": "Le changement n'a pas pu être enregistré. Réessayez.",
+    "unavailable": "Indisponible pour le moment"
+  },
   "units": {
     "currency": "DT"
   },

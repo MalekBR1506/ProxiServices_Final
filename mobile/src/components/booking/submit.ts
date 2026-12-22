@@ -54,6 +54,8 @@ export function readSubmitError(error: unknown): {
   if (error.code === 'INVALID_SLOT') return { fields: { time: 'invalidSlot' }, failure: 'fields' };
   if (error.code === 'OUT_OF_RANGE') return { fields: { day: 'outOfRange' }, failure: 'fields' };
   if (error.code === 'NETWORK_ERROR') return { fields: {}, failure: 'network' };
+  // The provider went "En pause" while the form was open: the same message as a provider that is gone.
+  if (error.code === 'PROVIDER_PAUSED') return { fields: {}, failure: 'unavailable' };
   if (error.status === 404) return { fields: {}, failure: 'unavailable' };
 
   const fields: ServerErrors = {};
