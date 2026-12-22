@@ -177,5 +177,20 @@
     "jobsCount_other": "{{count}} travaux",
     "emptyTitle": "Pas encore d'activité",
     "emptyMessage": "Vos travaux terminés et vos gains apparaîtront ici."
+  },
+  "finalPrice": {
+    "title": "Prix final de l’intervention",
+    "close": "Fermer",
+    "label": "Prix final (DT)",
+    "placeholder": "Ex. 85,500",
+    "hint": "Montant en dinars, jusqu’à 3 décimales",
+    "confirm": "Confirmer et terminer",
+    "cancel": "Annuler",
+    "errors": {
+      "empty": "Entrez le prix final en dinars.",
+      "invalid": "Prix invalide. Écrivez un nombre, par exemple 85,500.",
+      "zero": "Le prix doit être supérieur à 0.",
+      "tooBig": "Le prix ne peut pas dépasser 100 000 DT."
+    }
   }
 }

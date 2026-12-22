@@ -177,5 +177,20 @@
     "jobsCount_other": "{{count}} jobs",
     "emptyTitle": "No activity yet",
     "emptyMessage": "Your finished jobs and your earnings will appear here."
+  },
+  "finalPrice": {
+    "title": "Final price of the job",
+    "close": "Close",
+    "label": "Final price (DT)",
+    "placeholder": "e.g. 85,500",
+    "hint": "Amount in dinars, up to 3 decimals",
+    "confirm": "Confirm and complete",
+    "cancel": "Cancel",
+    "errors": {
+      "empty": "Enter the final price in dinars.",
+      "invalid": "Invalid price. Write a number, for example 85,500.",
+      "zero": "The price must be more than 0.",
+      "tooBig": "The price cannot be more than 100 000 DT."
+    }
   }
 }
