@@ -28,7 +28,12 @@ import { QuickReplies } from '@/components/chatbot/QuickReplies';
 import { TypingIndicator } from '@/components/chatbot/TypingIndicator';
 import { useChat } from '@/components/chatbot/useChat';
 import { ErrorState } from '@/components/ui';
-import { collapseProgress, isNearBottom, quickRepliesToShow, type ChatMessage } from '@/lib/chatbot';
+import {
+  collapseProgress,
+  isNearBottom,
+  quickRepliesToShow,
+  type ChatMessage,
+} from '@/lib/chatbot';
 import { useReduceMotion } from '@/lib/motion';
 import { minTouchTarget, useTheme } from '@/lib/theme';
 
