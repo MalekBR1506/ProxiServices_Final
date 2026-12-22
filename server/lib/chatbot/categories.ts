@@ -96,7 +96,7 @@ export const CATEGORY_KEYWORDS: Record<CategorySlug, Record<KeywordGroup, string
     derjaLatin: ['njar', 'najjar', 'nejjar', 'khchab', 'dolab', 'armoire'],
   },
   painting: {
-    fr: ['peinture', 'peintre', 'peindre', 'repeindre', 'enduit', 'ravalement'],
+    fr: ['peinture', 'peintre', 'peindre', 'repeindre', 'ravalement'],
     en: ['paint', 'painter', 'painting', 'repaint'],
     ar: ['دهان', 'دهن', 'طلاء', 'صباغة', 'صباغ'],
     derjaAr: ['صباغ', 'صباغة', 'دهن', 'نصبغو'],
@@ -148,6 +148,94 @@ export const CATEGORY_KEYWORDS: Record<CategorySlug, Record<KeywordGroup, string
     ar: ['غسالة', 'ثلاجة', 'فرن', 'ميكروويف', 'مجمد', 'اجهزة منزلية'],
     derjaAr: ['غسالة', 'ثلاجة', 'براد', 'فريجو', 'فريجيدار', 'فرن'],
     derjaLatin: ['ghassala', 'ghassela', 'ghassla', 'frigo', 'frigidaire', 'thallaja', 'tallaja'],
+  },
+  // The trades added with the trade requests (R21, M25). Only words that are certain: French and English
+  // words, standard Arabic, and the French words that derja uses as they are. The derja spellings
+  // proposed in docs/chatbot.md ("Derja words to validate") are NOT here until Malek has validated them.
+  gardening: {
+    fr: ['jardinage', 'jardinier', 'jardin', 'pelouse', 'taille haie', 'arrosage', 'tonte'],
+    en: ['gardening', 'gardener', 'garden', 'lawn', 'hedge', 'mowing'],
+    ar: ['بستنة', 'بستاني', 'حديقة', 'عشب', 'سياج'],
+    derjaAr: ['حديقة', 'بستنة'],
+    derjaLatin: ['jardin', 'jardinage', 'jardinier'],
+  },
+  masonry: {
+    fr: ['maconnerie', 'macon', 'briques', 'ciment', 'beton', 'parpaing'],
+    en: ['masonry', 'mason', 'bricklayer', 'bricks', 'cement', 'concrete'],
+    ar: ['بناء', 'بنّاء', 'اسمنت', 'خرسانة', 'طوب'],
+    derjaAr: ['بناء'],
+    derjaLatin: ['macon', 'maconnerie', 'ciment'],
+  },
+  tiling: {
+    fr: [
+      'carrelage',
+      'carreleur',
+      'carreaux',
+      'faience',
+      'joints de carrelage',
+      'pose de carrelage',
+    ],
+    en: ['tiling', 'tiler', 'tiles', 'tile'],
+    ar: ['تبليط', 'بلاط', 'مبلط', 'سيراميك'],
+    derjaAr: ['تبليط', 'بلاط'],
+    derjaLatin: ['carrelage', 'carreleur'],
+  },
+  heating: {
+    fr: ['chauffage', 'chauffagiste', 'radiateur', 'chaudiere', 'thermostat', 'chauffage central'],
+    en: ['heating', 'radiator', 'boiler', 'central heating'],
+    ar: ['تدفئة', 'مدفئة', 'مشعاع', 'سخان'],
+    derjaAr: ['تدفئة', 'مدفئة'],
+    derjaLatin: ['chauffage', 'radiateur'],
+  },
+  ironwork: {
+    fr: [
+      'ferronnerie',
+      'ferronnier',
+      'soudure',
+      'soudeur',
+      'portail',
+      'garde corps',
+      'grille de fenetre',
+    ],
+    en: ['ironwork', 'welding', 'welder', 'gate', 'railing', 'wrought iron'],
+    ar: ['اشغال الحديد', 'لحام', 'لحّام', 'بوابة', 'درابزين'],
+    derjaAr: ['لحام', 'بوابة'],
+    derjaLatin: ['ferronnerie', 'soudure', 'portail'],
+  },
+  'aluminium-joinery': {
+    fr: [
+      'aluminium',
+      'menuiserie aluminium',
+      'fenetre aluminium',
+      'baie vitree',
+      'double vitrage',
+      'vitrerie',
+      'vitrier',
+    ],
+    en: ['aluminium', 'aluminum', 'aluminium windows', 'double glazing', 'glazier'],
+    ar: ['المنيوم', 'نجارة الالمنيوم', 'زجاج', 'نوافذ المنيوم'],
+    derjaAr: ['المنيوم'],
+    derjaLatin: ['aluminium', 'vitrage'],
+  },
+  moving: {
+    fr: [
+      'demenagement',
+      'demenageur',
+      'demenager',
+      'camion de demenagement',
+      'transport de meubles',
+    ],
+    en: ['moving', 'movers', 'removals', 'moving house', 'moving truck'],
+    ar: ['نقل اثاث', 'نقل الاثاث', 'ترحيل', 'شاحنة نقل'],
+    derjaAr: ['نقل اثاث', 'ترحيل'],
+    derjaLatin: ['demenagement', 'demenager', 'demenageur'],
+  },
+  'satellite-tv': {
+    fr: ['parabole', 'antenne', 'antenne tv', 'satellite', 'decodeur', 'installation tv'],
+    en: ['satellite', 'satellite dish', 'dish', 'antenna', 'set top box'],
+    ar: ['صحن لاقط', 'صحون لاقطة', 'دش', 'ريسيفر', 'هوائي'],
+    derjaAr: ['صحن لاقط', 'دش'],
+    derjaLatin: ['parabole', 'antenne', 'decodeur'],
   },
 };
 
