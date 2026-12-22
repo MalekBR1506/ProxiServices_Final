@@ -3,7 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { createSampleBookings } from '../../prisma/data/sample-bookings';
 import {
   bayesianAverage,
+  DEFAULT_BADGE_BONUS,
   DEFAULT_PRIOR_MEAN,
+  MAX_BADGE_BONUS,
   MAX_DISTANCE_KM,
   RANKING_WEIGHTS,
   rankProviders,
@@ -239,5 +241,47 @@ describe('with the seed data', () => {
     expect(after).not.toEqual(before);
     expect(after.indexOf('provider-9')).toBeLessThan(before.indexOf('provider-9'));
     expect(after.indexOf('provider-9')).toBeLessThan(after.indexOf('provider-5'));
+  });
+});
+
+describe('the badge bonus hook', () => {
+  const plain = { id: 'a', ratingAvg: 4.5, ratingCount: 10, distance: 5 };
+
+  it('is off by default: a badge changes nothing', () => {
+    expect(scoreProvider({ ...plain, badge: true }).score).toBe(scoreProvider(plain).score);
+    expect(DEFAULT_BADGE_BONUS).toBe(0);
+  });
+
+  it('adds the bonus of the options to a provider with a badge only', () => {
+    const base = scoreProvider(plain).score;
+
+    expect(scoreProvider({ ...plain, badge: true }, { badgeBonus: 0.03 }).score).toBeCloseTo(
+      base + 0.03,
+      5,
+    );
+    expect(scoreProvider({ ...plain, badge: false }, { badgeBonus: 0.03 }).score).toBe(base);
+    expect(scoreProvider({ ...plain, badge: null }, { badgeBonus: 0.03 }).score).toBe(base);
+  });
+
+  it('keeps the bonus small and the score at 1 at most', () => {
+    const base = scoreProvider(plain).score;
+
+    expect(scoreProvider({ ...plain, badge: true }, { badgeBonus: 5 }).score).toBeCloseTo(
+      base + MAX_BADGE_BONUS,
+      5,
+    );
+    expect(scoreProvider({ ...plain, badge: true }, { badgeBonus: -1 }).score).toBe(base);
+    expect(scoreProvider({ ...plain, badge: true }, { badgeBonus: Number.NaN }).score).toBe(base);
+    const perfect = { id: 'p', ratingAvg: 5, ratingCount: 1000, distance: 0 };
+    expect(
+      scoreProvider({ ...perfect, badge: true }, { badgeBonus: 0.05 }).score,
+    ).toBeLessThanOrEqual(1);
+  });
+
+  it('lets a small bonus break a tie but not beat a much better provider', () => {
+    const better = { id: 'b', ratingAvg: 4.9, ratingCount: 40, distance: 1 };
+    const ranked = rankProviders([{ ...plain, badge: true }, better], { badgeBonus: 0.05 });
+
+    expect(ranked.map(({ id }) => id)).toEqual(['b', 'a']);
   });
 });
