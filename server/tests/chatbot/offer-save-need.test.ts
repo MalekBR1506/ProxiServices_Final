@@ -177,3 +177,10 @@ describe('the prompts', () => {
     }
   });
 });
+
+describe('the id of the answer', () => {
+  it('is given to the app when the route saved the answer, and is null without one', async () => {
+    expect((await chatAnswer('c1', OFFER, [], 'm42').json()).messageId).toBe('m42');
+    expect((await chatAnswer('c1', OFFER).json()).messageId).toBeNull();
+  });
+});
