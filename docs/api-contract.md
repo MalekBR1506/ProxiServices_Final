@@ -1403,6 +1403,67 @@ count can be up to an hour old. No request body. Success: `200`.
 }
 ```
 
+## Places
+
+| Method | Path              | Who can call it               |
+| ------ | ----------------- | ----------------------------- |
+| `GET`  | `/api/geo/search` | Any logged-in user (any role) |
+
+### Search places
+
+`GET /api/geo/search?q=la%20marsa&language=fr` (send `Authorization: Bearer <token>`)
+
+The search of the map picker (the address of a booking, the zone of a provider): it finds places **in
+Tunisia** by their name. The server asks [Photon](https://photon.komoot.io) (OpenStreetMap data, no key)
+for the text, limited to a rectangle around Tunisia, and keeps only the places whose country is Tunisia.
+The search service is written behind one file (`server/lib/geo/places.ts`), so it can be replaced (Google
+Places...) without changing this route. Only the typed text is sent to it: nothing about the user.
+
+| Query      | Required | Rule                                                                              |
+| ---------- | -------- | --------------------------------------------------------------------------------- |
+| `q`        | yes      | 2 to 100 characters, after trimming. French, English or Arabic words              |
+| `language` | no       | `fr` (default), `en` or `ar`: the language of the names in the answer (see below) |
+
+Success: `200` with the best places first, at most 8 (an empty `results` list when nothing matches).
+`Cache-Control: private, max-age=300`.
+
+```json
+{
+  "results": [
+    {
+      "name": "La Marsa",
+      "label": "La Marsa, Tunis",
+      "latitude": 36.8790882,
+      "longitude": 10.327678,
+      "kind": "district"
+    }
+  ]
+}
+```
+
+| Field                   | Type   | Notes                                                                         |
+| ----------------------- | ------ | ----------------------------------------------------------------------------- |
+| `name`                  | string | The short title of the place                                                  |
+| `label`                 | string | The full line under it: the place, its street, district, town and governorate |
+| `latitude`, `longitude` | number | The position, in degrees                                                      |
+| `kind`                  | string | What it is (`house`, `street`, `locality`, `district`, `city`...), or `other` |
+
+The names are translated for French and English. For Arabic the service has no translation,
+so the names come in their local spelling (often Arabic in Tunisia). An Arabic text can be searched
+in any language.
+
+The same words are kept for 10 minutes on the server, so a second search does not call the service
+again. A user can search 30 times a minute.
+
+| Error                          | When                                                                                                  |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------- |
+| 400 `VALIDATION_ERROR`         | `q` is missing, shorter than 2 or longer than 100 characters, or `language` is not `fr`, `en` or `ar` |
+| 401 `UNAUTHENTICATED`          | No login                                                                                              |
+| 429 `RATE_LIMITED`             | More than 30 searches in a minute: wait the `Retry-After` seconds                                     |
+| 502 `PLACE_SEARCH_UNAVAILABLE` | The search service does not answer (nothing about it is shown)                                        |
+
+Show "© OpenStreetMap contributors" under the results (the licence of the data).
+
 ## Favourites
 
 | Method   | Path                           | Who can call it |
