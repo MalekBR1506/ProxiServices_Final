@@ -55,7 +55,6 @@ export type ProviderStrings = {
   noReviewsHint: string;
   // The paginated list of reviews.
   reviewSort: (sort: ReviewSort) => string;
-  moreReviews: string;
   reviewsLoading: string;
   reviewsError: string;
   // "4,7 out of 5" for screen readers, "5 stars" for a bar, and a review date.
@@ -173,7 +172,6 @@ export const providerStringsByLocale: Record<ProviderLocale, ProviderStrings> = 
     noReviewsHint: 'Les avis des clients apparaîtront ici après les premières interventions.',
     reviewSort: (sort) =>
       ({ recent: 'Plus récents', best: 'Meilleures notes', worst: 'Moins bonnes' })[sort],
-    moreReviews: 'Voir plus',
     reviewsLoading: 'Chargement des avis',
     reviewsError: 'Impossible de charger les avis.',
     ratingOutOf: (rating) => `${rating} sur 5`,
@@ -228,7 +226,6 @@ export const providerStringsByLocale: Record<ProviderLocale, ProviderStrings> = 
     noReviewsHint: 'Client reviews will appear here after the first jobs.',
     reviewSort: (sort) =>
       ({ recent: 'Newest', best: 'Highest rated', worst: 'Lowest rated' })[sort],
-    moreReviews: 'See more',
     reviewsLoading: 'Loading the reviews',
     reviewsError: 'The reviews could not be loaded.',
     ratingOutOf: (rating) => `${rating} out of 5`,
@@ -272,7 +269,6 @@ export const providerStringsByLocale: Record<ProviderLocale, ProviderStrings> = 
     noReviewsHint: 'ستظهر تقييمات العملاء هنا بعد الخدمات الأولى.',
     reviewSort: (sort) =>
       ({ recent: 'الأحدث', best: 'الأعلى تقييمًا', worst: 'الأقل تقييمًا' })[sort],
-    moreReviews: 'عرض المزيد',
     reviewsLoading: 'جارٍ تحميل التقييمات',
     reviewsError: 'تعذّر تحميل التقييمات.',
     ratingOutOf: (rating) => `${rating} من 5`,

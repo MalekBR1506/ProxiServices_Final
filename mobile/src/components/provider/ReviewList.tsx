@@ -1,36 +1,38 @@
 import { useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, Text, useWindowDimensions, View } from 'react-native';
 
 import { StarRating } from '@/components/reviews/StarRating';
 import { Button, Chip, LoadingState } from '@/components/ui';
+import type { ProviderReview } from '@/lib/providers';
 import { useTheme } from '@/lib/theme';
 
-import { REVIEW_SORTS, type ReviewSort } from './reviews';
+import { canSortReviews, REVIEW_SORTS, reviewCardWidth, type ReviewSort } from './reviews';
 import type { ProviderStrings } from './strings';
+import { useRailNudge } from './useRailNudge';
 import { useReviews } from './useReviews';
-
-const CARD_WIDTH = 280;
 
 type ReviewListProps = Readonly<{ providerId: string; strings: ProviderStrings }>;
 
 // The choice of the order, then the reviews in that order. Another order starts again from the first
-// page.
-export function ReviewList({ providerId, strings }: ReviewListProps) {
+// page. `count` is the number of reviews of the provider.
+export function ReviewList({ providerId, strings, count }: ReviewListProps & { count: number }) {
   const { spacing } = useTheme();
   const [sort, setSort] = useState<ReviewSort>('recent');
 
   return (
     <View style={{ gap: spacing.md }}>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
-        {REVIEW_SORTS.map((value) => (
-          <Chip
-            key={value}
-            label={strings.reviewSort(value)}
-            selected={sort === value}
-            onPress={() => setSort(value)}
-          />
-        ))}
-      </View>
+      {canSortReviews(count) ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
+          {REVIEW_SORTS.map((value) => (
+            <Chip
+              key={value}
+              label={strings.reviewSort(value)}
+              selected={sort === value}
+              onPress={() => setSort(value)}
+            />
+          ))}
+        </View>
+      ) : null}
       <ReviewRail key={sort} providerId={providerId} sort={sort} strings={strings} />
     </View>
   );
@@ -38,11 +40,15 @@ export function ReviewList({ providerId, strings }: ReviewListProps) {
 
 // The reviews as a rail of quote cards (docs/design/screens/05-provider-scrolled.png, "Ce
 // qu'en disent les voisins"): the comment in quotes, then the first name of the author and the date,
-// and the stars. The rail bleeds to the screen edges, and "Voir plus" under it adds the next page at its
-// end. The screen does not show it for a provider without any review (the rating summary says so).
+// and the stars. The rail bleeds to the screen edges, stops on each card, and loads the next page by
+// itself when its end comes. The screen does not show it for a provider without any review (the rating
+// summary says so).
 function ReviewRail({ providerId, sort, strings }: ReviewListProps & { sort: ReviewSort }) {
   const { colors, typography, spacing, radius } = useTheme();
+  const { width } = useWindowDimensions();
   const { reviews, loading, failed, hasMore, loadMore, retry } = useReviews(providerId, sort);
+  const { ref, cancel } = useRailNudge<ProviderReview>(reviews.length > 1);
+  const cardWidth = reviewCardWidth(width, spacing.page, spacing.md);
 
   const error = failed ? (
     <View accessibilityRole="alert" style={{ gap: spacing.sm }}>
@@ -58,57 +64,56 @@ function ReviewRail({ providerId, sort, strings }: ReviewListProps & { sort: Rev
     return error;
   }
 
-  const rail = (
-    <ScrollView
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      style={{ marginHorizontal: -spacing.page }}
-      contentContainerStyle={{ paddingHorizontal: spacing.page, gap: spacing.md }}
-    >
-      {reviews.map((review) => {
-        const date = strings.reviewDate(review.createdAt);
-        return (
-          <View
-            key={review.id}
-            accessible
-            accessibilityLabel={`${review.authorName}, ${strings.ratingOutOf(String(review.rating))}, ${date}. ${review.comment}`}
-            style={{
-              width: CARD_WIDTH,
-              gap: spacing.md,
-              padding: spacing.lg,
-              borderRadius: radius.quote,
-              backgroundColor: colors.surface,
-              justifyContent: 'space-between',
-            }}
-          >
-            <Text
-              style={[typography.quote, { color: colors.text }]}
-            >{`« ${review.comment} »`}</Text>
-            <View style={{ gap: spacing.xs }}>
-              <StarRating value={review.rating} compact />
-              <Text style={[typography.small, { color: colors.textMuted }]}>
-                {[review.authorName, date].filter(Boolean).join(' · ')}
-              </Text>
-            </View>
-          </View>
-        );
-      })}
-    </ScrollView>
-  );
+  const renderReview = ({ item: review }: { item: ProviderReview }) => {
+    const date = strings.reviewDate(review.createdAt);
+    return (
+      <View
+        accessible
+        accessibilityLabel={`${review.authorName}, ${strings.ratingOutOf(String(review.rating))}, ${date}. ${review.comment}`}
+        style={{
+          width: cardWidth,
+          gap: spacing.md,
+          padding: spacing.lg,
+          borderRadius: radius.quote,
+          backgroundColor: colors.surface,
+          justifyContent: 'space-between',
+        }}
+      >
+        <Text style={[typography.quote, { color: colors.text }]}>{`« ${review.comment} »`}</Text>
+        <View style={{ gap: spacing.xs }}>
+          <StarRating value={review.rating} compact />
+          <Text style={[typography.small, { color: colors.textMuted }]}>
+            {[review.authorName, date].filter(Boolean).join(' · ')}
+          </Text>
+        </View>
+      </View>
+    );
+  };
 
   return (
     <View style={{ gap: spacing.md }}>
-      {rail}
-      {error ??
-        (hasMore ? (
-          <Button
-            label={strings.moreReviews}
-            variant="ghost"
-            size="sm"
-            loading={loading}
-            onPress={loadMore}
-          />
-        ) : null)}
+      <FlatList
+        ref={ref}
+        horizontal
+        data={reviews}
+        keyExtractor={(review) => review.id}
+        renderItem={renderReview}
+        showsHorizontalScrollIndicator={false}
+        snapToInterval={cardWidth + spacing.md}
+        decelerationRate="fast"
+        onScrollBeginDrag={cancel}
+        onEndReachedThreshold={0.5}
+        onEndReached={hasMore && !loading && !failed ? loadMore : undefined}
+        ListFooterComponent={
+          hasMore && loading ? (
+            <ActivityIndicator color={colors.primary} accessibilityLabel={strings.reviewsLoading} />
+          ) : undefined
+        }
+        ListFooterComponentStyle={{ justifyContent: 'center' }}
+        style={{ marginHorizontal: -spacing.page }}
+        contentContainerStyle={{ paddingHorizontal: spacing.page, gap: spacing.md }}
+      />
+      {error}
     </View>
   );
 }
