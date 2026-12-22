@@ -93,10 +93,10 @@ export async function POST(request: Request) {
           quickReplies: [],
         }
       : answer;
-  await addMessage(conversationId, 'ASSISTANT', finalAnswer.reply);
+  const answerId = await addMessage(conversationId, 'ASSISTANT', finalAnswer.reply);
   // A model judged the message of the client: anything but ok is flagged for the admin. The keyword
   // fallback judges nothing (its safety is always ok), so it never flags. The app does not get `safety`:
   // it is for the server and the admin, not for the screen of the client.
   if (safety !== 'ok') await flagMessage(messageId, safety);
-  return chatAnswer(conversationId, finalAnswer, providers);
+  return chatAnswer(conversationId, finalAnswer, providers, answerId);
 }

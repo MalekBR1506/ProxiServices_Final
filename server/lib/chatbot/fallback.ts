@@ -663,6 +663,323 @@ function emergencyReply(danger: Danger, script: Script): string {
   return EMERGENCY[danger.kind][script] + (danger.hurt ? AMBULANCE[script] : '');
 }
 
+// ---------- The word of the client ----------
+
+// The keyword fallback can not reason about a word it does not know, so it asks for more details and
+// repeats the word of the client between quotes, as the client wrote it (same spelling and script). A
+// message with an insult is never quoted, and a message with no usable word gets the generic question.
+const FILLER_WORDS = new Set(
+  [
+    // French
+    'je',
+    'j',
+    'ai',
+    'jai',
+    'un',
+    'une',
+    'le',
+    'la',
+    'les',
+    'de',
+    'des',
+    'du',
+    'mon',
+    'ma',
+    'mes',
+    'ya',
+    'il',
+    'est',
+    'en',
+    'et',
+    'ou',
+    'pas',
+    'ne',
+    'qui',
+    'que',
+    'sur',
+    'dans',
+    'avec',
+    'sans',
+    'pour',
+    'probleme',
+    'panne',
+    'besoin',
+    'veux',
+    'voudrais',
+    'cherche',
+    'chez',
+    'moi',
+    'svp',
+    'merci',
+    // English
+    'i',
+    'have',
+    'a',
+    'an',
+    'the',
+    'my',
+    'is',
+    'are',
+    'it',
+    'of',
+    'in',
+    'on',
+    'with',
+    'problem',
+    'need',
+    'want',
+    'please',
+    'thanks',
+    'there',
+    // Arabic and derja
+    'عندي',
+    'عندك',
+    'مشكل',
+    'مشكلة',
+    'في',
+    'فل',
+    'ال',
+    'من',
+    'على',
+    'ما',
+    'فما',
+    'فماش',
+    'نحب',
+    'نحبش',
+    'برشا',
+    'شوية',
+    'ياسر',
+    '3andi',
+    '3andek',
+    '3andna',
+    'mochkla',
+    'mochkel',
+    'famma',
+    'fama',
+    'ma',
+    'fel',
+    'fl',
+    'fil',
+    'fi',
+    'mel',
+    'ml',
+    'w',
+    'wala',
+    'n7eb',
+    'nheb',
+    'barcha',
+    'chwaya',
+    'yesser',
+    'chnowa',
+    'chnia',
+    'aman',
+    'brabi',
+  ].map(normalizeText),
+);
+
+// Words that are never repeated back, even between quotes (the bot does not repeat an insult).
+const INSULT_WORDS = new Set(
+  [
+    '7mar',
+    'hmar',
+    'kelb',
+    'kalb',
+    'zebi',
+    'zeby',
+    'nik',
+    'nikmok',
+    'a7mak',
+    'ahmak',
+    'ghaby',
+    'gaby',
+    'khra',
+    'ta7an',
+    'mou9ef',
+    'merde',
+    'connard',
+    'connasse',
+    'con',
+    'idiot',
+    'imbecile',
+    'debile',
+    'salaud',
+    'putain',
+    'pute',
+    'enculé',
+    'stupid',
+    'fuck',
+    'shit',
+    'bastard',
+    'asshole',
+    'dumb',
+    'moron',
+    'حمار',
+    'كلب',
+    'غبي',
+    'احمق',
+    'زبي',
+    'نيك',
+    'خرا',
+    'منيوك',
+    'قحبة',
+    'ملعون',
+  ].map(normalizeText),
+);
+
+const MAX_QUOTED_LENGTH = 24;
+
+// The words before the thing the client talks about ("fl zorbouta", "avec mon Bidule", "with my gizmo"),
+// and the small words that can come between them and the thing. The bot only repeats a word that comes
+// right after such a marker: it never guesses which word of a sentence matters.
+const MARKER_WORDS = new Set(
+  [
+    'fl',
+    'fel',
+    'fil',
+    'fi',
+    'mel',
+    'ml',
+    'bel',
+    'b',
+    '3la',
+    '3al',
+    'avec',
+    'sur',
+    'sous',
+    'dans',
+    'pour',
+    'with',
+    'on',
+    'in',
+    'for',
+    'about',
+    'with',
+    'في',
+    'فل',
+    'مع',
+    'على',
+    'من',
+  ].map(normalizeText),
+);
+const SMALL_WORDS = new Set(
+  [
+    'mon',
+    'ma',
+    'mes',
+    'le',
+    'la',
+    'les',
+    'l',
+    'un',
+    'une',
+    'my',
+    'the',
+    'a',
+    'an',
+    'el',
+    'al',
+    'mta3',
+    'mtaa',
+    'متاع',
+    'ال',
+  ].map(normalizeText),
+);
+// Places and words that are too general to be the object ("fl dar" is the whole house, not a thing).
+const GENERAL_WORDS = new Set(
+  [
+    'dar',
+    'bit',
+    'maison',
+    'house',
+    'home',
+    'appartement',
+    'flat',
+    'الدار',
+    'دار',
+    'بيت',
+    'البيت',
+    'لافابو',
+    'help',
+    'aide',
+    'مساعدة',
+  ].map(normalizeText),
+);
+
+// Is there an insult or a vulgar word in this text? Such a word is never repeated or saved.
+export function hasInsult(text: string): boolean {
+  return text
+    .split(/[\s,;:!?.()«»"“”'’]+/u)
+    .some((token) => token !== '' && INSULT_WORDS.has(normalizeText(token)));
+}
+
+// The word to repeat, in the spelling of the client, or null. It is the word right after a marker word
+// ("fl", "avec", "with"...), in a short message, and never when an insult is in the message.
+export function clientWord(message: string): string | null {
+  const raw = message.split(/[\s,;:!?.()«»"“”'’]+/u).filter(Boolean);
+  if (raw.length === 0 || raw.length > 8) return null;
+  if (raw.some((token) => INSULT_WORDS.has(normalizeText(token)))) return null;
+
+  for (let index = 0; index < raw.length; index += 1) {
+    if (!MARKER_WORDS.has(normalizeText(raw[index]))) continue;
+    let next = index + 1;
+    while (next < raw.length && SMALL_WORDS.has(normalizeText(raw[next]))) next += 1;
+    const word = raw[next];
+    if (word === undefined) continue;
+    const normalized = normalizeText(word);
+    if (
+      normalized.length >= 3 &&
+      !/^\d+$/.test(normalized) &&
+      !FILLER_WORDS.has(normalized) &&
+      !GENERAL_WORDS.has(normalized) &&
+      !MARKER_WORDS.has(normalized) &&
+      word.length <= MAX_QUOTED_LENGTH
+    ) {
+      return word;
+    }
+  }
+  return null;
+}
+
+const ASK_WORD: Record<Script, (word: string) => string> = {
+  fr: (word) => `Quand vous dites « ${word} », c’est plutôt côté eau ou côté électricité ?`,
+  en: (word) => `When you say "${word}", is it more about water or about electricity?`,
+  ar: (word) => `عندما تقول "${word}"، هل تقصد الماء أم الكهرباء؟`,
+  derjaAr: (word) => `تقول "${word}"، يعني فل ماء ولا فل ضو ؟`,
+  derjaLatin: (word) => `Tqoul "${word}", y3ni fel mee wala fel dhaw ?`,
+};
+
+// No trade fits and the client already tried twice: say so, with the word of the client, and offer to save
+// the request ("Enregistrer ma demande" in the app, POST /api/needs). The derja sentences are to be
+// checked by Malek.
+const OFFER_NEED: Record<Script, (word: string) => string> = {
+  fr: (word) =>
+    `Je n’ai pas encore de professionnel pour « ${word} ». Voulez-vous enregistrer votre demande ? L’équipe la verra.`,
+  en: (word) =>
+    `I do not have a professional for "${word}" yet. Do you want to save your request? The team will see it.`,
+  ar: (word) => `ليس لدي حاليا مختص في "${word}". هل تريد حفظ طلبك؟ سيراه الفريق.`,
+  derjaAr: (word) => `فهمتك، توا ما عندناش حد يخدم "${word}". تحب نسجّلو طلبك؟ الفريق باش يشوفو.`,
+  derjaLatin: (word) =>
+    `Fhemtek, tawa ma 3andnech 7ad ye5dem "${word}". T7eb nsajlou talabek ? L'équipe bech tchoufou.`,
+};
+
+// The word to save, or null when the fallback should still ask: the previous message had a word of the
+// client (so it was asked about it), and this message has another one or says it again.
+function offeredWord(
+  message: string,
+  word: string | null,
+  previousUserMessage: string | undefined,
+): string | null {
+  if (previousUserMessage === undefined || isGreeting(message) || isGreeting(previousUserMessage)) {
+    return null;
+  }
+  if (findCategory(previousUserMessage) !== null) return null;
+  const previousWord = clientWord(previousUserMessage);
+  if (previousWord === null) return null;
+  if (word !== null) return word;
+  const words = normalizeText(message).split(' ');
+  return !hasInsult(message) && words.includes(normalizeText(previousWord)) ? previousWord : null;
+}
+
 // The fallback reply to the (already masked) message of the client. It never fails and never calls
 // anything: the same message always gets the same reply.
 export function keywordFallback(message: string, previousUserMessage?: string): ChatReply {
@@ -699,8 +1016,29 @@ export function keywordFallback(message: string, previousUserMessage?: string): 
     };
   }
 
+  // No trade found: ask for more details, with the word of the client when there is a safe one.
+  const word = isGreeting(message) ? null : clientWord(message);
+
+  // The client was already asked about an unknown word and writes again with an unknown word (or says the
+  // same word again): do not ask a third time, offer to save the request with the word of the client.
+  // A place ("Fl koujina") after a vague message is not that case: it asks for details again.
+  const offered = offeredWord(message, word, previousUserMessage);
+  if (offered !== null) {
+    return {
+      reply: OFFER_NEED[script](offered),
+      category: null,
+      urgency: 'normal',
+      action: 'offer_save_need',
+      language,
+      safety: 'ok',
+      quickReplies: [],
+      summary: null,
+      need: offered,
+    };
+  }
+
   return {
-    reply: ASK_MORE[script],
+    reply: word ? ASK_WORD[script](word) : ASK_MORE[script],
     category: null,
     urgency: 'normal',
     action: 'ask_more',
