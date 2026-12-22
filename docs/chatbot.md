@@ -115,13 +115,13 @@ app  ──message──▶  server (POST /api/chat, planned)  ──▶  Gemini
 
 **Actions**
 
-| `action`            | When                                                            | What the app does                                       |
-| ------------------- | --------------------------------------------------------------- | ------------------------------------------------------- |
-| `ask_more`          | The problem is too vague to choose a category                   | Shows the reply, waits for the next message             |
-| `suggest_providers` | The category is clear                                           | Shows the reply and the providers found by the search   |
-| `open_booking`      | The client clearly wants to book now                            | Shows a button that opens the booking screen, prefilled |
-| `offer_save_need`   | No trade fits (see "Offer to save a need")                      | Shows the reply and a button "Enregistrer ma demande"   |
-| `answer`            | A question about the app or booking, an emergency, or off-topic | Shows the reply only                                    |
+| `action`            | When                                                            | What the app does                                                                                |
+| ------------------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `ask_more`          | The problem is too vague to choose a category                   | Shows the reply, waits for the next message                                                      |
+| `suggest_providers` | The category is clear                                           | Shows the reply and the providers found by the search                                            |
+| `open_booking`      | The client clearly wants to book now                            | Shows a button that opens the booking screen for `providerId`, with the category and the summary |
+| `offer_save_need`   | No trade fits (see "Offer to save a need")                      | Shows the reply and a button "Enregistrer ma demande"                                            |
+| `answer`            | A question about the app or booking, an emergency, or off-topic | Shows the reply only                                                                             |
 
 Consistency rules, checked by zod after the structure: `suggest_providers` and `open_booking` need a
 `category`; `ask_more` has `category: null`; `offer_save_need` has `category: null` and a `need`.
@@ -130,6 +130,8 @@ Consistency rules, checked by zod after the structure: `suggest_providers` and `
 a provider: `category: null`, `urgency: "urgent"`, `action: "answer"`, and the reply tells the client
 to get to safety first and to call the Protection Civile (198). For urgent damage a provider can fix
 (a water leak), the category is set and the providers are suggested.
+
+**`open_booking` and `providerId`.** The route runs the same search for `open_booking` and sends the id of the first result as `providerId` (the app has no list to choose from). `providers` stays empty. If the search finds nobody, the action becomes `answer` with the no-provider text, like `suggest_providers`.
 
 **Suggested providers** (`server/lib/chatbot/suggestions.ts`). With `action: "suggest_providers"` and a
 category, the route calls `searchProviders` (`server/lib/search/query.ts`, Rania's search) with the

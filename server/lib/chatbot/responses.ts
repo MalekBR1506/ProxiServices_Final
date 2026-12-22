@@ -15,7 +15,10 @@ export function conversationNotFound(): Response {
 // suggest_providers and open_booking have one: whatever else a model sent is dropped. `providers` is
 // always a list, and only suggest_providers has some (the top 3 of the search). `need` is always there,
 // and only offer_save_need has one: the client's own words, for POST /api/needs. `messageId` is the id of
-// the saved answer (the app sends it to POST /api/chat/flags to flag the answer).
+// the saved answer (the app sends it to POST /api/chat/flags to flag the answer). `providerId` is always
+// there, and only open_booking has one: the best provider of the category (the first of the search), which
+// the app opens the booking screen for, with the category and the summary. It never has one without a
+// provider: when the search finds nobody the route turns open_booking into a plain answer.
 export function chatAnswer(
   conversationId: string,
   answer: ChatReply,
@@ -38,6 +41,7 @@ export function chatAnswer(
       summary: hasProblem ? (answer.summary ?? null) : null,
       providers: action === 'suggest_providers' ? providers : [],
       need: action === 'offer_save_need' ? (answer.need ?? null) : null,
+      providerId: action === 'open_booking' ? (providers[0]?.id ?? null) : null,
     },
     200,
   );
