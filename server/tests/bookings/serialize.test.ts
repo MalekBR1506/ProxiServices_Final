@@ -14,6 +14,7 @@ const row: BookingRow = {
   acceptedAt: new Date('2026-12-02T08:43:00.000Z'),
   startedAt: null,
   completedAt: null,
+  finalPriceMillimes: null,
   client: { id: 'cm4us0001', name: 'Leila Karoui', phone: '+21620000001' },
   provider: {
     id: 'cm4pp0001',
@@ -44,6 +45,7 @@ describe('serializeBooking', () => {
       acceptedAt: '2026-12-02T08:43:00.000Z',
       startedAt: null,
       completedAt: null,
+      finalPriceMillimes: null,
       client: { id: 'cm4us0001', name: 'Leila Karoui', phone: '+21620000001' },
       provider: {
         id: 'cm4pp0001',

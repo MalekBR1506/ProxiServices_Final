@@ -166,8 +166,13 @@ function patch(token: string | undefined, id: string, body: unknown): Promise<Re
   );
 }
 
+// Completing a job needs the price the provider was paid.
 const as = async (userId: string, role: Role, status: unknown, id = 'booking-1') =>
-  patch(await signToken({ userId, role }), id, { status });
+  patch(
+    await signToken({ userId, role }),
+    id,
+    status === 'COMPLETED' ? { status, finalPriceMillimes: 45000 } : { status },
+  );
 const asClient = (status: unknown) => as('client-1', 'CLIENT', status);
 const asProvider = (status: unknown) => as('provider-user-1', 'PROVIDER', status);
 
@@ -603,5 +608,73 @@ describe('PATCH /api/bookings/[id]/status: the phone of the client', () => {
     const response = await asProvider(to);
 
     expect((await response.json()).booking.client.phone).toBe(phone);
+  });
+});
+
+describe('PATCH /api/bookings/[id]/status: the final price of a completed job', () => {
+  const complete = async (body: Record<string, unknown>) =>
+    patch(await signToken({ userId: 'provider-user-1', role: 'PROVIDER' }), 'booking-1', body);
+
+  it('needs it to complete a job: 400 on fields.finalPriceMillimes, and nothing changes', async () => {
+    db.bookings = [booking('IN_PROGRESS', { scheduledAt: NOW })];
+
+    const response = await complete({ status: 'COMPLETED' });
+
+    expect(response.status).toBe(400);
+    expect((await response.json()).error.fields.finalPriceMillimes).toBeDefined();
+    expect(db.bookings[0].status).toBe('IN_PROGRESS');
+  });
+
+  it('stores it with the completion and sends it back', async () => {
+    db.bookings = [booking('IN_PROGRESS', { scheduledAt: NOW })];
+
+    const response = await complete({ status: 'COMPLETED', finalPriceMillimes: 45000 });
+
+    expect(response.status).toBe(200);
+    expect((await response.json()).booking.finalPriceMillimes).toBe(45000);
+    expect(db.bookings[0].finalPriceMillimes).toBe(45000);
+  });
+
+  it.each([0, -5, 1.5, 100_000_001, '45000', null])('refuses the price %j', async (price) => {
+    db.bookings = [booking('IN_PROGRESS', { scheduledAt: NOW })];
+
+    const response = await complete({ status: 'COMPLETED', finalPriceMillimes: price });
+
+    expect(response.status).toBe(400);
+    expect((await response.json()).error.fields.finalPriceMillimes).toBeDefined();
+    expect(db.bookings[0].status).toBe('IN_PROGRESS');
+  });
+
+  it('refuses a price with another status', async () => {
+    db.bookings = [booking('PENDING')];
+
+    const response = await complete({ status: 'ACCEPTED', finalPriceMillimes: 45000 });
+
+    expect(response.status).toBe(400);
+    expect((await response.json()).error.fields.finalPriceMillimes).toBe(
+      'Only when the status is COMPLETED',
+    );
+  });
+
+  it('keeps the order of the answers: a client asking for COMPLETED gets 403, not 400', async () => {
+    db.bookings = [booking('IN_PROGRESS', { scheduledAt: NOW })];
+
+    const response = await patch(
+      await signToken({ userId: 'client-1', role: 'CLIENT' }),
+      'booking-1',
+      {
+        status: 'COMPLETED',
+      },
+    );
+
+    expect(response.status).toBe(403);
+  });
+
+  it('keeps the order of the answers: a wrong lifecycle is 409 even without a price', async () => {
+    db.bookings = [booking('PENDING')];
+
+    const response = await complete({ status: 'COMPLETED' });
+
+    expect(response.status).toBe(409);
   });
 });
