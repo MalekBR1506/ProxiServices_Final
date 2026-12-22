@@ -71,8 +71,14 @@ jobs:
           cache: npm
           cache-dependency-path: server/package-lock.json
       - run: npm ci
+      # Explicit, so the typed client is always there even if a postinstall script is skipped.
+      - run: npx prisma generate
       - run: npm run lint
       - run: npm run typecheck
+      # The MariaDB container starts with its own default collation. Our tables are utf8mb4_unicode_ci
+      # (see the migrations); give the database the same default as the local XAMPP database.
+      - name: Use utf8mb4_unicode_ci in the test database
+        run: echo 'ALTER DATABASE proxiservice_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;' | npx prisma db execute --stdin
       - name: Apply Prisma migrations
         if: ${{ hashFiles('server/prisma/**') != '' }}
         run: npx prisma migrate deploy
@@ -100,7 +106,16 @@ jobs:
       - run: npx expo lint
       - run: npx tsc --noEmit
       - run: npm test -- --passWithNoTests
-      - run: npx expo-doctor
+      # Every expo-doctor check blocks the job, except the SDK version check: a new Expo patch release
+      # alone must not turn develop red. Updates go in their own PR, after a test on a phone.
+      - name: expo-doctor (without the SDK version check)
+        run: npx expo-doctor
+        env:
+          EXPO_DOCTOR_SKIP_DEPENDENCY_VERSION_CHECK: '1'
+      # Information only: shows the packages that have a newer version for this Expo SDK.
+      - name: Expo updates available (non-blocking)
+        run: npx expo install --check
+        continue-on-error: true
 
   # Always runs: catches AI co-author lines from cloud agents or a laptop where the hook did not run.
   no-ai-coauthors:

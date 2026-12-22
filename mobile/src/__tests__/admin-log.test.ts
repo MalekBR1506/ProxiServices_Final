@@ -2,7 +2,7 @@ import {
   appendItems,
   describeAction,
   hasMore,
-  loadErrorMessage,
+  historyErrorMessage,
   logPath,
   relativeDate,
   targetLabel,
@@ -155,12 +155,15 @@ describe('paging', () => {
   });
 });
 
-describe('loadErrorMessage', () => {
-  it('speaks about the connection when the server could not be reached', () => {
-    expect(loadErrorMessage('NETWORK_ERROR')).toMatch(/joindre le serveur/);
+describe('historyErrorMessage', () => {
+  it('has its own sentence when the admin may not see the history', () => {
+    expect(historyErrorMessage('FORBIDDEN')).toMatch(/pas accès à cet historique/);
   });
 
-  it('has a generic French message for any other code', () => {
-    expect(loadErrorMessage('INTERNAL_ERROR')).toMatch(/n'a pas pu être chargé/);
-  });
+  it.each(['NETWORK_ERROR', 'NO_API_URL', 'INTERNAL_ERROR', ''])(
+    'leaves %j to the shared error messages',
+    (code) => {
+      expect(historyErrorMessage(code)).toBeUndefined();
+    },
+  );
 });
