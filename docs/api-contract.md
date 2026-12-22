@@ -1389,6 +1389,111 @@ is saved or any model is called: a refused message is not stored and costs nothi
 refused with `400` does not count. The counter is per user; it is kept in the memory of the server (see
 [chatbot.md](chatbot.md#privacy-and-limits)).
 
+## Chat flags
+
+A user can say that one answer of the chatbot is wrong (M20). It is not the same as `ChatMessage.flag`,
+which the model sets by itself on a message of the client (see [chatbot.md](chatbot.md#safety)). Every
+answer of these routes is `Cache-Control: no-store`.
+
+### Flag an answer
+
+`POST /api/chat/flags` (any logged-in user)
+
+| Field       | Type   | Required | Rule                                                                    |
+| ----------- | ------ | -------- | ----------------------------------------------------------------------- |
+| `messageId` | string | one of   | The id of the answer (a message of the role `ASSISTANT`), 1 to 64 chars |
+| `answer`    | string | the two  | The text of the answer, 1 to 5000 characters, when the app has no id    |
+| `reason`    | string | yes      | `WRONG_TRADE`, `WRONG_LANGUAGE`, `RUDE` or `OTHER`                      |
+| `comment`   | string | no       | At most 300 characters; a comment of only spaces counts as none         |
+
+Send **exactly one** of `messageId` and `answer`. With `answer`, the server takes the newest answer with that
+text in the conversations of the caller that the caller has not flagged yet. Any other field is ignored.
+
+```json
+{
+  "messageId": "cmxa7cnlr0001moercod3ldxi",
+  "reason": "WRONG_TRADE",
+  "comment": "C'est un électricien"
+}
+```
+
+Success: `201`.
+
+```json
+{
+  "flag": {
+    "id": "cmxf1ag00001moer",
+    "messageId": "cmxa7cnlr0001moercod3ldxi",
+    "reason": "WRONG_TRADE",
+    "comment": "C'est un électricien",
+    "status": "OPEN",
+    "createdAt": "2026-12-23T10:00:00.000Z"
+  }
+}
+```
+
+| Error                  | When                                                                                             |
+| ---------------------- | ------------------------------------------------------------------------------------------------ |
+| 400 `VALIDATION_ERROR` | Neither or both of `messageId` and `answer`, a bad `reason`, a `comment` over 300 characters     |
+| 401 `UNAUTHENTICATED`  | No token, or an invalid or expired token                                                         |
+| 404 `NOT_FOUND`        | The answer does not exist, is not in a conversation of the caller, or is a message of the client |
+| 409 `ALREADY_FLAGGED`  | The caller already flagged this answer (one flag for each user and each answer)                  |
+
+### List the flags (admin)
+
+`GET /api/admin/chat-flags?reason=&status=&page=&limit=` (admin only). Newest first. `reason` is
+`WRONG_TRADE`, `WRONG_LANGUAGE`, `RUDE` or `OTHER`; `status` is `OPEN` or `REVIEWED`; `page` starts at 1 and
+`limit` is 1 to 50 (default 20). Success: `200`.
+
+```json
+{
+  "items": [
+    {
+      "id": "cmxf1ag00001moer",
+      "reason": "WRONG_TRADE",
+      "comment": "C'est un électricien",
+      "status": "OPEN",
+      "adminNote": null,
+      "reviewedAt": null,
+      "createdAt": "2026-12-23T10:00:00.000Z",
+      "user": { "id": "cmxu0001", "name": "Leila Karoui" },
+      "message": {
+        "id": "cmxa7cnlr0001moercod3ldxi",
+        "conversationId": "cmxa7cnlr0000moercod3ldxi",
+        "answer": "Voici des plombiers près de chez vous.",
+        "question": "Ma prise ne marche plus"
+      }
+    }
+  ],
+  "page": 1,
+  "limit": 20,
+  "total": 1,
+  "counts": { "OPEN": 1, "REVIEWED": 0 }
+}
+```
+
+`question` is the message of the client just before the answer (`null` if it can not be found). `counts` is
+the number of flags in each status for the `reason` asked (all reasons without one), whatever the `status`
+filter. The user is only `{ id, name }`: never the email or the phone.
+
+### Review a flag (admin)
+
+`PATCH /api/admin/chat-flags/{id}` (admin only). Body `{ "status": "REVIEWED", "adminNote"? }`. `adminNote`
+is optional (up to 500 characters) and is kept on the flag and in the admin log. Success: `200` with
+`{ "flag": <item as above> }`, with `reviewedAt` set.
+
+**Every review is logged.** In the same database transaction, the server writes one row of the admin log:
+`action` `CHAT_FLAG_REVIEWED`, `targetType` `CHAT_MESSAGE`, `targetId` the id of the flagged answer, and a
+`note` `OPEN -> REVIEWED` followed by `: ` and the note of the admin when there is one. The change is one
+conditional update, so two admins at the same moment can not both win.
+
+| Error                    | When                                                           |
+| ------------------------ | -------------------------------------------------------------- |
+| 400 `VALIDATION_ERROR`   | `status` is missing or not `REVIEWED`, `adminNote` is too long |
+| 404 `NOT_FOUND`          | There is no flag with this id                                  |
+| 409 `INVALID_TRANSITION` | The flag is already `REVIEWED`                                 |
+| 500 `INTERNAL_ERROR`     | The change or its log row failed: nothing was changed          |
+
 ## Reports
 
 The client and the provider of a booking can report a problem about it (somebody who did not come,
