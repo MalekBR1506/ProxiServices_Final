@@ -4,14 +4,14 @@ import { readJsonObject } from '@/lib/auth/request';
 import { authJson } from '@/lib/auth/responses';
 import { prisma } from '@/lib/prisma';
 import { rateLimit } from '@/lib/rate-limit';
-import { normalizeNeed } from '@/lib/unmet-needs/normalize';
+import { needKeyword } from '@/lib/unmet-needs/normalize';
 import { createNeedSchema } from '@/lib/validation/needs';
 
 // 10 needs per hour and per client: enough for a real person, too few to fill the table.
 export const NEEDS_LIMIT = { limit: 10, windowMs: 60 * 60 * 1000 } as const;
 
 // POST /api/needs (client only): "I looked for X and found nothing". Answers 201 { need }. The text is kept
-// as the client wrote it; the normalized word groups the same need for the admin. See docs/api-contract.md,
+// as the client wrote it; the keyword groups the same need for the admin. See docs/api-contract.md,
 // "Unmet needs".
 export async function POST(request: Request) {
   const auth = await requireRole(request, 'CLIENT');
@@ -32,8 +32,8 @@ export async function POST(request: Request) {
   const parsed = createNeedSchema.safeParse(read.body);
   if (!parsed.success) return validationError(parsed.error);
 
-  const normalizedWord = normalizeNeed(parsed.data.text);
-  if (normalizedWord === '') {
+  const keyword = needKeyword(parsed.data.text, parsed.data.keyword);
+  if (keyword === '') {
     return validationErrorResponse({ text: 'Must contain letters' });
   }
 
@@ -41,10 +41,17 @@ export async function POST(request: Request) {
     data: {
       clientId: auth.user.id,
       text: parsed.data.text,
-      normalizedWord,
+      keyword,
       governorate: parsed.data.governorate ?? null,
     },
-    select: { id: true, text: true, governorate: true, status: true, createdAt: true },
+    select: {
+      id: true,
+      text: true,
+      keyword: true,
+      governorate: true,
+      status: true,
+      createdAt: true,
+    },
   });
   return authJson({ need }, 201);
 }

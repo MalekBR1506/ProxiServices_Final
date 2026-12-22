@@ -1,8 +1,9 @@
 import type { Prisma } from '@/app/generated/prisma/client';
 import { findCategory, normalizeText } from '@/lib/chatbot/categories';
+import { normalizeNeed } from '@/lib/unmet-needs/normalize';
 
 // When an admin creates a trade (an accepted trade request), the open needs that ask for it are COVERED.
-// A need matches the trade when its normalized text
+// A need matches the trade when its keyword (or its normalized text)
 //  - is the name of the trade (French, Arabic or English) or its slug, or contains one of them as whole
 //    words ("je cherche un jardinier" is not the name "jardinage", but "carrelage salle de bain" holds
 //    "carrelage"), or
@@ -27,10 +28,13 @@ export async function coverNeeds(
 ): Promise<number> {
   const open = await tx.unmetNeed.findMany({
     where: { status: 'OPEN' },
-    select: { id: true, normalizedWord: true },
+    select: { id: true, keyword: true, text: true },
   });
   const ids = open
-    .filter((need) => needMatchesTrade(need.normalizedWord, trade))
+    .filter(
+      (need) =>
+        needMatchesTrade(need.keyword, trade) || needMatchesTrade(normalizeNeed(need.text), trade),
+    )
     .map((need) => need.id);
   if (ids.length === 0) return 0;
   const { count } = await tx.unmetNeed.updateMany({
