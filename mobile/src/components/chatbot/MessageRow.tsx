@@ -2,7 +2,7 @@ import { View } from 'react-native';
 
 import { MessageBubble } from '@/components/chatbot/MessageBubble';
 import { ProviderSuggestions } from '@/components/chatbot/ProviderSuggestions';
-import type { ChatMessage } from '@/lib/chat';
+import type { ChatMessage } from '@/lib/chatbot';
 import { providersToShow } from '@/lib/chat-format';
 
 // One row of the list: the bubble and, under an assistant bubble that suggests providers, its cards.

@@ -1,199 +1,207 @@
-import { api } from '@/lib/api';
 import {
-  CHAT_TIMEOUT_MS,
-  MAX_MESSAGE_LENGTH,
-  assistantMessage,
-  cleanMessage,
-  collapseProgress,
-  conversationAfterError,
-  NEAR_BOTTOM_PX,
-  isNearBottom,
+  appendMessages,
+  bubbleAccessibilityLabel,
+  canOpenChat,
+  CHAT_POLL_MS,
+  createPoller,
+  hasUnreadFrom,
+  messageAccessibilityLabel,
   isRtlText,
-  quickRepliesToShow,
-  sendChatMessage,
-  userMessage,
-  type ChatAnswer,
+  MESSAGE_MAX,
+  messagesPath,
+  readMessagesPath,
+  messageTime,
+  messageToSend,
+  partnerName,
+  readOnlyText,
+  type ChatBooking,
+  type ChatMessage,
 } from '@/lib/chat';
 
-const ANSWER: ChatAnswer = {
-  conversationId: 'conv-1',
-  reply: 'Fhemtek. Hethom plombiers 9rab lik.',
-  category: 'plumbing',
-  urgency: 'normal',
-  action: 'suggest_providers',
-  language: 'derja',
-  quickReplies: [],
-  summary: null,
-  providers: [],
+const booking: ChatBooking = {
+  id: 'b1',
+  status: 'ACCEPTED',
+  client: { name: 'Leila Karoui' },
+  provider: { name: 'Sami Trabelsi' },
 };
 
-describe('cleanMessage', () => {
-  it('removes the spaces around the text', () => {
-    expect(cleanMessage('  fuite fel robinet \n')).toBe('fuite fel robinet');
-  });
+const message = (id: string): ChatMessage => ({
+  id,
+  senderId: 'u1',
+  text: `Texte ${id}`,
+  createdAt: new Date(2026, 11, 18, 9, 5).toISOString(),
+  readAt: null,
+});
 
-  it.each(['', '   ', '\n\t'])('is null for nothing to send (%j)', (text) => {
-    expect(cleanMessage(text)).toBeNull();
-  });
+// "Now": 18 December 2026, 14:00 on the phone.
+const NOW = new Date(2026, 11, 18, 14, 0);
 
-  it('keeps at most the 1000 characters the server accepts', () => {
-    const long = 'a'.repeat(MAX_MESSAGE_LENGTH + 50);
-    expect(cleanMessage(long)).toHaveLength(MAX_MESSAGE_LENGTH);
+describe('paths and names', () => {
+  it('builds the path of the messages', () => {
+    expect(messagesPath('a/b')).toBe('/api/bookings/a%2Fb/messages');
+  });
+  it('shows the other person', () => {
+    expect(partnerName(booking, 'CLIENT')).toBe('Sami Trabelsi');
+    expect(partnerName(booking, 'PROVIDER')).toBe('Leila Karoui');
   });
 });
 
-describe('sendChatMessage', () => {
-  const post = jest.spyOn(api, 'post');
-
-  beforeEach(() => {
-    post.mockReset();
-    post.mockResolvedValue(ANSWER);
+describe('messageToSend', () => {
+  it('trims the text', () => {
+    expect(messageToSend('  Bonjour \n')).toBe('Bonjour');
   });
-
-  it('starts a conversation: no conversationId in the body', async () => {
-    await expect(sendChatMessage('bonjour', null)).resolves.toBe(ANSWER);
-    expect(post).toHaveBeenCalledWith(
-      '/api/chat',
-      { message: 'bonjour' },
-      { signal: undefined, timeoutMs: CHAT_TIMEOUT_MS },
-    );
-    expect(post.mock.calls[0][1]).not.toHaveProperty('conversationId');
-  });
-
-  it('continues a conversation: sends its id with the message', async () => {
-    await sendChatMessage('depuis hier', 'conv-1');
-    expect(post).toHaveBeenCalledWith(
-      '/api/chat',
-      { message: 'depuis hier', conversationId: 'conv-1' },
-      { signal: undefined, timeoutMs: CHAT_TIMEOUT_MS },
-    );
-  });
-
-  it('waits 25 seconds for the assistant, longer than the 15 seconds of the other calls', () => {
-    expect(CHAT_TIMEOUT_MS).toBe(25_000);
+  it('refuses nothing, spaces and a text that is too long', () => {
+    expect(messageToSend('')).toBeNull();
+    expect(messageToSend('   ')).toBeNull();
+    expect(messageToSend('a'.repeat(MESSAGE_MAX + 1))).toBeNull();
+    expect(messageToSend('a'.repeat(MESSAGE_MAX))).not.toBeNull();
   });
 });
 
-describe('the bubbles', () => {
-  it('a user bubble is the text of the user', () => {
-    expect(userMessage('m1', 'bonjour')).toEqual({ id: 'm1', role: 'user', text: 'bonjour' });
-  });
-
-  it('an assistant bubble shows the reply and keeps the whole answer, even with a null summary', () => {
-    const bubble = assistantMessage('m2', ANSWER);
-    expect(bubble.role).toBe('assistant');
-    expect(bubble.text).toBe(ANSWER.reply);
-    expect(bubble.answer?.summary).toBeNull();
+describe('readOnlyText', () => {
+  it.each([
+    ['PENDING', 'acceptée'],
+    ['DECLINED', 'refusée'],
+    ['CANCELLED', 'annulée'],
+    ['COMPLETED', 'terminée'],
+    ['ACCEPTED', 'lecture seule'],
+  ] as const)('%s says %s', (status, word) => {
+    expect(readOnlyText(status)).toContain(word);
   });
 });
 
-describe('conversationAfterError', () => {
-  it('forgets a conversation that the server does not know (404)', () => {
-    expect(conversationAfterError('NOT_FOUND', 'conv-1')).toBeNull();
+describe('isRtlText', () => {
+  it.each(['مرحبا', '  123 مرحبا', 'نجي غدوة at 9', '🙂 سلام'])('%s is right to left', (text) => {
+    expect(isRtlText(text)).toBe(true);
   });
-
-  it.each(['NETWORK_ERROR', 'RATE_LIMITED', 'INTERNAL_ERROR'])(
-    'keeps the conversation after %s',
-    (code) => {
-      expect(conversationAfterError(code, 'conv-1')).toBe('conv-1');
+  it.each(['Bonjour', 'Étage 2, مرحبا', 'n7eb plombier', '123', '🙂', ''])(
+    '%s is left to right',
+    (text) => {
+      expect(isRtlText(text)).toBe(false);
     },
   );
 });
 
-describe('isRtlText', () => {
-  it.each([
-    ['عسلامة', true],
-    ['لافابو يقطر', true],
-    ['عندي مشكل في robinet الماء', true],
-    ['Fuite d eau sous l evier', false],
-    ['3andi mochkla fel robinet', false],
-    ['J ai faim', false],
-    [' 123 ?!', false],
-    ['', false],
-  ])('%j is rtl: %s', (text, expected) => {
-    expect(isRtlText(text)).toBe(expected);
+describe('messageTime', () => {
+  it('is only the time today', () => {
+    expect(messageTime(new Date(2026, 11, 18, 9, 5).toISOString(), NOW)).toBe('09:05');
+  });
+  it('adds the day for another day, and the year for another year', () => {
+    expect(messageTime(new Date(2026, 11, 4, 23, 50).toISOString(), NOW)).toBe('4 déc. 23:50');
+    expect(messageTime(new Date(2025, 0, 2, 8, 0).toISOString(), NOW)).toBe('2 janv. 2025 08:00');
+  });
+  it('is empty for a bad date', () => {
+    expect(messageTime('nope', NOW)).toBe('');
   });
 });
 
-describe('quickRepliesToShow', () => {
-  const chips = { ...ANSWER, quickReplies: ['Fel 7ammem', 'Fel cuisine'] };
-  const asked = [userMessage('m1', 'bonjour'), assistantMessage('m2', chips)];
-
-  it('shows the quick replies of the last assistant bubble', () => {
-    expect(quickRepliesToShow(asked, false, null)).toEqual(['Fel 7ammem', 'Fel cuisine']);
+describe('appendMessages', () => {
+  it('adds without a duplicate', () => {
+    const next = appendMessages([message('a')], [message('a'), message('b')]);
+    expect(next.map((entry) => entry.id)).toEqual(['a', 'b']);
   });
+});
 
-  it('shows nothing while a message is sent, after an error, or when the user spoke last', () => {
-    expect(quickRepliesToShow(asked, true, null)).toEqual([]);
-    expect(quickRepliesToShow(asked, false, 'NETWORK_ERROR')).toEqual([]);
-    expect(quickRepliesToShow([...asked, userMessage('m3', 'Fel 7ammem')], false, null)).toEqual(
-      [],
+describe('bubbleAccessibilityLabel', () => {
+  it('says who wrote it', () => {
+    expect(bubbleAccessibilityLabel(message('a'), true, 'Sami', NOW)).toBe('Vous, 09:05 : Texte a');
+    expect(bubbleAccessibilityLabel(message('a'), false, 'Sami', NOW)).toBe(
+      'Sami, 09:05 : Texte a',
+    );
+  });
+});
+
+describe('canOpenChat', () => {
+  it.each(['ACCEPTED', 'IN_PROGRESS', 'COMPLETED'] as const)('is open for %s', (status) => {
+    expect(canOpenChat({ status })).toBe(true);
+  });
+  it.each(['PENDING', 'DECLINED'] as const)('has no chat for %s', (status) => {
+    expect(canOpenChat({ status, acceptedAt: null })).toBe(false);
+  });
+  it('keeps the history of a booking cancelled after it was accepted', () => {
+    expect(canOpenChat({ status: 'CANCELLED', acceptedAt: '2026-12-01T09:00:00.000Z' })).toBe(true);
+    expect(canOpenChat({ status: 'CANCELLED', acceptedAt: null })).toBe(false);
+    expect(canOpenChat({ status: 'CANCELLED' })).toBe(false);
+  });
+  it('says who the button writes to', () => {
+    expect(messageAccessibilityLabel('Sami')).toBe('Envoyer un message à Sami');
+  });
+});
+
+describe('unread messages', () => {
+  it('says how many are unread on the button', () => {
+    expect(messageAccessibilityLabel('Sami', 0)).toBe('Envoyer un message à Sami');
+    expect(messageAccessibilityLabel('Sami', 1)).toBe(
+      'Envoyer un message à Sami, 1 message non lu',
+    );
+    expect(messageAccessibilityLabel('Sami', 3)).toBe(
+      'Envoyer un message à Sami, 3 messages non lus',
     );
   });
 
-  it('shows nothing for an empty list, no chips, or only older bubbles with chips', () => {
-    expect(quickRepliesToShow([], false, null)).toEqual([]);
-    expect(quickRepliesToShow([assistantMessage('m1', ANSWER)], false, null)).toEqual([]);
-    expect(quickRepliesToShow([...asked, assistantMessage('m3', ANSWER)], false, null)).toEqual([]);
+  it('marks a chat as read at its own address', () => {
+    expect(readMessagesPath('b1')).toBe('/api/bookings/b1/messages/read');
   });
 });
 
-describe('isNearBottom', () => {
-  // A screen 600 high over a list 2000 high: the end is in view at an offset of 1400.
-  const at = (y: number, content = 2000, screen = 600) => ({
-    contentOffset: { y },
-    contentSize: { height: content },
-    layoutMeasurement: { height: screen },
+describe('new messages', () => {
+  const at = (id: string, createdAt: string): ChatMessage => ({ ...message(id), createdAt });
+
+  it('asks only for the newer ones', () => {
+    expect(messagesPath('b1', 'm1')).toBe('/api/bookings/b1/messages?after=m1');
   });
 
-  it('is true at the very end', () => {
-    expect(isNearBottom(at(1400))).toBe(true);
+  it('keeps the order of the server when an older message arrives after mine', () => {
+    const mine = at('m2', '2026-12-18T09:00:02.000Z');
+    const theirs = at('m1', '2026-12-18T09:00:01.000Z');
+    expect(appendMessages([mine], [theirs, mine]).map((item) => item.id)).toEqual(['m1', 'm2']);
   });
 
-  it('is true within the threshold, so a tall new bubble under the thumb still follows', () => {
-    expect(isNearBottom(at(1400 - NEAR_BOTTOM_PX))).toBe(true);
-    expect(isNearBottom(at(1400 - NEAR_BOTTOM_PX - 1))).toBe(false);
-  });
-
-  it('is false when the reader scrolled up to reread', () => {
-    expect(isNearBottom(at(300))).toBe(false);
-    expect(isNearBottom(at(0))).toBe(false);
-  });
-
-  it('is true for a list shorter than the screen, and while it bounces past the end', () => {
-    expect(isNearBottom(at(0, 400, 600))).toBe(true);
-    expect(isNearBottom(at(1450))).toBe(true);
-  });
-
-  it('is false when the keyboard shrinks the screen and the reader was not at the end', () => {
-    expect(isNearBottom(at(1000, 2000, 300))).toBe(false);
+  it('knows when the other person wrote something unread', () => {
+    expect(hasUnreadFrom([message('m1')], 'u1')).toBe(false);
+    expect(hasUnreadFrom([message('m1')], 'u2')).toBe(true);
+    expect(hasUnreadFrom([{ ...message('m1'), readAt: '2026-12-18T09:00:00.000Z' }], 'u2')).toBe(
+      false,
+    );
   });
 });
 
-describe('collapseProgress', () => {
-  it('is 0 at the top and 1 once the large title has scrolled away', () => {
-    expect(collapseProgress(0, 120, false)).toBe(0);
-    expect(collapseProgress(120, 120, false)).toBe(1);
+describe('the automatic refresh', () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  it('checks at once, then every 5 s, until it is stopped', async () => {
+    const check = jest.fn(async () => {});
+    const poller = createPoller(check);
+    poller.start();
+    expect(check).toHaveBeenCalledTimes(1);
+    await jest.advanceTimersByTimeAsync(CHAT_POLL_MS * 2);
+    expect(check).toHaveBeenCalledTimes(3);
+
+    poller.stop();
+    await jest.advanceTimersByTimeAsync(CHAT_POLL_MS * 3);
+    expect(check).toHaveBeenCalledTimes(3);
   });
 
-  it('follows the scroll in between', () => {
-    expect(collapseProgress(30, 120, false)).toBeCloseTo(0.25);
-    expect(collapseProgress(90, 120, false)).toBeCloseTo(0.75);
+  it('never runs two checks at once, and cancels the running one when stopped', async () => {
+    const signals: AbortSignal[] = [];
+    const poller = createPoller((signal) => {
+      signals.push(signal);
+      return new Promise<void>(() => {});
+    });
+    poller.start();
+    await jest.advanceTimersByTimeAsync(CHAT_POLL_MS * 2);
+    expect(signals).toHaveLength(1);
+    poller.stop();
+    expect(signals[0].aborted).toBe(true);
   });
 
-  it('stays between 0 and 1 when the list bounces or goes on scrolling', () => {
-    expect(collapseProgress(-40, 120, false)).toBe(0);
-    expect(collapseProgress(900, 120, false)).toBe(1);
-  });
-
-  it('is 0 while the large title is not measured yet', () => {
-    expect(collapseProgress(50, 0, false)).toBe(0);
-  });
-
-  it('switches at half of the distance with reduce motion, with nothing in between', () => {
-    expect(collapseProgress(0, 120, true)).toBe(0);
-    expect(collapseProgress(59, 120, true)).toBe(0);
-    expect(collapseProgress(60, 120, true)).toBe(1);
-    expect(collapseProgress(120, 120, true)).toBe(1);
+  it('goes on after a check that failed', async () => {
+    const check = jest.fn(() => Promise.reject(new Error('offline')));
+    const poller = createPoller(check);
+    poller.start();
+    await jest.advanceTimersByTimeAsync(CHAT_POLL_MS);
+    expect(check).toHaveBeenCalledTimes(2);
+    poller.stop();
   });
 });

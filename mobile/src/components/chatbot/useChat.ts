@@ -8,7 +8,7 @@ import {
   sendChatMessage,
   userMessage,
   type ChatMessage,
-} from '@/lib/chat';
+} from '@/lib/chatbot';
 
 // The state of the chat screen: the bubbles, the conversation id, the message being sent and the last
 // error. At most ONE message is sent at a time. A message that failed stays in the list: "Réessayer"

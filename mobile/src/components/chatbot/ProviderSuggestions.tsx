@@ -3,7 +3,7 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { chatPalette } from '@/components/chatbot/chat-palette';
 import { Avatar } from '@/components/ui';
-import { isRtlText, type ChatProvider } from '@/lib/chat';
+import { isRtlText, type ChatProvider } from '@/lib/chatbot';
 import { metaParts, priceLabel, providerAccessibilityLabel } from '@/lib/chat-format';
 import { dur, ease, useReduceMotion } from '@/lib/motion';
 import { minTouchTarget, useTheme } from '@/lib/theme';

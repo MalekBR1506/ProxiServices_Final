@@ -4,7 +4,7 @@ import { ActivityIndicator, Pressable, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { chatPalette } from '@/components/chatbot/chat-palette';
-import { MAX_MESSAGE_LENGTH, isRtlText } from '@/lib/chat';
+import { MAX_MESSAGE_LENGTH, isRtlText } from '@/lib/chatbot';
 import { minTouchTarget, useTheme } from '@/lib/theme';
 
 // The bar at the bottom of the assistant screen: a rounded pill field with no label and a round

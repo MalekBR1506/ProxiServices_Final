@@ -1,7 +1,7 @@
 import { Text, View } from 'react-native';
 
 import { chatPalette } from '@/components/chatbot/chat-palette';
-import { isRtlText, type ChatMessage } from '@/lib/chat';
+import { isRtlText, type ChatMessage } from '@/lib/chatbot';
 import { useTheme } from '@/lib/theme';
 
 // One bubble of the assistant screen. The client speaks on the right, the assistant on the left; the

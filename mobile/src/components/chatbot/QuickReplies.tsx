@@ -1,7 +1,7 @@
 import { I18nManager, Pressable, Text, View } from 'react-native';
 
 import { chatPalette } from '@/components/chatbot/chat-palette';
-import { isRtlText } from '@/lib/chat';
+import { isRtlText } from '@/lib/chatbot';
 import { minTouchTarget, useTheme } from '@/lib/theme';
 
 // The quick replies of the assistant (0 to 4 short answers, in the language of the conversation): one

@@ -1,4 +1,4 @@
-import type { ChatMessage, ChatProvider } from '@/lib/chat';
+import type { ChatMessage, ChatProvider } from '@/lib/chatbot';
 
 // What the provider cards of the assistant say (docs/design/screens/09-assistant.png), as plain text so it
 // is tested alone (__tests__/chat-format.test.ts). French for now, like the rest of the chat screen; the

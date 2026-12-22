@@ -1,132 +1,213 @@
-import { api } from '@/lib/api';
+// The chat of a booking (docs/api-contract.md, "Booking messages"): types of the answers and the pure
+// helpers of the screen. No React here, so everything is tested in __tests__/chat.test.ts. The texts
+// are French for now: they move to i18n when it is added.
 
-// The chat with the assistant (M10): the types of POST /api/chat (docs/api-contract.md, "Chat") and the
-// small rules of the screen that do not need React, so they are tested alone (__tests__/chat.test.ts).
-
-// A provider suggested by the assistant (shown as a card under its message).
-export type ChatProvider = {
-  id: string;
-  name: string;
-  rating: number;
-  reviewCount: number;
-  distanceKm: number | null;
-  priceMin: number | null;
-};
-
-// The answer of the server, as it is in the contract. `summary` can be null (decided in M10): the
-// code never needs it to be there.
-export type ChatAnswer = {
-  conversationId: string;
-  reply: string;
-  category: string | null;
-  urgency: 'low' | 'normal' | 'urgent';
-  action: 'ask_more' | 'suggest_providers' | 'open_booking' | 'answer';
-  language: 'fr' | 'ar' | 'derja' | 'en';
-  quickReplies: string[];
-  summary: string | null;
-  providers: ChatProvider[];
-};
-
-// One bubble of the list. The assistant bubble keeps its whole answer for the next steps
-// (suggestions, chips, booking).
 export type ChatMessage = {
   id: string;
-  role: 'user' | 'assistant';
+  // The id of the user account of the sender.
+  senderId: string;
   text: string;
-  answer?: ChatAnswer;
+  // ISO date.
+  createdAt: string;
+  readAt: string | null;
 };
 
-// The assistant can take up to ~16 s when Gemini is slow and Groq answers instead (8 s per provider on the
-// server, and one more try when the answer is in the wrong script), so the chat waits longer than the
-// 15 s of the other calls.
-export const CHAT_TIMEOUT_MS = 25_000;
+export type MessagesAnswer = { items: ChatMessage[]; canSend: boolean };
 
-// The server refuses a message longer than this (after the spaces around it are removed).
-export const MAX_MESSAGE_LENGTH = 1000;
+export type BookingStatus =
+  'PENDING' | 'ACCEPTED' | 'DECLINED' | 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED';
 
-// The text to send, or null when there is nothing to send (empty or only spaces).
-export function cleanMessage(text: string): string | null {
-  const clean = text.trim();
-  return clean.length === 0 ? null : clean.slice(0, MAX_MESSAGE_LENGTH);
+// Only what the chat needs from GET /api/bookings/{id}.
+export type ChatBooking = {
+  id: string;
+  status: BookingStatus;
+  client: { name: string };
+  provider: { name: string };
+};
+
+export const MESSAGE_MAX = 2000;
+
+export function bookingPath(bookingId: string): string {
+  return `/api/bookings/${encodeURIComponent(bookingId)}`;
 }
 
-// The conversation is started by the first answer, then the app sends its id with every next message.
-export function sendChatMessage(
-  message: string,
-  conversationId: string | null,
-  signal?: AbortSignal,
-): Promise<ChatAnswer> {
-  return api.post<ChatAnswer>(
-    '/api/chat',
-    conversationId === null ? { message } : { message, conversationId },
-    { signal, timeoutMs: CHAT_TIMEOUT_MS },
+// `after` (the id of a message) asks only for the newer ones.
+export function messagesPath(bookingId: string, after?: string): string {
+  const path = `${bookingPath(bookingId)}/messages`;
+  return after ? `${path}?after=${encodeURIComponent(after)}` : path;
+}
+
+// The other person of the conversation, shown in the header.
+export function partnerName(booking: ChatBooking, role: string): string {
+  return role === 'PROVIDER' ? booking.client.name : booking.provider.name;
+}
+
+// The text that would be sent (trimmed), or null when there is nothing to send.
+export function messageToSend(draft: string): string | null {
+  const text = draft.trim();
+  return text.length > 0 && text.length <= MESSAGE_MAX ? text : null;
+}
+
+// The banner that replaces the input when nothing can be sent.
+export function readOnlyText(status: BookingStatus): string {
+  switch (status) {
+    case 'PENDING':
+      return 'La discussion ouvrira quand la demande sera acceptée.';
+    case 'DECLINED':
+      return 'Demande refusée. La discussion est en lecture seule.';
+    case 'CANCELLED':
+      return 'Réservation annulée. La discussion est en lecture seule.';
+    case 'COMPLETED':
+      return 'Intervention terminée. La discussion est en lecture seule.';
+    default:
+      return 'La discussion est en lecture seule.';
+  }
+}
+
+const ARABIC = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/;
+// The first letter that has a direction: Arabic or Latin (digits, spaces and emoji have none).
+const FIRST_LETTER = new RegExp(`${ARABIC.source}|[A-Za-z\\u00C0-\\u024F]`);
+
+// A message is written right to left when its first letter is Arabic.
+export function isRtlText(text: string): boolean {
+  const first = FIRST_LETTER.exec(text);
+  return first !== null && ARABIC.test(first[0]);
+}
+
+const MONTHS = [
+  'janv.',
+  'févr.',
+  'mars',
+  'avr.',
+  'mai',
+  'juin',
+  'juil.',
+  'août',
+  'sept.',
+  'oct.',
+  'nov.',
+  'déc.',
+];
+
+const two = (value: number) => String(value).padStart(2, '0');
+
+// "09:30" today, "4 déc. 09:30" another day, with the year when it is not this year.
+export function messageTime(iso: string, now: Date = new Date()): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '';
+  const time = `${two(date.getHours())}:${two(date.getMinutes())}`;
+  if (date.toDateString() === now.toDateString()) return time;
+  const year = date.getFullYear() === now.getFullYear() ? '' : ` ${date.getFullYear()}`;
+  return `${date.getDate()} ${MONTHS[date.getMonth()]}${year} ${time}`;
+}
+
+// Adds messages to the ones already shown, without a duplicate, oldest first as the server orders
+// them: a message of the other person can arrive after mine although it was written before it.
+export function appendMessages(
+  shown: readonly ChatMessage[],
+  next: readonly ChatMessage[],
+): ChatMessage[] {
+  const seen = new Set(shown.map((item) => item.id));
+  return [...shown, ...next.filter((item) => !seen.has(item.id))].sort(
+    (a, b) => compare(a.createdAt, b.createdAt) || compare(a.id, b.id),
   );
 }
 
-export function userMessage(id: string, text: string): ChatMessage {
-  return { id, role: 'user', text };
+const compare = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
+
+// True when one of these messages was written by the other person and is not read yet.
+export function hasUnreadFrom(messages: readonly ChatMessage[], userId: string): boolean {
+  return messages.some((item) => item.senderId !== userId && item.readAt === null);
 }
 
-export function assistantMessage(id: string, answer: ChatAnswer): ChatMessage {
-  return { id, role: 'assistant', text: answer.reply, answer };
+// ---------- The automatic refresh ----------
+
+// How often the open chat asks for new messages.
+export const CHAT_POLL_MS = 5_000;
+// A request that gets no answer is cancelled, so the next one can run.
+export const CHAT_POLL_TIMEOUT_MS = 20_000;
+
+// Runs `check` at once, then every `intervalMs`, never two at the same time. stop() ends the timer and
+// cancels the request that is running (through the signal). A failed check is tried again next time.
+export function createPoller(
+  check: (signal: AbortSignal) => Promise<void>,
+  intervalMs: number = CHAT_POLL_MS,
+): { start: () => void; stop: () => void } {
+  let timer: ReturnType<typeof setInterval> | null = null;
+  let running: AbortController | null = null;
+
+  const tick = async () => {
+    if (running) return;
+    const controller = new AbortController();
+    running = controller;
+    const timeout = setTimeout(() => controller.abort(), CHAT_POLL_TIMEOUT_MS);
+    try {
+      await check(controller.signal);
+    } catch {
+      // The messages shown stay.
+    } finally {
+      clearTimeout(timeout);
+      if (running === controller) running = null;
+    }
+  };
+
+  const stop = () => {
+    if (timer !== null) clearInterval(timer);
+    timer = null;
+    running?.abort();
+    running = null;
+  };
+  const start = () => {
+    stop();
+    void tick();
+    timer = setInterval(() => void tick(), intervalMs);
+  };
+
+  return { start, stop };
 }
 
-// The conversation id to keep after a failed call: a conversation the server does not know any more
-// (404) is forgotten, so the retry starts a new one instead of failing again.
-export function conversationAfterError(code: string, current: string | null): string | null {
-  return code === 'NOT_FOUND' ? null : current;
+// What a screen reader reads for a bubble.
+export function bubbleAccessibilityLabel(
+  message: ChatMessage,
+  mine: boolean,
+  partner: string,
+  now: Date = new Date(),
+): string {
+  return `${mine ? 'Vous' : partner}, ${messageTime(message.createdAt, now)} : ${message.text}`;
 }
 
-// true when the text is mostly written in Arabic letters (standard Arabic or derja in Arabic script), so
-// its bubble and its chips are read from right to left. Latin text, digits and empty text are not.
-export function isRtlText(text: string): boolean {
-  const arabic = (text.match(/[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]/g) ?? []).length;
-  const latin = (text.match(/[A-Za-z\u00C0-\u024F]/g) ?? []).length;
-  return arabic > latin;
+// ---------- Opening the chat ----------
+
+export const MESSAGE_LABEL = 'Message';
+
+export function messageAccessibilityLabel(name: string, unread = 0): string {
+  const label = `Envoyer un message à ${name}`;
+  if (unread < 1) return label;
+  return `${label}, ${unread} ${unread === 1 ? 'message non lu' : 'messages non lus'}`;
 }
 
-// The quick replies to show under the list: only those of the LAST bubble, only when it is an answer of
-// the assistant, and not while a message is on its way or has failed (the user has moved on).
-export function quickRepliesToShow(
-  messages: readonly ChatMessage[],
-  sending: boolean,
-  errorCode: string | null,
-): string[] {
-  if (sending || errorCode !== null) return [];
-  const last = messages[messages.length - 1];
-  if (last?.role !== 'assistant') return [];
-  return last.answer?.quickReplies ?? [];
+export const UNREAD_MESSAGES_PATH = '/api/messages/unread';
+
+// POST: marks the messages of the other person as read.
+export function readMessagesPath(bookingId: string): string {
+  return `${messagesPath(bookingId)}/read`;
 }
 
-// The list follows the conversation only while the reader is at the bottom. "Near" is this many points
-// from the end: a long bubble, a card or a chip row under the thumb is still "at the bottom".
-export const NEAR_BOTTOM_PX = 120;
-
-// The part of a scroll event that tells where the reader is.
-export type ScrollPosition = {
-  contentOffset: { y: number };
-  contentSize: { height: number };
-  layoutMeasurement: { height: number };
-};
-
-// How far the large title of the screen has collapsed into the top bar, from 0 (the reader is at the top)
-// to 1 (the large title has scrolled away): `distance` is the height of the large title block. It runs on
-// the UI thread in the scroll handler, hence the directive. With reduce motion there is no in-between: the
-// bar switches at half of the distance.
-export function collapseProgress(offsetY: number, distance: number, reduceMotion: boolean): number {
-  'worklet';
-  if (distance <= 0) return 0;
-  const raw = Math.min(Math.max(offsetY / distance, 0), 1);
-  if (reduceMotion) return raw >= 0.5 ? 1 : 0;
-  return raw;
-}
-
-// true when the end of the list is within `threshold` points of the bottom of the screen. A list shorter
-// than the screen is always "at the bottom".
-export function isNearBottom(
-  position: ScrollPosition,
-  threshold: number = NEAR_BOTTOM_PX,
-): boolean {
-  const { contentOffset, contentSize, layoutMeasurement } = position;
-  return contentSize.height - (contentOffset.y + layoutMeasurement.height) <= threshold;
+// A booking has a chat once it was accepted: while it is accepted or in progress (both can write), and
+// after it is completed, or cancelled after being accepted (read only, the history stays). A pending or
+// declined request has none.
+export function canOpenChat(booking: {
+  status: BookingStatus;
+  acceptedAt?: string | null;
+}): boolean {
+  switch (booking.status) {
+    case 'ACCEPTED':
+    case 'IN_PROGRESS':
+    case 'COMPLETED':
+      return true;
+    case 'CANCELLED':
+      return Boolean(booking.acceptedAt);
+    default:
+      return false;
+  }
 }

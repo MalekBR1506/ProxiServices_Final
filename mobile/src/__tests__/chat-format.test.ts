@@ -1,4 +1,4 @@
-import { assistantMessage, userMessage, type ChatAnswer, type ChatProvider } from '@/lib/chat';
+import { assistantMessage, userMessage, type ChatAnswer, type ChatProvider } from '@/lib/chatbot';
 import {
   MAX_CARDS,
   formatDistance,
