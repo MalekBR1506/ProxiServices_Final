@@ -155,5 +155,29 @@
     "minutesAgo_other": "{{count}} min ago",
     "hoursAgo_one": "{{count}} h ago",
     "hoursAgo_other": "{{count}} h ago"
+  },
+  "photo": {
+    "change": "Change photo",
+    "sheetTitle": "Profile photo",
+    "takePhoto": "Take a photo",
+    "pickGallery": "Choose from gallery",
+    "remove": "Remove photo",
+    "frameHint": "Place your face in the frame",
+    "shutter": "Take the photo",
+    "switchCamera": "Switch camera",
+    "cameraTitle": "Camera",
+    "cameraDenied": "Camera access is denied. You can allow it in the settings.",
+    "galleryDenied": "Photo access is denied. You can allow it in the settings.",
+    "openSettings": "Open settings",
+    "sending": "Sending the photo",
+    "saved": "Photo saved",
+    "removed": "Photo removed",
+    "tooLarge": "The photo is too large (2 MB at most).",
+    "badType": "This photo format is not accepted.",
+    "failed": "The photo could not be saved. Try again.",
+    "adminRemove": "Remove the photo",
+    "adminConfirmTitle": "Remove the photo of {{name}}?",
+    "adminConfirmText": "Their initials will be shown instead. They can send a new photo.",
+    "adminRemoved": "Photo removed"
   }
 }

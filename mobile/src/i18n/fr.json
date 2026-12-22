@@ -155,5 +155,29 @@
     "minutesAgo_other": "il y a {{count}} min",
     "hoursAgo_one": "il y a {{count}} h",
     "hoursAgo_other": "il y a {{count}} h"
+  },
+  "photo": {
+    "change": "Changer la photo",
+    "sheetTitle": "Photo de profil",
+    "takePhoto": "Prendre une photo",
+    "pickGallery": "Choisir dans la galerie",
+    "remove": "Supprimer la photo",
+    "frameHint": "Placez votre visage dans le cadre",
+    "shutter": "Prendre la photo",
+    "switchCamera": "Changer de caméra",
+    "cameraTitle": "Appareil photo",
+    "cameraDenied": "L’accès à la caméra est refusé. Vous pouvez l’autoriser dans les réglages.",
+    "galleryDenied": "L’accès aux photos est refusé. Vous pouvez l’autoriser dans les réglages.",
+    "openSettings": "Ouvrir les réglages",
+    "sending": "Envoi de la photo",
+    "saved": "Photo enregistrée",
+    "removed": "Photo supprimée",
+    "tooLarge": "La photo est trop lourde (2 Mo au maximum).",
+    "badType": "Ce format de photo n’est pas accepté.",
+    "failed": "La photo n’a pas pu être enregistrée. Réessayez.",
+    "adminRemove": "Retirer la photo",
+    "adminConfirmTitle": "Retirer la photo de {{name}} ?",
+    "adminConfirmText": "Ses initiales seront affichées à la place. Il pourra envoyer une nouvelle photo.",
+    "adminRemoved": "Photo retirée"
   }
 }

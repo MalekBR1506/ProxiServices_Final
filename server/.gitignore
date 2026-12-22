@@ -38,6 +38,9 @@ yarn-error.log*
 # vercel
 .vercel
 
+# files uploaded in development (lib/storage.ts); production uses Vercel Blob
+/.uploads/
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts
