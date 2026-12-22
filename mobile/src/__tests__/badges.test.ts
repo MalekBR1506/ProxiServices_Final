@@ -6,6 +6,7 @@ import {
   badgeText,
   BRAND_NAME,
   cardBadges,
+  CLIENT_BADGE_IDS,
   PROVIDER_BADGE_IDS,
   readClientBadges,
   readProviderBadges,
@@ -63,6 +64,24 @@ describe('badgeText', () => {
       }
       expect(BADGE_ICONS[id]).toEqual(expect.any(String));
     }
+  });
+});
+
+describe('client badges', () => {
+  it('every client badge has a text in the three languages and an icon', () => {
+    for (const id of CLIENT_BADGE_IDS) {
+      for (const dictionary of [fr, ar, en]) {
+        expect(dictionary.badges.names[id]).toEqual(expect.any(String));
+      }
+      expect(BADGE_ICONS[id]).toEqual(expect.any(String));
+    }
+  });
+
+  it('passes the year of sign-up to "Membre depuis"', () => {
+    expect(badgeText({ id: 'MEMBER_SINCE', year: 2026 })).toEqual({
+      key: 'badges.names.MEMBER_SINCE',
+      params: { year: 2026 },
+    });
   });
 });
 

@@ -184,7 +184,12 @@
       "RELIABLE": "موثوق",
       "JOBS_100": "100 عمل منجز",
       "JOBS_50": "50 عملًا منجزًا",
-      "NEW": "جديد على {{brand}}"
-    }
+      "NEW": "جديد على {{brand}}",
+      "RELIABLE_CLIENT": "عميل موثوق",
+      "HELPFUL_REVIEWS": "تقييمات مفيدة",
+      "LOYAL": "وفيّ",
+      "MEMBER_SINCE": "عضو منذ {{year}}"
+    },
+    "clientBadges": "شارات العميل: {{list}}"
   }
 }

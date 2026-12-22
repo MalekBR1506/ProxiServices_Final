@@ -16,12 +16,19 @@ export function badgeLabels(t: TFunction, badges: readonly AnyBadge[]): string[]
 }
 
 // A wrapping row of small badges: a Feather icon and a word each (never colour alone), in the neutral
-// style so they do not look like a status. Nothing at all when there is no badge.
+// style so they do not look like a status. Nothing at all when there is no badge. With `label`, the
+// row is read as one stop with that text (it names the badges: see badgeLabels).
 export function BadgeRow({
   badges,
+  label,
   style,
   testID,
-}: Readonly<{ badges: readonly AnyBadge[]; style?: StyleProp<ViewStyle>; testID?: string }>) {
+}: Readonly<{
+  badges: readonly AnyBadge[];
+  label?: string;
+  style?: StyleProp<ViewStyle>;
+  testID?: string;
+}>) {
   const { t } = useTranslation();
   const { spacing } = useTheme();
   if (badges.length === 0) return null;
@@ -30,6 +37,8 @@ export function BadgeRow({
   return (
     <View
       testID={testID}
+      accessible={label !== undefined}
+      accessibilityLabel={label}
       style={[{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }, style]}
     >
       {badges.map((badge, index) => (

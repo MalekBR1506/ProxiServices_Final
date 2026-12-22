@@ -164,7 +164,12 @@
       "RELIABLE": "Fiable",
       "JOBS_100": "100 travaux",
       "JOBS_50": "50 travaux",
-      "NEW": "Nouveau sur {{brand}}"
-    }
+      "NEW": "Nouveau sur {{brand}}",
+      "RELIABLE_CLIENT": "Client fiable",
+      "HELPFUL_REVIEWS": "Avis utiles",
+      "LOYAL": "Fidèle",
+      "MEMBER_SINCE": "Membre depuis {{year}}"
+    },
+    "clientBadges": "Badges du client : {{list}}"
   }
 }

@@ -886,7 +886,10 @@ clients cannot take one slot at the same moment.
 
 `GET /api/bookings?status=PENDING&page=1&limit=20` (client or provider)
 
-Returns only the caller's own bookings, latest `scheduledAt` first.
+Returns only the caller's own bookings, latest `scheduledAt` first. For a **provider**, the `client`
+of each booking also has `badges`: the [client badges](#badges) (`"Client fiable"`, `"Membre depuis
+2026"`...), for example `"badges": [{ "id": "MEMBER_SINCE", "year": 2026 }]`. A client's own list has
+no `badges`.
 
 | Parameter | Type   | Required | Rule                          |
 | --------- | ------ | -------- | ----------------------------- |

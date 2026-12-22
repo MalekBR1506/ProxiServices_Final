@@ -1,4 +1,5 @@
 import type { BookingStatus, Prisma } from '@/app/generated/prisma/client';
+import type { ClientBadge } from '@/lib/badges/rules';
 import { reviewSelect, serializeReview, type ReviewObject } from '@/lib/review/serialize';
 
 // The booking object of docs/api-contract.md ("The booking object"), shared by the booking routes.
@@ -74,7 +75,8 @@ export type BookingObject = {
   startedAt: string | null;
   completedAt: string | null;
   // The phone of the client is null until the provider has accepted the booking.
-  client: { id: string; name: string; phone: string | null };
+  // `badges` only in the provider's list of bookings (GET /api/bookings), see lib/booking/list.ts.
+  client: { id: string; name: string; phone: string | null; badges?: ClientBadge[] };
   provider: { id: string; name: string; phone: string; ratingAvg: number; ratingCount: number };
   service: {
     id: string;

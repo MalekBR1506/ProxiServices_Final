@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { BookingActions } from '@/components/bookings/BookingActions';
+import { ClientBadges } from '@/components/bookings/ClientBadges';
 import { MessageButton } from '@/components/chat/MessageButton';
 import { ReportButton } from '@/components/reports/ReportButton';
 import { Avatar, Badge, Card } from '@/components/ui';
@@ -96,6 +97,7 @@ export function RequestCard({
           {field(FIELD_WHERE, booking.address, true)}
         </View>
       </Pressable>
+      <ClientBadges badges={booking.client.badges} />
       <BookingActions booking={booking} onAnswer={onAnswer} onAdvance={onAdvance} />
       {canOpenChat(booking) ? (
         <MessageButton

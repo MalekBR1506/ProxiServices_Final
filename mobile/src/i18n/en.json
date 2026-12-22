@@ -164,7 +164,12 @@
       "RELIABLE": "Reliable",
       "JOBS_100": "100 jobs",
       "JOBS_50": "50 jobs",
-      "NEW": "New on {{brand}}"
-    }
+      "NEW": "New on {{brand}}",
+      "RELIABLE_CLIENT": "Reliable client",
+      "HELPFUL_REVIEWS": "Helpful reviews",
+      "LOYAL": "Loyal",
+      "MEMBER_SINCE": "Member since {{year}}"
+    },
+    "clientBadges": "Client badges: {{list}}"
   }
 }
