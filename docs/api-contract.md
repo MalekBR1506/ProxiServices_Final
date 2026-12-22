@@ -758,6 +758,7 @@ Every booking route returns this object.
   "acceptedAt": null,
   "startedAt": null,
   "completedAt": null,
+  "finalPriceMillimes": null,
   "client": {
     "id": "cm4us0001",
     "name": "Leila Karoui",
@@ -899,9 +900,10 @@ No request body. Success: `200` with `{ "booking": <booking object> }`.
 
 `PATCH /api/bookings/{id}/status` (the booking's client or provider)
 
-| Field    | Type   | Required | Rule                                                              |
-| -------- | ------ | -------- | ----------------------------------------------------------------- |
-| `status` | string | yes      | `ACCEPTED`, `DECLINED`, `IN_PROGRESS`, `COMPLETED` or `CANCELLED` |
+| Field                | Type    | Required         | Rule                                                                                                                       |
+| -------------------- | ------- | ---------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `status`             | string  | yes              | `ACCEPTED`, `DECLINED`, `IN_PROGRESS`, `COMPLETED` or `CANCELLED`                                                          |
+| `finalPriceMillimes` | integer | with `COMPLETED` | What the provider was paid, in millimes (1 DT = 1000): a whole number from 1 to 100 000 000. Refused with any other status |
 
 ```json
 { "status": "ACCEPTED" }
@@ -915,16 +917,23 @@ No request body. Success: `200` with `{ "booking": <booking object> }`.
 | `COMPLETED`      | Provider     | `IN_PROGRESS`          | `completedAt`    |
 | `CANCELLED`      | Client       | `PENDING`, `ACCEPTED`  | none             |
 
-Success: `200` with `{ "booking": <booking object> }`.
+```json
+{ "status": "COMPLETED", "finalPriceMillimes": 45000 }
+```
 
-| Error                    | When                                                                       |
-| ------------------------ | -------------------------------------------------------------------------- |
-| 400 `VALIDATION_ERROR`   | `status` is missing or not in the list (`PENDING` is refused)              |
-| 401 `UNAUTHENTICATED`    | Not logged in                                                              |
-| 403 `FORBIDDEN`          | The role cannot request this status, for example a client sends `ACCEPTED` |
-| 404 `NOT_FOUND`          | The booking does not exist or is not the caller's                          |
-| 409 `INVALID_TRANSITION` | The current status does not allow this change                              |
-| 409 `BOOKING_TOO_EARLY`  | `IN_PROGRESS` before the day of the booking                                |
+Success: `200` with `{ "booking": <booking object> }`. Completing a job stores the price in
+`finalPriceMillimes` of the booking (it is `null` for every other booking, and for the jobs completed
+before this field existed). The price is checked **after** the role and the lifecycle: a client who sends
+`COMPLETED` gets `403`, and a booking that is not `IN_PROGRESS` gets `409`, whatever the price.
+
+| Error                    | When                                                                                                                                                                                                                  |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 400 `VALIDATION_ERROR`   | `status` is missing or not in the list (`PENDING` is refused); `COMPLETED` without `finalPriceMillimes`, or a price that is not a whole number in range, or a price with another status (`fields.finalPriceMillimes`) |
+| 401 `UNAUTHENTICATED`    | Not logged in                                                                                                                                                                                                         |
+| 403 `FORBIDDEN`          | The role cannot request this status, for example a client sends `ACCEPTED`                                                                                                                                            |
+| 404 `NOT_FOUND`          | The booking does not exist or is not the caller's                                                                                                                                                                     |
+| 409 `INVALID_TRANSITION` | The current status does not allow this change                                                                                                                                                                         |
+| 409 `BOOKING_TOO_EARLY`  | `IN_PROGRESS` before the day of the booking                                                                                                                                                                           |
 
 The 409 error of this route also says the status of the booking now (`from`) and the status that was
 asked for (`to`), so the app can tell the user why:
@@ -1003,6 +1012,57 @@ Success: `201` with `{ "message": { ... } }`. The sender is the logged-in user.
 | 403 `FORBIDDEN`        | An admin                                          |
 | 404 `NOT_FOUND`        | The booking does not exist or is not the caller's |
 | 409 `CHAT_CLOSED`      | The booking is not `ACCEPTED` or `IN_PROGRESS`    |
+
+## Provider earnings
+
+| Method | Path                     | Who can call it |
+| ------ | ------------------------ | --------------- |
+| `GET`  | `/api/provider/earnings` | Provider        |
+
+The jobs done and the money earned by the **logged-in** provider (found from the token), from the jobs
+that are `COMPLETED`, by the date of their `completedAt`. Every answer is `Cache-Control: no-store`.
+
+| Parameter | Type   | Default | Rule                                                                                     |
+| --------- | ------ | ------- | ---------------------------------------------------------------------------------------- |
+| `period`  | string | `all`   | `day` (since 00:00 today), `week` (since Monday 00:00), `month` (since the 1st) or `all` |
+
+The days, weeks and months are those of **Tunisia** (UTC+1 all year). Success: `200`.
+
+```json
+{
+  "period": "week",
+  "from": "2026-12-20T23:00:00.000Z",
+  "jobs": 5,
+  "pricedJobs": 4,
+  "totalMillimes": 180000,
+  "averageMillimes": 45000,
+  "months": [
+    { "month": "2026-07", "jobs": 0, "pricedJobs": 0, "totalMillimes": 0, "averageMillimes": null },
+    {
+      "month": "2026-12",
+      "jobs": 5,
+      "pricedJobs": 4,
+      "totalMillimes": 180000,
+      "averageMillimes": 45000
+    }
+  ]
+}
+```
+
+- `jobs` is the number of completed jobs of the period; `pricedJobs` those of them with a final price (the
+  jobs completed before the price was asked have none). `totalMillimes` adds the prices, and
+  `averageMillimes` is the total over `pricedJobs`, rounded to a millime (`null` when no job has a price).
+  1 DT = 1000 millimes.
+- `from` is the start of the period (ISO 8601, UTC), `null` for `all`.
+- `months` is **always** the last 6 months of Tunisia, oldest first and the current month last (`month` is
+  `YYYY-MM`), with zeros for a month without a job: it feeds the bar chart whatever the `period` is.
+
+| Error                  | When                                                  |
+| ---------------------- | ----------------------------------------------------- |
+| 400 `VALIDATION_ERROR` | `period` is not `day`, `week`, `month` or `all`       |
+| 401 `UNAUTHENTICATED`  | No token, or an invalid or expired token              |
+| 403 `FORBIDDEN`        | The caller is not a provider                          |
+| 404 `NOT_FOUND`        | The provider has no profile (an account made by hand) |
 
 ## Reviews
 
