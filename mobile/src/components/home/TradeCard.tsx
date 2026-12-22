@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { Card } from '@/components/ui';
 import type { AppLocale } from '@/lib/locale';
+import { fitWordFontSize, scaledLineHeight } from '@/lib/layout';
 import { useTheme } from '@/lib/theme';
 
 import { Reveal } from './Reveal';
@@ -23,6 +24,13 @@ export function TradeCard({
   const name = categoryName(category, locale);
   const count = providerCountLabel(category.providerCount, locale);
   const delay = Math.min(index, trades.revealMax) * home.reveal.stagger;
+  // Smaller for a long word, so "Électroménager" is never broken in two on the 132-wide card.
+  const nameSize = fitWordFontSize(
+    name,
+    trades.cardWidth - trades.textPadding * 2,
+    trades.nameFontSize,
+    trades.nameMinFontSize,
+  );
 
   return (
     <Reveal delay={delay}>
@@ -65,8 +73,8 @@ export function TradeCard({
             style={[
               typography.bodyStrong,
               {
-                fontSize: trades.nameFontSize,
-                lineHeight: trades.nameLineHeight,
+                fontSize: nameSize,
+                lineHeight: scaledLineHeight(trades.nameLineHeight, trades.nameFontSize, nameSize),
                 color: home.onDark,
               },
             ]}

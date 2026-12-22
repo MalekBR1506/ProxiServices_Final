@@ -493,6 +493,8 @@ export const home = {
     textGap: 2,
     nameFontSize: 15,
     nameLineHeight: 19,
+    // A long trade name ("Électroménager") gets smaller down to this size, never cut inside a word.
+    nameMinFontSize: 12,
     countFontSize: 12,
     countLineHeight: 16,
     // Clear on the top of the photo, dark under the text so it stays readable on any photo.
@@ -530,6 +532,8 @@ export const search = {
     gap: 12,
     // The trade badge (top start) and the rating chip (top end) sit this far from the photo edges.
     inset: 14,
+    // The trade badge stops before the rating chip on the other side of the photo.
+    badgeMaxWidth: '60%',
     chipBackground: 'rgba(24,19,14,0.66)',
     chipPaddingVertical: 6,
     chipPaddingHorizontal: 11,
