@@ -27,4 +27,23 @@ Logs go to stderr: stdout is the MCP protocol.
 npx @modelcontextprotocol/inspector node mcp/dist/index.js
 ```
 
-The inspector lists the server `proxiservice`. There are no tools yet (they come in the next steps).
+The inspector lists the server `proxiservice` and its tools.
+
+## Tools
+
+| Tool               | API route (GET only)                     | Login |
+| ------------------ | ---------------------------------------- | ----- |
+| `search_providers` | `/api/categories`, then `/api/providers` | no    |
+
+- `search_providers(category?, near?, page?)`: `category` is a slug (`plumbing`) or its French,
+  English or Arabic name (`Plomberie`); it is checked against `GET /api/categories`. `near` is a
+  delegation of Greater Tunis, exact spelling (`Ben Arous`), sent as the `delegation` parameter of the
+  search route. Answers at most 12 providers per page, best rated first, without phone or email.
+
+## Tests
+
+```bash
+npm test               # builds, then runs node --test on dist/__tests__
+```
+
+The tests use a fake HTTP layer: they never start the API and never touch the database.
