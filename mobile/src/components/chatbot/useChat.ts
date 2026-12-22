@@ -15,6 +15,7 @@ import {
   saveNeed as postNeed,
   type SaveNeedState,
 } from '@/lib/need-save';
+import { flagBody, sendFlag, type FlagAnswerState, type FlagReasonValue } from '@/lib/flag-answer';
 
 // The state of the chat screen: the bubbles, the conversation id, the message being sent and the last
 // error. At most ONE message is sent at a time. A message that failed stays in the list: "Réessayer"
@@ -33,6 +34,9 @@ export function useChat() {
   // "Enregistrer ma demande": the state of the button of each assistant message, by message id.
   const [needStates, setNeedStates] = useState<Record<string, SaveNeedState>>({});
   const savingNeeds = useRef(new Set<string>());
+  // "Signaler cette réponse": the state of the flag of each assistant message, by message id.
+  const [flagStates, setFlagStates] = useState<Record<string, FlagAnswerState>>({});
+  const flagging = useRef(new Set<string>());
 
   // A call that is still running when the screen closes is cancelled.
   useEffect(() => {
@@ -106,5 +110,31 @@ export function useChat() {
     );
   }, []);
 
-  return { messages, sending, errorCode, send, retry, needStates, saveNeed };
+  // Flags an answer of the assistant. One request per message at a time; a flagged answer is never
+  // flagged twice, a failed flag can be tried again.
+  const flagAnswer = useCallback((message: ChatMessage, reason: FlagReasonValue) => {
+    const body = flagBody(message, reason);
+    if (body === null || flagging.current.has(message.id)) return;
+    flagging.current.add(message.id);
+    setFlagStates((current) => ({ ...current, [message.id]: 'sending' }));
+    sendFlag(body).then(
+      () => setFlagStates((current) => ({ ...current, [message.id]: 'flagged' })),
+      () => {
+        flagging.current.delete(message.id);
+        setFlagStates((current) => ({ ...current, [message.id]: 'error' }));
+      },
+    );
+  }, []);
+
+  return {
+    messages,
+    sending,
+    errorCode,
+    send,
+    retry,
+    needStates,
+    saveNeed,
+    flagStates,
+    flagAnswer,
+  };
 }

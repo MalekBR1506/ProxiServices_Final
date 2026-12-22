@@ -161,6 +161,18 @@
       "button": "Enregistrer ma demande",
       "saved": "Demande enregistrée, l’équipe la verra.",
       "error": "La demande n’a pas pu être enregistrée. Réessayez."
+    },
+    "flag": {
+      "title": "Signaler cette réponse",
+      "close": "Fermer",
+      "thanks": "Merci, l’équipe va vérifier.",
+      "error": "Le signalement n’a pas pu être envoyé. Appuyez longuement sur la réponse pour réessayer.",
+      "reasons": {
+        "wrongTrade": "Mauvais métier",
+        "wrongLanguage": "Mauvaise langue",
+        "rude": "Ton inapproprié",
+        "other": "Autre problème"
+      }
     }
   }
 }

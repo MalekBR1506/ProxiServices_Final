@@ -161,6 +161,18 @@
       "button": "Save my request",
       "saved": "Request saved, the team will see it.",
       "error": "The request could not be saved. Try again."
+    },
+    "flag": {
+      "title": "Report this answer",
+      "close": "Close",
+      "thanks": "Thank you, the team will check.",
+      "error": "The report could not be sent. Long press the answer to try again.",
+      "reasons": {
+        "wrongTrade": "Wrong trade",
+        "wrongLanguage": "Wrong language",
+        "rude": "Inappropriate tone",
+        "other": "Other problem"
+      }
     }
   }
 }

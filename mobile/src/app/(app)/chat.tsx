@@ -286,12 +286,14 @@ export default function ChatScreen() {
         ref={list}
         data={messages}
         keyExtractor={(item) => item.id}
-        extraData={chat.needStates}
+        extraData={[chat.needStates, chat.flagStates]}
         renderItem={({ item }) => (
           <MessageRow
             message={item}
             needState={chat.needStates[item.id]}
             onSaveNeed={chat.saveNeed}
+            flagState={chat.flagStates[item.id]}
+            onFlag={chat.flagAnswer}
           />
         )}
         ListHeaderComponent={header}

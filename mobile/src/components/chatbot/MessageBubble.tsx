@@ -1,4 +1,4 @@
-import { Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import { chatPalette } from '@/components/chatbot/chat-palette';
 import { isRtlText, type ChatMessage } from '@/lib/chatbot';
@@ -7,18 +7,38 @@ import { useTheme } from '@/lib/theme';
 // One bubble of the assistant screen. The client speaks on the right, the assistant on the left; the
 // colours follow the app theme (chat-palette.ts): olive and cream on the light screen, cream and
 // translucent on the deep olive screen of dark mode.
-export function MessageBubble({ message }: Readonly<{ message: ChatMessage }>) {
+export function MessageBubble({
+  message,
+  onLongPress,
+  longPressLabel,
+}: Readonly<{
+  message: ChatMessage;
+  // A long press opens the menu "Signaler cette réponse" (assistant bubbles only).
+  onLongPress?: () => void;
+  longPressLabel?: string;
+}>) {
   const { colors, isDark, typography, spacing, radius } = useTheme();
   const palette = chatPalette(colors, isDark);
   const mine = message.role === 'user';
   // A message in Arabic letters is read from right to left, whatever the language of the app.
   const rtl = isRtlText(message.text);
 
+  const Root = onLongPress !== undefined && !mine ? Pressable : View;
+  const flaggable =
+    onLongPress !== undefined && !mine
+      ? {
+          onLongPress,
+          accessibilityActions: [{ name: 'longpress', label: longPressLabel }],
+          onAccessibilityAction: onLongPress,
+        }
+      : {};
+
   return (
-    <View
+    <Root
       accessible
       accessibilityLabel={`${mine ? 'Vous' : 'Assistant'} : ${message.text}`}
       testID={`chat-bubble-${message.id}`}
+      {...flaggable}
       style={[
         {
           maxWidth: '82%',
@@ -53,6 +73,6 @@ export function MessageBubble({ message }: Readonly<{ message: ChatMessage }>) {
       >
         {message.text}
       </Text>
-    </View>
+    </Root>
   );
 }
