@@ -1,12 +1,18 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, Text, View, type LayoutChangeEvent } from 'react-native';
+import {
+  Pressable,
+  Text,
+  View,
+  type GestureResponderEvent,
+  type LayoutChangeEvent,
+} from 'react-native';
 import Svg, { Line, Path } from 'react-native-svg';
 
 import { currentLanguage, formatDate, formatNumber } from '@/lib/format';
 import { minTouchTarget, useTheme } from '@/lib/theme';
 
-import { barBoxes, barPath, gridValues, labelledIndexes, niceMax, trend } from './bars';
+import { barBoxes, barPath, columnAt, gridValues, labelledIndexes, niceMax, trend } from './bars';
 
 export type WeekPoint = { weekStart: string; count: number };
 
@@ -48,6 +54,10 @@ export function WeeklyBars({
         });
 
   const onLayout = (event: LayoutChangeEvent) => setWidth(event.nativeEvent.layout.width);
+  const onPlotPress = (event: GestureResponderEvent) => {
+    const index = columnAt(event.nativeEvent.locationX - AXIS_WIDTH, column, weeks.length);
+    if (index !== null) setSelected(selected === index ? null : index);
+  };
   const shown = labelledIndexes(weeks.length);
 
   return (
@@ -102,7 +112,7 @@ export function WeeklyBars({
                     left: 0,
                     width: AXIS_WIDTH - 4,
                     top: PLOT_HEIGHT - (value / top) * PLOT_HEIGHT - 8,
-                    fontSize: 10,
+                    fontSize: typography.micro.fontSize,
                     color: colors.textMuted,
                   },
                 ]}
@@ -111,22 +121,14 @@ export function WeeklyBars({
               </Text>
             ))}
 
-            {/* One tap area per column, the whole height (not only the bar). */}
-            {weeks.map((week, index) => (
-              <Pressable
-                key={week.weekStart}
-                importantForAccessibility="no-hide-descendants"
-                accessibilityElementsHidden
-                onPress={() => setSelected(selected === index ? null : index)}
-                style={{
-                  position: 'absolute',
-                  top: 0,
-                  left: AXIS_WIDTH + index * column,
-                  width: column,
-                  height: PLOT_HEIGHT,
-                }}
-              />
-            ))}
+            {/* One tap area over the whole plot, wider than 44 pt even with many weeks on a small phone
+                (a column alone can be ~35 pt): the tap selects the column under the finger. */}
+            <Pressable
+              importantForAccessibility="no-hide-descendants"
+              accessibilityElementsHidden
+              onPress={onPlotPress}
+              style={{ position: 'absolute', top: 0, left: 0, width, height: PLOT_HEIGHT }}
+            />
 
             {/* The weeks under the bars. */}
             {shown.map((index) => (
@@ -141,7 +143,7 @@ export function WeeklyBars({
                     left: AXIS_WIDTH + index * column - column / 2,
                     width: column * 2,
                     textAlign: 'center',
-                    fontSize: 10,
+                    fontSize: typography.micro.fontSize,
                     color: colors.textMuted,
                   },
                 ]}

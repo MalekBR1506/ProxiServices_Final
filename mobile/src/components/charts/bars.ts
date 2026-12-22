@@ -76,3 +76,11 @@ export function trend(values: readonly number[]): 'up' | 'down' | 'flat' {
   if (last < first) return 'down';
   return 'flat';
 }
+
+// The column under a tap at `x` (from the left edge of the plot), for one tap area over the whole plot:
+// each column of `count` is `column` wide. A tap left of the first column picks the first one, right of
+// the last the last one. null when there is no column.
+export function columnAt(x: number, column: number, count: number): number | null {
+  if (count <= 0 || column <= 0) return null;
+  return Math.min(count - 1, Math.max(0, Math.floor(x / column)));
+}
