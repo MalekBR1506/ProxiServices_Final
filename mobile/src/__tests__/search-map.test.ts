@@ -11,6 +11,7 @@ import {
   ratingText,
   regionAround,
   regionForCluster,
+  shouldFitRadius,
   shouldLoadMorePages,
   stillWaitingForPosition,
   toMarkers,
@@ -203,6 +204,30 @@ describe('stillWaitingForPosition', () => {
     for (const status of ['idle', 'loading', 'ready', 'denied', 'blocked', 'failed'] as const) {
       expect(stillWaitingForPosition(false, status)).toBe(false);
     }
+  });
+});
+
+describe('shouldFitRadius', () => {
+  const view = (radiusKm: number | null, hasPoint: boolean) => ({ radiusKm, hasPoint });
+
+  it('fits when the radius changes and there is a position', () => {
+    expect(shouldFitRadius(view(5, true), view(10, true))).toBe(true);
+    expect(shouldFitRadius(view(null, true), view(5, true))).toBe(true);
+  });
+
+  it('fits when the first position arrives and there is a radius', () => {
+    expect(shouldFitRadius(view(5, false), view(5, true))).toBe(true);
+  });
+
+  it('does not fit again when the position is only refreshed (same radius)', () => {
+    expect(shouldFitRadius(view(5, true), view(5, true))).toBe(false);
+  });
+
+  it('does not fit without a radius or without a position', () => {
+    expect(shouldFitRadius(view(5, true), view(null, true))).toBe(false);
+    expect(shouldFitRadius(view(null, false), view(null, true))).toBe(false);
+    expect(shouldFitRadius(view(null, false), view(5, false))).toBe(false);
+    expect(shouldFitRadius(view(5, true), view(5, false))).toBe(false);
   });
 });
 

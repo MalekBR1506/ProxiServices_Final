@@ -106,6 +106,18 @@ export function stillWaitingForPosition(waiting: boolean, status: PositionStatus
   return waiting && status !== 'denied' && status !== 'blocked' && status !== 'failed';
 }
 
+// What the map saw the last time it looked at the radius: the radius of the filter, and whether the
+// phone had a position.
+export type RadiusView = Readonly<{ radiusKm: number | null; hasPoint: boolean }>;
+
+// Should the map zoom to show the whole circle of the radius? Only when there is a circle, and either
+// the radius changed or the first position just arrived. A refreshed position (same radius, there was
+// already a position) must not move the map under the finger of the user.
+export function shouldFitRadius(previous: RadiusView, next: RadiusView): boolean {
+  if (next.radiusKm === null || !next.hasPoint) return false;
+  return previous.radiusKm !== next.radiusKm || !previous.hasPoint;
+}
+
 // The region to show around a position: about 5 km wide, or wide enough for the radius of the filter
 // (the circle of the radius fits in it).
 export function regionAround(point: Point, radiusKm: number | null = null): MapRegion {

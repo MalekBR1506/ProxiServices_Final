@@ -16,9 +16,11 @@ import {
   ratingText,
   regionAround,
   regionForCluster,
+  shouldFitRadius,
   stillWaitingForPosition,
   type MapMarker,
   type MapRegion,
+  type RadiusView,
 } from './map';
 import type { ScreenStrings } from './screen-strings';
 import type { PositionStatus } from './useUserPosition';
@@ -61,10 +63,14 @@ export function ProviderMap({
     mapRef.current?.animateToRegion(regionAround(point), 500);
   }, [point]);
 
-  // A new radius (or the first position with a radius): the map shows the whole circle.
+  // A new radius (or the first position with a radius): the map shows the whole circle. A refreshed
+  // position with the same radius does not move the map again.
+  const radiusView = useRef<RadiusView>({ radiusKm: null, hasPoint: false });
   useEffect(() => {
-    if (point === null || radiusKm === null) return;
-    mapRef.current?.animateToRegion(regionAround(point, radiusKm), 500);
+    const next: RadiusView = { radiusKm, hasPoint: point !== null };
+    const fit = shouldFitRadius(radiusView.current, next);
+    radiusView.current = next;
+    if (fit && point !== null) mapRef.current?.animateToRegion(regionAround(point, radiusKm), 500);
   }, [point, radiusKm]);
 
   const circle = radiusCircle(point, radiusKm);
