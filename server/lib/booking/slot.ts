@@ -12,6 +12,14 @@ export const SLOT_STEP_MINUTES = 30;
 // The provider needs time to see the request and to get there.
 export const MIN_NOTICE_MS = 2 * 60 * 60 * 1000;
 
+// An urgent request ("C'est urgent") has no slot: it is sent for now, and only while the day is open,
+// from 07:00 (included) to 20:00 (excluded) in Tunisia time, until the provider's own hours exist (R14).
+export function isUrgentOpen(now: Date): boolean {
+  const local = new Date(now.getTime() + TUNIS_OFFSET_MS);
+  const minutes = local.getUTCHours() * 60 + local.getUTCMinutes();
+  return minutes >= FIRST_SLOT_MINUTES && minutes < LAST_SLOT_MINUTES;
+}
+
 export type SlotRefusal = 'out-of-range' | 'invalid-slot';
 
 const tunisDay = (date: Date): number => Math.floor((date.getTime() + TUNIS_OFFSET_MS) / DAY_MS);

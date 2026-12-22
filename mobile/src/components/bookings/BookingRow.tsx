@@ -7,7 +7,7 @@ import { ReportButton } from '@/components/reports/ReportButton';
 import { Badge, Button, Card } from '@/components/ui';
 import {
   bookingSpoken,
-  bookingWhen,
+  bookingWhenText,
   canCancel,
   canReview,
   CANCEL_ALERT_TITLE,
@@ -76,7 +76,7 @@ export function BookingRow({ booking, onCancel, reported = false }: BookingRowPr
           {serviceTitle(booking)}
         </Text>
         <Text style={[typography.small, { color: colors.textMuted }]}>
-          {bookingWhen(booking.scheduledAt)}
+          {bookingWhenText(booking)}
         </Text>
         <View
           style={{

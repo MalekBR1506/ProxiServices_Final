@@ -19,12 +19,14 @@ export type BookingDraft = Readonly<{
   time: Time | null;
   address: string;
   description: string;
+  // "C'est urgent": as soon as possible, no day and no time (the server sets the time).
+  urgent?: boolean;
 }>;
 
-export type BookingError = 'required' | 'past' | 'tooShort' | 'tooLong';
+export type BookingError = 'required' | 'past' | 'tooShort' | 'tooLong' | 'closed';
 
 export type BookingErrors = Partial<
-  Record<'day' | 'time' | 'address' | 'description', BookingError>
+  Record<'day' | 'time' | 'address' | 'description' | 'urgent', BookingError>
 >;
 
 // The bookable slots, the same as server/lib/booking/slot.ts: from 07:00 to 20:00, every 30 minutes,
@@ -71,6 +73,14 @@ export function slotsFor(day: string, now: Date): Time[] {
   return slots;
 }
 
+// An urgent request is only accepted from 07:00 (included) to 20:00 (excluded) in Tunisia time, the same
+// as server/lib/booking/slot.ts (isUrgentOpen), until the provider's own hours exist.
+export function isUrgentOpen(now: Date): boolean {
+  const local = new Date(now.getTime() + TUNIS_OFFSET_MS);
+  const minutes = local.getUTCHours() * 60 + local.getUTCMinutes();
+  return minutes >= FIRST_SLOT_MINUTES && minutes < LAST_SLOT_MINUTES;
+}
+
 export function isSelectableDay(day: string, now: Date): boolean {
   return slotsFor(day, now).length > 0;
 }
@@ -111,11 +121,16 @@ function textError(value: string, min: number, max: number): BookingError | unde
 
 export function validateBooking(draft: BookingDraft, now: Date): BookingErrors {
   const errors: BookingErrors = {};
-  if (!draft.day) errors.day = 'required';
-  if (!draft.time) errors.time = 'required';
-  const moment = scheduledAt(draft.day, draft.time);
-  // A day in the past can not be picked, so a moment too soon is a matter of the hour.
-  if (moment && moment.getTime() - now.getTime() < MIN_NOTICE_MS) errors.time = 'past';
+  if (draft.urgent) {
+    // No day and no time: the request is for now, while the day is open.
+    if (!isUrgentOpen(now)) errors.urgent = 'closed';
+  } else {
+    if (!draft.day) errors.day = 'required';
+    if (!draft.time) errors.time = 'required';
+    const moment = scheduledAt(draft.day, draft.time);
+    // A day in the past can not be picked, so a moment too soon is a matter of the hour.
+    if (moment && moment.getTime() - now.getTime() < MIN_NOTICE_MS) errors.time = 'past';
+  }
 
   const address = textError(draft.address, ADDRESS_MIN, ADDRESS_MAX);
   if (address) errors.address = address;

@@ -110,6 +110,39 @@ describe('the types of the contract', () => {
   });
 });
 
+describe('an urgent request', () => {
+  const names = { client: 'Leila Karoui', provider: 'Sami Trabelsi' };
+
+  it('has its own title, and the provider is told it is urgent', async () => {
+    expect(bookingNotificationText('BOOKING_REQUESTED', names, { urgent: true })).toEqual({
+      title: 'Demande urgente',
+      body: 'Leila K. a besoin de vous tout de suite.',
+    });
+    const { db, create } = fakeDb();
+    await notifyBookingRequested(db, { ...booking, urgent: true });
+    expect(create.mock.calls[0][0].data).toMatchObject({
+      type: 'BOOKING_REQUESTED',
+      title: 'Demande urgente',
+      data: { bookingId: 'booking-1', urgent: true },
+    });
+  });
+
+  it('is told to the client with the arrival time in Tunisia time', () => {
+    const text = bookingNotificationText('BOOKING_ACCEPTED', names, {
+      urgent: true,
+      arrivalAt: new Date('2026-12-07T14:30:00.000Z'),
+    });
+    expect(text.body).toBe('Sami Trabelsi a accepté votre demande urgente et arrive vers 15:30.');
+  });
+
+  it('is not marked urgent when it is a normal booking', async () => {
+    const { db, create } = fakeDb();
+    await notifyBookingRequested(db, booking);
+    expect(create.mock.calls[0][0].data.data).toEqual({ bookingId: 'booking-1' });
+    expect(bookingNotificationText('BOOKING_REQUESTED', names).title).toBe('Nouvelle demande');
+  });
+});
+
 describe('who is told', () => {
   it('a new booking is told to the provider user, not to the provider profile', async () => {
     const { db, create } = fakeDb();

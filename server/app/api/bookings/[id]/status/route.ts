@@ -5,6 +5,7 @@ import { authJson, forbidden } from '@/lib/auth/responses';
 import {
   bookingNotFound,
   bookingTooEarly,
+  invalidArrival,
   invalidTransition,
   withNoStore,
 } from '@/lib/booking/responses';
@@ -36,7 +37,12 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
 
   if (!canRequestStatus(parsed.data.status, auth.user.role)) return forbidden();
 
-  const result = await changeBookingStatus(auth.user, id.data, parsed.data.status);
+  const result = await changeBookingStatus(
+    auth.user,
+    id.data,
+    parsed.data.status,
+    parsed.data.arrivalAt,
+  );
   switch (result.kind) {
     case 'updated':
       return authJson({ booking: result.booking }, 200);
@@ -44,6 +50,8 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
       return bookingNotFound();
     case 'too-early':
       return bookingTooEarly();
+    case 'invalid-arrival':
+      return invalidArrival(result.reason);
     case 'invalid-transition':
       return invalidTransition(result.from, result.to);
   }

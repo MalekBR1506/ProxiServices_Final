@@ -7,6 +7,7 @@ import {
   initialSlot,
   isSelectableDay,
   isTaken,
+  isUrgentOpen,
   scheduledAt,
   slotsFor,
   takenPath,
@@ -208,6 +209,84 @@ describe('readSubmitError', () => {
     [apiError(401, 'UNAUTHENTICATED'), null],
   ])('%s gives %s', (error, failure) => {
     expect(readSubmitError(error)).toEqual({ fields: {}, failure });
+  });
+});
+
+describe('an urgent request', () => {
+  const urgent: BookingDraft = {
+    serviceId: null,
+    day: null,
+    time: null,
+    address: 'Rue de la République, Ben Arous',
+    description: 'Coupure de courant, le disjoncteur saute.',
+    urgent: true,
+  };
+
+  it.each([
+    ['06:59', '2026-12-18T05:59:00.000Z', false],
+    ['07:00', '2026-12-18T06:00:00.000Z', true],
+    ['19:59', '2026-12-18T18:59:00.000Z', true],
+    ['20:00', '2026-12-18T19:00:00.000Z', false],
+  ])('is open or not at %s in Tunisia', (_label, moment, open) => {
+    expect(isUrgentOpen(new Date(moment))).toBe(open);
+  });
+
+  it('needs no day and no time, but still the address and the problem', () => {
+    expect(validateBooking(urgent, now)).toEqual({});
+    expect(validateBooking({ ...urgent, address: '', description: '' }, now)).toEqual({
+      address: 'required',
+      description: 'required',
+    });
+  });
+
+  it('is refused while the day is closed', () => {
+    expect(validateBooking(urgent, new Date('2026-12-18T22:00:00.000Z'))).toEqual({
+      urgent: 'closed',
+    });
+  });
+
+  it('sends the flag and no time, with the other fields trimmed', () => {
+    expect(buildBookingBody('provider-1', { ...urgent, address: '  Rue de Tunis  ' })).toEqual({
+      providerId: 'provider-1',
+      urgent: true,
+      address: 'Rue de Tunis',
+      description: 'Coupure de courant, le disjoncteur saute.',
+    });
+  });
+
+  it('ignores a day and a time left from before the switch was turned on', () => {
+    const body = buildBookingBody('provider-1', {
+      ...urgent,
+      day: '2026-12-22',
+      time: { hours: 9, minutes: 30 },
+    });
+    expect(body).not.toHaveProperty('scheduledAt');
+    expect(body).toHaveProperty('urgent', true);
+  });
+
+  it('does not send the flag for a normal booking', () => {
+    expect(buildBookingBody('provider-1', valid)).not.toHaveProperty('urgent');
+  });
+
+  it('shows OUTSIDE_HOURS under the switch', () => {
+    const error = new ApiError({ status: 400, code: 'OUTSIDE_HOURS', message: 'for developers' });
+    expect(readSubmitError(error)).toEqual({
+      fields: { urgent: 'outsideHours' },
+      failure: 'fields',
+    });
+  });
+
+  it.each(['fr', 'ar', 'en'] as const)('has its texts in %s', (locale) => {
+    const strings = bookingStringsByLocale[locale];
+    for (const text of [
+      strings.urgent,
+      strings.urgentHint,
+      strings.asap,
+      strings.asapSummary,
+      strings.urgentClosed,
+    ]) {
+      expect(text.length).toBeGreaterThan(5);
+    }
   });
 });
 

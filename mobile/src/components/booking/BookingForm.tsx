@@ -19,6 +19,7 @@ import {
 import { SlotPicker } from './SlotPicker';
 import { errorText, formatDay, formatTime, type BookingStrings } from './strings';
 import { TextArea } from './TextArea';
+import { UrgentSwitch } from './UrgentSwitch';
 import { useBookingForm } from './useBookingForm';
 
 // The booking form of one provider (docs/design/screens/06-booking-sheet.png): who is booked, the
@@ -62,7 +63,7 @@ export function BookingForm({
     provider.ratingCount > 0
       ? `★ ${providerStrings.rating(provider.ratingAvg)} (${provider.ratingCount})`
       : '';
-  if (form.reviewing && form.day && form.time) {
+  if (form.reviewing && (form.urgent || (form.day && form.time))) {
     return (
       <BookingSummary
         rows={[
@@ -75,7 +76,10 @@ export function BookingForm({
           },
           {
             label: strings.when,
-            value: `${formatDay(form.day, locale)} · ${formatTime(form.time)}`,
+            value:
+              form.urgent || !form.day || !form.time
+                ? strings.asapSummary
+                : `${formatDay(form.day, locale)} · ${formatTime(form.time)}`,
           },
           { label: strings.address, value: form.address.trim() },
           { label: strings.problem, value: form.description.trim() },
@@ -128,23 +132,46 @@ export function BookingForm({
         ]}
       />
 
-      <DayCalendar
-        label={strings.day}
-        value={form.day}
-        locale={locale}
-        error={errorText(strings, 'day', form.errors.day, form.serverErrors.day)}
-        onChange={form.setDay}
+      <UrgentSwitch
+        label={strings.urgent}
+        hint={strings.urgentHint}
+        value={form.urgent}
+        disabled={!form.urgentOpen && !form.urgent}
+        error={
+          form.errors.urgent || form.serverErrors.urgent || !form.urgentOpen
+            ? strings.urgentClosed
+            : undefined
+        }
+        onChange={form.setUrgent}
       />
-      <SlotPicker
-        label={strings.time}
-        hint={strings.pickDay}
-        day={form.day}
-        value={form.time}
-        taken={form.taken}
-        takenLabel={strings.taken}
-        error={errorText(strings, 'time', form.errors.time, form.serverErrors.time)}
-        onChange={form.setTime}
-      />
+
+      {form.urgent ? (
+        <Card>
+          <Text accessibilityRole="text" style={[typography.bodyStrong, { color: colors.text }]}>
+            {strings.asap}
+          </Text>
+        </Card>
+      ) : (
+        <>
+          <DayCalendar
+            label={strings.day}
+            value={form.day}
+            locale={locale}
+            error={errorText(strings, 'day', form.errors.day, form.serverErrors.day)}
+            onChange={form.setDay}
+          />
+          <SlotPicker
+            label={strings.time}
+            hint={strings.pickDay}
+            day={form.day}
+            value={form.time}
+            taken={form.taken}
+            takenLabel={strings.taken}
+            error={errorText(strings, 'time', form.errors.time, form.serverErrors.time)}
+            onChange={form.setTime}
+          />
+        </>
+      )}
 
       <TextField
         label={strings.address}

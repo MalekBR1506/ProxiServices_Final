@@ -43,6 +43,7 @@ import {
 } from '@/lib/booking-detail';
 import {
   bookingWhen,
+  bookingWhenText,
   priceRange,
   serviceTitle,
   STATUS_BADGES,
@@ -93,9 +94,13 @@ export default function BookingDetailScreen() {
   // The moves of a provider: the same texts and the same rules as the list (a booking that already
   // changed, 409, or is gone, 404, is read again).
   const code = (error: unknown) => (error instanceof ApiError ? error.code : 'UNKNOWN');
-  const answerBooking = async (booking: ProviderBooking, choice: RequestAnswer) => {
+  const answerBooking = async (
+    booking: ProviderBooking,
+    choice: RequestAnswer,
+    arrivalAt?: string,
+  ) => {
     try {
-      await detail.answer(choice, booking.status);
+      await detail.answer(choice, booking.status, arrivalAt);
       toast.show(choice === 'ACCEPTED' ? ACCEPT_SUCCESS : DECLINE_SUCCESS, 'success');
     } catch (error) {
       toast.show(answerErrorMessage(code(error)), 'error');
@@ -194,7 +199,7 @@ export default function BookingDetailScreen() {
             {section(
               SECTION_WHEN,
               <Text style={[typography.body, { color: colors.text }]}>
-                {bookingWhen(booking.scheduledAt)}
+                {bookingWhenText(booking)}
               </Text>,
             )}
             {price

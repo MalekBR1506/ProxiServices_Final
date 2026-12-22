@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { Alert, Text, View } from 'react-native';
 
 import { Button } from '@/components/ui';
+
+import { ArrivalSheet } from './ArrivalSheet';
 import {
   ACCEPT_LABEL,
   acceptAccessibilityLabel,
@@ -33,19 +35,21 @@ export function BookingActions({
   onAdvance,
 }: Readonly<{
   booking: ProviderBooking;
-  onAnswer: (booking: ProviderBooking, answer: RequestAnswer) => Promise<void>;
+  onAnswer: (booking: ProviderBooking, answer: RequestAnswer, arrivalAt?: string) => Promise<void>;
   onAdvance: (booking: ProviderBooking, action: JobAction) => Promise<void>;
 }>) {
   const { colors, typography, spacing } = useTheme();
   // The answer that is being sent: both buttons wait until the server has answered.
   const [sending, setSending] = useState<RequestAnswer | null>(null);
   const [advancing, setAdvancing] = useState(false);
+  // An urgent request is accepted with an arrival time, chosen in a sheet.
+  const [choosing, setChoosing] = useState(false);
   const action = nextAction(booking.status);
   const tooEarly = action === 'IN_PROGRESS' && !canStartJob(booking);
 
-  const answer = (choice: RequestAnswer) => {
+  const answer = (choice: RequestAnswer, arrivalAt?: string) => {
     setSending(choice);
-    void onAnswer(booking, choice).finally(() => setSending(null));
+    void onAnswer(booking, choice, arrivalAt).finally(() => setSending(null));
   };
 
   const confirmDecline = () => {
@@ -89,9 +93,19 @@ export function BookingActions({
             accessibilityLabel={acceptAccessibilityLabel(booking)}
             loading={sending === 'ACCEPTED'}
             disabled={sending !== null}
-            onPress={() => answer('ACCEPTED')}
+            onPress={() => (booking.urgent ? setChoosing(true) : answer('ACCEPTED'))}
           />
         </View>
+        {booking.urgent ? (
+          <ArrivalSheet
+            visible={choosing}
+            onClose={() => setChoosing(false)}
+            onConfirm={(at) => {
+              setChoosing(false);
+              answer('ACCEPTED', at.toISOString());
+            }}
+          />
+        ) : null}
       </View>
     );
   }

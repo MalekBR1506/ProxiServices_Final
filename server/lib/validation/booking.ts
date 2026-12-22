@@ -30,21 +30,47 @@ const isoDate = text()
 
 // POST /api/bookings. Whatever else the body contains (status, clientId, id...) is ignored: the
 // client of a booking is the logged-in user and its status always starts as PENDING.
-export const createBookingSchema = z.object({
-  providerId: id(),
-  serviceId: id().optional(),
-  scheduledAt: isoDate,
-  address: text()
-    .trim()
-    .min(ADDRESS_MIN, `Must be at least ${ADDRESS_MIN} characters`)
-    .max(ADDRESS_MAX, `Must be at most ${ADDRESS_MAX} characters`),
-  description: text()
-    .trim()
-    .min(DESCRIPTION_MIN, `Must be at least ${DESCRIPTION_MIN} characters`)
-    .max(DESCRIPTION_MAX, `Must be at most ${DESCRIPTION_MAX} characters`),
-});
+export const createBookingSchema = z
+  .object({
+    providerId: id(),
+    serviceId: id().optional(),
+    // Required, except for an urgent request: the server sets its time (the moment of the request).
+    scheduledAt: isoDate.optional(),
+    urgent: z.boolean({ error: 'Must be true or false' }).optional(),
+    address: text()
+      .trim()
+      .min(ADDRESS_MIN, `Must be at least ${ADDRESS_MIN} characters`)
+      .max(ADDRESS_MAX, `Must be at most ${ADDRESS_MAX} characters`),
+    description: text()
+      .trim()
+      .min(DESCRIPTION_MIN, `Must be at least ${DESCRIPTION_MIN} characters`)
+      .max(DESCRIPTION_MAX, `Must be at most ${DESCRIPTION_MAX} characters`),
+  })
+  .superRefine(
+    (input, context) => {
+      if (input.urgent === true && input.scheduledAt !== undefined) {
+        context.addIssue({
+          code: 'custom',
+          path: ['scheduledAt'],
+          message: 'Must not be sent for an urgent request',
+        });
+      }
+      if (input.urgent !== true && input.scheduledAt === undefined) {
+        context.addIssue({ code: 'custom', path: ['scheduledAt'], message: 'Required' });
+      }
+    },
+    // Also when another field is wrong, so that the answer lists every missing field at once.
+    { when: (payload) => typeof payload.value === 'object' && payload.value !== null },
+  );
 
-export type CreateBookingInput = z.infer<typeof createBookingSchema>;
+export type CreateBookingBody = z.infer<typeof createBookingSchema>;
+
+// What createBooking saves: the body, once the route has decided the time (the chosen slot, or now for
+// an urgent request).
+export type CreateBookingInput = Omit<CreateBookingBody, 'scheduledAt' | 'urgent'> & {
+  scheduledAt: Date;
+  urgent: boolean;
+};
 
 // Typed against the Prisma enum, so a status that does not exist is a type error.
 export const BOOKING_STATUSES = [
@@ -93,11 +119,19 @@ export const REQUESTABLE_STATUSES = [
 export type RequestableStatus = (typeof REQUESTABLE_STATUSES)[number];
 
 // PATCH /api/bookings/{id}/status (docs/api-contract.md, "Change the status").
-export const updateBookingStatusSchema = z.object({
-  status: z.enum(REQUESTABLE_STATUSES, {
-    error: (issue) =>
-      issue.input === undefined
-        ? 'Required'
-        : 'Must be one of ACCEPTED, DECLINED, IN_PROGRESS, COMPLETED or CANCELLED',
-  }),
-});
+// `arrivalAt` is the time a provider gives when they accept an urgent request; whether the booking is
+// urgent is known by the route (lib/booking/status.ts).
+export const updateBookingStatusSchema = z
+  .object({
+    status: z.enum(REQUESTABLE_STATUSES, {
+      error: (issue) =>
+        issue.input === undefined
+          ? 'Required'
+          : 'Must be one of ACCEPTED, DECLINED, IN_PROGRESS, COMPLETED or CANCELLED',
+    }),
+    arrivalAt: isoDate.optional(),
+  })
+  .refine((input) => input.arrivalAt === undefined || input.status === 'ACCEPTED', {
+    path: ['arrivalAt'],
+    message: 'Only sent with ACCEPTED',
+  });

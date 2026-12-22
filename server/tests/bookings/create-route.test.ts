@@ -243,6 +243,7 @@ describe('POST /api/bookings: success', () => {
         scheduledAt: SLOT,
         address: 'Rue de la République, Ben Arous',
         description: 'Fuite chauffe-eau. Vanne déjà fermée.',
+        urgent: false,
         createdAt: NOW.toISOString(),
         updatedAt: NOW.toISOString(),
         acceptedAt: null,
@@ -283,7 +284,62 @@ describe('POST /api/bookings: success', () => {
       scheduledAt: new Date(SLOT),
       address: 'Rue de la République',
       description: body.description,
+      urgent: false,
       status: 'PENDING',
+    });
+  });
+
+  describe('an urgent request', () => {
+    const { scheduledAt: _slot, ...withoutSlot } = body;
+    void _slot;
+
+    it('is created for now, with no slot, and says it is urgent', async () => {
+      const response = await asClient({ ...withoutSlot, urgent: true });
+      const { booking } = await response.json();
+
+      expect(response.status).toBe(201);
+      expect(booking.urgent).toBe(true);
+      expect(booking.scheduledAt).toBe(NOW.toISOString());
+      expect(bookingCreate.mock.calls[0][0].data).toMatchObject({
+        urgent: true,
+        scheduledAt: NOW,
+        status: 'PENDING',
+      });
+    });
+
+    it('does not check whether the time is taken', async () => {
+      await asClient({ ...withoutSlot, urgent: true });
+
+      expect(bookingFindFirst).not.toHaveBeenCalled();
+    });
+
+    it('is refused with 400 VALIDATION_ERROR when it also sends a slot', async () => {
+      const response = await asClient({ ...body, urgent: true });
+
+      expect(response.status).toBe(400);
+      expect((await response.json()).error.fields.scheduledAt).toBeDefined();
+      expect(bookingCreate).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['before 07:00', '2026-12-06T05:59:00.000Z'],
+      ['at 20:00', '2026-12-06T19:00:00.000Z'],
+      ['at night', '2026-12-06T22:30:00.000Z'],
+    ])('is refused with 400 OUTSIDE_HOURS %s (Tunisia time)', async (_label, now) => {
+      vi.setSystemTime(new Date(now));
+
+      const response = await asClient({ ...withoutSlot, urgent: true });
+
+      expect(response.status).toBe(400);
+      expect((await response.json()).error.code).toBe('OUTSIDE_HOURS');
+      expect(bookingCreate).not.toHaveBeenCalled();
+    });
+
+    it('is accepted from 07:00 and until 19:59 (Tunisia time)', async () => {
+      for (const now of ['2026-12-06T06:00:00.000Z', '2026-12-06T18:59:00.000Z']) {
+        vi.setSystemTime(new Date(now));
+        expect((await asClient({ ...withoutSlot, urgent: true })).status).toBe(201);
+      }
     });
   });
 

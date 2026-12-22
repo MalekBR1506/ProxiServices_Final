@@ -19,6 +19,8 @@ export type ClientBooking = {
   acceptedAt?: string | null;
   address: string;
   description: string;
+  // An urgent request ("C'est urgent"): no slot, see bookingWhenText.
+  urgent?: boolean;
   provider: { id: string; name: string };
   // The review of the client, or null while there is none.
   review: { id: string } | null;
@@ -128,6 +130,18 @@ const MONTHS = [
 ];
 
 // "mer. 2 déc. · 09:30", in the time zone of the phone, 24 hours. An unreadable date gives "".
+// The time of an urgent request that nobody has answered yet: it has no slot, the time saved is the
+// moment it was sent. Once it is accepted, the time is the arrival time of the provider.
+export const ASAP_TEXT = 'Dès que possible';
+
+export function bookingWhenText(
+  booking: Readonly<{ scheduledAt: string; status: BookingStatus; urgent?: boolean }>,
+): string {
+  return booking.urgent === true && booking.status === 'PENDING'
+    ? ASAP_TEXT
+    : bookingWhen(booking.scheduledAt);
+}
+
 export function bookingWhen(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return '';
@@ -167,7 +181,7 @@ export function bookingSpoken(booking: ClientBooking): string {
   return [
     booking.provider.name,
     serviceTitle(booking),
-    bookingWhen(booking.scheduledAt),
+    bookingWhenText(booking),
     STATUS_LABELS[booking.status],
     price,
   ]
@@ -199,7 +213,7 @@ export const CANCEL_SUCCESS = 'Réservation annulée.';
 
 // The text of the confirmation: which booking is going to be cancelled.
 export function cancelAlertMessage(booking: ClientBooking): string {
-  const when = bookingWhen(booking.scheduledAt);
+  const when = bookingWhenText(booking);
   return `${booking.provider.name} · ${serviceTitle(booking)}${when ? `\n${when}` : ''}`;
 }
 

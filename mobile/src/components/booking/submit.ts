@@ -8,28 +8,32 @@ import { scheduledAt, type BookingDraft } from './form';
 export type BookingBody = {
   providerId: string;
   serviceId?: string;
-  scheduledAt: string;
+  // Left out for an urgent request: the server sets the time.
+  scheduledAt?: string;
+  urgent?: true;
   address: string;
   description: string;
 };
 
-// Null while the day or the time is missing: validateBooking refuses such a draft first.
+// Null while the day or the time is missing (not for an urgent request): validateBooking refuses such a
+// draft first.
 export function buildBookingBody(providerId: string, draft: BookingDraft): BookingBody | null {
-  const moment = scheduledAt(draft.day, draft.time);
-  if (!moment) return null;
+  const moment = draft.urgent ? null : scheduledAt(draft.day, draft.time);
+  if (!draft.urgent && !moment) return null;
   return {
     providerId,
     ...(draft.serviceId ? { serviceId: draft.serviceId } : {}),
-    scheduledAt: moment.toISOString(),
+    ...(draft.urgent ? { urgent: true as const } : { scheduledAt: moment?.toISOString() }),
     address: draft.address.trim(),
     description: draft.description.trim(),
   };
 }
 
-export type ServerFieldError = 'invalid' | 'slotTaken' | 'invalidSlot' | 'outOfRange';
+export type ServerFieldError =
+  'invalid' | 'slotTaken' | 'invalidSlot' | 'outOfRange' | 'outsideHours';
 
 export type ServerErrors = Partial<
-  Record<'serviceId' | 'day' | 'time' | 'address' | 'description', ServerFieldError>
+  Record<'serviceId' | 'day' | 'time' | 'urgent' | 'address' | 'description', ServerFieldError>
 >;
 
 export type SubmitFailure = 'fields' | 'slotTaken' | 'unavailable' | 'network' | 'generic';
@@ -53,6 +57,9 @@ export function readSubmitError(error: unknown): {
   if (error.code === 'SLOT_TAKEN') return { fields: { time: 'slotTaken' }, failure: 'slotTaken' };
   if (error.code === 'INVALID_SLOT') return { fields: { time: 'invalidSlot' }, failure: 'fields' };
   if (error.code === 'OUT_OF_RANGE') return { fields: { day: 'outOfRange' }, failure: 'fields' };
+  if (error.code === 'OUTSIDE_HOURS') {
+    return { fields: { urgent: 'outsideHours' }, failure: 'fields' };
+  }
   if (error.code === 'NETWORK_ERROR') return { fields: {}, failure: 'network' };
   if (error.status === 404) return { fields: {}, failure: 'unavailable' };
 

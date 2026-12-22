@@ -8,6 +8,7 @@ import { useApiGet } from '@/lib/useApi';
 
 import {
   isTaken,
+  isUrgentOpen,
   sameTime,
   slotsFor,
   takenPath,
@@ -33,6 +34,7 @@ export function useBookingForm(
   const toast = useToast();
   const router = useRouter();
   const [serviceId, setServiceId] = useState(initial.serviceId);
+  const [urgent, setUrgentState] = useState(false);
   const [day, setDay] = useState<string | null>(initial.slot?.day ?? null);
   const [chosenTime, setTime] = useState<Time | null>(initial.slot?.time ?? null);
   const [address, setAddress] = useState('');
@@ -50,7 +52,7 @@ export function useBookingForm(
   // A chosen time that turns out to be taken (a link, or a refused request) counts as not chosen.
   const time = chosenTime && day && isTaken(day, chosenTime, taken) ? null : chosenTime;
 
-  const draft: BookingDraft = { serviceId, day, time, address, description };
+  const draft: BookingDraft = { serviceId, day, time, address, description, urgent };
   const errors = triedAt ? validateBooking(draft, triedAt) : {};
 
   const forget = (field: keyof ServerErrors) =>
@@ -111,6 +113,14 @@ export function useBookingForm(
     setServiceId: (value: string) => {
       setServiceId(value);
       forget('serviceId');
+    },
+    urgent,
+    // Urgent requests are only possible while the day is open: the switch is off and disabled
+    // otherwise (checked at each render, the server checks again).
+    urgentOpen: isUrgentOpen(new Date()),
+    setUrgent: (value: boolean) => {
+      setUrgentState(value);
+      forget('urgent');
     },
     day,
     // A time that the new day does not offer is dropped.

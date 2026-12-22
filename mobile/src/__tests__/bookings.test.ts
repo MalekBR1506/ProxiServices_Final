@@ -16,7 +16,9 @@ import {
   TAB_EMPTY,
   bookingSpoken,
   bookingsPath,
+  ASAP_TEXT,
   bookingWhen,
+  bookingWhenText,
   hasMoreBookings,
   priceRange,
   serviceTitle,
@@ -113,6 +115,36 @@ describe('STATUS_LABELS', () => {
       ['ACCEPTED', 'CANCELLED', 'COMPLETED', 'DECLINED', 'IN_PROGRESS', 'PENDING'].sort(),
     );
     expect(STATUS_LABELS.IN_PROGRESS).toBe('En cours');
+  });
+});
+
+describe('the time of an urgent request', () => {
+  const urgent = (overrides: Partial<ClientBooking> = {}) =>
+    booking({ urgent: true, ...overrides });
+
+  it('is "Dès que possible" while nobody answered: its saved time is only when it was sent', () => {
+    expect(bookingWhenText(urgent())).toBe(ASAP_TEXT);
+    expect(bookingWhenText(urgent())).toBe('Dès que possible');
+  });
+
+  it.each(['ACCEPTED', 'IN_PROGRESS', 'COMPLETED', 'DECLINED', 'CANCELLED'] as const)(
+    'is the real time once it is %s (the arrival time of the provider)',
+    (status) => {
+      const item = urgent({ status });
+      expect(bookingWhenText(item)).toBe(bookingWhen(item.scheduledAt));
+    },
+  );
+
+  it('does not change a normal booking, flagged or not', () => {
+    for (const normal of [booking(), booking({ urgent: false })]) {
+      expect(bookingWhenText(normal)).toBe(bookingWhen(normal.scheduledAt));
+    }
+  });
+
+  it('is said by a screen reader, in the row and in the cancel confirmation', () => {
+    expect(bookingSpoken(urgent())).toContain('Dès que possible');
+    expect(bookingSpoken(urgent({ status: 'ACCEPTED' }))).not.toContain('Dès que possible');
+    expect(cancelAlertMessage(urgent())).toContain('Dès que possible');
   });
 });
 

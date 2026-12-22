@@ -40,9 +40,13 @@ export default function RequestsScreen() {
 
   // Accepts or declines a request and tells the provider how it went. A request that already changed
   // (409) or is gone (404) is shown again as the server has it.
-  const answerRequest = async (booking: ProviderBooking, choice: RequestAnswer) => {
+  const answerRequest = async (
+    booking: ProviderBooking,
+    choice: RequestAnswer,
+    arrivalAt?: string,
+  ) => {
     try {
-      await bookings.answer(booking.id, choice);
+      await bookings.answer(booking.id, choice, arrivalAt);
       toast.show(choice === 'ACCEPTED' ? ACCEPT_SUCCESS : DECLINE_SUCCESS, 'success');
     } catch (error) {
       const code = error instanceof ApiError ? error.code : 'UNKNOWN';

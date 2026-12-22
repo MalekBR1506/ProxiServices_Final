@@ -123,6 +123,8 @@ model Booking {
   scheduledAt DateTime
   address     String
   description String        @db.Text
+  // "C'est urgent": the client wants the provider as soon as possible, with no chosen slot.
+  urgent      Boolean       @default(false)
   status      BookingStatus @default(PENDING)
   acceptedAt  DateTime?
   startedAt   DateTime?

@@ -753,6 +753,7 @@ Every booking route returns this object.
   "scheduledAt": "2026-12-08T09:30:00.000Z",
   "address": "Rue de la République, Ben Arous",
   "description": "Fuite chauffe-eau. Vanne déjà fermée.",
+  "urgent": false,
   "createdAt": "2026-12-01T08:43:00.000Z",
   "updatedAt": "2026-12-01T08:43:00.000Z",
   "acceptedAt": null,
@@ -780,6 +781,7 @@ Every booking route returns this object.
 }
 ```
 
+- `urgent` is `true` when the client asked for the provider as soon as possible ("C'est urgent"); it is `false` for every other booking, including all those made before the flag existed.
 - `service` is `null` when the booking has no service. Prices are in Tunisian dinars, sent as strings
   so that no precision is lost, and can be `null`.
 - `review` is `null` or a [review object](#the-review-object).
@@ -797,7 +799,8 @@ Every booking route returns this object.
 | ------------- | ------ | -------- | ---------------------------------- |
 | `providerId`  | string | yes      | An existing provider profile       |
 | `serviceId`   | string | no       | A service of that provider         |
-| `scheduledAt` | string | yes      | ISO 8601 date, a bookable slot     |
+| `scheduledAt` | string | yes\*    | ISO 8601 date, a bookable slot     |
+| `urgent`      | bool   | no       | `true`: as soon as possible        |
 | `address`     | string | yes      | 5 to 191 characters                |
 | `description` | string | yes      | The problem, 10 to 1000 characters |
 
@@ -817,6 +820,13 @@ Bookable slots, in Tunisia time (`Africa/Tunis`, UTC+1): from today to 28 days a
 included), from 07:00 to 20:00 (both included), every 30 minutes with no seconds, and at least 2
 hours from now.
 
+\* `scheduledAt` is required, except for an urgent request. With `urgent: true` the body has **no**
+`scheduledAt` (sending one is a `400 VALIDATION_ERROR` on `scheduledAt`): the server sets the time of
+the booking to the moment of the request, `urgent` is `true` in the booking object, and the provider
+answers it. An urgent request has no slot, so `SLOT_TAKEN`, `INVALID_SLOT` and `OUT_OF_RANGE` do not
+apply to it. It is only accepted from 07:00 (included) to 20:00 (excluded) in Tunisia time, until the
+provider's own hours exist (`400 OUTSIDE_HOURS`).
+
 A time slot is taken when the same provider already has a `PENDING`, `ACCEPTED` or `IN_PROGRESS`
 booking with the same `scheduledAt`. The check and the creation must happen together, so that two
 clients cannot take one slot at the same moment.
@@ -829,6 +839,7 @@ clients cannot take one slot at the same moment.
 | 404 `NOT_FOUND`        | The provider does not exist or is not `APPROVED`                     |
 | 400 `INVALID_SLOT`     | Not a slot: outside 07:00 to 20:00, off the half hour, or too soon   |
 | 400 `OUT_OF_RANGE`     | The day is in the past or more than 28 days ahead                    |
+| 400 `OUTSIDE_HOURS`    | An urgent request outside 07:00 to 20:00 (Tunisia time)              |
 | 409 `SLOT_TAKEN`       | The slot is taken                                                    |
 
 ### List my bookings
@@ -899,13 +910,20 @@ No request body. Success: `200` with `{ "booking": <booking object> }`.
 
 `PATCH /api/bookings/{id}/status` (the booking's client or provider)
 
-| Field    | Type   | Required | Rule                                                              |
-| -------- | ------ | -------- | ----------------------------------------------------------------- |
-| `status` | string | yes      | `ACCEPTED`, `DECLINED`, `IN_PROGRESS`, `COMPLETED` or `CANCELLED` |
+| Field       | Type   | Required    | Rule                                                                 |
+| ----------- | ------ | ----------- | -------------------------------------------------------------------- |
+| `status`    | string | yes         | `ACCEPTED`, `DECLINED`, `IN_PROGRESS`, `COMPLETED` or `CANCELLED`    |
+| `arrivalAt` | string | urgent only | ISO 8601 date: when the provider arrives, from now to 12 hours ahead |
 
 ```json
 { "status": "ACCEPTED" }
 ```
+
+Accepting an **urgent** booking (`urgent: true`) needs `arrivalAt`, the time the provider gives
+("J'arrive vers 15:30"): it becomes the `scheduledAt` of the booking, and the client's
+`BOOKING_ACCEPTED` notification says it. `arrivalAt` is refused (`400 VALIDATION_ERROR` on `arrivalAt`)
+for any other booking, for any status other than `ACCEPTED`, and when it is in the past or more than 12
+hours ahead.
 
 | Requested status | Allowed role | Allowed current status | Date that is set |
 | ---------------- | ------------ | ---------------------- | ---------------- |
@@ -1178,7 +1196,9 @@ local notifications.
 
 The app builds the translated text from `type`. `title` and `body` are a French fallback. `data` is
 `{ bookingId }`; for a report it is `{ reportId, bookingId }`, and `title` and `body` depend on the new
-status (the admin's note is never in them).
+status (the admin's note is never in them). The notifications of an urgent booking (the new request for
+the provider, the acceptance for the client) also have `urgent: true` in `data`; the new request is titled
+"Demande urgente".
 
 ### List my notifications
 
@@ -1468,12 +1488,12 @@ contract needs and that commit does not have yet:
   one open report per person and booking (checked by the route); indexes on (`reporterId`, `bookingId`), on
   (`status`, `createdAt`) and on `bookingId`. The migration only adds the table.
 
-| Model          | Fields already in the schema                                                                                              | To add                                              |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
-| `Booking`      | `id`, `clientId`, `providerId`, `serviceId?`, `scheduledAt`, `address`, `description`, `status`, `createdAt`, `updatedAt` | `acceptedAt?`, `startedAt?`, `completedAt?`         |
-| `Review`       | `id`, `bookingId` (unique), `clientId`, `providerId`, `rating`, `comment`, `createdAt`                                    | relation `photos`                                   |
-| `ReviewPhoto`  | model does not exist                                                                                                      | `id`, `reviewId`, `data` (`MediumText`), `position` |
-| `Notification` | `id`, `userId`, `type`, `title`, `body`, `data?` (JSON), `readAt?`, `createdAt`                                           | nothing                                             |
+| Model          | Fields already in the schema                                                                                                                          | To add                                              |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| `Booking`      | `id`, `clientId`, `providerId`, `serviceId?`, `scheduledAt`, `address`, `description`, `urgent` (default `false`), `status`, `createdAt`, `updatedAt` | `acceptedAt?`, `startedAt?`, `completedAt?`         |
+| `Review`       | `id`, `bookingId` (unique), `clientId`, `providerId`, `rating`, `comment`, `createdAt`                                                                | relation `photos`                                   |
+| `ReviewPhoto`  | model does not exist                                                                                                                                  | `id`, `reviewId`, `data` (`MediumText`), `position` |
+| `Notification` | `id`, `userId`, `type`, `title`, `body`, `data?` (JSON), `readAt?`, `createdAt`                                                                       | nothing                                             |
 
 `BookingStatus` has the six values `PENDING`, `ACCEPTED`, `DECLINED`, `IN_PROGRESS`, `COMPLETED` and
 `CANCELLED`.
