@@ -12,6 +12,7 @@ export const currentUserSelect = {
   email: true,
   phone: true,
   role: true,
+  avatarUrl: true,
   createdAt: true,
 } satisfies Prisma.UserSelect;
 

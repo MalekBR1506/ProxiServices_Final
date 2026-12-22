@@ -19,8 +19,9 @@ export function deletedEmail(id: string): string {
 }
 
 export type DeleteAccountResult =
-  // The account is erased.
-  | { kind: 'deleted' }
+  // The account is erased. avatarUrl is the photo it had (null: none): the caller deletes the file
+  // once the transaction is saved (lib/storage.ts).
+  | { kind: 'deleted'; avatarUrl: string | null }
   // The password is not the one of the account: nothing was changed.
   | { kind: 'wrong-password' }
   // The account does not exist or is already deleted: nothing was changed.
@@ -36,8 +37,8 @@ export type DeleteAccountResult =
 //  3. a provider profile is hidden: status SUSPENDED (the search only lists APPROVED), bio and phone
 //     emptied (both columns are required, so they become an empty text), latitude and longitude
 //     cleared (where the provider works is personal data);
-//  4. the user is anonymised: fixed name, an unusable email, no phone, a random password hash that
-//     nothing can match, and deletedAt = now.
+//  4. the user is anonymised: fixed name, an unusable email, no phone, no profile photo, a random
+//     password hash that nothing can match, and deletedAt = now.
 // If any step fails, nothing is changed.
 export function deleteAccount(
   user: { id: string; role: Role },
@@ -46,7 +47,7 @@ export function deleteAccount(
   return prisma.$transaction(async (tx): Promise<DeleteAccountResult> => {
     const stored = await tx.user.findUnique({
       where: { id: user.id },
-      select: { passwordHash: true, deletedAt: true },
+      select: { passwordHash: true, deletedAt: true, avatarUrl: true },
     });
     if (!stored || stored.deletedAt) return { kind: 'gone' };
     if (!(await verifyPassword(password, stored.passwordHash))) {
@@ -54,6 +55,7 @@ export function deleteAccount(
     }
 
     const now = new Date();
+    const avatarUrl = stored.avatarUrl;
 
     await tx.booking.updateMany({
       where: {
@@ -82,10 +84,11 @@ export function deleteAccount(
         name: DELETED_NAME,
         email: deletedEmail(user.id),
         phone: null,
+        avatarUrl: null,
         passwordHash: randomBytes(32).toString('hex'),
         deletedAt: now,
       },
     });
-    return anonymised.count === 0 ? { kind: 'gone' } : { kind: 'deleted' };
+    return anonymised.count === 0 ? { kind: 'gone' } : { kind: 'deleted', avatarUrl };
   });
 }
