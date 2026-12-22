@@ -276,6 +276,25 @@ If a category is added to the seed, it must be added to the zod enum and to the 
 change. The enum is built from one list in `server/lib/chatbot/` _(planned, step 2)_ and a test
 checks that it matches the categories of the database.
 
+## The words of the client
+
+Rule (2026-12-22, for Gemini and Groq, in `prompt.ts` and `groq-prompt.ts`): the answer **reuses the
+client's own word** for the object and the problem, with the same spelling and script. A client who writes
+"robinet" or "kouba" gets "robinet" or "kouba", never a synonym; the bot maps the word to the right trade
+only in its private diagnosis. This rule wins over the style guide of derja words, which is for when the
+client used no word of their own.
+
+- **A word the model does not know:** it reasons from the whole conversation. If it is still unsure of
+  the trade, it asks ONE short question that repeats the word between quotes and offers the trades in
+  doubt as quick replies, for example `Tqoul "X", y3ni fel mee wala fel dhaw ?` (in the language and script
+  of the client); category `null`, action `ask_more`. This question counts in the limit of 2 questions.
+- **Insults:** the bot never repeats an insult or a vulgar word, not even between quotes.
+- **Keyword fallback:** it can not reason, so with no trade found it asks for more details and, when it
+  can, repeats the word of the client between quotes (`clientWord` in `fallback.ts`): only a word right
+  after a marker such as `fl`, `fel`, `avec`, `with`, in a message of 8 words at most; never a general
+  word (`dar`, `maison`...), never when the message holds an insult. Otherwise it asks the generic question.
+  The quick replies of the main trades stay.
+
 ## Fallback
 
 The order is: **Gemini, then Groq, then the keyword fallback**. Gemini can be down, slow, out of quota
