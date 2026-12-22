@@ -1,4 +1,6 @@
-import { I18nManager, Text, View } from 'react-native';
+import Feather from '@expo/vector-icons/Feather';
+import { useTranslation } from 'react-i18next';
+import { I18nManager, Pressable, Text, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { chatPalette } from '@/components/chatbot/chat-palette';
@@ -12,12 +14,19 @@ import { minTouchTarget, useTheme } from '@/lib/theme';
 const STAGGER_MS = 70;
 
 // One provider suggested by the assistant: initials (the API has no photo yet), name, rating, reviews and
-// distance, and the lowest price. Not pressable yet: the provider screen is not in develop.
+// distance, and the lowest price. A tap opens the booking screen for this provider (onPress).
 function ProviderCard({
   provider,
   index,
   reversed,
-}: Readonly<{ provider: ChatProvider; index: number; reversed: boolean }>) {
+  onPress,
+}: Readonly<{
+  provider: ChatProvider;
+  index: number;
+  reversed: boolean;
+  onPress?: (provider: ChatProvider) => void;
+}>) {
+  const { t } = useTranslation();
   const { colors, isDark, typography, spacing, radius } = useTheme();
   const palette = chatPalette(colors, isDark);
   const reduceMotion = useReduceMotion();
@@ -33,11 +42,16 @@ function ProviderCard({
               .easing(ease)
       }
     >
-      <View
+      <Pressable
         accessible
+        accessibilityRole={onPress ? 'button' : undefined}
         accessibilityLabel={providerAccessibilityLabel(provider)}
+        accessibilityHint={onPress ? t('chat.booking.cardHint') : undefined}
+        disabled={!onPress}
+        onPress={() => onPress?.(provider)}
         testID={`chat-provider-${provider.id}`}
-        style={{
+        style={({ pressed }) => ({
+          opacity: pressed ? 0.85 : 1,
           minHeight: minTouchTarget + spacing.xl,
           flexDirection: reversed ? 'row-reverse' : 'row',
           alignItems: 'center',
@@ -48,7 +62,7 @@ function ProviderCard({
           borderWidth: 1,
           borderColor: palette.cardBorder,
           backgroundColor: palette.cardBackground,
-        }}
+        })}
       >
         <Avatar name={provider.name} size="md" />
         <View style={{ flex: 1, gap: spacing.xs }}>
@@ -62,7 +76,14 @@ function ProviderCard({
         {price ? (
           <Text style={[typography.bodyStrong, { color: palette.cardPrice }]}>{price}</Text>
         ) : null}
-      </View>
+        {onPress ? (
+          <Feather
+            name={I18nManager.isRTL ? 'chevron-left' : 'chevron-right'}
+            size={22}
+            color={palette.cardMuted}
+          />
+        ) : null}
+      </Pressable>
     </Animated.View>
   );
 }
@@ -72,7 +93,12 @@ function ProviderCard({
 export function ProviderSuggestions({
   providers,
   text,
-}: Readonly<{ providers: readonly ChatProvider[]; text: string }>) {
+  onPressProvider,
+}: Readonly<{
+  providers: readonly ChatProvider[];
+  text: string;
+  onPressProvider?: (provider: ChatProvider) => void;
+}>) {
   const { spacing } = useTheme();
   if (providers.length === 0) return null;
   const reversed = isRtlText(text) !== I18nManager.isRTL;
@@ -80,7 +106,13 @@ export function ProviderSuggestions({
   return (
     <View testID="chat-provider-list" style={{ gap: spacing.md, marginTop: spacing.md }}>
       {providers.map((provider, index) => (
-        <ProviderCard key={provider.id} provider={provider} index={index} reversed={reversed} />
+        <ProviderCard
+          key={provider.id}
+          provider={provider}
+          index={index}
+          reversed={reversed}
+          onPress={onPressProvider}
+        />
       ))}
     </View>
   );

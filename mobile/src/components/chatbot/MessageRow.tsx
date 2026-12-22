@@ -1,4 +1,5 @@
 import Feather from '@expo/vector-icons/Feather';
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
@@ -7,7 +8,9 @@ import { FlagSheet } from '@/components/chatbot/FlagSheet';
 import { MessageBubble } from '@/components/chatbot/MessageBubble';
 import { ProviderSuggestions } from '@/components/chatbot/ProviderSuggestions';
 import { SaveNeedButton } from '@/components/chatbot/SaveNeedButton';
+import { Button } from '@/components/ui';
 import type { ChatMessage } from '@/lib/chatbot';
+import { cardBookingHref, openBookingHref } from '@/lib/chat-booking';
 import { providersToShow } from '@/lib/chat-format';
 import { canFlag, flagArea, type FlagAnswerState, type FlagReasonValue } from '@/lib/flag-answer';
 import { offersSaveNeed, type SaveNeedState } from '@/lib/need-save';
@@ -31,12 +34,14 @@ export function MessageRow({
   onFlag?: (message: ChatMessage, reason: FlagReasonValue) => void;
 }>) {
   const { t } = useTranslation();
+  const router = useRouter();
   const { colors, typography, spacing } = useTheme();
   const [menuOpen, setMenuOpen] = useState(false);
   const providers = providersToShow(message);
   const offer = offersSaveNeed(message) && onSaveNeed !== undefined;
   const area = flagArea(flagState);
   const flaggable = onFlag !== undefined && canFlag(message);
+  const bookingHref = openBookingHref(message);
 
   return (
     <View>
@@ -46,8 +51,24 @@ export function MessageRow({
         longPressLabel={t('chat.flag.title')}
       />
       {providers.length > 0 ? (
-        <ProviderSuggestions providers={providers} text={message.text} />
+        <ProviderSuggestions
+          providers={providers}
+          text={message.text}
+          onPressProvider={(provider) => router.push(cardBookingHref(provider, message))}
+        />
       ) : null}
+      {bookingHref === null ? null : (
+        <View style={{ marginTop: spacing.sm, alignItems: 'flex-start' }}>
+          <Button
+            label={t('chat.booking.open')}
+            variant="primary"
+            size="sm"
+            icon="calendar"
+            onPress={() => router.push(bookingHref)}
+            testID="chat-open-booking"
+          />
+        </View>
+      )}
       {offer ? <SaveNeedButton state={needState} onSave={() => onSaveNeed(message)} /> : null}
       {area.showThanks || area.showError ? (
         <View

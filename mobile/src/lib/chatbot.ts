@@ -29,6 +29,8 @@ export type ChatAnswer = {
   providers: ChatProvider[];
   // The client's own words for what they look for, only with `offer_save_need` (else null).
   need?: string | null;
+  // The provider to book, only with `open_booking` (else null).
+  providerId?: string | null;
 };
 
 // One bubble of the list. The assistant bubble keeps its whole answer for the next steps

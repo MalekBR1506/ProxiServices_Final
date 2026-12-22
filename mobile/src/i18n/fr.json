@@ -173,6 +173,10 @@
         "rude": "Ton inapproprié",
         "other": "Autre problème"
       }
+    },
+    "booking": {
+      "open": "Réserver maintenant",
+      "cardHint": "Ouvre la réservation avec cet artisan"
     }
   }
 }

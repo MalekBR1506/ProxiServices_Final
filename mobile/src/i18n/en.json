@@ -173,6 +173,10 @@
         "rude": "Inappropriate tone",
         "other": "Other problem"
       }
+    },
+    "booking": {
+      "open": "Book now",
+      "cardHint": "Opens the booking with this provider"
     }
   }
 }
