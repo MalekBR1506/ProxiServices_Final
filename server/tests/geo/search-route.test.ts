@@ -151,6 +151,45 @@ describe('GET /api/geo/search', () => {
     expect(url.searchParams.has('lang')).toBe(false);
   });
 
+  it('turns a Photon answer for "Ezzahra" into the places the picker shows', async () => {
+    fetchMock.mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        features: [
+          {
+            geometry: { coordinates: [10.3046, 36.7468] },
+            properties: {
+              name: 'Ezzahra',
+              type: 'city',
+              countrycode: 'TN',
+              state: 'Gouvernorat Ben Arous',
+            },
+          },
+          {
+            geometry: { coordinates: [3.0, 36.7] },
+            properties: { name: 'Ezzahra', type: 'city', countrycode: 'DZ' },
+          },
+        ],
+      }),
+    });
+
+    const response = await search('?q=Ezzahra&language=fr');
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({
+      results: [
+        {
+          name: 'Ezzahra',
+          label: 'Ezzahra, Ben Arous',
+          latitude: 36.7468,
+          longitude: 10.3046,
+          kind: 'city',
+        },
+      ],
+    });
+  });
+
   it('keeps only places of Tunisia', async () => {
     photon(['Annaba'], 'DZ');
 
