@@ -270,7 +270,7 @@ export const MULTI_TURN_EXAMPLES: { turns: { user: string; reply: PromptExample[
 
 // What the model is shown: the fields in the order it must write them (the diagnosis first), and the two
 // optional fields empty when there is nothing to say.
-function withDefaults({ diagnosis, ...reply }: PromptExample['reply']) {
+export function withDefaults({ diagnosis, ...reply }: PromptExample['reply']) {
   return {
     diagnosis,
     ...reply,
