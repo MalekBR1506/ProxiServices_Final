@@ -323,3 +323,34 @@ describe('the migration add_favourite', () => {
     );
   });
 });
+
+describe('the migration add_job_photos', () => {
+  const folder = readdirSync(new URL('../../prisma/migrations/', import.meta.url)).find((name) =>
+    name.endsWith('_add_job_photos'),
+  );
+  const sql = folder
+    ? readFileSync(
+        new URL(`../../prisma/migrations/${folder}/migration.sql`, import.meta.url),
+        'utf8',
+      )
+    : '';
+
+  it('exists', () => {
+    expect(folder).toBeDefined();
+  });
+
+  it('creates job_photos, private by default, linked to the bookings', () => {
+    expect(sql).toContain('CREATE TABLE `job_photos`');
+    expect(sql).toContain("`kind` ENUM('BEFORE', 'AFTER') NOT NULL");
+    expect(sql).toContain('`isPublic` BOOLEAN NOT NULL DEFAULT false');
+    expect(sql).toContain('INDEX `job_photos_bookingId_idx`(`bookingId`)');
+    expect(sql).toContain('REFERENCES `bookings`(`id`) ON DELETE RESTRICT');
+  });
+
+  it('only adds: no DROP, no DELETE, no UPDATE and no change to another table', () => {
+    // The ON DELETE / ON UPDATE rules of the foreign key are not statements.
+    const statements = sql.replace(/ON (DELETE|UPDATE) (RESTRICT|CASCADE)/g, '');
+    expect(statements).not.toMatch(/\b(DROP|DELETE|UPDATE|TRUNCATE)\b/);
+    expect(sql.match(/ALTER TABLE `(\w+)`/g)).toEqual(['ALTER TABLE `job_photos`']);
+  });
+});

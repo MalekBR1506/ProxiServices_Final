@@ -138,6 +138,7 @@ model Booking {
   review   Review?
   reports  Report[]
   messages BookingMessage[]
+  photos   JobPhoto[]
 
   @@index([clientId])
   @@index([providerId])
@@ -317,4 +318,29 @@ model Report {
   @@index([status, createdAt])
   @@index([bookingId])
   @@map("reports")
+}
+
+// Before / after photos of a job, added by the provider of the booking (docs/api-contract.md, "Job
+// photos"), at most 3 per booking. A photo can show the inside of a client's home, so it is private by
+// default: only the client and the provider of the booking (and an admin handling a report) see it. It
+// appears in the "Réalisations" of the public provider profile only when the provider makes it public.
+enum JobPhotoKind {
+  BEFORE
+  AFTER
+}
+
+model JobPhoto {
+  id        String       @id @default(cuid())
+  bookingId String
+  // Where the file is stored (lib/storage.ts), like User.avatarUrl.
+  url       String       @db.VarChar(500)
+  kind      JobPhotoKind
+  isPublic  Boolean      @default(false)
+  createdAt DateTime     @default(now())
+
+  // Restrict: a booking is never deleted while it has photos, like its reports.
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+
+  @@index([bookingId])
+  @@map("job_photos")
 }
