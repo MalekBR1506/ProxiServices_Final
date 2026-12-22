@@ -174,6 +174,10 @@
     "removed": "Photo supprimée",
     "tooLarge": "La photo est trop lourde (2 Mo au maximum).",
     "badType": "Ce format de photo n’est pas accepté.",
-    "failed": "La photo n’a pas pu être enregistrée. Réessayez."
+    "failed": "La photo n’a pas pu être enregistrée. Réessayez.",
+    "adminRemove": "Retirer la photo",
+    "adminConfirmTitle": "Retirer la photo de {{name}} ?",
+    "adminConfirmText": "Ses initiales seront affichées à la place. Il pourra envoyer une nouvelle photo.",
+    "adminRemoved": "Photo retirée"
   }
 }

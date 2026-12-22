@@ -495,6 +495,7 @@ error. A bad parameter is a `400 VALIDATION_ERROR` with the problem under its na
       "name": "Sami Trabelsi",
       "email": "provider@proxiservice.tn",
       "phone": "+21698765432",
+      "avatarUrl": null,
       "delegation": "Ben Arous",
       "bio": "Plombier et électricien avec 10 ans d’expérience.",
       "categories": [
@@ -515,7 +516,7 @@ error. A bad parameter is a `400 VALIDATION_ERROR` with the problem under its na
 
 `id` is the id of the provider **profile** (the one the `PATCH` below takes), and `registeredAt` is when
 the account was created. The email and the phone are shown because the route is for admins only. `phone` is `null` for an account
-that was deleted (R17). Nothing secret is in the answer.
+that was deleted (R17). `avatarUrl` is the profile photo of the account, or `null` (see "Profile photo"). Nothing secret is in the answer.
 
 **Approve or suspend:** `PATCH /api/admin/providers/{id}` (admin only), with the body
 `{ "action": "approve" }` or `{ "action": "suspend" }`. Success: `200` with `{ "provider": { ... } }`, the
@@ -554,6 +555,19 @@ What a status means for the provider:
 
 No notification is sent to the provider when the status changes. Imen's I11 can add
 `PROVIDER_APPROVED` and `PROVIDER_SUSPENDED` notifications later.
+
+**Remove a provider's photo:** `DELETE /api/admin/providers/{id}/avatar` (admin only; `id` is the id of
+the provider profile). For a photo that must not be shown (offensive, not a face, someone else). The
+`avatarUrl` of the provider's account becomes `null` and the file is deleted; the app shows the
+initials. Success: `200` with `{ "avatarUrl": null }`, also when there was no photo. The provider can
+send a new photo later. This removal is **not** written to the admin log yet: `AdminActionType` has no
+value for it, and adding one is a schema change with its own migration.
+
+| Error                 | When                                      |
+| --------------------- | ----------------------------------------- |
+| 401 `UNAUTHENTICATED` | No token or an invalid token              |
+| 403 `FORBIDDEN`       | The caller is a `CLIENT` or a `PROVIDER`  |
+| 404 `NOT_FOUND`       | There is no provider profile with this id |
 
 ### Admin log
 

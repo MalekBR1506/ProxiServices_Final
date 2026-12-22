@@ -174,6 +174,10 @@
     "removed": "Photo removed",
     "tooLarge": "The photo is too large (2 MB at most).",
     "badType": "This photo format is not accepted.",
-    "failed": "The photo could not be saved. Try again."
+    "failed": "The photo could not be saved. Try again.",
+    "adminRemove": "Remove the photo",
+    "adminConfirmTitle": "Remove the photo of {{name}}?",
+    "adminConfirmText": "Their initials will be shown instead. They can send a new photo.",
+    "adminRemoved": "Photo removed"
   }
 }
