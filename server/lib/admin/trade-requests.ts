@@ -1,6 +1,7 @@
 import type { Prisma, TradeRequestStatus } from '@/app/generated/prisma/client';
 import { logAdminAction } from '@/lib/admin/log';
 import { prisma } from '@/lib/prisma';
+import { coverNeeds } from '@/lib/unmet-needs/cover';
 import {
   DEFAULT_LIMIT,
   type AdminTradeRequestsQuery,
@@ -138,6 +139,8 @@ export async function decideTradeRequest(
       const found = await tx.category.findUnique({ where: { slug: wanted.slug } });
       created = found === null;
       category = found ?? (await tx.category.create({ data: wanted }));
+      // A trade that did not exist covers the needs that clients wrote for it (M31).
+      if (created) await coverNeeds(tx, category);
 
       const request = await tx.tradeRequest.findUniqueOrThrow({
         where: { id },
