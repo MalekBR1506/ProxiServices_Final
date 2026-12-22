@@ -35,6 +35,17 @@ export function starLabel(rating: number): string {
   return `${rating} ${rating === 1 ? 'étoile' : 'étoiles'} sur 5`;
 }
 
+// What a read-only rating reads as: "Note 4 sur 5", and "Note 4,3 sur 5" for an average.
+export function ratingLabel(rating: number): string {
+  const shown = String(Math.round(rating * 10) / 10).replace('.', ',');
+  return `Note ${shown} sur 5`;
+}
+
+// How many of the five stars are filled: the nearest whole star.
+export function filledStars(rating: number): number {
+  return Math.min(RATINGS.length, Math.max(0, Math.round(rating)));
+}
+
 export function validateReview({ rating, comment }: ReviewForm): ReviewErrors {
   const errors: ReviewErrors = {};
   if (!RATINGS.some((value) => value === rating)) errors.rating = REVIEW_STRINGS.ratingRequired;

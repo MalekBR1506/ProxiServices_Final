@@ -43,23 +43,25 @@ Every error has the same shape. `fields` is present only for validation errors.
 }
 ```
 
-| HTTP | `code`                  | When                                                                                       |
-| ---- | ----------------------- | ------------------------------------------------------------------------------------------ |
-| 400  | `VALIDATION_ERROR`      | The body or a query parameter is missing, has the wrong type or breaks a rule              |
-| 400  | `INVALID_SLOT`          | A booking time that is not a bookable slot (see Create a booking)                          |
-| 400  | `OUT_OF_RANGE`          | A booking day in the past or more than 28 days ahead                                       |
-| 401  | `UNAUTHENTICATED`       | No token, or the token is invalid or expired                                               |
-| 401  | `INVALID_CREDENTIALS`   | Login with a wrong email or a wrong password                                               |
-| 403  | `FORBIDDEN`             | The user's role is not allowed to do this                                                  |
-| 403  | `ACCOUNT_SUSPENDED`     | Login of a provider that an admin suspended (the password was right)                       |
-| 404  | `NOT_FOUND`             | The resource does not exist, or it belongs to someone else                                 |
-| 409  | `EMAIL_TAKEN`           | Register with an email that already has an account                                         |
-| 409  | `SLOT_TAKEN`            | The provider already has an active booking at that time                                    |
-| 409  | `INVALID_TRANSITION`    | The booking (or the provider, for an admin) cannot go from its status to the requested one |
-| 409  | `BOOKING_TOO_EARLY`     | A job cannot be started before the day of the booking                                      |
-| 409  | `BOOKING_NOT_COMPLETED` | A review was sent for a booking that is not `COMPLETED`                                    |
-| 409  | `REVIEW_ALREADY_EXISTS` | The booking already has a review                                                           |
-| 500  | `INTERNAL_ERROR`        | A change and its log could not be saved: nothing was changed (see Admin)                   |
+| HTTP | `code`                   | When                                                                                       |
+| ---- | ------------------------ | ------------------------------------------------------------------------------------------ |
+| 400  | `VALIDATION_ERROR`       | The body or a query parameter is missing, has the wrong type or breaks a rule              |
+| 400  | `INVALID_SLOT`           | A booking time that is not a bookable slot (see Create a booking)                          |
+| 400  | `OUT_OF_RANGE`           | A booking day in the past or more than 28 days ahead                                       |
+| 401  | `UNAUTHENTICATED`        | No token, or the token is invalid or expired                                               |
+| 401  | `INVALID_CREDENTIALS`    | Login with a wrong email or a wrong password                                               |
+| 403  | `FORBIDDEN`              | The user's role is not allowed to do this                                                  |
+| 403  | `ACCOUNT_SUSPENDED`      | Login of a provider that an admin suspended (the password was right)                       |
+| 404  | `NOT_FOUND`              | The resource does not exist, or it belongs to someone else                                 |
+| 409  | `EMAIL_TAKEN`            | Register with an email that already has an account                                         |
+| 409  | `SLOT_TAKEN`             | The provider already has an active booking at that time                                    |
+| 409  | `INVALID_TRANSITION`     | The booking (or the provider, for an admin) cannot go from its status to the requested one |
+| 409  | `BOOKING_TOO_EARLY`      | A job cannot be started before the day of the booking                                      |
+| 409  | `BOOKING_NOT_REPORTABLE` | A report was sent for a booking that was never accepted                                    |
+| 409  | `REPORT_ALREADY_EXISTS`  | The caller already has an open report about this booking                                   |
+| 409  | `BOOKING_NOT_COMPLETED`  | A review was sent for a booking that is not `COMPLETED`                                    |
+| 409  | `REVIEW_ALREADY_EXISTS`  | The booking already has a review                                                           |
+| 500  | `INTERNAL_ERROR`         | A change and its log could not be saved: nothing was changed (see Admin)                   |
 
 The `message` is in English and meant for developers. The app shows its own translated text, chosen
 from `code`.
@@ -94,14 +96,14 @@ The answers that carry a token, a user or an authentication error are never cach
 }
 ```
 
-| Field       | Type   | Notes                                                    |
-| ----------- | ------ | -------------------------------------------------------- |
-| `id`        | string | The ID of the user account (not of the provider profile) |
-| `name`      | string |                                                          |
-| `email`     | string | Always lowercase                                         |
-| `phone`     | string | Always `+216` followed by 8 digits                       |
-| `role`      | string | `CLIENT`, `PROVIDER` or `ADMIN`                          |
-| `createdAt` | string | ISO 8601 date                                            |
+| Field       | Type           | Notes                                                                                      |
+| ----------- | -------------- | ------------------------------------------------------------------------------------------ |
+| `id`        | string         | The ID of the user account (not of the provider profile)                                   |
+| `name`      | string         |                                                                                            |
+| `email`     | string         | Always lowercase                                                                           |
+| `phone`     | string or null | `+216` followed by 8 digits. `null` only for a deleted account, which can not log in (R17) |
+| `role`      | string         | `CLIENT`, `PROVIDER` or `ADMIN`                                                            |
+| `createdAt` | string         | ISO 8601 date                                                                              |
 
 ### Register
 
@@ -181,8 +183,8 @@ No body. Success: `200` with `{ "user": <user object> }`. The user is read from 
 | --------------------- | -------------------------------------------------------------- |
 | 401 `UNAUTHENTICATED` | No token, an invalid or expired token, or the user was deleted |
 
-A provider that an admin suspended also gets this 401 on every route, with the token they already
-hold: the app then signs them out, and the login answers 403 `ACCOUNT_SUSPENDED`.
+A user who deleted their account (see [Delete my account](#delete-my-account)) gets this 401 too,
+with the token they already hold. A provider that an admin suspended also gets this 401 on every route: the app then signs them out, and the login answers 403 `ACCOUNT_SUSPENDED`.
 
 The 401 is always the same, whatever is wrong with the token: message `Not logged in.` and header
 `WWW-Authenticate: Bearer`. A server without `JWT_SECRET` answers a
@@ -208,6 +210,45 @@ The 403 is `{ "error": { "code": "FORBIDDEN", "message": "You don't have access 
 with `Cache-Control: no-store`. A user who is not logged in always gets the 401, never the 403. The
 role is read from the database at each request, so a role that was changed applies at once, even to
 a token that was signed before.
+
+### Delete my account
+
+`DELETE /api/account` (a `CLIENT` or a `PROVIDER`; an `ADMIN` gets 403). Send `Authorization: Bearer <token>`.
+
+| Field      | Type   | Required | Rule                                           |
+| ---------- | ------ | -------- | ---------------------------------------------- |
+| `password` | string | yes      | The current password of the account, not empty |
+
+```json
+{ "password": "Demo1234" }
+```
+
+Success: `200` with `{ "deleted": true }` (`Cache-Control: no-store`). Everything is done in one
+transaction. If one step fails, nothing is changed.
+
+1. The password is checked.
+2. The bookings of the user that are still to come (`PENDING` or `ACCEPTED`, with a `scheduledAt` in
+   the future), as a client or as a provider, become `CANCELLED`. The other person is **not**
+   notified yet: the notification routes are not written. Past bookings, `IN_PROGRESS` and finished ones
+   are kept as they are.
+3. The chat messages and conversations of the user are deleted, and so are the user's own
+   notifications.
+4. A provider profile is hidden: `status` becomes `SUSPENDED` (the search only lists `APPROVED`), and
+   `bio` and `phone` of the profile become an empty text, and `latitude` and `longitude` become `null`.
+   An admin can not approve it again.
+5. The account is anonymised: `name` is `Utilisateur supprimé`, `email` is
+   `deleted-<id>@deleted.invalid`, `phone` is `null`, the password hash is a random value, and
+   `deletedAt` is the time of the deletion. The row stays, so the bookings and the reviews that point
+   to it stay too.
+
+| Error                  | When                                                                                     |
+| ---------------------- | ---------------------------------------------------------------------------------------- |
+| 400 `VALIDATION_ERROR` | The body is not a JSON object, `password` is missing, or it is wrong (`fields.password`) |
+| 401 `UNAUTHENTICATED`  | No token, an invalid token, or the account is already deleted                            |
+| 403 `FORBIDDEN`        | The user is an `ADMIN`                                                                   |
+
+After the deletion, the old token gets 401 on every route, and `POST /api/auth/login` answers 401
+`INVALID_CREDENTIALS` for the old email: a deleted account can not log in again.
 
 ## Taken slots
 
@@ -316,14 +357,16 @@ Every route under `/api/admin/` is for admins only. The rules are the same for a
 - Every answer is `Cache-Control: no-store`.
 - Admin accounts can not be created through the API (register refuses `ADMIN`): the seed creates the
   demo admin `admin@proxiservice.tn`.
-- The routes of the reports (list, handle) are built by Imen (I18) and documented with them.
+- The routes of the reports (list, handle) are in "Reports" below.
 
-| Method  | Path                        | What it does                       |
-| ------- | --------------------------- | ---------------------------------- |
-| `GET`   | `/api/admin/stats`          | The numbers of the overview screen |
-| `GET`   | `/api/admin/providers`      | The providers, with their status   |
-| `PATCH` | `/api/admin/providers/[id]` | Approve or suspend a provider      |
-| `GET`   | `/api/admin/log`            | The log of what the admins did     |
+| Method  | Path                        | What it does                        |
+| ------- | --------------------------- | ----------------------------------- |
+| `GET`   | `/api/admin/stats`          | The numbers of the overview screen  |
+| `GET`   | `/api/admin/providers`      | The providers, with their status    |
+| `PATCH` | `/api/admin/providers/[id]` | Approve or suspend a provider       |
+| `GET`   | `/api/admin/log`            | The log of what the admins did      |
+| `GET`   | `/api/admin/reports`        | The reports of the clients          |
+| `PATCH` | `/api/admin/reports/[id]`   | Handle a report (change its status) |
 
 ### Stats
 
@@ -348,6 +391,7 @@ Everything is counted by the database. Every key is always present: a value with
         "CANCELLED": 1
       }
     },
+    "reports": { "open": 2, "avgResolutionDays": 1.6 },
     "bookingsPerWeek": [
       { "weekStart": "2026-10-19", "count": 0 },
       { "weekStart": "2026-10-26", "count": 0 },
@@ -362,23 +406,23 @@ Everything is counted by the database. Every key is always present: a value with
 }
 ```
 
-| Field                         | Meaning                                                                                    |
-| ----------------------------- | ------------------------------------------------------------------------------------------ |
-| `users`                       | Accounts by role (`total` is the sum)                                                      |
-| `providers`                   | Provider profiles by validation status                                                     |
-| `reviews`                     | Number of reviews, and the average rating rounded to 1 decimal (`null` when there is none) |
-| `bookings.byStatus`           | Bookings by status, the six values of `BookingStatus`                                      |
-| `bookings.thisWeek`           | Bookings **made** this week (`createdAt`); it is the last item of `bookingsPerWeek`        |
-| `bookingsPerWeek`             | The last 8 weeks, **oldest first**, with `0` for a week without a booking                  |
-| `bookingsPerWeek[].weekStart` | The Monday of the week, `YYYY-MM-DD`                                                       |
+| Field                         | Meaning                                                                                      |
+| ----------------------------- | -------------------------------------------------------------------------------------------- |
+| `users`                       | Accounts by role (`total` is the sum)                                                        |
+| `providers`                   | Provider profiles by validation status                                                       |
+| `reviews`                     | Number of reviews, and the average rating rounded to 1 decimal (`null` when there is none)   |
+| `bookings.byStatus`           | Bookings by status, the six values of `BookingStatus`                                        |
+| `bookings.thisWeek`           | Bookings **made** this week (`createdAt`); it is the last item of `bookingsPerWeek`          |
+| `reports.open`                | Reports still to handle: status `OPEN` or `IN_REVIEW`                                        |
+| `reports.avgResolutionDays`   | Average days from the creation of a closed report to its closing, 1 decimal (`null` if none) |
+| `bookingsPerWeek`             | The last 8 weeks, **oldest first**, with `0` for a week without a booking                    |
+| `bookingsPerWeek[].weekStart` | The Monday of the week, `YYYY-MM-DD`                                                         |
 
 A week starts on **Monday at 00:00 in Tunis time (Africa/Tunis)**, not in UTC: a booking made on
 Sunday at 23:59 in Tunis is in the old week, one made on Monday at 00:00 is in the new one.
 
 Not in the answer yet:
 
-- `reports.open`: the reports are built by Imen (I18), who adds this number when the `Report` model
-  exists.
 - The bookings by trade ("Par métier" of the overview screen) and a choice of period (7 days,
   30 days, 12 months): on request, when the overview screen needs them.
 
@@ -425,8 +469,8 @@ error. A bad parameter is a `400 VALIDATION_ERROR` with the problem under its na
 ```
 
 `id` is the id of the provider **profile** (the one the `PATCH` below takes), and `registeredAt` is when
-the account was created. The email and the phone are shown because the route is for admins only.
-Nothing secret is in the answer.
+the account was created. The email and the phone are shown because the route is for admins only. `phone` is `null` for an account
+that was deleted (R17). Nothing secret is in the answer.
 
 **Approve or suspend:** `PATCH /api/admin/providers/{id}` (admin only), with the body
 `{ "action": "approve" }` or `{ "action": "suspend" }`. Success: `200` with `{ "provider": { ... } }`, the
@@ -739,6 +783,8 @@ Every booking route returns this object.
 - `service` is `null` when the booking has no service. Prices are in Tunisian dinars, sent as strings
   so that no precision is lost, and can be `null`.
 - `review` is `null` or a [review object](#the-review-object).
+- Phone numbers are visible only to the two parties of the booking. The `client.phone` is `null` when the client deleted their account (R17).
+
 - Phone numbers are visible only to the two parties of the booking. The client's phone number is
   sent only after acceptance: `client.phone` is `null` while the booking is `PENDING`, and for a
   `DECLINED` or `CANCELLED` booking. It is sent for `ACCEPTED`, `IN_PROGRESS` and `COMPLETED`.
@@ -900,6 +946,64 @@ day the answer is `409` with the code `BOOKING_TOO_EARLY` and the booking does n
 A person who is not the client or the provider of the booking always gets `404`, never `409`, so the
 answer does not reveal that the booking exists.
 
+## Booking messages
+
+The chat between the client and the provider of a booking. Only those two can use it; anybody else
+gets `404`, as for a booking that does not exist.
+
+| Method | Path                               | Who can call it           |
+| ------ | ---------------------------------- | ------------------------- |
+| `GET`  | `/api/bookings/{id}/messages`      | The booking's two parties |
+| `POST` | `/api/bookings/{id}/messages`      | The booking's two parties |
+| `POST` | `/api/bookings/{id}/messages/read` | The booking's two parties |
+| `GET`  | `/api/messages/unread`             | A client or a provider    |
+
+A message can be **sent** only while the booking is `ACCEPTED` or `IN_PROGRESS`. It can be **read**
+in any status, so the history stays after the booking is cancelled or completed.
+
+### The message object
+
+```json
+{
+  "id": "cm4ms0001",
+  "senderId": "cm4us0001",
+  "text": "J'arrive à 9 h.",
+  "createdAt": "2026-12-01T08:51:00.000Z",
+  "readAt": null
+}
+```
+
+`senderId` is the id of the user account of the sender.
+
+### List the messages of a booking
+
+`GET /api/bookings/{id}/messages?after=<message id>`
+
+Success: `200` with `{ "items": [...], "canSend": true }`, **oldest first**. Without `after` the answer
+holds the latest 200 messages. With `after` (the id of the last message the app has) it holds only the
+newer ones. `canSend` says if a message can be sent now.
+
+| Error                  | When                                              |
+| ---------------------- | ------------------------------------------------- |
+| 400 `VALIDATION_ERROR` | `after` is not a message of this booking          |
+| 401 `UNAUTHENTICATED`  | Not logged in                                     |
+| 403 `FORBIDDEN`        | An admin                                          |
+| 404 `NOT_FOUND`        | The booking does not exist or is not the caller's |
+
+### Send a message
+
+`POST /api/bookings/{id}/messages` with `{ "text": "..." }`: 1 to 2000 characters after trimming.
+
+Success: `201` with `{ "message": { ... } }`. The sender is the logged-in user.
+
+| Error                  | When                                              |
+| ---------------------- | ------------------------------------------------- |
+| 400 `VALIDATION_ERROR` | Invalid body                                      |
+| 401 `UNAUTHENTICATED`  | Not logged in                                     |
+| 403 `FORBIDDEN`        | An admin                                          |
+| 404 `NOT_FOUND`        | The booking does not exist or is not the caller's |
+| 409 `CHAT_CLOSED`      | The booking is not `ACCEPTED` or `IN_PROGRESS`    |
+
 ## Reviews
 
 | Method | Path                          | Who can call it      |
@@ -964,10 +1068,11 @@ and `ratingCount` at the same time.
 
 ### List a provider's reviews
 
-`GET /api/providers/{id}/reviews?page=1&limit=20` (no login)
+`GET /api/providers/{id}/reviews?page=1&limit=20&sort=recent` (no login)
 
-`{id}` is the provider profile ID. Newest first. `page` and `limit` follow
-[Pagination](#pagination). Photos are listed by ID only, without their data. No request body.
+`{id}` is the provider profile ID. `sort` is `recent` (newest first, the default), `best` (highest
+rating first) or `worst` (lowest rating first); equal ratings stay newest first. `page` and `limit`
+follow [Pagination](#pagination). Photos are listed by ID only, without their data. No request body.
 Success: `200`.
 
 ```json
@@ -1021,6 +1126,33 @@ shortened.
 | --------------- | ------------------------- |
 | 404 `NOT_FOUND` | The review does not exist |
 
+The chats are private: an admin has no access to them (403 on every chat route), also when the booking
+has a report. The notification of a message only says who wrote, never the text.
+
+### Mark the messages as read
+
+`POST /api/bookings/{id}/messages/read`, when the chat is opened. No request body. It sets `readAt` on
+the unread messages **of the other party**, and marks the caller's `MESSAGE_RECEIVED` notifications of
+this booking as read. It works in any status. Success: `200` with `{ "updated": 2 }`, the number of
+messages that were unread.
+
+| Error                 | When                                              |
+| --------------------- | ------------------------------------------------- |
+| 401 `UNAUTHENTICATED` | Not logged in                                     |
+| 403 `FORBIDDEN`       | An admin                                          |
+| 404 `NOT_FOUND`       | The booking does not exist or is not the caller's |
+
+### Unread messages per booking
+
+`GET /api/messages/unread`. Success: `200` with `{ "items": [{ "bookingId": "cm4bk0001", "count": 2 }] }`:
+the messages of the other party that are unread, for the caller's own bookings. A booking with none is
+not listed.
+
+| Error                 | When          |
+| --------------------- | ------------- |
+| 401 `UNAUTHENTICATED` | Not logged in |
+| 403 `FORBIDDEN`       | An admin      |
+
 ## Notifications
 
 | Method  | Path                           | Who can call it    |
@@ -1032,17 +1164,21 @@ shortened.
 Only the server creates notifications. The app reads them from these routes and can show them as
 local notifications.
 
-| `type`              | Sent to  | When                            |
-| ------------------- | -------- | ------------------------------- |
-| `BOOKING_REQUESTED` | Provider | A client creates a booking      |
-| `BOOKING_ACCEPTED`  | Client   | The provider accepts            |
-| `BOOKING_DECLINED`  | Client   | The provider declines           |
-| `BOOKING_STARTED`   | Client   | The provider starts the work    |
-| `BOOKING_COMPLETED` | Client   | The provider completes the work |
-| `BOOKING_CANCELLED` | Provider | The client cancels              |
-| `REVIEW_RECEIVED`   | Provider | The client posts a review       |
+| `type`                  | Sent to         | When                            |
+| ----------------------- | --------------- | ------------------------------- |
+| `BOOKING_REQUESTED`     | Provider        | A client creates a booking      |
+| `BOOKING_ACCEPTED`      | Client          | The provider accepts            |
+| `BOOKING_DECLINED`      | Client          | The provider declines           |
+| `BOOKING_STARTED`       | Client          | The provider starts the work    |
+| `BOOKING_COMPLETED`     | Client          | The provider completes the work |
+| `BOOKING_CANCELLED`     | Provider        | The client cancels              |
+| `REVIEW_RECEIVED`       | Provider        | The client posts a review       |
+| `MESSAGE_RECEIVED`      | The other party | A chat message is sent          |
+| `REPORT_STATUS_CHANGED` | Reporter        | An admin moves their report     |
 
-The app builds the translated text from `type`. `title` and `body` are a French fallback.
+The app builds the translated text from `type`. `title` and `body` are a French fallback. `data` is
+`{ bookingId }`; for a report it is `{ reportId, bookingId }`, and `title` and `body` depend on the new
+status (the admin's note is never in them).
 
 ### List my notifications
 
@@ -1115,6 +1251,125 @@ No request body. Success: `200`. `updated` is the number of notifications that w
 | Error                 | When          |
 | --------------------- | ------------- |
 | 401 `UNAUTHENTICATED` | Not logged in |
+
+## Reports
+
+The client and the provider of a booking can report a problem about it (somebody who did not come,
+bad work, a price dispute, their behaviour). An admin reads the reports and handles them. A report is **text only**: there is no
+photo. Every answer of these routes is `Cache-Control: no-store`.
+
+A report has a `reason` (`NO_SHOW`, `QUALITY`, `PRICE`, `BEHAVIOUR` or `OTHER`) and a `status`:
+
+- `OPEN`: just sent, nobody looked at it yet.
+- `IN_REVIEW`: an admin is handling it.
+- `RESOLVED` or `REJECTED`: closed. A closed report can not be changed again.
+
+### Report a problem
+
+`POST /api/reports` (a client or a provider). Body:
+
+| Field         | Type   | Rule                                                          |
+| ------------- | ------ | ------------------------------------------------------------- |
+| `bookingId`   | string | Required. A booking of the logged-in user                     |
+| `reason`      | string | Required. `NO_SHOW`, `QUALITY`, `PRICE`, `BEHAVIOUR`, `OTHER` |
+| `description` | string | Required. 10 to 1000 characters, trimmed                      |
+
+Only a booking that was accepted can be reported: `ACCEPTED`, `IN_PROGRESS`, `COMPLETED`, or
+`CANCELLED` after being accepted.
+
+The author is the logged-in user and the status always starts as `OPEN`: a `status` or a `reporterId`
+in the body is ignored. A user has one open report (`OPEN` or `IN_REVIEW`) per
+booking; once it is closed they can report it again. Success: `201` with
+`{ "report": { "id", "bookingId", "reason", "description", "status", "createdAt" } }`.
+
+| Error                        | When                                                                                      |
+| ---------------------------- | ----------------------------------------------------------------------------------------- |
+| 400 `VALIDATION_ERROR`       | A field is missing or breaks a rule, or the body is not a JSON object                     |
+| 401 `UNAUTHENTICATED`        | Not logged in                                                                             |
+| 403 `FORBIDDEN`              | The caller is an admin                                                                    |
+| 404 `NOT_FOUND`              | The booking does not exist, or it is not the caller's (the same answer for both)          |
+| 409 `BOOKING_NOT_REPORTABLE` | The booking was never accepted: `PENDING`, `DECLINED`, or cancelled before being accepted |
+| 409 `REPORT_ALREADY_EXISTS`  | The caller already has an open report about this booking                                  |
+
+### List my reports
+
+`GET /api/reports/mine?page=1&limit=20` (a client or a provider). Only the caller's own reports,
+newest first; `page` and `limit` follow [Pagination](#pagination). Success: `200` with
+`{ "items": [...], "page", "limit", "total" }`, each item like the `report` above. The admin's note
+is not part of it.
+
+| Error                  | When                    |
+| ---------------------- | ----------------------- |
+| 400 `VALIDATION_ERROR` | Invalid query parameter |
+| 401 `UNAUTHENTICATED`  | Not logged in           |
+| 403 `FORBIDDEN`        | An admin                |
+
+### List the reports (admin)
+
+`GET /api/admin/reports` (admin only), newest first.
+
+| Parameter | Type    | Default | Rule                                                                         |
+| --------- | ------- | ------- | ---------------------------------------------------------------------------- |
+| `status`  | string  | all     | `OPEN`, `IN_REVIEW`, `RESOLVED` or `REJECTED` (capitals); no value lists all |
+| `page`    | integer | `1`     | 1 or more                                                                    |
+| `limit`   | integer | `20`    | from 1 to 50                                                                 |
+
+Success: `200` with `{ "items": [...], "page", "limit", "total", "counts" }`. `counts` is the number of
+reports in **each** status, whatever the filter (`{ "OPEN": 2, "IN_REVIEW": 1, "RESOLVED": 4, "REJECTED": 0 }`):
+the chips of the admin screen show them. An item:
+
+```json
+{
+  "id": "clx...",
+  "reason": "NO_SHOW",
+  "description": "The provider never came.",
+  "status": "OPEN",
+  "adminNote": null,
+  "resolvedAt": null,
+  "createdAt": "2026-12-17T10:00:00.000Z",
+  "updatedAt": "2026-12-17T10:00:00.000Z",
+  "reporter": { "id": "clx...", "name": "Leila Ben Salah" },
+  "booking": {
+    "id": "clx...",
+    "status": "ACCEPTED",
+    "scheduledAt": "2026-12-18T09:00:00.000Z",
+    "client": { "id": "clx...", "name": "Leila Ben Salah" },
+    "provider": { "id": "clx...", "name": "Sami Trabelsi" }
+  }
+}
+```
+
+`adminNote` is what the admin wrote when handling the report, and `resolvedAt` is when it was closed
+(`RESOLVED` or `REJECTED`); both are `null` until then. The `reporter` is the client or the provider of the booking. The author, the client and the
+provider are only `{ id, name }`:
+no email, phone or password hash.
+Errors: 400 for a bad `status`, `page` or `limit`; 401 and 403 as for every admin route.
+
+### Handle a report (admin)
+
+`PATCH /api/admin/reports/{id}` (admin only). Body `{ "status": "IN_REVIEW" | "RESOLVED" | "REJECTED",
+"adminNote"? }`. `adminNote` is optional (up to 500 characters): it is kept on the report (a new note replaces the
+previous one, a change without a note keeps it) and in the admin log. `OPEN` can not be
+asked for: a report never goes back to it. Success: `200` with `{ "report": <item as above> }`.
+
+| From                   | Can go to                           |
+| ---------------------- | ----------------------------------- |
+| `OPEN`                 | `IN_REVIEW`, `RESOLVED`, `REJECTED` |
+| `IN_REVIEW`            | `RESOLVED`, `REJECTED`              |
+| `RESOLVED`, `REJECTED` | nothing (closed)                    |
+
+**Every change is logged.** In the same database transaction as the change, the server writes one row
+of the admin log: `action` `REPORT_STATUS_CHANGED`, `targetType` `REPORT`, `targetId` the report id,
+`adminId` the admin who called, and a `note` like `OPEN -> RESOLVED`, followed by `: ` and the note of
+the admin when there is one. The status and its log row succeed or fail together. The change is one
+conditional update, so two admins who click at the same moment can not both win.
+
+| Error                    | When                                                                                          |
+| ------------------------ | --------------------------------------------------------------------------------------------- |
+| 400 `VALIDATION_ERROR`   | `status` is missing or not allowed, `adminNote` is too long, or the body is not a JSON object |
+| 404 `NOT_FOUND`          | There is no report with this id                                                               |
+| 409 `INVALID_TRANSITION` | The report's status does not allow it (a closed report, or `IN_REVIEW` again)                 |
+| 500 `INTERNAL_ERROR`     | The change or its log row failed: nothing was changed                                         |
 
 ## Categories
 
@@ -1205,6 +1460,13 @@ contract needs and that commit does not have yet:
   `PROVIDER_SUSPENDED`, `REPORT_STATUS_CHANGED`, `CHAT_FLAG_REVIEWED`), `targetType` (`PROVIDER`, `REPORT`,
   `CHAT_MESSAGE`), `targetId` (no foreign key), `note?`, `createdAt`; indexes on `createdAt` and on
   (`targetType`, `targetId`). It only adds a table. The routes come in the next steps of M21.
+- `Report` (task I18, migration `add_reports`, to be reviewed by Rania) is a problem that the client or the provider of a
+  booking reports about it: `id`, `reporterId` (relation to their `User`, `onDelete: Restrict`), `bookingId`
+  (relation to `Booking`, `onDelete: Restrict`), `reason` (`NO_SHOW`, `QUALITY`, `PRICE`, `BEHAVIOUR`, `OTHER`),
+  `description` (text), `status` (`OPEN`, `IN_REVIEW`, `RESOLVED`, `REJECTED`, default `OPEN`), `adminNote?`,
+  `resolvedAt?`, `createdAt`, `updatedAt`;
+  one open report per person and booking (checked by the route); indexes on (`reporterId`, `bookingId`), on
+  (`status`, `createdAt`) and on `bookingId`. The migration only adds the table.
 
 | Model          | Fields already in the schema                                                                                              | To add                                              |
 | -------------- | ------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |

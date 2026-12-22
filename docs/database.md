@@ -82,6 +82,33 @@ are in `server/prisma/data/delegations.ts`; the target is a list covering all 24
 Imen's tasks). The location of a provider is its latitude and longitude, picked on the map (or with
 "Ma position"), inside Tunisia. The sample phone numbers are random and not real.
 
+## Deleting an account
+
+A user can delete their own account (task R17). The row of `users` is **not removed**: the personal data
+is erased and `users.deletedAt` is set to the time of the deletion. `deletedAt` is `NULL` for every
+active account. This keeps the bookings and the reviews that other people rely on.
+
+**Erased:**
+
+- name, email, phone (`users.phone` is nullable for this reason) and the password hash: the account can
+  not be used to log in again;
+- the bio and the photo of a provider (there is no photo column yet: it is erased when it exists), and
+  the latitude and longitude of its profile (where it works);
+- the chat messages and conversations of the user, the notifications of the user and the favourites of the user.
+
+**Kept:**
+
+- the bookings and the reviews. They are shown with the name "Utilisateur supprimé" in the app, in
+  place of the name of the user;
+- the id of the user, so the links between bookings, reviews and the user still work.
+
+**Rules:**
+
+- A provider whose account is deleted is hidden from the search and the public pages.
+- An `ADMIN` can not delete their own account this way.
+- `name`, `email` and the provider profile `bio` / `phone` are required columns: the erased values are
+  replaced by a fixed text or an empty text (decided in the server step of this task), not by `NULL`.
+
 ## Favourites
 
 The table `favourites` (model `Favourite`) links a user to a provider they saved: `userId`, `providerId`
