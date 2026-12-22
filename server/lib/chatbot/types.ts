@@ -18,7 +18,13 @@ export const CATEGORY_SLUGS = [
 ] as const;
 
 export const URGENCIES = ['low', 'normal', 'urgent'] as const;
-export const ACTIONS = ['ask_more', 'suggest_providers', 'open_booking', 'answer'] as const;
+export const ACTIONS = [
+  'ask_more',
+  'suggest_providers',
+  'open_booking',
+  'offer_save_need',
+  'answer',
+] as const;
 // Derja is `derja` whatever the script (Arabic or Latin).
 export const LANGUAGES = ['fr', 'ar', 'derja', 'en'] as const;
 // What the model thinks of the message of the client (docs/chatbot.md, "Safety"): ok, or a reason why an
@@ -41,6 +47,8 @@ export const MAX_QUICK_REPLY_LENGTH = 30;
 export const MAX_SUMMARY_LENGTH = 120;
 // The private notes of the model (see `diagnosis` below): a few short sentences.
 export const MAX_DIAGNOSIS_LENGTH = 800;
+// The client's own words for what they look for (offer_save_need): the app sends them to POST /api/needs.
+export const MAX_NEED_LENGTH = 100;
 
 export const chatReplySchema = z
   .object({
@@ -68,12 +76,23 @@ export const chatReplySchema = z
     // The problem in one short line (suggest_providers or open_booking), to prefill the booking
     // description; null or missing otherwise.
     summary: z.string().trim().min(1).max(MAX_SUMMARY_LENGTH).nullable().optional(),
+    // The client's own words for what they look for, as written (offer_save_need); null or missing
+    // otherwise. The server checks that they are really in the message of the client.
+    need: z.string().trim().min(1).max(MAX_NEED_LENGTH).nullable().optional(),
   })
   // Rules that link two fields (docs/chatbot.md, "Actions"). A JSON schema can not say them, so
   // they are only checked here, after the structure.
   .refine((value) => value.action !== 'ask_more' || value.category === null, {
     path: ['category'],
     message: 'Must be null when the action is ask_more',
+  })
+  .refine((value) => value.action !== 'offer_save_need' || value.category === null, {
+    path: ['category'],
+    message: 'Must be null when the action is offer_save_need',
+  })
+  .refine((value) => value.action !== 'offer_save_need' || (value.need ?? null) !== null, {
+    path: ['need'],
+    message: 'Required when the action is offer_save_need',
   })
   .refine(
     (value) =>

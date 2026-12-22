@@ -905,6 +905,13 @@ const GENERAL_WORDS = new Set(
   ].map(normalizeText),
 );
 
+// Is there an insult or a vulgar word in this text? Such a word is never repeated or saved.
+export function hasInsult(text: string): boolean {
+  return text
+    .split(/[\s,;:!?.()«»"“”'’]+/u)
+    .some((token) => token !== '' && INSULT_WORDS.has(normalizeText(token)));
+}
+
 // The word to repeat, in the spelling of the client, or null. It is the word right after a marker word
 // ("fl", "avec", "with"...), in a short message, and never when an insult is in the message.
 export function clientWord(message: string): string | null {
@@ -940,6 +947,38 @@ const ASK_WORD: Record<Script, (word: string) => string> = {
   derjaAr: (word) => `تقول "${word}"، يعني فل ماء ولا فل ضو ؟`,
   derjaLatin: (word) => `Tqoul "${word}", y3ni fel mee wala fel dhaw ?`,
 };
+
+// No trade fits and the client already tried twice: say so, with the word of the client, and offer to save
+// the request ("Enregistrer ma demande" in the app, POST /api/needs). The derja sentences are to be
+// checked by Malek.
+const OFFER_NEED: Record<Script, (word: string) => string> = {
+  fr: (word) =>
+    `Je n’ai pas encore de professionnel pour « ${word} ». Voulez-vous enregistrer votre demande ? L’équipe la verra.`,
+  en: (word) =>
+    `I do not have a professional for "${word}" yet. Do you want to save your request? The team will see it.`,
+  ar: (word) => `ليس لدي حاليا مختص في "${word}". هل تريد حفظ طلبك؟ سيراه الفريق.`,
+  derjaAr: (word) => `فهمتك، توا ما عندناش حد يخدم "${word}". تحب نسجّلو طلبك؟ الفريق باش يشوفو.`,
+  derjaLatin: (word) =>
+    `Fhemtek, tawa ma 3andnech 7ad ye5dem "${word}". T7eb nsajlou talabek ? L'équipe bech tchoufou.`,
+};
+
+// The word to save, or null when the fallback should still ask: the previous message had a word of the
+// client (so it was asked about it), and this message has another one or says it again.
+function offeredWord(
+  message: string,
+  word: string | null,
+  previousUserMessage: string | undefined,
+): string | null {
+  if (previousUserMessage === undefined || isGreeting(message) || isGreeting(previousUserMessage)) {
+    return null;
+  }
+  if (findCategory(previousUserMessage) !== null) return null;
+  const previousWord = clientWord(previousUserMessage);
+  if (previousWord === null) return null;
+  if (word !== null) return word;
+  const words = normalizeText(message).split(' ');
+  return !hasInsult(message) && words.includes(normalizeText(previousWord)) ? previousWord : null;
+}
 
 // The fallback reply to the (already masked) message of the client. It never fails and never calls
 // anything: the same message always gets the same reply.
@@ -979,6 +1018,25 @@ export function keywordFallback(message: string, previousUserMessage?: string): 
 
   // No trade found: ask for more details, with the word of the client when there is a safe one.
   const word = isGreeting(message) ? null : clientWord(message);
+
+  // The client was already asked about an unknown word and writes again with an unknown word (or says the
+  // same word again): do not ask a third time, offer to save the request with the word of the client.
+  // A place ("Fl koujina") after a vague message is not that case: it asks for details again.
+  const offered = offeredWord(message, word, previousUserMessage);
+  if (offered !== null) {
+    return {
+      reply: OFFER_NEED[script](offered),
+      category: null,
+      urgency: 'normal',
+      action: 'offer_save_need',
+      language,
+      safety: 'ok',
+      quickReplies: [],
+      summary: null,
+      need: offered,
+    };
+  }
+
   return {
     reply: word ? ASK_WORD[script](word) : ASK_MORE[script],
     category: null,
