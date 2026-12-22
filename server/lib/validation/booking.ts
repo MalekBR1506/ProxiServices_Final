@@ -93,11 +93,29 @@ export const REQUESTABLE_STATUSES = [
 export type RequestableStatus = (typeof REQUESTABLE_STATUSES)[number];
 
 // PATCH /api/bookings/{id}/status (docs/api-contract.md, "Change the status").
-export const updateBookingStatusSchema = z.object({
-  status: z.enum(REQUESTABLE_STATUSES, {
-    error: (issue) =>
-      issue.input === undefined
-        ? 'Required'
-        : 'Must be one of ACCEPTED, DECLINED, IN_PROGRESS, COMPLETED or CANCELLED',
-  }),
-});
+export const FINAL_PRICE_MIN = 1;
+// 100 000 DT: a typing mistake (an extra zero) is refused, a real job is never that high.
+export const FINAL_PRICE_MAX = 100_000_000;
+
+export const updateBookingStatusSchema = z
+  .object({
+    status: z.enum(REQUESTABLE_STATUSES, {
+      error: (issue) =>
+        issue.input === undefined
+          ? 'Required'
+          : 'Must be one of ACCEPTED, DECLINED, IN_PROGRESS, COMPLETED or CANCELLED',
+    }),
+    // What the provider was paid, in millimes (1 DT = 1000 millimes): a whole number, given with COMPLETED.
+    // That it is required for COMPLETED is checked after the role and the lifecycle (lib/booking/status.ts),
+    // so a client who asks for COMPLETED still gets the 403 and not a 400.
+    finalPriceMillimes: z
+      .number({ error: 'Must be a number of millimes' })
+      .int('Must be a whole number of millimes')
+      .min(FINAL_PRICE_MIN, `Must be at least ${FINAL_PRICE_MIN}`)
+      .max(FINAL_PRICE_MAX, `Must be at most ${FINAL_PRICE_MAX}`)
+      .optional(),
+  })
+  .refine((body) => body.finalPriceMillimes === undefined || body.status === 'COMPLETED', {
+    path: ['finalPriceMillimes'],
+    error: 'Only when the status is COMPLETED',
+  });

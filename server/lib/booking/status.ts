@@ -16,6 +16,7 @@ export type ChangeStatusResult =
   | { kind: 'updated'; booking: BookingObject }
   | { kind: 'not-found' }
   | { kind: 'too-early' }
+  | { kind: 'price-required' }
   | { kind: 'invalid-transition'; from: BookingStatus; to: BookingStatus };
 
 // Everything happens in ONE transaction:
@@ -30,6 +31,7 @@ export function changeBookingStatus(
   user: { id: string; role: Role },
   id: string,
   to: RequestableStatus,
+  finalPriceMillimes?: number,
 ): Promise<ChangeStatusResult> {
   return prisma.$transaction(async (tx): Promise<ChangeStatusResult> => {
     const current = await tx.booking.findFirst({
@@ -46,12 +48,18 @@ export function changeBookingStatus(
       return { kind: 'too-early' };
     }
 
+    // Completing a job needs what the provider was paid (it feeds their earnings).
+    if (to === 'COMPLETED' && finalPriceMillimes === undefined) return { kind: 'price-required' };
+
     // The date of the moment, for the three changes that have one (the table of the contract).
     const data: Prisma.BookingUpdateManyMutationInput = { status: to };
     const now = new Date();
     if (to === 'ACCEPTED') data.acceptedAt = now;
     if (to === 'IN_PROGRESS') data.startedAt = now;
-    if (to === 'COMPLETED') data.completedAt = now;
+    if (to === 'COMPLETED') {
+      data.completedAt = now;
+      data.finalPriceMillimes = finalPriceMillimes;
+    }
 
     const changed = await tx.booking.updateMany({
       where: { id, status: current.status },
