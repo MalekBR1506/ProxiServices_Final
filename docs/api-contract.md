@@ -323,6 +323,7 @@ same object as an item of `GET /api/providers`, with the `description` of each s
 {
   "id": "cm4pp0001",
   "name": "Sami Trabelsi",
+  "avatarUrl": "https://example.public.blob.vercel-storage.com/avatars/3f2a.jpg",
   "bio": "Plombier depuis 10 ans.",
   "delegation": "Ben Arous",
   "latitude": 36.7517,
@@ -376,6 +377,9 @@ same object as an item of `GET /api/providers`, with the `description` of each s
   [List a provider's reviews](#list-a-providers-reviews) (`GET /api/providers/{id}/reviews`).
 - Each service of this page has a `description` (`""` when empty). The items of `GET /api/providers`
   do not have it.
+- `avatarUrl` is the profile photo of the provider's account (see [Profile photo](#profile-photo)), or
+  `null` without one: the app shows the initials. The items of `GET /api/providers` and of the
+  favourites have it too.
 - `latitude` and `longitude` can be `null`. `priceMin`, `priceMax` (in DT) and `durationMin` (in
   minutes) can be `null`. `services` are sorted by title and `categories` by French name.
 - The phone, the email and the password hash are **never** in the answer.

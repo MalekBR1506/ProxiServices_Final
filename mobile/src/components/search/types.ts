@@ -20,6 +20,8 @@ export type ProviderService = Readonly<{
 export type ProviderListItem = Readonly<{
   id: string;
   name: string;
+  // The profile photo, or null (the card shows the initials). Missing from an older server.
+  avatarUrl?: string | null;
   bio: string;
   delegation: string;
   latitude: number | null;
