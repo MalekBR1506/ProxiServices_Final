@@ -23,6 +23,7 @@ type Report = {
     scheduledAt: Date;
     client: { id: string; name: string };
     provider: { id: string; user: { name: string } };
+    photos: Record<string, unknown>[];
   };
 };
 
@@ -181,6 +182,7 @@ function makeReport(number: number, status = 'OPEN', daysAgo = number): Report {
       scheduledAt: new Date(NOW + DAY),
       client: { id: 'client-1', name: 'Leila' },
       provider: { id: 'profile-1', user: { name: 'Sami' } },
+      photos: [],
     },
   };
 }
@@ -279,6 +281,7 @@ describe('GET /api/admin/reports', () => {
         scheduledAt: new Date(NOW + DAY).toISOString(),
         client: { id: 'client-1', name: 'Leila' },
         provider: { id: 'profile-1', name: 'Sami' },
+        photos: [],
       },
     });
     // The query itself does not ask for an email, a phone or a password hash.

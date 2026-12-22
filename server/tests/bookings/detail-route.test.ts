@@ -58,6 +58,7 @@ function booking(id: string, over: Partial<Row> = {}): Row {
       user: { name: 'Sami Trabelsi' },
     },
     service: { id: 'service-1', title: 'Réparation chauffe-eau', priceMin: null, priceMax: null },
+    photos: [],
     ...over,
   };
 }
@@ -140,6 +141,7 @@ describe('GET /api/bookings/[id]: the two parties', () => {
           priceMax: null,
         },
         review: null,
+        photos: [],
       },
     });
   });

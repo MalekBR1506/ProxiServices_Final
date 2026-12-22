@@ -30,6 +30,8 @@ export type AdminReport = {
     scheduledAt: string;
     client: { id: string; name: string };
     provider: { id: string; name: string };
+    // The before / after photos of the job (lib/job-photos.ts), public or not. Absent from an older server.
+    photos?: unknown;
   };
 };
 

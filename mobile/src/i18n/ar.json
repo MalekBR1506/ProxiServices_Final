@@ -199,5 +199,11 @@
     "adminConfirmTitle": "إزالة صورة {{name}}؟",
     "adminConfirmText": "ستظهر الأحرف الأولى من اسمه بدلًا منها. يمكنه إرسال صورة جديدة.",
     "adminRemoved": "تمت إزالة الصورة"
+  },
+  "jobPhotos": {
+    "title": "صور العمل",
+    "before": "قبل",
+    "after": "بعد",
+    "photoLabel": "صورة العمل: {{kind}}"
   }
 }

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Keyboard, ScrollView, Text, View } from 'react-native';
 
+import { JobPhotoStrip } from '@/components/job-photos/JobPhotoStrip';
 import { Badge, Button, Sheet, TextField, useToast } from '@/components/ui';
 import { ApiError } from '@/lib/api';
 import {
@@ -104,6 +105,7 @@ function Body({
         </View>
 
         <Text style={[typography.body, { color: colors.text }]}>{report.description}</Text>
+        <JobPhotoStrip photos={report.booking.photos} />
 
         {report.adminNote ? (
           <View style={{ gap: spacing.xs }}>

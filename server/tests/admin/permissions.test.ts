@@ -77,6 +77,7 @@ const REPORT = {
     status: 'ACCEPTED',
     scheduledAt: new Date(),
     provider: { id: 'profile-001', user: { name: 'Sami' } },
+    photos: [],
   },
 };
 

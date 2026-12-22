@@ -1,5 +1,10 @@
 import type { Prisma, ReportStatus } from '@/app/generated/prisma/client';
 import { logAdminAction } from '@/lib/admin/log';
+import {
+  bookingPhotosSelect,
+  serializeJobPhoto,
+  type JobPhotoObject,
+} from '@/lib/job-photos/service';
 import { notifyReportStatusChanged } from '@/lib/notifications';
 import { prisma } from '@/lib/prisma';
 import {
@@ -38,6 +43,8 @@ const reportSelect = {
       scheduledAt: true,
       client: { select: { id: true, name: true } },
       provider: { select: { id: true, user: { select: { name: true } } } },
+      // The before / after photos of the job, public or not: the admin judges the report with them.
+      photos: bookingPhotosSelect,
     },
   },
 } satisfies Prisma.ReportSelect;
@@ -61,6 +68,7 @@ export type AdminReport = {
     scheduledAt: Date;
     client: { id: string; name: string };
     provider: { id: string; name: string };
+    photos: JobPhotoObject[];
   };
 };
 
@@ -81,6 +89,7 @@ function toAdminReport(row: ReportRow): AdminReport {
       scheduledAt: row.booking.scheduledAt,
       client: row.booking.client,
       provider: { id: row.booking.provider.id, name: row.booking.provider.user.name },
+      photos: row.booking.photos.map(serializeJobPhoto),
     },
   };
 }

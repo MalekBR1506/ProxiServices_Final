@@ -179,5 +179,11 @@
     "adminConfirmTitle": "Remove the photo of {{name}}?",
     "adminConfirmText": "Their initials will be shown instead. They can send a new photo.",
     "adminRemoved": "Photo removed"
+  },
+  "jobPhotos": {
+    "title": "Job photos",
+    "before": "Before",
+    "after": "After",
+    "photoLabel": "Job photo: {{kind}}"
   }
 }

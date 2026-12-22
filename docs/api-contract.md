@@ -946,7 +946,9 @@ No request body. Success: `200`.
 
 `GET /api/bookings/{id}` (the booking's client or provider)
 
-No request body. Success: `200` with `{ "booking": <booking object> }`.
+No request body. Success: `200` with `{ "booking": <booking object> }`. The booking of this route also has
+`photos`: the before / after [job photos](#job-photos), public or not (`[]` when there is none). The list
+of bookings does not have them.
 
 | Error                 | When                                                         |
 | --------------------- | ------------------------------------------------------------ |
@@ -1004,6 +1006,74 @@ day the answer is `409` with the code `BOOKING_TOO_EARLY` and the booking does n
 
 A person who is not the client or the provider of the booking always gets `404`, never `409`, so the
 answer does not reveal that the booking exists.
+
+## Job photos
+
+| Method   | Path                                  | Who can call it             |
+| -------- | ------------------------------------- | --------------------------- |
+| `POST`   | `/api/bookings/{id}/photos`           | The provider of the booking |
+| `PATCH`  | `/api/bookings/{id}/photos/{photoId}` | The provider of the booking |
+| `DELETE` | `/api/bookings/{id}/photos/{photoId}` | The provider of the booking |
+
+Before / after photos of a job. Only the **provider of the booking** adds, publishes or deletes them,
+and only while the booking is `IN_PROGRESS` or after it is `COMPLETED`. A booking has **3 photos at
+most** (before and after together). Every answer is `Cache-Control: no-store`.
+
+**Privacy.** A photo can show the inside of a client's home, so it is **private by default**
+(`isPublic: false`). A private photo is seen only by the client and the provider of the booking (in
+[Get one booking](#get-one-booking)) and by an admin handling a report about the booking (in
+[List the reports (admin)](#list-the-reports-admin)). It appears in the `portfolio` of the
+[public provider page](#public-provider) only after the provider made it public.
+
+The photo object:
+
+```json
+{
+  "id": "cm4ph0001",
+  "url": "https://.../jobs/3f9c....jpg",
+  "kind": "AFTER",
+  "isPublic": false,
+  "createdAt": "2026-12-22T15:00:00.000Z"
+}
+```
+
+`kind` is `BEFORE` or `AFTER`. The photos of a booking are sorted oldest first.
+
+### Add a photo
+
+`POST /api/bookings/{id}/photos`, `multipart/form-data` with two fields:
+
+| Field   | Type | Rule                                                                  |
+| ------- | ---- | --------------------------------------------------------------------- |
+| `photo` | file | JPEG, PNG or WebP, 2 MB at most; the type is read from the file bytes |
+| `kind`  | text | `BEFORE` or `AFTER`                                                   |
+
+Success: `201` with `{ "photo": <photo object> }` (private). The file is stored like the profile photo
+(`server/lib/storage.ts`, folder `jobs`).
+
+### Make a photo public or private
+
+`PATCH /api/bookings/{id}/photos/{photoId}` with `{ "isPublic": true }` (or `false`). Success: `200`
+with `{ "photo": <photo object> }`.
+
+### Delete a photo
+
+`DELETE /api/bookings/{id}/photos/{photoId}`. Success: `200` with `{ "deleted": true }`. The file is
+deleted too.
+
+| Error                       | When                                                                                             |
+| --------------------------- | ------------------------------------------------------------------------------------------------ |
+| 400 `VALIDATION_ERROR`      | No photo (`fields.photo`), a `kind` that is not `BEFORE` or `AFTER`, or `isPublic` not a boolean |
+| 401 `UNAUTHENTICATED`       | Not logged in                                                                                    |
+| 403 `FORBIDDEN`             | A client or an admin, or a provider who is not the provider of this booking                      |
+| 404 `NOT_FOUND`             | The booking does not exist, or the photo is not one of this booking                              |
+| 409 `PHOTOS_NOT_ALLOWED`    | The booking is not `IN_PROGRESS` or `COMPLETED`                                                  |
+| 409 `TOO_MANY_PHOTOS`       | `POST` only: the booking already has 3 photos                                                    |
+| 413 `FILE_TOO_LARGE`        | `POST` only: the photo is over 2 MB                                                              |
+| 415 `UNSUPPORTED_FILE_TYPE` | `POST` only: the file is not a JPEG, PNG or WebP                                                 |
+
+A provider who is not the provider of the booking gets `403` (not `404`): booking ids are random, so
+this does not let anybody list the bookings.
 
 ## Booking messages
 
@@ -1393,10 +1463,14 @@ the chips of the admin screen show them. An item:
     "status": "ACCEPTED",
     "scheduledAt": "2026-12-18T09:00:00.000Z",
     "client": { "id": "clx...", "name": "Leila Ben Salah" },
-    "provider": { "id": "clx...", "name": "Sami Trabelsi" }
+    "provider": { "id": "clx...", "name": "Sami Trabelsi" },
+    "photos": []
   }
 }
 ```
+
+`booking.photos` are the before / after [job photos](#job-photos) of the booking, public or not, so the
+admin can judge the report with them.
 
 `adminNote` is what the admin wrote when handling the report, and `resolvedAt` is when it was closed
 (`RESOLVED` or `REJECTED`); both are `null` until then. The `reporter` is the client or the provider of the booking. The author, the client and the
