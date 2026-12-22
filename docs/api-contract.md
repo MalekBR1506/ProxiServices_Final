@@ -1402,12 +1402,12 @@ answer of these routes is `Cache-Control: no-store`.
 
 `POST /api/chat/flags` (any logged-in user)
 
-| Field       | Type   | Required | Rule                                                                    |
-| ----------- | ------ | -------- | ----------------------------------------------------------------------- |
-| `messageId` | string | one of   | The id of the answer (a message of the role `ASSISTANT`), 1 to 64 chars |
-| `answer`    | string | the two  | The text of the answer, 1 to 5000 characters, when the app has no id    |
-| `reason`    | string | yes      | `WRONG_TRADE`, `WRONG_LANGUAGE`, `RUDE` or `OTHER`                      |
-| `comment`   | string | no       | At most 300 characters; a comment of only spaces counts as none         |
+| Field       | Type   | Required | Rule                                                                                                                       |
+| ----------- | ------ | -------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `messageId` | string | one of   | The id of the answer: the `messageId` of the answer of `POST /api/chat` (a message of the role `ASSISTANT`), 1 to 64 chars |
+| `answer`    | string | the two  | The text of the answer, 1 to 5000 characters: a fallback for an app that lost the id                                       |
+| `reason`    | string | yes      | `WRONG_TRADE`, `WRONG_LANGUAGE`, `RUDE` or `OTHER`                                                                         |
+| `comment`   | string | no       | At most 300 characters; a comment of only spaces counts as none                                                            |
 
 Send **exactly one** of `messageId` and `answer`. With `answer`, the server takes the newest answer with that
 text in the conversations of the caller that the caller has not flagged yet. Any other field is ignored.

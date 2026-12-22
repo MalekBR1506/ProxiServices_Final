@@ -2,6 +2,7 @@ import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { GET as listGET } from '@/app/api/admin/chat-flags/route';
 import { PATCH as reviewPATCH } from '@/app/api/admin/chat-flags/[id]/route';
+import { POST as chatPOST } from '@/app/api/chat/route';
 import { POST as flagPOST } from '@/app/api/chat/flags/route';
 import { signToken } from '@/lib/auth/session';
 import { prisma } from '@/lib/prisma';
@@ -170,6 +171,31 @@ describe('POST /api/chat/flags', () => {
       expect((await flag(token, body)).status, JSON.stringify(body)).toBe(400);
     }
     expect(await prisma.chatFlag.count()).toBe(0);
+  });
+});
+
+describe('flagging the answer of the chat with its messageId', () => {
+  it('flags the answer that POST /api/chat just gave, by the messageId of that answer', async () => {
+    const { user, token } = await tokenOf('CLIENT');
+    const chat = await chatPOST(
+      new Request('http://localhost/api/chat', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: 'Bonjour' }),
+      }),
+    );
+    const answer = await chat.json();
+    expect(chat.status).toBe(200);
+    expect(typeof answer.messageId).toBe('string');
+
+    const response = await flag(token, { messageId: answer.messageId, reason: 'WRONG_LANGUAGE' });
+
+    expect(response.status).toBe(201);
+    const saved = await prisma.chatMessage.findUniqueOrThrow({ where: { id: answer.messageId } });
+    expect(saved).toMatchObject({ role: 'ASSISTANT', content: answer.reply });
+    expect(await prisma.chatFlag.count({ where: { userId: user.id, messageId: saved.id } })).toBe(
+      1,
+    );
   });
 });
 

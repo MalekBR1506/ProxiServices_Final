@@ -368,8 +368,8 @@ Two different things exist, with different names:
   status) and marks them `REVIEWED` with an optional note; each review is written in the admin log
   (`CHAT_FLAG_REVIEWED`). The routes are in [api-contract.md](api-contract.md#chat-flags).
 
-The flagged answer is found by its id, or by its text when the app has no id (the answer of
-`POST /api/chat` does not give the id of the message yet). The admin sees the answer **and** the message of
+The flagged answer is found by its id (`messageId`, given by every answer of `POST /api/chat`), or, as a
+fallback, by its text. The admin sees the answer **and** the message of
 the client that came before it, so a wrong trade can be understood. The flags are the material to improve
 the keywords of `categories.ts` and the prompts: nothing changes by itself when a flag is reviewed.
 
