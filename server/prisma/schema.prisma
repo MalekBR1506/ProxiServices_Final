@@ -44,6 +44,7 @@ model User {
   conversations   ChatConversation[]
   adminActions    AdminAction[]
   reports         Report[]
+  chatFlags       ChatFlag[]
   bookingMessages BookingMessage[]
   favourites      Favourite[]
 
@@ -235,19 +236,58 @@ model ChatConversation {
 }
 
 model ChatMessage {
-  id             String   @id @default(cuid())
+  id             String           @id @default(cuid())
   conversationId String
   role           ChatRole
-  content        String   @db.Text
+  content        String           @db.Text
   meta           Json?
   // Set on a message of the CLIENT that the model judged not ok (see docs/chatbot.md, "Safety").
   // null for a normal message. The admin sees flagged messages (M20).
   flag           ChatMessageFlag?
-  createdAt      DateTime @default(now())
+  createdAt      DateTime         @default(now())
 
   conversation ChatConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  chatFlags    ChatFlag[]
 
   @@map("chat_messages")
+}
+
+// A user says that one answer of the chatbot is wrong (M20): the wrong trade, the wrong language, rude, or
+// something else. Not the same thing as ChatMessage.flag, which the model sets by itself on a message of
+// the CLIENT. One flag for each user and each answer. An admin marks it REVIEWED (with a note in the admin
+// log), the same way as a report.
+enum ChatFlagReason {
+  WRONG_TRADE
+  WRONG_LANGUAGE
+  RUDE
+  OTHER
+}
+
+enum ChatFlagStatus {
+  OPEN
+  REVIEWED
+}
+
+model ChatFlag {
+  id         String         @id @default(cuid())
+  userId     String
+  // The answer (a ChatMessage of the role ASSISTANT) that is flagged.
+  messageId  String
+  reason     ChatFlagReason
+  comment    String?        @db.VarChar(300)
+  status     ChatFlagStatus @default(OPEN)
+  // What the admin wrote when marking it REVIEWED, and when.
+  adminNote  String?        @db.Text
+  reviewedAt DateTime?
+  createdAt  DateTime       @default(now())
+
+  user    User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  message ChatMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, messageId])
+  @@index([status, createdAt])
+  @@index([reason])
+  @@map("chat_flags")
 }
 
 // The log of what the admins do (M21): one row for each action, written in the same transaction as the
