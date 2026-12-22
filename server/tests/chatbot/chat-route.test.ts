@@ -1117,6 +1117,21 @@ describe('POST /api/chat: Gemini first, Groq as the backup', () => {
     expect(groq.fetch).toHaveBeenCalledTimes(1);
   });
 
+  it('never sends or stores the private diagnosis of Groq either', async () => {
+    sdk.generateContent.mockRejectedValue(new TypeError('fetch failed'));
+    groq.fetch.mockResolvedValue(
+      groqAnswer({ diagnosis: 'PRIVATE NOTE: from Groq', ...GROQ_GOOD }),
+    );
+
+    const response = await send({ message: '3andi fuite fel robinet' });
+    const text = await response.text();
+    const body = JSON.parse(text);
+
+    expect(text).not.toContain('PRIVATE NOTE');
+    expect(body).not.toHaveProperty('diagnosis');
+    expect(JSON.stringify(stored(body.conversationId))).not.toContain('PRIVATE NOTE');
+  });
+
   it('saves the reply of Groq like the reply of Gemini', async () => {
     sdk.generateContent.mockRejectedValue(new TypeError('fetch failed'));
     groq.fetch.mockResolvedValue(groqAnswer(GROQ_GOOD));
