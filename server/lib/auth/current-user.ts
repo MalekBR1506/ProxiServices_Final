@@ -18,6 +18,21 @@ export const currentUserSelect = {
 
 export type CurrentUser = Prisma.UserGetPayload<{ select: typeof currentUserSelect }>;
 
+// The user object of the answers (register, login, /me): built field by field from currentUserSelect,
+// so every route returns exactly the same fields and a secret (passwordHash) or an internal field
+// (deletedAt, providerProfile) can not be copied into an answer by accident.
+export function toPublicUser(user: CurrentUser): CurrentUser {
+  return {
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    phone: user.phone,
+    role: user.role,
+    avatarUrl: user.avatarUrl,
+    createdAt: user.createdAt,
+  };
+}
+
 // The user who sent the request, or null when nobody is logged in: no Bearer token, a token that is
 // invalid or expired, a user that no longer exists or deleted their account (R17), or a provider that
 // an admin suspended (their old

@@ -1,6 +1,6 @@
 import { validationError } from '@/lib/api-error';
 import { hashPassword, signToken } from '@/lib/auth';
-import { currentUserSelect } from '@/lib/auth/current-user';
+import { currentUserSelect, toPublicUser } from '@/lib/auth/current-user';
 import { readJsonObject } from '@/lib/auth/request';
 import { authJson, emailTaken } from '@/lib/auth/responses';
 import { prisma } from '@/lib/prisma';
@@ -58,7 +58,10 @@ export async function POST(request: Request) {
         },
         select: currentUserSelect,
       });
-      return { user: created, token: await signToken({ userId: created.id, role: created.role }) };
+      return {
+        user: toPublicUser(created),
+        token: await signToken({ userId: created.id, role: created.role }),
+      };
     });
 
     return authJson({ token, user }, 201);
