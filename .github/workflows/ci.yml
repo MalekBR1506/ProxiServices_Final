@@ -22,6 +22,7 @@ jobs:
     outputs:
       server: ${{ steps.filter.outputs.server }}
       mobile: ${{ steps.filter.outputs.mobile }}
+      mcp: ${{ steps.filter.outputs.mcp }}
     steps:
       - uses: actions/checkout@v7
       - id: filter
@@ -34,6 +35,10 @@ jobs:
               - '.github/workflows/ci.yml'
             mobile:
               - 'mobile/**'
+              - '.nvmrc'
+              - '.github/workflows/ci.yml'
+            mcp:
+              - 'mcp/**'
               - '.nvmrc'
               - '.github/workflows/ci.yml'
 
@@ -116,6 +121,26 @@ jobs:
       - name: Expo updates available (non-blocking)
         run: npx expo install --check
         continue-on-error: true
+
+  # The read-only MCP server (mcp/): build and unit tests. The tests use a fake HTTP layer, so they need
+  # no API server and no database.
+  mcp:
+    needs: changes
+    if: needs.changes.outputs.mcp == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: mcp
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: mcp/package-lock.json
+      - run: npm ci
+      - run: npm test
 
   # Always runs: catches AI co-author lines from cloud agents or a laptop where the hook did not run.
   no-ai-coauthors:

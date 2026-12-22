@@ -12,6 +12,15 @@
     },
     "figma": {
       "url": "https://mcp.figma.com/mcp"
+    },
+    "proxiservice": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["${workspaceFolder}/mcp/dist/index.js"],
+      "env": {
+        "PROXISERVICE_API_URL": "${env:PROXISERVICE_API_URL}",
+        "PROXISERVICE_TOKEN": "${env:PROXISERVICE_TOKEN}"
+      }
     }
   }
 }
