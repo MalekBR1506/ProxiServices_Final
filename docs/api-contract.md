@@ -218,17 +218,25 @@ a token that was signed before.
 `POST /api/needs` saves what a client looked for and did not find ("Enregistrer ma demande").
 
 ```json
-{ "text": "Maçon", "governorate": "Ariana" }
+{ "text": "je cherche un maçon", "keyword": "maçon", "governorate": "Ariana" }
 ```
 
-`text` is required, 1 to 200 characters, kept as written. `governorate` is optional (1 to 60 characters or
-`null`). Any other field is refused. A text with no letter or digit is refused. Success: `201`.
+`text` is required, 1 to 200 characters, kept as written. `keyword` is optional (1 to 100 characters): the word
+the chatbot found. Without it the server takes the normalized text (no case, no accents) **without the stop
+words** of French, derja and English ("je", "un", "cherche", "besoin", "n7eb", "i want", "a"...), and keeps the
+spelling of the client. If only stop words are left, the whole normalized text is the keyword. `governorate` is
+optional (`null` allowed): one of the 24 governorates, written in French ("Tunis",
+"Ariana", "Ben Arous", "Manouba", "Nabeul", "Zaghouan", "Bizerte", "Béja", "Jendouba", "Le Kef", "Siliana",
+"Sousse", "Monastir", "Mahdia", "Sfax", "Kairouan", "Kasserine", "Sidi Bouzid", "Gabès", "Médenine",
+"Tataouine", "Gafsa", "Tozeur", "Kébili"). Any other field is refused. A text with no letter or digit is
+refused. Success: `201`.
 
 ```json
 {
   "need": {
     "id": "cm4nd0001",
-    "text": "Maçon",
+    "text": "je cherche un maçon",
+    "keyword": "maçon",
     "governorate": "Ariana",
     "status": "OPEN",
     "createdAt": "2026-12-23T09:00:00.000Z"
@@ -238,16 +246,16 @@ a token that was signed before.
 
 The client id is never in the answer. A client can save 10 needs per hour.
 
-| Error                  | When                                                          |
-| ---------------------- | ------------------------------------------------------------- |
-| 400 `VALIDATION_ERROR` | Bad body (empty, over 200 characters, unknown field, no text) |
-| 401 `UNAUTHENTICATED`  | No token, or an invalid or expired token                      |
-| 403 `FORBIDDEN`        | The caller is not a client                                    |
-| 429 `RATE_LIMITED`     | More than 10 needs in an hour (`Retry-After` in seconds)      |
+| Error                  | When                                                                                             |
+| ---------------------- | ------------------------------------------------------------------------------------------------ |
+| 400 `VALIDATION_ERROR` | Bad body (empty, over 200 characters, unknown field, no text, a place that is not a governorate) |
+| 401 `UNAUTHENTICATED`  | No token, or an invalid or expired token                                                         |
+| 403 `FORBIDDEN`        | The caller is not a client                                                                       |
+| 429 `RATE_LIMITED`     | More than 10 needs in an hour (`Retry-After` in seconds)                                         |
 
 ### Admin needs
 
-`GET /api/admin/needs` (admin) gives the needs grouped by normalized word (no case, no accents), the groups
+`GET /api/admin/needs` (admin) gives the needs grouped by `keyword`, the groups
 that are still `OPEN` first (the most asked first), then the `COVERED` ones. Every answer is
 `Cache-Control: no-store`. Success: `200`.
 
@@ -255,8 +263,8 @@ that are still `OPEN` first (the most asked first), then the `COVERED` ones. Eve
 {
   "items": [
     {
-      "word": "macon",
-      "example": "Maçon",
+      "keyword": "macon",
+      "samples": ["je cherche un maçon", "Maçon"],
       "count": 3,
       "openCount": 3,
       "status": "OPEN",
@@ -267,7 +275,7 @@ that are still `OPEN` first (the most asked first), then the `COVERED` ones. Eve
 }
 ```
 
-`example` is the most common way the clients wrote it. A group is `OPEN` while one of its needs is `OPEN`.
+`samples` are up to 2 different texts of the clients, as written, the newest first. A group is `OPEN` while one of its needs is `OPEN`.
 The admin never sees who asked. When an admin accepts a trade request that **creates** a trade, the `OPEN`
 needs that match it become `COVERED` (the trade name in French, Arabic or English, its slug, or a keyword
 of the chatbot) in the same transaction. Errors: `401` and `403` as above.
