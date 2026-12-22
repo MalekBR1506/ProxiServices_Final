@@ -1,13 +1,9 @@
 import { useRouter } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import { Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { Button } from '@/components/ui';
-import {
-  OPEN_REPORT_LABEL,
-  REPORT_LABEL,
-  reportAccessibilityLabel,
-  reportHref,
-} from '@/lib/reports';
+import { openReportLabel, reportAccessibilityLabel, reportHref, reportLabel } from '@/lib/reports';
 import { useTheme } from '@/lib/theme';
 
 // "Signaler un problème": opens the report form of a booking. `name` is the other person, for screen
@@ -20,13 +16,14 @@ export function ReportButton({
 }: Readonly<{ bookingId: string; name: string; style?: StyleProp<ViewStyle>; open?: boolean }>) {
   const router = useRouter();
   const { colors, typography } = useTheme();
+  const { t } = useTranslation();
 
   // Already reported: the state is shown instead of a form that would be refused.
   if (open) {
     return (
       <View style={style}>
         <Text style={[typography.small, { color: colors.textMuted, textAlign: 'center' }]}>
-          {OPEN_REPORT_LABEL}
+          {openReportLabel(t)}
         </Text>
       </View>
     );
@@ -34,11 +31,11 @@ export function ReportButton({
 
   return (
     <Button
-      label={REPORT_LABEL}
+      label={reportLabel(t)}
       variant="ghost"
       size="sm"
       icon="flag"
-      accessibilityLabel={reportAccessibilityLabel(name)}
+      accessibilityLabel={reportAccessibilityLabel(name, t)}
       onPress={() => router.push(reportHref(bookingId))}
       style={style}
       testID={`report-button-${bookingId}`}

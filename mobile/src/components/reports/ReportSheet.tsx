@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Keyboard, ScrollView, Text, View } from 'react-native';
 
 import { Badge, Button, Sheet, TextField, useToast } from '@/components/ui';
 import { ApiError } from '@/lib/api';
 import {
-  ACTION_LABELS,
+  actionLabel,
   bookingRef,
   changeErrorMessage,
   describeStatus,
@@ -34,10 +35,16 @@ type ReportSheetProps = Readonly<{
 export function ReportSheet({ report, onClose, onChange }: ReportSheetProps) {
   // The sheet slides out after `report` becomes null: keep the last report to show during the slide.
   const [shown, setShown] = useState<AdminReport | null>(report);
+  const { t } = useTranslation();
   if (report !== null && report !== shown) setShown(report);
 
   return (
-    <Sheet visible={report !== null} onClose={onClose} title="Signalement" closeLabel="Fermer">
+    <Sheet
+      visible={report !== null}
+      onClose={onClose}
+      title={t('admin.history.targets.report')}
+      closeLabel={t('buttons.close')}
+    >
       {shown ? (
         <Body
           // A new report starts with an empty note and no error.
@@ -61,13 +68,14 @@ function Body({
   onDone: () => void;
 }>) {
   const { colors, typography, spacing } = useTheme();
+  const { t } = useTranslation();
   const toast = useToast();
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState<RequestableStatus | null>(null);
   const [error, setError] = useState('');
   const keyboardHeight = useKeyboardHeight();
 
-  const look = describeStatus(report.status);
+  const look = describeStatus(report.status, t);
   const actions = nextActions(report.status);
 
   const run = async (status: RequestableStatus) => {
@@ -75,10 +83,10 @@ function Body({
     setError('');
     try {
       await onChange(report.id, status, note);
-      toast.show('Signalement mis à jour', 'success');
+      toast.show(t('reports.sheet.updated'), 'success');
       onDone();
     } catch (failure) {
-      setError(changeErrorMessage(failure instanceof ApiError ? failure.code : 'UNKNOWN'));
+      setError(changeErrorMessage(failure instanceof ApiError ? failure.code : 'UNKNOWN', t));
     } finally {
       setBusy(null);
     }
@@ -96,10 +104,10 @@ function Body({
         <View style={{ gap: spacing.sm, alignItems: 'flex-start' }}>
           <Badge label={look.label} variant={look.variant} icon={look.icon} />
           <Text accessibilityRole="header" style={[typography.heading, { color: colors.text }]}>
-            {reasonLabel(report.reason)}
+            {reasonLabel(report.reason, t)}
           </Text>
           <Text style={[typography.small, { color: colors.textMuted }]}>
-            {bookingRef(report.booking.id)} · {parties(report)}
+            {bookingRef(report.booking.id, t)} · {parties(report, t)}
           </Text>
         </View>
 
@@ -108,7 +116,7 @@ function Body({
         {report.adminNote ? (
           <View style={{ gap: spacing.xs }}>
             <Text style={[typography.bodyStrong, { color: colors.text }]}>
-              Note de l&apos;administrateur
+              {t('reports.sheet.adminNote')}
             </Text>
             <Text style={[typography.body, { color: colors.textMuted }]}>{report.adminNote}</Text>
           </View>
@@ -116,18 +124,18 @@ function Body({
 
         {actions.length === 0 ? (
           <Text style={[typography.small, { color: colors.textMuted }]}>
-            Ce signalement est clos : il ne peut plus être modifié.
+            {t('reports.sheet.closed')}
           </Text>
         ) : (
           <View style={{ gap: spacing.md }}>
             <TextField
-              label="Note (facultative)"
+              label={t('reports.sheet.noteLabel')}
               value={note}
               onChangeText={setNote}
               maxLength={NOTE_MAX}
               multiline
               editable={busy === null}
-              placeholder="Par exemple : artisan rappelé, problème réglé"
+              placeholder={t('reports.sheet.notePlaceholder')}
             />
             {error ? (
               <Text accessibilityRole="alert" style={[typography.small, { color: colors.error }]}>
@@ -137,7 +145,7 @@ function Body({
             {actions.map((status) => (
               <Button
                 key={status}
-                label={ACTION_LABELS[status]}
+                label={actionLabel(status, t)}
                 variant={ACTION_VARIANT[status]}
                 loading={busy === status}
                 disabled={busy !== null}

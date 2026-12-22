@@ -22,10 +22,14 @@
     "retry": "Try again",
     "back": "Back",
     "cancel": "Cancel",
-    "close": "Close"
+    "close": "Close",
+    "save": "Save",
+    "edit": "Edit",
+    "delete": "Delete"
   },
   "states": {
-    "loading": "Loading"
+    "loading": "Loading",
+    "listRefreshFailed": "The list could not be refreshed."
   },
   "errors": {
     "network": "Could not reach the server. Check your connection.",
@@ -110,6 +114,105 @@
       "passwordNoDigit": "Add at least one digit"
     }
   },
+  "reports": {
+    "reasons": {
+      "NO_SHOW": "Missed appointment",
+      "QUALITY": "Poor or unfinished work",
+      "PRICE": "Price different from the quote",
+      "BEHAVIOUR": "Inappropriate behaviour",
+      "OTHER": "Other problem"
+    },
+    "reasonsByRole": {
+      "client": {
+        "NO_SHOW": "The provider did not come"
+      },
+      "provider": {
+        "NO_SHOW": "The client was not there",
+        "QUALITY": "Disagreement about the quality of the work",
+        "PRICE": "Disagreement about the price"
+      }
+    },
+    "unknownReason": "Reported problem",
+    "report": "Report a problem",
+    "reportWith": "Report a problem with {{name}}",
+    "openReport": "Report in progress",
+    "status": {
+      "OPEN": "Open",
+      "IN_REVIEW": "In review",
+      "RESOLVED": "Resolved",
+      "REJECTED": "Rejected"
+    },
+    "actions": {
+      "IN_REVIEW": "Take it on",
+      "RESOLVED": "Mark as resolved",
+      "REJECTED": "Reject the report"
+    },
+    "filters": {
+      "all": "All",
+      "open": "Open",
+      "review": "In review",
+      "resolved": "Resolved",
+      "rejected": "Rejected"
+    },
+    "bookingRef": "Booking #{{ref}}",
+    "parties": "{{reporter}} against {{other}}",
+    "resolution": {
+      "value": "{{value}} d",
+      "goal_one": "goal: under {{count}} day",
+      "goal_other": "goal: under {{count}} days"
+    },
+    "loadErrors": {
+      "forbidden": "You do not have access to the reports.",
+      "generic": "The reports could not be loaded."
+    },
+    "changeErrors": {
+      "alreadyHandled": "Another administrator has already handled this report.",
+      "gone": "This report no longer exists.",
+      "noteTooLong": "The note is too long.",
+      "generic": "The report could not be changed. Try again."
+    },
+    "validation": {
+      "reasonRequired": "Choose a reason.",
+      "descriptionRequired": "Describe the problem.",
+      "descriptionTooShort_one": "Write at least {{count}} character.",
+      "descriptionTooShort_other": "Write at least {{count}} characters.",
+      "descriptionTooLong_one": "Write at most {{count}} character.",
+      "descriptionTooLong_other": "Write at most {{count}} characters."
+    },
+    "sendErrors": {
+      "alreadyOpen": "You already have a report in progress for this booking.",
+      "notReportable": "This booking cannot be reported: it was not accepted.",
+      "notFound": "This booking cannot be found.",
+      "forbidden": "You cannot report this booking.",
+      "generic": "The report could not be sent. Try again."
+    },
+    "form": {
+      "sent": "Report sent",
+      "thanksTitle": "Thank you, your report has been sent",
+      "thanksText": "An administrator will look at it. You will be contacted if needed.",
+      "reason": "Reason",
+      "reasonPlaceholder": "Choose a reason",
+      "description": "Describe the problem",
+      "descriptionPlaceholder": "What happened?",
+      "counterSpoken": "{{length}} characters out of {{max}}",
+      "submit": "Send the report"
+    },
+    "row": {
+      "hint": "Opens the report"
+    },
+    "sheet": {
+      "updated": "Report updated",
+      "adminNote": "Administrator's note",
+      "closed": "This report is closed: it can no longer be changed.",
+      "noteLabel": "Note (optional)",
+      "notePlaceholder": "For example: provider called back, problem solved"
+    },
+    "loading": "Loading the reports",
+    "screen": {
+      "notFoundTitle": "Booking not found",
+      "notFoundText": "Open the report from one of your bookings."
+    }
+  },
   "admin": {
     "summary": "Summary",
     "history": {
@@ -155,5 +258,137 @@
     "minutesAgo_other": "{{count}} min ago",
     "hoursAgo_one": "{{count}} h ago",
     "hoursAgo_other": "{{count}} h ago"
+  },
+  "account": {
+    "delete": {
+      "title": "Delete my account",
+      "warning": "This action is permanent. It cannot be undone.",
+      "erasedTitle": "What is erased",
+      "erasedIdentity": "Your name, email and phone number",
+      "erasedBio": "Your bio and your photo",
+      "erasedChatbot": "Your conversations with the chatbot",
+      "erasedNotifications": "Your notifications",
+      "keptTitle": "What is kept",
+      "keptBookings": "Your bookings and reviews, shown under the name “Deleted user”",
+      "alsoTitle": "Also",
+      "alsoUpcoming": "Your upcoming bookings (pending or accepted) are cancelled.",
+      "alsoSearch": "If you are a provider, your profile no longer appears in search.",
+      "alsoLogin": "You will no longer be able to sign in with this account.",
+      "passwordHelp": "Enter your password to confirm.",
+      "passwordRequired": "Enter your password",
+      "passwordWrong": "Incorrect password",
+      "confirmTitle": "Delete for good?",
+      "confirmText": "Your account will be deleted and you will be signed out. This cannot be undone.",
+      "confirmSubmit": "Yes, delete my account",
+      "done": "Your account has been deleted.",
+      "forbidden": "An admin account cannot be deleted here."
+    }
+  },
+  "favourites": {
+    "title": "My favourites",
+    "loading": "Loading your favourites",
+    "errorTitle": "Favourites unavailable",
+    "emptyTitle": "No favourites yet",
+    "emptyMessage": "Tap the heart of a provider to find them here.",
+    "emptyAction": "Find a provider",
+    "forbidden": "Only clients have favourites.",
+    "add": "Add {{name}} to favourites",
+    "remove": "Remove {{name}} from favourites",
+    "failedAdd": "Could not add this provider to your favourites. Try again.",
+    "failedRemove": "Could not remove this provider from your favourites. Try again.",
+    "notFound": "This provider is no longer available."
+  },
+  "provider": {
+    "profileNotFound": "Your provider profile cannot be found. Contact support.",
+    "profile": {
+      "loading": "Loading your profile",
+      "errorTitle": "Profile unavailable",
+      "refreshFailed": "The profile could not be refreshed.",
+      "bioTitle": "About",
+      "emptyBio": "You have not written anything about yourself yet.",
+      "categoriesTitle": "Trades",
+      "noCategories": "No trade chosen yet.",
+      "delegationLabel": "Service area",
+      "delegationA11y": "Service area: {{delegation}}"
+    },
+    "edit": {
+      "title": "Edit my profile",
+      "bioPlaceholder": "Tell clients about your experience and how you work.",
+      "delegationPlaceholder": "Choose an area",
+      "delegationSheetTitle": "Choose your service area",
+      "categoriesLoading": "Loading trades",
+      "categoriesErrorTitle": "Trades unavailable",
+      "saved": "Profile updated.",
+      "noChange": "There are no changes to save.",
+      "bioTooLong": "The text about you cannot be longer than {{max}} characters.",
+      "phoneRequired": "Enter your phone number.",
+      "phoneInvalid": "Invalid number: 8 digits, starting with 2 to 9.",
+      "delegationRequired": "Choose your service area.",
+      "delegationInvalid": "This area is not in the list.",
+      "categoriesRequired": "Choose at least one trade.",
+      "categoriesInvalid": "One of the chosen trades no longer exists. Reload the list.",
+      "forbidden": "Only a provider can edit this profile."
+    },
+    "location": {
+      "button": "Choose on the map",
+      "none": "No location chosen yet.",
+      "title": "Choose my location",
+      "hint": "Tap the map to place the pin, or drag it.",
+      "chosen": "Location chosen: {{coordinates}}",
+      "confirm": "Confirm this location",
+      "myPosition": "My location",
+      "locating": "Finding your location…",
+      "map": "Map to choose your location",
+      "pin": "Your location",
+      "invalid": "This location is not valid. Choose another point on the map.",
+      "denied": "You refused access to your location. Tap the map to place the pin yourself.",
+      "blocked": "Location access is blocked. Allow it in the phone settings, or tap the map.",
+      "failed": "Your location could not be found. Try again, or tap the map."
+    },
+    "services": {
+      "add": "Add a service",
+      "emptyTitle": "No services yet",
+      "emptyMessage": "Add your first service so that clients can see it.",
+      "title": "My services",
+      "loading": "Loading your services",
+      "errorTitle": "Services unavailable",
+      "addTitle": "New service",
+      "editTitle": "Edit the service",
+      "editA11y": "Edit {{title}}",
+      "deleteA11y": "Delete {{title}}",
+      "titleLabel": "Title",
+      "titlePlaceholder": "Leak repair",
+      "descriptionLabel": "Description",
+      "descriptionPlaceholder": "What this service includes (optional).",
+      "categoryLabel": "Trade",
+      "categoryPlaceholder": "Choose a trade",
+      "priceMinLabel": "Minimum price",
+      "priceMaxLabel": "Maximum price",
+      "priceHint": "In dinars (DT), optional.",
+      "durationLabel": "Duration (minutes)",
+      "added": "Service added.",
+      "updated": "Service updated.",
+      "deleted": "Service deleted.",
+      "confirmTitle": "Delete this service?",
+      "confirmMessage": "“{{title}}” will be deleted. Bookings already made are kept.",
+      "titleLength": "The title must have between {{min}} and {{max}} characters.",
+      "descriptionTooLong": "The description cannot be longer than {{max}} characters.",
+      "categoryRequired": "Choose a trade.",
+      "categoryUnknown": "This trade no longer exists. Close the form and open it again.",
+      "priceInvalid": "Enter a price in dinars, with at most 3 decimals (for example 40 or 40.5).",
+      "pricePositive": "The price must be more than 0.",
+      "priceTooHigh": "This price is too high.",
+      "priceMaxBelowMin": "The maximum price must be at least the minimum price.",
+      "durationInvalid": "Enter a whole number of minutes, more than 0.",
+      "notFound": "This service no longer exists. The list will reload.",
+      "forbidden": "Only a provider can manage services.",
+      "noPrice": "Price on request",
+      "priceFrom": "From {{price}}",
+      "priceUpTo": "Up to {{price}}",
+      "categoriesUnavailable": "Trades are not available. Try again.",
+      "durationMinutes": "{{minutes}} min",
+      "durationHours": "{{hours}} h",
+      "durationHoursMinutes": "{{hours}} h {{minutes}}"
+    }
   }
 }

@@ -22,10 +22,14 @@
     "retry": "Réessayer",
     "back": "Retour",
     "cancel": "Annuler",
-    "close": "Fermer"
+    "close": "Fermer",
+    "save": "Enregistrer",
+    "edit": "Modifier",
+    "delete": "Supprimer"
   },
   "states": {
-    "loading": "Chargement"
+    "loading": "Chargement",
+    "listRefreshFailed": "La liste n'a pas pu être actualisée."
   },
   "errors": {
     "network": "Impossible de joindre le serveur. Vérifiez votre connexion.",
@@ -110,6 +114,105 @@
       "passwordNoDigit": "Ajoutez au moins un chiffre"
     }
   },
+  "reports": {
+    "reasons": {
+      "NO_SHOW": "Absence au rendez-vous",
+      "QUALITY": "Travail mal fait ou non terminé",
+      "PRICE": "Prix différent du devis",
+      "BEHAVIOUR": "Comportement inapproprié",
+      "OTHER": "Autre problème"
+    },
+    "reasonsByRole": {
+      "client": {
+        "NO_SHOW": "L'artisan n'est pas venu"
+      },
+      "provider": {
+        "NO_SHOW": "Le client n'était pas présent",
+        "QUALITY": "Désaccord sur la qualité du travail",
+        "PRICE": "Désaccord sur le prix"
+      }
+    },
+    "unknownReason": "Problème signalé",
+    "report": "Signaler un problème",
+    "reportWith": "Signaler un problème avec {{name}}",
+    "openReport": "Signalement en cours",
+    "status": {
+      "OPEN": "Ouvert",
+      "IN_REVIEW": "En cours",
+      "RESOLVED": "Résolu",
+      "REJECTED": "Rejeté"
+    },
+    "actions": {
+      "IN_REVIEW": "Prendre en charge",
+      "RESOLVED": "Marquer comme résolu",
+      "REJECTED": "Rejeter le signalement"
+    },
+    "filters": {
+      "all": "Tous",
+      "open": "Ouverts",
+      "review": "En cours",
+      "resolved": "Résolus",
+      "rejected": "Rejetés"
+    },
+    "bookingRef": "Réservation #{{ref}}",
+    "parties": "{{reporter}} contre {{other}}",
+    "resolution": {
+      "value": "{{value}} j",
+      "goal_one": "objectif : moins de {{count}} jour",
+      "goal_other": "objectif : moins de {{count}} jours"
+    },
+    "loadErrors": {
+      "forbidden": "Vous n'avez pas accès aux signalements.",
+      "generic": "Les signalements n'ont pas pu être chargés."
+    },
+    "changeErrors": {
+      "alreadyHandled": "Ce signalement a déjà été traité par un autre administrateur.",
+      "gone": "Ce signalement n'existe plus.",
+      "noteTooLong": "La note est trop longue.",
+      "generic": "Le signalement n'a pas pu être modifié. Réessayez."
+    },
+    "validation": {
+      "reasonRequired": "Choisissez un motif.",
+      "descriptionRequired": "Décrivez le problème.",
+      "descriptionTooShort_one": "Écrivez au moins {{count}} caractère.",
+      "descriptionTooShort_other": "Écrivez au moins {{count}} caractères.",
+      "descriptionTooLong_one": "Écrivez au plus {{count}} caractère.",
+      "descriptionTooLong_other": "Écrivez au plus {{count}} caractères."
+    },
+    "sendErrors": {
+      "alreadyOpen": "Vous avez déjà un signalement en cours pour cette réservation.",
+      "notReportable": "Cette réservation ne peut pas être signalée : elle n'a pas été acceptée.",
+      "notFound": "Cette réservation est introuvable.",
+      "forbidden": "Vous ne pouvez pas signaler cette réservation.",
+      "generic": "Le signalement n'a pas pu être envoyé. Réessayez."
+    },
+    "form": {
+      "sent": "Signalement envoyé",
+      "thanksTitle": "Merci, votre signalement est envoyé",
+      "thanksText": "Un administrateur va l'examiner. Vous serez contacté si besoin.",
+      "reason": "Motif",
+      "reasonPlaceholder": "Choisir un motif",
+      "description": "Décrivez le problème",
+      "descriptionPlaceholder": "Que s'est-il passé ?",
+      "counterSpoken": "{{length}} caractères sur {{max}}",
+      "submit": "Envoyer le signalement"
+    },
+    "row": {
+      "hint": "Ouvre le signalement"
+    },
+    "sheet": {
+      "updated": "Signalement mis à jour",
+      "adminNote": "Note de l'administrateur",
+      "closed": "Ce signalement est clos : il ne peut plus être modifié.",
+      "noteLabel": "Note (facultative)",
+      "notePlaceholder": "Par exemple : artisan rappelé, problème réglé"
+    },
+    "loading": "Chargement des signalements",
+    "screen": {
+      "notFoundTitle": "Réservation introuvable",
+      "notFoundText": "Ouvrez le signalement depuis une de vos réservations."
+    }
+  },
   "admin": {
     "summary": "Résumé",
     "history": {
@@ -155,5 +258,137 @@
     "minutesAgo_other": "il y a {{count}} min",
     "hoursAgo_one": "il y a {{count}} h",
     "hoursAgo_other": "il y a {{count}} h"
+  },
+  "account": {
+    "delete": {
+      "title": "Supprimer mon compte",
+      "warning": "Cette action est définitive. Elle ne peut pas être annulée.",
+      "erasedTitle": "Ce qui est effacé",
+      "erasedIdentity": "Votre nom, votre e-mail et votre numéro de téléphone",
+      "erasedBio": "Votre présentation et votre photo",
+      "erasedChatbot": "Vos conversations avec le chatbot",
+      "erasedNotifications": "Vos notifications",
+      "keptTitle": "Ce qui est conservé",
+      "keptBookings": "Vos réservations et vos avis, affichés sous le nom « Utilisateur supprimé »",
+      "alsoTitle": "Aussi",
+      "alsoUpcoming": "Vos réservations à venir (en attente ou acceptées) sont annulées.",
+      "alsoSearch": "Si vous êtes artisan, votre profil n’apparaît plus dans la recherche.",
+      "alsoLogin": "Vous ne pourrez plus vous connecter avec ce compte.",
+      "passwordHelp": "Entrez votre mot de passe pour confirmer.",
+      "passwordRequired": "Entrez votre mot de passe",
+      "passwordWrong": "Mot de passe incorrect",
+      "confirmTitle": "Supprimer définitivement ?",
+      "confirmText": "Votre compte sera supprimé et vous serez déconnecté. Il ne sera pas possible de revenir en arrière.",
+      "confirmSubmit": "Oui, supprimer mon compte",
+      "done": "Votre compte a été supprimé.",
+      "forbidden": "Un compte administrateur ne peut pas être supprimé ici."
+    }
+  },
+  "favourites": {
+    "title": "Mes favoris",
+    "loading": "Chargement de vos favoris",
+    "errorTitle": "Favoris indisponibles",
+    "emptyTitle": "Aucun favori pour le moment",
+    "emptyMessage": "Touchez le cœur d'un artisan pour le retrouver ici.",
+    "emptyAction": "Chercher un artisan",
+    "forbidden": "Seul un client a des favoris.",
+    "add": "Ajouter {{name}} aux favoris",
+    "remove": "Retirer {{name}} des favoris",
+    "failedAdd": "Impossible d'ajouter ce prestataire aux favoris. Réessayez.",
+    "failedRemove": "Impossible de retirer ce prestataire des favoris. Réessayez.",
+    "notFound": "Ce prestataire n'est plus disponible."
+  },
+  "provider": {
+    "profileNotFound": "Votre profil artisan est introuvable. Contactez le support.",
+    "profile": {
+      "loading": "Chargement de votre profil",
+      "errorTitle": "Profil indisponible",
+      "refreshFailed": "Le profil n'a pas pu être actualisé.",
+      "bioTitle": "Présentation",
+      "emptyBio": "Vous n'avez pas encore écrit de présentation.",
+      "categoriesTitle": "Métiers",
+      "noCategories": "Aucun métier n'est choisi pour l'instant.",
+      "delegationLabel": "Zone d'intervention",
+      "delegationA11y": "Zone d'intervention : {{delegation}}"
+    },
+    "edit": {
+      "title": "Modifier mon profil",
+      "bioPlaceholder": "Parlez de votre expérience et de vos méthodes.",
+      "delegationPlaceholder": "Choisir une zone",
+      "delegationSheetTitle": "Choisir votre zone d'intervention",
+      "categoriesLoading": "Chargement des métiers",
+      "categoriesErrorTitle": "Métiers indisponibles",
+      "saved": "Profil mis à jour.",
+      "noChange": "Aucune modification à enregistrer.",
+      "bioTooLong": "La présentation ne peut pas dépasser {{max}} caractères.",
+      "phoneRequired": "Saisissez votre numéro de téléphone.",
+      "phoneInvalid": "Numéro invalide : 8 chiffres, qui commencent par 2 à 9.",
+      "delegationRequired": "Choisissez votre zone d’intervention.",
+      "delegationInvalid": "Cette zone n’est pas dans la liste.",
+      "categoriesRequired": "Choisissez au moins un métier.",
+      "categoriesInvalid": "Un des métiers choisis n’existe plus. Rechargez la liste.",
+      "forbidden": "Seul un artisan peut modifier ce profil."
+    },
+    "location": {
+      "button": "Choisir sur la carte",
+      "none": "Aucune position choisie pour l'instant.",
+      "title": "Choisir ma position",
+      "hint": "Touchez la carte pour placer le repère, ou déplacez-le.",
+      "chosen": "Position choisie : {{coordinates}}",
+      "confirm": "Confirmer cette position",
+      "myPosition": "Ma position",
+      "locating": "Recherche de votre position…",
+      "map": "Carte de choix de la position",
+      "pin": "Votre position",
+      "invalid": "Cette position est invalide. Choisissez un autre point sur la carte.",
+      "denied": "Vous avez refusé l'accès à la position. Touchez la carte pour placer le repère vous-même.",
+      "blocked": "L'accès à la position est bloqué. Autorisez-le dans les réglages du téléphone, ou touchez la carte.",
+      "failed": "Votre position n'a pas pu être trouvée. Réessayez, ou touchez la carte."
+    },
+    "services": {
+      "add": "Ajouter un service",
+      "emptyTitle": "Aucun service pour le moment",
+      "emptyMessage": "Ajoutez votre premier service pour que les clients le voient.",
+      "title": "Mes services",
+      "loading": "Chargement de vos services",
+      "errorTitle": "Services indisponibles",
+      "addTitle": "Nouveau service",
+      "editTitle": "Modifier le service",
+      "editA11y": "Modifier {{title}}",
+      "deleteA11y": "Supprimer {{title}}",
+      "titleLabel": "Titre",
+      "titlePlaceholder": "Réparation de fuite",
+      "descriptionLabel": "Description",
+      "descriptionPlaceholder": "Ce que comprend ce service (facultatif).",
+      "categoryLabel": "Métier",
+      "categoryPlaceholder": "Choisir un métier",
+      "priceMinLabel": "Prix minimum",
+      "priceMaxLabel": "Prix maximum",
+      "priceHint": "En dinars (DT), facultatif.",
+      "durationLabel": "Durée (minutes)",
+      "added": "Service ajouté.",
+      "updated": "Service modifié.",
+      "deleted": "Service supprimé.",
+      "confirmTitle": "Supprimer ce service ?",
+      "confirmMessage": "« {{title}} » sera supprimé. Les réservations déjà faites sont conservées.",
+      "titleLength": "Le titre doit avoir entre {{min}} et {{max}} caractères.",
+      "descriptionTooLong": "La description ne peut pas dépasser {{max}} caractères.",
+      "categoryRequired": "Choisissez un métier.",
+      "categoryUnknown": "Ce métier n'existe plus. Fermez et rouvrez le formulaire.",
+      "priceInvalid": "Saisissez un prix en dinars, avec 3 décimales au plus (par exemple 40 ou 40,5).",
+      "pricePositive": "Le prix doit être supérieur à 0.",
+      "priceTooHigh": "Ce prix est trop élevé.",
+      "priceMaxBelowMin": "Le prix maximum doit être au moins égal au prix minimum.",
+      "durationInvalid": "Saisissez un nombre entier de minutes, supérieur à 0.",
+      "notFound": "Ce service n'existe plus. La liste va se recharger.",
+      "forbidden": "Seul un artisan peut gérer ses services.",
+      "noPrice": "Prix sur demande",
+      "priceFrom": "À partir de {{price}}",
+      "priceUpTo": "Jusqu'à {{price}}",
+      "categoriesUnavailable": "Les métiers ne sont pas disponibles. Réessayez.",
+      "durationMinutes": "{{minutes}} min",
+      "durationHours": "{{hours}} h",
+      "durationHoursMinutes": "{{hours}} h {{minutes}}"
+    }
   }
 }

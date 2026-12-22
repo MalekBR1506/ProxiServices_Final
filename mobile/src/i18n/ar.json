@@ -22,10 +22,14 @@
     "retry": "إعادة المحاولة",
     "back": "رجوع",
     "cancel": "إلغاء",
-    "close": "إغلاق"
+    "close": "إغلاق",
+    "save": "حفظ",
+    "edit": "تعديل",
+    "delete": "حذف"
   },
   "states": {
-    "loading": "جارٍ التحميل"
+    "loading": "جارٍ التحميل",
+    "listRefreshFailed": "تعذّر تحديث القائمة."
   },
   "errors": {
     "network": "تعذّر الاتصال بالخادم. تحقّق من اتصالك.",
@@ -122,6 +126,117 @@
       "passwordNoDigit": "أضف رقمًا واحدًا على الأقل"
     }
   },
+  "reports": {
+    "reasons": {
+      "NO_SHOW": "عدم الحضور إلى الموعد",
+      "QUALITY": "عمل سيئ أو غير مكتمل",
+      "PRICE": "سعر مختلف عن عرض السعر",
+      "BEHAVIOUR": "سلوك غير لائق",
+      "OTHER": "مشكلة أخرى"
+    },
+    "reasonsByRole": {
+      "client": {
+        "NO_SHOW": "الحرفي لم يأتِ"
+      },
+      "provider": {
+        "NO_SHOW": "العميل لم يكن حاضرًا",
+        "QUALITY": "خلاف حول جودة العمل",
+        "PRICE": "خلاف حول السعر"
+      }
+    },
+    "unknownReason": "مشكلة مُبلَّغ عنها",
+    "report": "الإبلاغ عن مشكلة",
+    "reportWith": "الإبلاغ عن مشكلة مع {{name}}",
+    "openReport": "بلاغ قيد المعالجة",
+    "status": {
+      "OPEN": "مفتوح",
+      "IN_REVIEW": "قيد المعالجة",
+      "RESOLVED": "تمّ الحل",
+      "REJECTED": "مرفوض"
+    },
+    "actions": {
+      "IN_REVIEW": "التكفّل به",
+      "RESOLVED": "وضع علامة تمّ الحل",
+      "REJECTED": "رفض البلاغ"
+    },
+    "filters": {
+      "all": "الكل",
+      "open": "المفتوحة",
+      "review": "قيد المعالجة",
+      "resolved": "المحلولة",
+      "rejected": "المرفوضة"
+    },
+    "bookingRef": "الحجز #{{ref}}",
+    "parties": "{{reporter}} ضد {{other}}",
+    "resolution": {
+      "value": "{{value}} يوم",
+      "goal_zero": "الهدف: أقل من {{count}} يوم",
+      "goal_one": "الهدف: أقل من يوم واحد",
+      "goal_two": "الهدف: أقل من يومين",
+      "goal_few": "الهدف: أقل من {{count}} أيام",
+      "goal_many": "الهدف: أقل من {{count}} يومًا",
+      "goal_other": "الهدف: أقل من {{count}} يوم"
+    },
+    "loadErrors": {
+      "forbidden": "ليس لديك صلاحية الوصول إلى البلاغات.",
+      "generic": "تعذّر تحميل البلاغات."
+    },
+    "changeErrors": {
+      "alreadyHandled": "عالج مسؤول آخر هذا البلاغ من قبل.",
+      "gone": "هذا البلاغ لم يعد موجودًا.",
+      "noteTooLong": "الملاحظة طويلة جدًا.",
+      "generic": "تعذّر تعديل البلاغ. أعد المحاولة."
+    },
+    "validation": {
+      "reasonRequired": "اختر سببًا.",
+      "descriptionRequired": "صِف المشكلة.",
+      "descriptionTooShort_zero": "اكتب {{count}} حرف على الأقل.",
+      "descriptionTooShort_one": "اكتب حرفًا واحدًا على الأقل.",
+      "descriptionTooShort_two": "اكتب حرفين على الأقل.",
+      "descriptionTooShort_few": "اكتب {{count}} أحرف على الأقل.",
+      "descriptionTooShort_many": "اكتب {{count}} حرفًا على الأقل.",
+      "descriptionTooShort_other": "اكتب {{count}} حرف على الأقل.",
+      "descriptionTooLong_zero": "اكتب {{count}} حرف على الأكثر.",
+      "descriptionTooLong_one": "اكتب حرفًا واحدًا على الأكثر.",
+      "descriptionTooLong_two": "اكتب حرفين على الأكثر.",
+      "descriptionTooLong_few": "اكتب {{count}} أحرف على الأكثر.",
+      "descriptionTooLong_many": "اكتب {{count}} حرفًا على الأكثر.",
+      "descriptionTooLong_other": "اكتب {{count}} حرف على الأكثر."
+    },
+    "sendErrors": {
+      "alreadyOpen": "لديك بلاغ قيد المعالجة لهذا الحجز.",
+      "notReportable": "لا يمكن الإبلاغ عن هذا الحجز: لم يتم قبوله.",
+      "notFound": "تعذّر العثور على هذا الحجز.",
+      "forbidden": "لا يمكنك الإبلاغ عن هذا الحجز.",
+      "generic": "تعذّر إرسال البلاغ. أعد المحاولة."
+    },
+    "form": {
+      "sent": "تمّ إرسال البلاغ",
+      "thanksTitle": "شكرًا، تمّ إرسال بلاغك",
+      "thanksText": "سيطّلع عليه أحد المسؤولين. سنتواصل معك عند الحاجة.",
+      "reason": "السبب",
+      "reasonPlaceholder": "اختر سببًا",
+      "description": "صِف المشكلة",
+      "descriptionPlaceholder": "ماذا حدث؟",
+      "counterSpoken": "{{length}} من أصل {{max}} حرف",
+      "submit": "إرسال البلاغ"
+    },
+    "row": {
+      "hint": "يفتح البلاغ"
+    },
+    "sheet": {
+      "updated": "تمّ تحديث البلاغ",
+      "adminNote": "ملاحظة المسؤول",
+      "closed": "هذا البلاغ مغلق: لم يعد بالإمكان تعديله.",
+      "noteLabel": "ملاحظة (اختيارية)",
+      "notePlaceholder": "مثلًا: تمّ الاتصال بالحرفي، حُلّت المشكلة"
+    },
+    "loading": "جارٍ تحميل البلاغات",
+    "screen": {
+      "notFoundTitle": "الحجز غير موجود",
+      "notFoundText": "افتح البلاغ من أحد حجوزاتك."
+    }
+  },
   "admin": {
     "summary": "الملخص",
     "history": {
@@ -175,5 +290,137 @@
     "hoursAgo_few": "قبل {{count}} ساعات",
     "hoursAgo_many": "قبل {{count}} ساعة",
     "hoursAgo_other": "قبل {{count}} ساعة"
+  },
+  "account": {
+    "delete": {
+      "title": "حذف حسابي",
+      "warning": "هذا الإجراء نهائي ولا يمكن التراجع عنه.",
+      "erasedTitle": "ما سيُحذف",
+      "erasedIdentity": "اسمك وبريدك الإلكتروني ورقم هاتفك",
+      "erasedBio": "نبذتك وصورتك",
+      "erasedChatbot": "محادثاتك مع المساعد",
+      "erasedNotifications": "إشعاراتك",
+      "keptTitle": "ما سيبقى محفوظًا",
+      "keptBookings": "حجوزاتك وتقييماتك، وتظهر باسم «مستخدم محذوف»",
+      "alsoTitle": "كذلك",
+      "alsoUpcoming": "تُلغى حجوزاتك القادمة (قيد الانتظار أو المقبولة).",
+      "alsoSearch": "إن كنت حرفيًا، فلن يظهر ملفك في البحث بعد الآن.",
+      "alsoLogin": "لن تتمكن من تسجيل الدخول بهذا الحساب بعد الآن.",
+      "passwordHelp": "أدخل كلمة المرور للتأكيد.",
+      "passwordRequired": "أدخل كلمة المرور",
+      "passwordWrong": "كلمة المرور غير صحيحة",
+      "confirmTitle": "حذف الحساب نهائيًا؟",
+      "confirmText": "سيُحذف حسابك وسيتم تسجيل خروجك. لا يمكن التراجع عن ذلك.",
+      "confirmSubmit": "نعم، احذف حسابي",
+      "done": "تم حذف حسابك.",
+      "forbidden": "لا يمكن حذف حساب المسؤول من هنا."
+    }
+  },
+  "favourites": {
+    "title": "مفضّلتي",
+    "loading": "جارٍ تحميل مفضّلتك",
+    "errorTitle": "المفضّلة غير متاحة",
+    "emptyTitle": "لا يوجد شيء في المفضّلة بعد",
+    "emptyMessage": "المس رمز القلب لدى أي حرفي لتجده هنا.",
+    "emptyAction": "ابحث عن حرفي",
+    "forbidden": "المفضّلة متاحة للعملاء فقط.",
+    "add": "إضافة {{name}} إلى المفضّلة",
+    "remove": "إزالة {{name}} من المفضّلة",
+    "failedAdd": "تعذّرت إضافة هذا الحرفي إلى المفضّلة. أعد المحاولة.",
+    "failedRemove": "تعذّرت إزالة هذا الحرفي من المفضّلة. أعد المحاولة.",
+    "notFound": "هذا الحرفي لم يعد متاحًا."
+  },
+  "provider": {
+    "profileNotFound": "تعذّر العثور على ملفك كحرفي. تواصل مع الدعم.",
+    "profile": {
+      "loading": "جارٍ تحميل ملفك",
+      "errorTitle": "الملف غير متاح",
+      "refreshFailed": "تعذّر تحديث الملف.",
+      "bioTitle": "نبذة",
+      "emptyBio": "لم تكتب نبذة عنك بعد.",
+      "categoriesTitle": "المهن",
+      "noCategories": "لم تختر أي مهنة بعد.",
+      "delegationLabel": "منطقة العمل",
+      "delegationA11y": "منطقة العمل: {{delegation}}"
+    },
+    "edit": {
+      "title": "تعديل ملفي",
+      "bioPlaceholder": "حدّث العملاء عن خبرتك وطريقة عملك.",
+      "delegationPlaceholder": "اختر منطقة",
+      "delegationSheetTitle": "اختر منطقة عملك",
+      "categoriesLoading": "جارٍ تحميل المهن",
+      "categoriesErrorTitle": "المهن غير متاحة",
+      "saved": "تم تحديث الملف.",
+      "noChange": "لا توجد تعديلات لحفظها.",
+      "bioTooLong": "يجب ألا يتجاوز عدد أحرف النبذة {{max}}.",
+      "phoneRequired": "أدخل رقم هاتفك.",
+      "phoneInvalid": "رقم غير صالح: 8 أرقام تبدأ بـ 2 إلى 9.",
+      "delegationRequired": "اختر منطقة عملك.",
+      "delegationInvalid": "هذه المنطقة غير موجودة في القائمة.",
+      "categoriesRequired": "اختر مهنة واحدة على الأقل.",
+      "categoriesInvalid": "إحدى المهن المختارة لم تعد موجودة. أعد تحميل القائمة.",
+      "forbidden": "تعديل هذا الملف متاح للحرفي فقط."
+    },
+    "location": {
+      "button": "الاختيار على الخريطة",
+      "none": "لم يتم اختيار موقع بعد.",
+      "title": "اختيار موقعي",
+      "hint": "المس الخريطة لوضع العلامة، أو اسحبها.",
+      "chosen": "الموقع المختار: {{coordinates}}",
+      "confirm": "تأكيد هذا الموقع",
+      "myPosition": "موقعي",
+      "locating": "جارٍ تحديد موقعك…",
+      "map": "خريطة اختيار الموقع",
+      "pin": "موقعك",
+      "invalid": "هذا الموقع غير صالح. اختر نقطة أخرى على الخريطة.",
+      "denied": "رفضت الوصول إلى موقعك. المس الخريطة لتضع العلامة بنفسك.",
+      "blocked": "الوصول إلى الموقع محظور. اسمح به من إعدادات الهاتف، أو المس الخريطة.",
+      "failed": "تعذّر تحديد موقعك. أعد المحاولة، أو المس الخريطة."
+    },
+    "services": {
+      "add": "إضافة خدمة",
+      "emptyTitle": "لا توجد خدمات بعد",
+      "emptyMessage": "أضف خدمتك الأولى ليراها العملاء.",
+      "title": "خدماتي",
+      "loading": "جارٍ تحميل خدماتك",
+      "errorTitle": "الخدمات غير متاحة",
+      "addTitle": "خدمة جديدة",
+      "editTitle": "تعديل الخدمة",
+      "editA11y": "تعديل {{title}}",
+      "deleteA11y": "حذف {{title}}",
+      "titleLabel": "العنوان",
+      "titlePlaceholder": "إصلاح تسرّب",
+      "descriptionLabel": "الوصف",
+      "descriptionPlaceholder": "ما تشمله هذه الخدمة (اختياري).",
+      "categoryLabel": "المهنة",
+      "categoryPlaceholder": "اختر مهنة",
+      "priceMinLabel": "السعر الأدنى",
+      "priceMaxLabel": "السعر الأقصى",
+      "priceHint": "بالدينار (د.ت)، اختياري.",
+      "durationLabel": "المدة (بالدقائق)",
+      "added": "تمت إضافة الخدمة.",
+      "updated": "تم تعديل الخدمة.",
+      "deleted": "تم حذف الخدمة.",
+      "confirmTitle": "حذف هذه الخدمة؟",
+      "confirmMessage": "سيتم حذف «{{title}}». تبقى الحجوزات السابقة محفوظة.",
+      "titleLength": "يجب أن يكون عدد أحرف العنوان بين {{min}} و{{max}}.",
+      "descriptionTooLong": "يجب ألا يتجاوز عدد أحرف الوصف {{max}}.",
+      "categoryRequired": "اختر مهنة.",
+      "categoryUnknown": "هذه المهنة لم تعد موجودة. أغلق النموذج وافتحه من جديد.",
+      "priceInvalid": "أدخل سعرًا بالدينار، بثلاثة أرقام عشرية على الأكثر (مثلًا 40 أو 40,5).",
+      "pricePositive": "يجب أن يكون السعر أكبر من 0.",
+      "priceTooHigh": "هذا السعر مرتفع جدًا.",
+      "priceMaxBelowMin": "يجب ألا يقل السعر الأقصى عن السعر الأدنى.",
+      "durationInvalid": "أدخل عددًا صحيحًا من الدقائق أكبر من 0.",
+      "notFound": "هذه الخدمة لم تعد موجودة. سيُعاد تحميل القائمة.",
+      "forbidden": "إدارة الخدمات متاحة للحرفي فقط.",
+      "noPrice": "السعر عند الطلب",
+      "priceFrom": "ابتداءً من {{price}}",
+      "priceUpTo": "حتى {{price}}",
+      "categoriesUnavailable": "المهن غير متاحة. أعد المحاولة.",
+      "durationMinutes": "{{minutes}} د",
+      "durationHours": "{{hours}} س",
+      "durationHoursMinutes": "{{hours}} س {{minutes}} د"
+    }
   }
 }

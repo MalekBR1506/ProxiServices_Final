@@ -1,24 +1,28 @@
 import Feather from '@expo/vector-icons/Feather';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Alert, Pressable, Text, View } from 'react-native';
 
 import { Button, Card, EmptyState, ErrorState, LoadingState, useToast } from '@/components/ui';
+import { textsWith } from '@/i18n/live';
 import { ApiError } from '@/lib/api';
+import { useAppLocale } from '@/lib/locale';
 import { minTouchTarget, useTheme } from '@/lib/theme';
 
 import { categoryLabel, type ProfileCategory } from './profile';
 import {
   deleteErrorMessage,
   deleteService,
+  confirmDeleteMessage,
   durationText,
   priceRangeText,
-  serviceStrings,
+  serviceKeys,
   type ProviderService,
 } from './services';
 import { ServiceSheet } from './ServiceSheet';
 import { useCategories } from './useCategories';
 import { RefreshNotice } from './RefreshNotice';
-import { refreshStrings, showsTopAddButton } from './refresh';
+import { refreshKeys, showsTopAddButton } from './refresh';
 import type { ServicesHook } from './useServices';
 
 // The Services tab of a provider: the list (GET /api/provider/services), the add / edit sheet and the
@@ -26,6 +30,10 @@ import type { ServicesHook } from './useServices';
 // Screen). An empty list shows an empty state with the add button; after a failed pull the list stays
 // and a line above it says why.
 export function ServicesSection({ services }: Readonly<{ services: ServicesHook }>) {
+  const { t } = useTranslation();
+  const serviceTexts = textsWith(t, serviceKeys);
+  const refreshTexts = textsWith(t, refreshKeys);
+  const locale = useAppLocale();
   const { spacing } = useTheme();
   const toast = useToast();
   const categories = useCategories();
@@ -49,17 +57,17 @@ export function ServicesSection({ services }: Readonly<{ services: ServicesHook 
   const onSaved = (saved: ProviderService, created: boolean) => {
     services.upsert(saved);
     closeSheet();
-    toast.show(created ? serviceStrings.added : serviceStrings.updated, 'success');
+    toast.show(created ? serviceTexts.added : serviceTexts.updated, 'success');
   };
 
   const confirmDelete = (service: ProviderService) => {
     Alert.alert(
-      serviceStrings.confirmTitle,
-      serviceStrings.confirmMessage(service.title),
+      serviceTexts.confirmTitle,
+      confirmDeleteMessage(service.title, locale),
       [
-        { text: serviceStrings.confirmCancel, style: 'cancel' },
+        { text: serviceTexts.confirmCancel, style: 'cancel' },
         {
-          text: serviceStrings.confirmDelete,
+          text: serviceTexts.confirmDelete,
           style: 'destructive',
           onPress: () => {
             void runDelete(service);
@@ -74,7 +82,7 @@ export function ServicesSection({ services }: Readonly<{ services: ServicesHook 
     try {
       await deleteService(service.id);
       services.remove(service.id);
-      toast.show(serviceStrings.deleted, 'success');
+      toast.show(serviceTexts.deleted, 'success');
     } catch (error) {
       toast.show(deleteErrorMessage(error), 'error');
       // A service that is already gone: show the real list.
@@ -90,25 +98,25 @@ export function ServicesSection({ services }: Readonly<{ services: ServicesHook 
         services.state.status,
         services.state.status === 'ready' ? services.state.services.length : 0,
       ) ? (
-        <Button label={serviceStrings.add} icon="plus" onPress={() => openSheet(null)} />
+        <Button label={serviceTexts.add} icon="plus" onPress={() => openSheet(null)} />
       ) : null}
       <RefreshNotice message={services.notice} />
 
       {services.state.status === 'loading' ? (
-        <LoadingState variant="skeleton" rows={3} label={serviceStrings.loading} />
+        <LoadingState variant="skeleton" rows={3} label={serviceTexts.loading} />
       ) : null}
       {services.state.status === 'error' ? (
         <ErrorState
-          title={serviceStrings.errorTitle}
+          title={serviceTexts.errorTitle}
           message={services.state.message}
           onRetry={services.retry}
         />
       ) : null}
       {services.state.status === 'ready' && services.state.services.length === 0 ? (
         <EmptyState
-          title={refreshStrings.emptyServicesTitle}
-          message={refreshStrings.emptyServicesMessage}
-          actionLabel={refreshStrings.emptyServicesAction}
+          title={refreshTexts.emptyServicesTitle}
+          message={refreshTexts.emptyServicesMessage}
+          actionLabel={refreshTexts.emptyServicesAction}
           onAction={() => openSheet(null)}
         />
       ) : null}
@@ -147,10 +155,12 @@ function ServiceRow({
   onEdit: () => void;
   onDelete: () => void;
 }>) {
+  const { t } = useTranslation();
+  const locale = useAppLocale();
   const { colors, typography, spacing, radius } = useTheme();
   const category = categories.find((item) => item.id === service.categoryId);
-  const duration = durationText(service);
-  const details = [category ? categoryLabel(category) : null, duration]
+  const duration = durationText(service, locale);
+  const details = [category ? categoryLabel(category, locale) : null, duration]
     .filter((part): part is string => part !== null)
     .join(' · ');
 
@@ -169,14 +179,16 @@ function ServiceRow({
           <Text numberOfLines={2} style={[typography.bodyStrong, { color: colors.text }]}>
             {service.title}
           </Text>
-          <Text style={[typography.body, { color: colors.text }]}>{priceRangeText(service)}</Text>
+          <Text style={[typography.body, { color: colors.text }]}>
+            {priceRangeText(service, locale)}
+          </Text>
           {details !== '' ? (
             <Text style={[typography.small, { color: colors.textMuted }]}>{details}</Text>
           ) : null}
         </View>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`${serviceStrings.edit} ${service.title}`}
+          accessibilityLabel={t('provider.services.editA11y', { title: service.title })}
           onPress={onEdit}
           style={iconButton}
         >
@@ -184,7 +196,7 @@ function ServiceRow({
         </Pressable>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`${serviceStrings.remove} ${service.title}`}
+          accessibilityLabel={t('provider.services.deleteA11y', { title: service.title })}
           onPress={onDelete}
           style={iconButton}
         >

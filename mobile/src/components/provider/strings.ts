@@ -1,33 +1,20 @@
-// Texts of the public provider screen in the three languages of the app. There is no i18n setup yet
-// (mobile/src/i18n/ is planned), so the texts live in this one file, like the Home screen. When i18n
-// lands, each entry becomes a key in fr.json, ar.json, en.json. The Arabic texts should be read by a
-// native speaker before release.
+// Texts of the public provider screen in the three languages of the app, in one table per language,
+// like the Home screen (they are not in the i18next dictionaries yet). The language is the one of the
+// app (the language picker), from lib/locale.ts. The Arabic texts should be read by a native speaker
+// before release.
 
-import { I18nManager } from 'react-native';
-
+import { getAppLocale } from '@/lib/locale';
 import type { ProviderCategory, ProviderService } from '@/lib/providers';
 
 import type { ReviewSort } from './reviews';
 
 export type ProviderLocale = 'fr' | 'ar' | 'en';
 
-// 'ar-TN' -> 'ar', 'en-US' -> 'en', 'fr-FR' and anything else -> 'fr' (French is the default).
-export function pickProviderLocale(tag: string | null | undefined): ProviderLocale {
-  const language = (tag ?? '').toLowerCase().split(/[-_]/)[0];
-  return language === 'ar' || language === 'en' ? language : 'fr';
-}
-
-// The language of the screen. TEMPORARY: the shared language module (`lib/locale.ts`, with the native
-// phone-language reading) is in PR #64 and is not in develop yet. When it lands, replace this
-// function by its `getAppLocale()` and delete `pickProviderLocale`. Until then an RTL layout means
-// Arabic, and otherwise the language of the JS engine is used.
+// The language of the screen: the language of the app, chosen in the picker (else the phone's). A
+// component passes the language of useAppLocale() to getProviderStrings(), so it renders again in the
+// new language after a change.
 export function getProviderLocale(): ProviderLocale {
-  if (I18nManager.isRTL) return 'ar';
-  try {
-    return pickProviderLocale(Intl.DateTimeFormat().resolvedOptions().locale);
-  } catch {
-    return 'fr';
-  }
+  return getAppLocale();
 }
 
 export type ProviderStrings = {
