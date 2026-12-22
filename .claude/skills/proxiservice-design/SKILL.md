@@ -52,10 +52,18 @@ the `@/` alias points to it.
   1.5 px field border, always together. `status.critical` is only for badges.
 - **No all-caps labels** (only the spaced logo). No emoji in the UI. Sentence case everywhere.
 - **Build from the UI kit** (`Screen`, `Button`, `TextField`, `Select`, `Card`, `Badge`, `Avatar`, `StatRow`,
-  `StatTile`, `SegmentedControl`, `Chip`, `Sheet`, `Toast`). Add a new component to the kit only if it will be
+  `StatTile`, `SegmentedControl`, `Chip`, `PressableCard`, `ListRow`, `Sheet`, `Toast`). Add a new component to the kit only if it will be
   reused; otherwise compose.
 - **Icons:** Feather from `@expo/vector-icons`, size 22.
 - **Touch targets** at least 48 × 48 (the project minimum is 44 pt). Page side padding 22.
+- **A tappable card or row must look tappable.** Use `PressableCard` (a card that opens something) or `ListRow`
+  (a line of a list or settings screen) from the UI kit; never a bare `Card onPress` or a `Pressable` with
+  text. They give: a **chevron at the end** (it flips to point left in Arabic), a **pressed state** (scale for
+  the card, a `surfaceAlt` background for the row), `accessibilityRole="button"`, a required
+  `accessibilityLabel`, an `accessibilityHint` when the label alone does not say what happens, and a height of
+  **at least 44 pt**. A card or row that does nothing has **no chevron** and no press state: do not make a
+  non-tappable thing look tappable. Hide the chevron (`showChevron={false}`) only when something else already
+  shows the tap (a button inside the card).
 - **Photos** use `expo-image` with a placeholder colour from `surfaceAlt` (see `proxiservice-media`).
 
 ## Patterns to reuse

@@ -156,6 +156,17 @@ The exact timings of the other moments are in the CSS of [prototype/index.html](
 - **Photos:** Pexels / Unsplash (free licence), graded as above, served at 720 px.
 - **Videos:** Mixkit (free licence), 720p, 7 s loops, muted, `expo-video`, poster image while loading. Keep each under 1 MB.
 
+### Tappable cards and rows
+
+Anything that opens something looks tappable (components `PressableCard` and `ListRow`, `mobile/src/components/ui/`):
+
+- a chevron at the end, in `textMuted` (it points left in Arabic);
+- a pressed state: the card scales to `button.pressScale`, a row takes the `surfaceAlt` background;
+- `accessibilityRole="button"`, a label, and a hint when the label alone does not say what happens;
+- at least 44 pt high (the kit uses 48).
+
+A card or row that does nothing has no chevron and no pressed state.
+
 ## 8. Accessibility
 
 - **Touch targets:** at least 48 × 48 (project minimum 44 pt). Use `hitSlop` for small icons.

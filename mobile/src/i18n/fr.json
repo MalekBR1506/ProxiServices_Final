@@ -114,6 +114,7 @@
     "summary": "Résumé",
     "history": {
       "title": "Historique des actions",
+      "hint": "Ouvre la liste de ce que les administrateurs ont fait",
       "emptyTitle": "Aucune action pour l'instant",
       "emptyText": "Les actions des administrateurs apparaîtront ici.",
       "loading": "Chargement de l'historique",

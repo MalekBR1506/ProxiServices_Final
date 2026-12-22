@@ -3,6 +3,7 @@ import { Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 
 import { spring, useReduceMotion } from '@/lib/motion';
+import { TAPPABLE_MIN_HEIGHT, tappableAccessibility } from '@/lib/affordance';
 import { useTheme } from '@/lib/theme';
 
 export type CardSize = 'sm' | 'md' | 'lg';
@@ -15,6 +16,8 @@ type CardBase = {
   flush?: boolean;
   style?: StyleProp<ViewStyle>;
   testID?: string;
+  // What happens on a tap, when the label alone does not say it. Only read when the card is pressable.
+  accessibilityHint?: string;
 };
 
 // A card that does something when pressed must say what, for screen readers.
@@ -31,6 +34,7 @@ export function Card({
   style,
   onPress,
   accessibilityLabel,
+  accessibilityHint,
   testID,
 }: CardProps) {
   const { colors, card, button } = useTheme();
@@ -65,13 +69,12 @@ export function Card({
   return (
     <Animated.View style={animatedStyle}>
       <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={accessibilityLabel}
+        {...tappableAccessibility(accessibilityLabel ?? '', accessibilityHint)}
         testID={testID}
         onPress={onPress}
         onPressIn={() => setPressed(true)}
         onPressOut={() => setPressed(false)}
-        style={cardStyle}
+        style={[cardStyle, { minHeight: TAPPABLE_MIN_HEIGHT }]}
       >
         {children}
       </Pressable>
