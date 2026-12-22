@@ -108,7 +108,10 @@
       "passwordRequired": "Choose a password",
       "passwordNoLetter": "Add at least one letter",
       "passwordNoDigit": "Add at least one digit"
-    }
+    },
+    "confirmLabel": "Confirm password",
+    "mismatch": "The passwords do not match",
+    "samePassword": "Choose a different password"
   },
   "admin": {
     "summary": "Summary",

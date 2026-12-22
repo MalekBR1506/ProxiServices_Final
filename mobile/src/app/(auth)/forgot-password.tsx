@@ -114,6 +114,7 @@ export default function ForgotPasswordScreen() {
             returnKeyType="done"
             value={form.confirmation}
             onChangeText={form.changeConfirmation}
+            onBlur={form.leaveConfirmation}
             onSubmitEditing={form.submit}
             error={form.mismatch}
           />
@@ -124,6 +125,7 @@ export default function ForgotPasswordScreen() {
           label={submitLabel}
           onPress={form.submit}
           loading={form.busy}
+          disabled={!form.canSubmit}
           style={{ marginTop: spacing.sm }}
         />
         {form.notice ? (

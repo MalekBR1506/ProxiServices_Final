@@ -69,11 +69,11 @@ export const codeTimerStrings = {
   slow: 'Vérifiez l’adresse ou vos spams.',
 } as const;
 
-export const passwordFieldStrings = {
-  confirmLabel: 'Confirmer le mot de passe',
-  mismatch: 'Les deux mots de passe ne correspondent pas',
-  same: 'Choisissez un mot de passe différent',
-} as const;
+export const passwordFieldStrings = liveTexts({
+  confirmLabel: 'auth.confirmLabel',
+  mismatch: 'auth.mismatch',
+  same: 'auth.samePassword',
+});
 
 // The "forgot password" screen: email, code, new password.
 export const resetStrings = {

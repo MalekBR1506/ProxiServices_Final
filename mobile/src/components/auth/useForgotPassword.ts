@@ -8,13 +8,14 @@ import { useAuth } from '@/lib/auth';
 import { markCodeSent } from './code-timer';
 import {
   checkResetCodeRequest,
-  confirmError,
   describeResetFailure,
   forgotPasswordRequest,
+  passwordsMatch,
   previousStep,
   RESET_RESEND_SECONDS,
   resetPasswordRequest,
   secondsUntil,
+  shownConfirmError,
   type ResetStep,
 } from './password-reset';
 import { authErrors, authStrings, resetStrings } from './strings';
@@ -34,7 +35,8 @@ export function useForgotPassword() {
   const [code, setCode] = useState('');
   const [password, setPassword] = useState('');
   const [confirmation, setConfirmation] = useState('');
-  const [mismatch, setMismatch] = useState<string | undefined>(undefined);
+  // The error under the confirmation shows once the field was left (or the form was sent).
+  const [confirmationLeft, setConfirmationLeft] = useState(false);
   const [sentAt, setSentAt] = useState<number | null>(null);
   // Under the field of the current step.
   const [fieldError, setFieldError] = useState<string | undefined>(undefined);
@@ -141,9 +143,10 @@ export function useForgotPassword() {
       setFieldError(authErrors.password[invalid]);
       return;
     }
-    const different = confirmError(password, confirmation);
-    setMismatch(different);
-    if (different) return;
+    if (!passwordsMatch(password, confirmation)) {
+      setConfirmationLeft(true);
+      return;
+    }
     setBusy(true);
     try {
       const answer = await resetPasswordRequest(email, code, password);
@@ -198,15 +201,16 @@ export function useForgotPassword() {
     password,
     changePassword: (text: string) => {
       setPassword(text);
-      setMismatch(undefined);
       clearMessages();
     },
     confirmation,
     changeConfirmation: (text: string) => {
       setConfirmation(text);
-      setMismatch(undefined);
     },
-    mismatch,
+    leaveConfirmation: () => setConfirmationLeft(true),
+    mismatch: shownConfirmError(password, confirmation, confirmationLeft),
+    // On the last step the button waits until the two typings of the password are the same.
+    canSubmit: step !== 'password' || passwordsMatch(password, confirmation),
     sentAt,
     changeAddress: () => goTo('email'),
     strength,
