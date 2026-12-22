@@ -8,6 +8,7 @@ import { minTouchTarget, useTheme, withAlpha } from '@/lib/theme';
 
 import type { Point } from './filters';
 import {
+  cameraIsTilted,
   clusterMarkers,
   GREATER_TUNIS_REGION,
   isTilted,
@@ -24,6 +25,8 @@ import {
 } from './map';
 import type { ScreenStrings } from './screen-strings';
 import type { PositionStatus } from './useUserPosition';
+
+const TILT_ANIMATION_MS = 500;
 
 // The map of the search (it fills the place it is given): one marker per provider, starting on Greater Tunis. The markers are the
 // providers of the list (see toMarkers), so the map and the list always agree. Tapping a marker opens a
@@ -79,16 +82,33 @@ export function ProviderMap({
   const [region, setRegion] = useState<MapRegion>(GREATER_TUNIS_REGION);
   const items = clusterMarkers(markers, region);
 
-  // 2D / 3D: the camera leans (pitch) or lies flat. The camera of the map is read first, so the centre,
-  // the zoom and the heading stay as they are.
+  // 2D / 3D: the camera leans (pitch) or lies flat. The label of the button always follows the real
+  // pitch of the camera (read from the map): after the button, after the user tilts the map with
+  // two fingers, and after a move such as "Près de moi". Only the latest reading counts.
   const [tilted, setTilted] = useState(false);
+  const tiltReads = useRef(0);
+  const syncTilt = async () => {
+    const map = mapRef.current;
+    if (map === null) return;
+    tiltReads.current += 1;
+    const read = tiltReads.current;
+    try {
+      const camera = await map.getCamera();
+      if (read === tiltReads.current) setTilted(cameraIsTilted(camera));
+    } catch {
+      // The map is gone or can not answer: the label keeps its last value.
+    }
+  };
+  // The camera of the map is read first, so the centre, the zoom and the heading stay as they are.
   const toggleTilt = async () => {
     const map = mapRef.current;
     if (map === null) return;
     const camera = await map.getCamera();
     const pitch = nextPitch(camera.pitch);
     setTilted(isTilted(pitch));
-    map.animateCamera({ ...camera, pitch }, { duration: 500 });
+    map.animateCamera({ ...camera, pitch }, { duration: TILT_ANIMATION_MS });
+    // When the animation is over, check what the map really did.
+    setTimeout(() => void syncTilt(), TILT_ANIMATION_MS + 150);
   };
 
   const nearMe = () => {
@@ -112,7 +132,10 @@ export function ProviderMap({
         style={{ flex: 1 }}
         showsUserLocation={position.status === 'ready'}
         showsMyLocationButton={false}
-        onRegionChangeComplete={(next) => setRegion(next)}
+        onRegionChangeComplete={(next) => {
+          setRegion(next);
+          void syncTilt();
+        }}
         accessibilityLabel={text.map.label}
         initialRegion={GREATER_TUNIS_REGION}
         userInterfaceStyle={isDark ? 'dark' : 'light'}

@@ -1,5 +1,6 @@
 import {
   CLUSTER_OFF_DELTA,
+  cameraIsTilted,
   clusterMarkers,
   GREATER_TUNIS_REGION,
   isTilted,
@@ -228,6 +229,26 @@ describe('shouldFitRadius', () => {
     expect(shouldFitRadius(view(null, false), view(null, true))).toBe(false);
     expect(shouldFitRadius(view(null, false), view(5, false))).toBe(false);
     expect(shouldFitRadius(view(5, true), view(5, false))).toBe(false);
+  });
+});
+
+describe('cameraIsTilted: the label follows the real camera', () => {
+  it('is leaning when the map reports a pitch', () => {
+    expect(cameraIsTilted({ pitch: PITCH_3D })).toBe(true);
+    expect(cameraIsTilted({ pitch: 35 })).toBe(true); // tilted by hand, between 2D and 3D
+  });
+
+  it('is flat for no pitch, a pitch of 0 or a tiny one', () => {
+    expect(cameraIsTilted({ pitch: PITCH_2D })).toBe(false);
+    expect(cameraIsTilted({ pitch: 0.5 })).toBe(false);
+    expect(cameraIsTilted({})).toBe(false);
+    expect(cameraIsTilted(null)).toBe(false);
+    expect(cameraIsTilted(undefined)).toBe(false);
+  });
+
+  it('gives the button the opposite view: a map tilted by hand offers 2D', () => {
+    expect(nextPitch(35)).toBe(PITCH_2D);
+    expect(nextPitch(0)).toBe(PITCH_3D);
   });
 });
 

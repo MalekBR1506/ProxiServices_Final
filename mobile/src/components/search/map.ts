@@ -144,6 +144,13 @@ export function isTilted(pitch: number | undefined): boolean {
   return (pitch ?? 0) > 1;
 }
 
+// Is the map leaning, according to the camera that the map itself reports? The label of the button
+// follows this, not a state of its own: the user can tilt the map with two fingers, and a move of the
+// map (like "Près de moi") can lay it flat again.
+export function cameraIsTilted(camera: Readonly<{ pitch?: number }> | null | undefined): boolean {
+  return isTilted(camera?.pitch);
+}
+
 export function nextPitch(pitch: number | undefined): number {
   return isTilted(pitch) ? PITCH_2D : PITCH_3D;
 }
