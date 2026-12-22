@@ -20,21 +20,34 @@ type Row = {
 };
 type Where = { id?: string; status?: string; clientId?: string; provider?: { userId?: string } };
 
-const { findUnique, findFirst, updateMany, findUniqueOrThrow, queryRaw, db } = vi.hoisted(() => ({
-  findUnique: vi.fn(),
-  findFirst: vi.fn(),
-  updateMany: vi.fn(),
-  findUniqueOrThrow: vi.fn(),
-  queryRaw: vi.fn(),
-  db: {
-    users: [] as UserRow[],
-    bookings: [] as Row[],
-    // Runs inside the transaction, just before the update: simulates somebody else's change.
-    beforeUpdate: undefined as undefined | (() => void),
-  },
-}));
+const { findUnique, findFirst, updateMany, findUniqueOrThrow, queryRaw, notificationCreate, db } =
+  vi.hoisted(() => ({
+    findUnique: vi.fn(),
+    findFirst: vi.fn(),
+    updateMany: vi.fn(),
+    findUniqueOrThrow: vi.fn(),
+    queryRaw: vi.fn(),
+    notificationCreate: vi.fn(),
+    db: {
+      users: [] as UserRow[],
+      bookings: [] as Row[],
+      notifications: [] as {
+        userId: string;
+        type: string;
+        title: string;
+        body: string;
+        data: unknown;
+      }[],
+      // Runs inside the transaction, just before the update: simulates somebody else's change.
+      beforeUpdate: undefined as undefined | (() => void),
+    },
+  }));
 vi.mock('@/lib/prisma', () => {
-  const tx = { booking: { findFirst, updateMany, findUniqueOrThrow }, $queryRaw: queryRaw };
+  const tx = {
+    booking: { findFirst, updateMany, findUniqueOrThrow },
+    notification: { create: notificationCreate },
+    $queryRaw: queryRaw,
+  };
   return {
     prisma: {
       user: { findUnique },
@@ -96,6 +109,11 @@ beforeEach(() => {
     { id: 'admin-1', name: 'Admin', phone: '+21620000005', role: 'ADMIN' },
   ];
   db.bookings = [booking('PENDING')];
+  db.notifications = [];
+  notificationCreate.mockReset().mockImplementation(async ({ data }) => {
+    db.notifications.push(data);
+    return data;
+  });
 
   findUnique.mockReset().mockImplementation(async ({ where, select }) => {
     const row = db.users.find((user) => user.id === where.id);
@@ -108,7 +126,7 @@ beforeEach(() => {
   });
   findFirst.mockReset().mockImplementation(async ({ where }) => {
     const row = db.bookings.find((candidate) => matches(candidate, where));
-    return row ? { status: row.status } : null;
+    return row ? { status: row.status, scheduledAt: row.scheduledAt } : null;
   });
   updateMany.mockReset().mockImplementation(async ({ where, data }) => {
     db.beforeUpdate?.();
@@ -174,7 +192,8 @@ describe('PATCH /api/bookings/[id]/status: the allowed changes', () => {
     ['ACCEPTED', 'CANCELLED', 'CLIENT', undefined],
     ['IN_PROGRESS', 'COMPLETED', 'PROVIDER', 'completedAt'],
   ] as const)('%s to %s by the %s: 200, with the date %s', async (from, to, role, dateField) => {
-    db.bookings = [booking(from)];
+    // A job can only be started from the day of the booking.
+    db.bookings = [booking(from, { scheduledAt: NOW })];
 
     const response = role === 'PROVIDER' ? await asProvider(to) : await asClient(to);
 
@@ -432,5 +451,157 @@ describe('PATCH /api/bookings/[id]/status: 400, the body', () => {
       expect((await patch(token, 'booking-1', body)).status).toBe(400);
     }
     expect(updateMany).not.toHaveBeenCalled();
+  });
+});
+
+describe('PATCH /api/bookings/[id]/status: the notifications', () => {
+  // Who is told, and what, for each change (docs/api-contract.md, "Notifications").
+  it.each([
+    [
+      'PENDING',
+      'ACCEPTED',
+      'PROVIDER',
+      'client-1',
+      'BOOKING_ACCEPTED',
+      'Sami Trabelsi a accepté votre demande.',
+    ],
+    [
+      'PENDING',
+      'DECLINED',
+      'PROVIDER',
+      'client-1',
+      'BOOKING_DECLINED',
+      'Sami Trabelsi a refusé votre demande.',
+    ],
+    [
+      'ACCEPTED',
+      'IN_PROGRESS',
+      'PROVIDER',
+      'client-1',
+      'BOOKING_STARTED',
+      'Sami Trabelsi a commencé le travail.',
+    ],
+    [
+      'IN_PROGRESS',
+      'COMPLETED',
+      'PROVIDER',
+      'client-1',
+      'BOOKING_COMPLETED',
+      'Sami Trabelsi a terminé le travail.',
+    ],
+    [
+      'PENDING',
+      'CANCELLED',
+      'CLIENT',
+      'provider-user-1',
+      'BOOKING_CANCELLED',
+      'Leila K. a annulé la réservation.',
+    ],
+    [
+      'ACCEPTED',
+      'CANCELLED',
+      'CLIENT',
+      'provider-user-1',
+      'BOOKING_CANCELLED',
+      'Leila K. a annulé la réservation.',
+    ],
+  ] as const)('%s to %s by the %s tells %s: %s', async (from, to, role, recipient, type, text) => {
+    db.bookings = [booking(from, { scheduledAt: NOW })];
+
+    const response = role === 'PROVIDER' ? await asProvider(to) : await asClient(to);
+
+    expect(response.status).toBe(200);
+    expect(db.notifications).toHaveLength(1);
+    expect(db.notifications[0]).toMatchObject({
+      userId: recipient,
+      type,
+      body: text,
+      data: { bookingId: 'booking-1' },
+    });
+    expect(db.notifications[0].title).not.toBe('');
+  });
+
+  it('tells the other party, never the person who made the change', async () => {
+    db.bookings = [booking('PENDING')];
+    await asProvider('ACCEPTED');
+    expect(db.notifications[0].userId).not.toBe('provider-user-1');
+  });
+
+  it('creates nothing for a change that is refused', async () => {
+    // 409: not allowed from this status
+    db.bookings = [booking('COMPLETED')];
+    expect((await asProvider('ACCEPTED')).status).toBe(409);
+    // 403: this role can never ask for that status
+    db.bookings = [booking('PENDING')];
+    expect((await asClient('ACCEPTED')).status).toBe(403);
+    // 404: not the booking of this user
+    expect((await as('client-2', 'CLIENT', 'CANCELLED')).status).toBe(404);
+    // 400: not a status
+    expect((await asProvider('FLYING')).status).toBe(400);
+
+    expect(db.notifications).toEqual([]);
+    expect(notificationCreate).not.toHaveBeenCalled();
+  });
+
+  it('creates nothing when somebody else changed the booking in between', async () => {
+    db.bookings = [booking('PENDING')];
+    db.beforeUpdate = () => {
+      db.bookings[0].status = 'CANCELLED';
+    };
+
+    expect((await asProvider('ACCEPTED')).status).toBe(409);
+
+    expect(db.notifications).toEqual([]);
+  });
+
+  it('does not hide an error of the notification', async () => {
+    notificationCreate.mockRejectedValueOnce(new Error('notifications are down'));
+    await expect(asProvider('ACCEPTED')).rejects.toThrow('notifications are down');
+  });
+});
+
+describe('PATCH /api/bookings/[id]/status: starting before the day of the booking', () => {
+  // NOW is 7 December, 11:00 in Tunisia.
+  it.each([
+    ['the day after', '2026-12-08T09:30:00.000Z'],
+    ['00:00 of the next day in Tunisia', '2026-12-07T23:00:00.000Z'],
+  ])('refuses a job booked for %s: 409 BOOKING_TOO_EARLY', async (_name, at) => {
+    db.bookings = [booking('ACCEPTED', { scheduledAt: new Date(at) })];
+
+    const response = await asProvider('IN_PROGRESS');
+
+    expect(response.status).toBe(409);
+    expect((await response.json()).error.code).toBe('BOOKING_TOO_EARLY');
+    expect(db.bookings[0].status).toBe('ACCEPTED');
+    expect(updateMany).not.toHaveBeenCalled();
+    expect(db.notifications).toEqual([]);
+  });
+
+  it.each([
+    ['later the same day', '2026-12-07T22:59:00.000Z'],
+    ['an earlier day', '2026-12-05T09:30:00.000Z'],
+  ])('starts a job booked for %s', async (_name, at) => {
+    db.bookings = [booking('ACCEPTED', { scheduledAt: new Date(at) })];
+
+    expect((await asProvider('IN_PROGRESS')).status).toBe(200);
+  });
+
+  it('keeps INVALID_TRANSITION for a booking that can not be started at all', async () => {
+    db.bookings = [booking('PENDING')];
+
+    const response = await asProvider('IN_PROGRESS');
+
+    expect((await response.json()).error.code).toBe('INVALID_TRANSITION');
+  });
+});
+
+describe('PATCH /api/bookings/[id]/status: the phone of the client', () => {
+  it.each([
+    ['ACCEPTED', '+21620000001'],
+    ['DECLINED', null],
+  ])('after %s the answer has client.phone %s', async (to, phone) => {
+    const response = await asProvider(to);
+
+    expect((await response.json()).booking.client.phone).toBe(phone);
   });
 });

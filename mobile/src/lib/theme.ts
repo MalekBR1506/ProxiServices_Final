@@ -1,5 +1,6 @@
 import { useColorScheme } from 'react-native';
 import type { TextStyle, ViewStyle } from 'react-native';
+import { useAppLocale } from './locale';
 
 // Atelier (Terre & Olive) theme tokens. The values come from docs/design/tokens.json:
 // do not change them here without changing docs/design/ (README.md, design-system.md, tokens.json).
@@ -239,6 +240,11 @@ export const tabBar = {
   itemGap: 8,
   labelFontSize: 14,
   iconSize: 22,
+  // The count on a tab icon (unread notifications): its height, and how far it sticks out of the icon.
+  badgeSize: 16,
+  badgeFontSize: 11,
+  badgeOffsetTop: -8,
+  badgeOffsetEnd: -10,
   blurIntensity: 20,
   hideOffset: 120,
 } as const satisfies { light: TabBarPalette; dark: TabBarPalette; [metric: string]: unknown };
@@ -690,5 +696,7 @@ const darkTheme: Theme = {
 
 // Picks the light or the dark theme from the phone setting (app.json: userInterfaceStyle automatic).
 export function useTheme(): Theme {
+  // Every screen uses the theme: this makes them render again when the language changes in the picker.
+  useAppLocale();
   return useColorScheme() === 'dark' ? darkTheme : lightTheme;
 }
