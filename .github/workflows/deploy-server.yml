@@ -1,0 +1,96 @@
+name: Deploy server (manual)
+
+# Manual only: it never runs by itself. Deploys the API (server/) to Vercel with the Vercel CLI.
+# Steps for the accounts and the secrets: docs/deployment.md. Only the NAMES of the secrets are here.
+#
+# Secrets (Settings, Secrets and variables, Actions):
+#   VERCEL_TOKEN, VERCEL_ORG_ID, VERCEL_PROJECT_ID
+# If one is missing the job ends in success with a warning and does nothing.
+# The database is not touched: `prisma migrate deploy` is run by hand (docs/deployment.md, step 2).
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: 'Where to deploy'
+        type: choice
+        options:
+          - preview
+          - production
+        default: preview
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-server
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: server
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+    steps:
+      - name: Check the secrets
+        id: check
+        run: |
+          missing=""
+          [ -n "$VERCEL_TOKEN" ] || missing="$missing VERCEL_TOKEN"
+          [ -n "$VERCEL_ORG_ID" ] || missing="$missing VERCEL_ORG_ID"
+          [ -n "$VERCEL_PROJECT_ID" ] || missing="$missing VERCEL_PROJECT_ID"
+          if [ -n "$missing" ]; then
+            echo "::warning title=Deploy skipped::Missing secrets:$missing. Create the Vercel project and add them (docs/deployment.md, steps 1 and 3). Nothing was deployed."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v7
+        if: steps.check.outputs.ready == 'true'
+
+      - uses: actions/setup-node@v7
+        if: steps.check.outputs.ready == 'true'
+        with:
+          node-version-file: .nvmrc
+
+      - name: Pull the Vercel settings
+        if: steps.check.outputs.ready == 'true'
+        working-directory: .
+        run: |
+          if [ "${{ inputs.target }}" = "production" ]; then env=production; else env=preview; fi
+          npx --yes vercel@latest pull --yes --environment="$env" --token="$VERCEL_TOKEN"
+
+      - name: Build
+        if: steps.check.outputs.ready == 'true'
+        working-directory: .
+        run: |
+          if [ "${{ inputs.target }}" = "production" ]; then flag="--prod"; else flag=""; fi
+          npx --yes vercel@latest build $flag --token="$VERCEL_TOKEN"
+
+      - name: Deploy
+        if: steps.check.outputs.ready == 'true'
+        id: deploy
+        working-directory: .
+        run: |
+          if [ "${{ inputs.target }}" = "production" ]; then flag="--prod"; else flag=""; fi
+          url=$(npx --yes vercel@latest deploy --prebuilt $flag --token="$VERCEL_TOKEN")
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+
+      - name: Summary
+        if: steps.check.outputs.ready == 'true'
+        run: |
+          {
+            echo "### Server deployed (${{ inputs.target }})"
+            echo ""
+            echo "URL: ${{ steps.deploy.outputs.url }}"
+            echo ""
+            echo "Check: \`${{ steps.deploy.outputs.url }}/api/health\` must answer \`{ \"ok\": true }\`."
+            echo "If this deploy has a migration, run \`prisma migrate deploy\` by hand (docs/deployment.md)."
+          } >> "$GITHUB_STEP_SUMMARY"

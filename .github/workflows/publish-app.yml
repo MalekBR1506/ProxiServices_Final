@@ -1,0 +1,93 @@
+name: Publish app update (manual)
+
+# Manual only: it never runs by itself. Publishes an EAS Update of mobile/ on the channel `preview`, so the
+# team opens it in Expo Go (docs/deployment.md, steps 5 and 6). Only the NAMES of the secrets are here.
+#
+# Secret (Settings, Secrets and variables, Actions): EXPO_TOKEN
+# Also needed, written once in mobile/app.json by `eas init` and `eas update:configure`:
+#   expo.extra.eas.projectId and expo.updates.url
+# If one is missing the job ends in success with a warning and does nothing.
+
+on:
+  workflow_dispatch:
+    inputs:
+      message:
+        description: 'Message of the update'
+        type: string
+        default: 'preview update'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-app
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: mobile
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check the secret and the project
+        id: check
+        run: |
+          missing=""
+          [ -n "$EXPO_TOKEN" ] || missing="$missing the secret EXPO_TOKEN"
+          node -e '
+            const eas = (require("./app.json").expo || {});
+            const ok = eas.extra && eas.extra.eas && eas.extra.eas.projectId && eas.updates && eas.updates.url;
+            process.exit(ok ? 0 : 1);
+          ' || missing="$missing expo.extra.eas.projectId and expo.updates.url in mobile/app.json (run eas init and eas update:configure)"
+          if [ -n "$missing" ]; then
+            echo "::warning title=Publish skipped::Missing:$missing. See docs/deployment.md, steps 1 and 5. Nothing was published."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-node@v7
+        if: steps.check.outputs.ready == 'true'
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - name: Install
+        if: steps.check.outputs.ready == 'true'
+        run: npm ci
+
+      - name: Publish the update
+        if: steps.check.outputs.ready == 'true'
+        id: publish
+        env:
+          MESSAGE: ${{ inputs.message }}
+        run: |
+          npx --yes eas-cli@latest update --channel preview --environment preview \
+            --message "$MESSAGE" --non-interactive --json > update.json
+          node -e '
+            const list = JSON.parse(require("fs").readFileSync("update.json", "utf8"));
+            const group = list[0] && list[0].group;
+            const project = require("./app.json").expo.extra.eas.projectId;
+            if (!group) { console.error("No update group in the answer of EAS."); process.exit(1); }
+            const link = "exp://u.expo.dev/" + project + "/group/" + group;
+            require("fs").appendFileSync(process.env.GITHUB_OUTPUT, "link=" + link + "\n");
+          '
+
+      - name: Link and QR code
+        if: steps.check.outputs.ready == 'true'
+        run: |
+          {
+            echo "### App update published (channel preview)"
+            echo ""
+            echo "Open it in Expo Go: ${{ steps.publish.outputs.link }}"
+            echo ""
+            echo "The QR code is in the log of this step; scan it with Expo Go (Android) or the Camera app (iPhone)."
+          } >> "$GITHUB_STEP_SUMMARY"
+          npx --yes qrcode-terminal@0.12.0 "${{ steps.publish.outputs.link }}"
