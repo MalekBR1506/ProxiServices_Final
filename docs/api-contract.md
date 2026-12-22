@@ -567,6 +567,52 @@ in the same transaction as the action they record.
 | 401 `UNAUTHENTICATED`  | No token, or an invalid or expired token |
 | 403 `FORBIDDEN`        | The caller is not an admin               |
 
+## Provider set-up
+
+| Method  | Path                  | Who can call it |
+| ------- | --------------------- | --------------- |
+| `GET`   | `/api/provider/setup` | Provider        |
+| `PATCH` | `/api/provider/setup` | Provider        |
+
+The progress of the set-up wizard of the **logged-in** provider (found from the token, no id in the
+path). Five steps, in this order: `TRADES`, `ZONE`, `AVAILABILITY` (**required**), `PHOTO_BIO`,
+`SERVICES_PRICES` (optional, can be skipped). Each step is `PENDING`, `DONE` or `SKIPPED`. Every answer
+is `Cache-Control: no-store`.
+
+```json
+{
+  "setup": {
+    "steps": [
+      { "step": "TRADES", "required": true, "status": "DONE" },
+      { "step": "ZONE", "required": true, "status": "PENDING" },
+      { "step": "AVAILABILITY", "required": true, "status": "PENDING" },
+      { "step": "PHOTO_BIO", "required": false, "status": "SKIPPED" },
+      { "step": "SERVICES_PRICES", "required": false, "status": "PENDING" }
+    ],
+    "currentStep": "ZONE",
+    "skippedSteps": ["PHOTO_BIO"],
+    "requiredDone": 1,
+    "requiredTotal": 3,
+    "setupComplete": false
+  }
+}
+```
+
+`setupComplete` is computed, never stored: it is `true` when the three required steps are `DONE`.
+The row is created by the first `PATCH`. A provider with no row (the wizard was never started, for
+example a seeded provider) gets all steps `PENDING` and `currentStep` `TRADES`. `GET` never creates it.
+
+`PATCH` body (partial, at least one field, no other field is accepted):
+`{ "steps": { "trades" | "zone" | "availability" | "photoBio" | "servicesPrices": "PENDING" | "DONE" | "SKIPPED" }, "currentStep": "<step>" }`.
+Answers 200 with the same `{ setup }` object.
+
+| Status                 | When                                                                           |
+| ---------------------- | ------------------------------------------------------------------------------ |
+| 400 `VALIDATION_ERROR` | Empty body, unknown field, step or status, or a required step set to `SKIPPED` |
+| 401 `UNAUTHENTICATED`  | No token, or an invalid or expired token                                       |
+| 403 `FORBIDDEN`        | The caller is not a provider                                                   |
+| 404 `NOT_FOUND`        | The provider has no profile                                                    |
+
 ## Provider profile
 
 | Method | Path                    | Who can call it |

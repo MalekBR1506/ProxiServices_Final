@@ -62,12 +62,13 @@ model ProviderProfile {
   ratingCount Int            @default(0)
   status      ProviderStatus @default(PENDING)
 
-  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user       User           @relation(fields: [userId], references: [id], onDelete: Cascade)
   categories Category[]
   services   Service[]
   bookings   Booking[]
   reviews    Review[]
   favourites Favourite[]
+  setup      ProviderSetup?
 
   @@index([latitude, longitude])
   @@index([delegation])
@@ -192,6 +193,43 @@ model Favourite {
   @@unique([userId, providerId])
   @@index([providerId])
   @@map("favourites")
+}
+
+// The steps of the provider set-up wizard (M23), in the order of the wizard. The first three are required
+// (a provider is not set up without them), the last two can be skipped.
+enum SetupStep {
+  TRADES
+  ZONE
+  AVAILABILITY
+  PHOTO_BIO
+  SERVICES_PRICES
+}
+
+enum SetupStepStatus {
+  PENDING
+  DONE
+  SKIPPED
+}
+
+// Where a provider is in the set-up wizard, one row per provider, created by the first PATCH
+// /api/provider/setup. No row = the wizard was never started (providers that were there before it). Only
+// the progress is kept here: the data of each step (trades, zone, hours, photo, services) is in its own
+// table. "Set up" (setupComplete) is not stored: it is computed from the three required steps.
+model ProviderSetup {
+  id                   String          @id @default(cuid())
+  providerId           String          @unique
+  currentStep          SetupStep       @default(TRADES)
+  tradesStatus         SetupStepStatus @default(PENDING)
+  zoneStatus           SetupStepStatus @default(PENDING)
+  availabilityStatus   SetupStepStatus @default(PENDING)
+  photoBioStatus       SetupStepStatus @default(PENDING)
+  servicesPricesStatus SetupStepStatus @default(PENDING)
+  createdAt            DateTime        @default(now())
+  updatedAt            DateTime        @updatedAt
+
+  provider ProviderProfile @relation(fields: [providerId], references: [id], onDelete: Cascade)
+
+  @@map("provider_setups")
 }
 
 model Notification {
