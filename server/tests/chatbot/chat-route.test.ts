@@ -174,6 +174,7 @@ const forTheApp = (reply: Record<string, unknown>) => ({
   // The providers of the search: the search is mocked and finds ONE provider (SUGGESTED_BY_DEFAULT) unless a
   // test says otherwise, so a suggest_providers answer keeps its reply.
   providers: [SUGGESTED_BY_DEFAULT],
+  need: null,
 });
 const ANSWER = { ...forTheApp(GOOD), conversationId: expect.any(String) };
 
@@ -524,7 +525,7 @@ describe('POST /api/chat: the answer', () => {
     expect(await response.json()).toEqual(ANSWER);
   });
 
-  it('gives exactly these nine fields, nothing of the model that is not in the contract', async () => {
+  it('gives exactly these ten fields, nothing of the model that is not in the contract', async () => {
     sdk.generateContent.mockResolvedValue({ text: JSON.stringify({ ...GOOD, secret: 'x' }) });
 
     const body = await (await send({ message: 'bonjour' })).json();
@@ -534,6 +535,7 @@ describe('POST /api/chat: the answer', () => {
       'category',
       'conversationId',
       'language',
+      'need',
       'providers',
       'quickReplies',
       'reply',
@@ -1001,6 +1003,7 @@ describe('POST /api/chat: when no model can answer, the keyword fallback does', 
       quickReplies: ['Plomberie', 'Électricité', 'Climatisation', 'Serrurerie'],
       summary: null,
       providers: [],
+      need: null,
     });
   });
 
@@ -1200,6 +1203,7 @@ describe('POST /api/chat: Gemini first, Groq as the backup', () => {
       quickReplies: [],
       summary: null,
       providers: [SUGGESTED_BY_DEFAULT],
+      need: null,
     });
     expect(stored('conv-1')).toEqual([
       { role: 'USER', content: '3andi fuite fel robinet' },
@@ -1376,7 +1380,7 @@ describe('POST /api/chat: the safety of the message', () => {
     },
   );
 
-  it('does not give safety to the app: the answer keeps its nine fields', async () => {
+  it('does not give safety to the app: the answer keeps its ten fields', async () => {
     sdk.generateContent.mockResolvedValue({ text: JSON.stringify(refusal('abusive')) });
 
     const body = await (await send({ message: 'un message' })).json();
@@ -1388,6 +1392,7 @@ describe('POST /api/chat: the safety of the message', () => {
         'conversationId',
         'language',
         'providers',
+        'need',
         'quickReplies',
         'reply',
         'summary',
@@ -1634,6 +1639,7 @@ describe('POST /api/chat: questions with quick replies, then providers with a su
       quickReplies: ['Fl koujina', 'Fl salle de bain'],
       summary: null,
       providers: [],
+      need: null,
     });
     expect(second).toMatchObject({
       conversationId: 'conv-1',
@@ -1641,6 +1647,7 @@ describe('POST /api/chat: questions with quick replies, then providers with a su
       quickReplies: ['Ycharcher barcha', 'Yetna9a9 bark', 'Ma n3rafch'],
       summary: null,
       providers: [],
+      need: null,
     });
     expect(third).toEqual({
       conversationId: 'conv-1',
@@ -1652,6 +1659,7 @@ describe('POST /api/chat: questions with quick replies, then providers with a su
       quickReplies: [],
       summary: 'Sabbela fl koujina: l mee ycharcher barcha',
       providers: [SUGGESTED_BY_DEFAULT],
+      need: null,
     });
     // The model reads the whole conversation: its own questions and the answers of the client.
     expect(sentTexts(2)).toEqual([
@@ -1677,6 +1685,7 @@ describe('POST /api/chat: questions with quick replies, then providers with a su
       quickReplies: [],
       summary: null,
       providers: [],
+      need: null,
     };
     sdk.generateContent.mockResolvedValue(asModelAnswer(emergency));
 
@@ -1688,6 +1697,7 @@ describe('POST /api/chat: questions with quick replies, then providers with a su
       quickReplies: [],
       summary: null,
       providers: [],
+      need: null,
     });
     expect(body.reply).not.toContain('?');
   });
@@ -1749,6 +1759,7 @@ describe('POST /api/chat: questions with quick replies, then providers with a su
         'conversationId',
         'language',
         'providers',
+        'need',
         'quickReplies',
         'reply',
         'summary',

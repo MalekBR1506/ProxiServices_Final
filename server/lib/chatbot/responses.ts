@@ -13,7 +13,8 @@ export function conversationNotFound(): Response {
 // conversation. `safety` is not in it (it is for the server and the admin). `quickReplies` is always a
 // list, and only a question (ask_more) has some; `summary` is always there, and only
 // suggest_providers and open_booking have one: whatever else a model sent is dropped. `providers` is
-// always a list, and only suggest_providers has some (the top 3 of the search).
+// always a list, and only suggest_providers has some (the top 3 of the search). `need` is always there,
+// and only offer_save_need has one: the client's own words, for POST /api/needs.
 export function chatAnswer(
   conversationId: string,
   answer: ChatReply,
@@ -33,6 +34,7 @@ export function chatAnswer(
       quickReplies: asksMore ? (answer.quickReplies ?? []) : [],
       summary: hasProblem ? (answer.summary ?? null) : null,
       providers: action === 'suggest_providers' ? providers : [],
+      need: action === 'offer_save_need' ? (answer.need ?? null) : null,
     },
     200,
   );

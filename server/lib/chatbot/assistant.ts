@@ -2,6 +2,7 @@ import { keywordFallback } from './fallback';
 import { callGroq } from './groq';
 import { LlmError, callModel } from './llm';
 import type { GeminiContent } from './prompt';
+import { withCheckedNeed } from './need';
 import { replyMatchesScript, scriptHint } from './reply-script';
 import type { ChatReply } from './types';
 
@@ -81,16 +82,37 @@ export async function askAssistant(
   if (!('reply' in first)) {
     return answerWithFallback(message, previousUserMessage, reasons(first.gemini, first.groq));
   }
-  if (replyMatchesScript(message, first.reply.reply)) return first.reply;
+  if (replyMatchesScript(message, first.reply.reply)) {
+    return checkNeed(first.reply, message, previousUserMessage, 'gemini or groq');
+  }
 
   console.warn('chat: the answer is in the wrong script, asking again once');
   const second = await askModels(withScriptHint(contents, message));
-  if ('reply' in second && replyMatchesScript(message, second.reply.reply)) return second.reply;
+  if ('reply' in second && replyMatchesScript(message, second.reply.reply)) {
+    return checkNeed(second.reply, message, previousUserMessage, 'gemini or groq');
+  }
 
   return answerWithFallback(
     message,
     previousUserMessage,
     'the AI answered in the wrong script twice',
+  );
+}
+
+// An offer to save a need is kept only with the words of the client (lib/chatbot/need.ts). Without them
+// the keyword fallback asks for details instead.
+function checkNeed(
+  reply: ChatReply,
+  message: string,
+  previousUserMessage: string | undefined,
+  why: string,
+): ChatReply {
+  const checked = withCheckedNeed(reply, message, previousUserMessage);
+  if (checked !== null) return checked;
+  return answerWithFallback(
+    message,
+    previousUserMessage,
+    `${why}: offer_save_need without words of the client`,
   );
 }
 
