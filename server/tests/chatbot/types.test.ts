@@ -21,12 +21,12 @@ const valid = {
 };
 
 describe('category slugs', () => {
-  it('are exactly the first 8 categories of the seed, prisma/data/categories.ts (no category invented, none forgotten)', () => {
-    // The 8 trades that the bot has keywords for (lib/chatbot/categories.ts). The trades added later
-    // (newCategories) are not known by the bot yet.
+  it('are exactly the categories of the seed, prisma/data/categories.ts (no category invented, none forgotten)', () => {
+    // The base trades, then the ones added with the trade requests (newCategories): the bot has keywords
+    // for all of them (lib/chatbot/categories.ts).
     const seed = readFileSync(new URL('../../prisma/data/categories.ts', import.meta.url), 'utf8');
     const start = seed.indexOf('baseCategories = [');
-    const block = seed.slice(start, seed.indexOf('\n];', start));
+    const block = seed.slice(start, seed.indexOf('export const categories ='));
     const seeded = [...block.matchAll(/slug: '([a-z-]+)'/g)].map((match) => match[1]);
 
     expect(seeded.length).toBeGreaterThan(0);
@@ -77,7 +77,7 @@ describe('chatReplySchema: accepted answers', () => {
 
 describe('chatReplySchema: refused answers', () => {
   it.each([
-    ['a category that does not exist', { category: 'gardening' }],
+    ['a category that does not exist', { category: 'astronomy' }],
     ['a category in French', { category: 'Plomberie' }],
     ['an unknown urgency', { urgency: 'critical' }],
     ['an unknown action', { action: 'book_now' }],

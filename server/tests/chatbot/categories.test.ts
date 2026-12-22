@@ -207,3 +207,26 @@ describe('matchCategories: how words are matched', () => {
     expect(findCategory('')).toBeNull();
   });
 });
+
+describe('matchCategories: the trades of the trade requests', () => {
+  it.each([
+    ['Je cherche un jardinier pour la pelouse', 'gardening'],
+    ['I need a gardener', 'gardening'],
+    ['Il faut un macon pour un mur en briques', 'masonry'],
+    ['Pose de carrelage dans la cuisine', 'tiling'],
+    ['My radiator does not heat', 'heating'],
+    ['Mon chauffage ne marche plus', 'heating'],
+    ['Réparation de portail et soudure', 'ironwork'],
+    ['Changer ma fenetre aluminium', 'aluminium-joinery'],
+    ['Je veux un demenagement samedi', 'moving'],
+    ['Installer une parabole', 'satellite-tv'],
+    ['أحتاج بستاني للحديقة', 'gardening'],
+    ['تبليط الحمام', 'tiling'],
+  ])('%s → %s', (message, expected) => {
+    expect(findCategory(message)).toBe(expected);
+  });
+
+  it('leaves the water heater to plumbing, as before', () => {
+    expect(findCategory('Mon chauffe eau fuit')).toBe('plumbing');
+  });
+});
