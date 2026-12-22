@@ -92,6 +92,24 @@ describe('GET /api/providers/[id]/reviews (real database)', () => {
     expect(new Set(seen).size).toBe(7);
   });
 
+  it('sorts by rating, the newest first among equals, across pages', async () => {
+    const provider = await createProvider();
+    // Ratings 1, 2, 3, 4, 5, 1, 2: "Avis 0" to "Avis 6", each newer than the one before.
+    await createReviews(provider.id, 7, (index) => new Date(Date.UTC(2026, 11, 1, 0, index)));
+
+    const comments = async (sort: string) => {
+      const seen: string[] = [];
+      for (const page of [1, 2]) {
+        const body = await (await list(provider.id, `?sort=${sort}&limit=4&page=${page}`)).json();
+        seen.push(...body.items.map((item: { comment: string }) => item.comment.slice(-1)));
+      }
+      return seen.join('');
+    };
+
+    expect(await comments('best')).toBe('4326150');
+    expect(await comments('worst')).toBe('5061234');
+  });
+
   it('only shows the reviews of the provider asked for, with its stored rating', async () => {
     const provider = await createProvider();
     const other = await createProvider();
