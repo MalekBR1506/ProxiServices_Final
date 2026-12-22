@@ -1,4 +1,5 @@
 import { api } from './api';
+import type { PortfolioPhoto } from './job-photos';
 
 // The public page of one provider: GET /api/providers/{id} (docs/api-contract.md, "Public provider").
 // Only what the API really sends: no photo, no phone, no email, no years of experience.
@@ -56,6 +57,9 @@ export type PublicProvider = {
   ratingBreakdown: RatingCount[];
   // The 10 latest reviews, newest first. Empty when the provider has no review.
   reviews: ProviderReview[];
+  // "Réalisations": only the job photos the provider made public (lib/job-photos.ts). Absent from an
+  // older server.
+  portfolio?: PortfolioPhoto[];
 };
 
 // Rejects with an ApiError: 404 NOT_FOUND for an unknown id or a provider that is not listed.

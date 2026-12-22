@@ -195,6 +195,19 @@
     "done": "Done",
     "tooMany": "This job already has 3 photos.",
     "notAllowed": "Photos are only possible for a job in progress or finished.",
-    "failed": "The photo could not be sent. Try again."
+    "failed": "The photo could not be sent. Try again.",
+    "portfolioTitle": "Portfolio",
+    "myTitle": "My portfolio",
+    "privacy": "Your job photos are private by default: they can show the inside of a client’s home. Choose the ones that appear in the portfolio of your public profile.",
+    "public": "Shown on your profile",
+    "private": "Private: you and the client only",
+    "showOnProfile": "Show on my profile: {{kind}} photo",
+    "madePublic": "The photo is shown on your profile",
+    "madePrivate": "The photo is private again",
+    "loading": "Loading your photos",
+    "errorTitle": "Photos unavailable",
+    "emptyTitle": "No photo yet",
+    "emptyText": "Add before / after photos when you finish a job.",
+    "emptyAction": "See my requests"
   }
 }

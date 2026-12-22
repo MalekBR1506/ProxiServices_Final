@@ -9,6 +9,7 @@ import { BookBar } from '@/components/provider/BookBar';
 import { bookingHref, canBook, dockPrice } from '@/components/provider/booking';
 import { ProviderHeader } from '@/components/provider/ProviderHeader';
 import { providerPath, shareContent, shareProvider } from '@/components/provider/share';
+import { PortfolioSection } from '@/components/provider/PortfolioSection';
 import { RatingSummary } from '@/components/provider/RatingSummary';
 import { ReviewList } from '@/components/provider/ReviewList';
 import { ServiceList } from '@/components/provider/ServiceList';
@@ -147,6 +148,7 @@ export default function ProviderScreen() {
           </Text>
           <ServiceList services={provider.services} strings={strings} />
         </View>
+        <PortfolioSection portfolio={provider.portfolio} />
         <View style={{ gap: spacing.lg }}>
           <Text accessibilityRole="header" style={[typography.heading, { color: colors.text }]}>
             {strings.reviewsTitle}

@@ -181,3 +181,55 @@ export const bookingPhotosSelect = {
   select: jobPhotoSelect,
   orderBy: [...PHOTO_ORDER],
 } satisfies Prisma.Booking$photosArgs;
+
+// ---------- Portfolio ("Réalisations") ----------
+
+// How many public photos the public provider page shows, newest first.
+export const PORTFOLIO_SIZE = 12;
+// How many of their own photos the provider sees on "Mes réalisations", newest first.
+export const MY_PHOTOS_LIMIT = 60;
+
+export type PortfolioPhoto = { id: string; url: string; kind: JobPhotoKind; createdAt: string };
+
+// The PUBLIC photos of the jobs of a provider, for the public provider page. Only `isPublic: true`
+// photos are read, and only the fields a stranger may see (no booking, no client).
+export async function providerPortfolio(providerId: string): Promise<PortfolioPhoto[]> {
+  const rows = await prisma.jobPhoto.findMany({
+    where: { isPublic: true, booking: { providerId } },
+    select: { id: true, url: true, kind: true, createdAt: true },
+    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+    take: PORTFOLIO_SIZE,
+  });
+  return rows.map((row) => ({
+    id: row.id,
+    url: row.url,
+    kind: row.kind,
+    createdAt: row.createdAt.toISOString(),
+  }));
+}
+
+export type MyJobPhoto = JobPhotoObject & {
+  booking: { id: string; serviceTitle: string | null; completedAt: string | null };
+};
+
+// Every photo of the jobs of the logged-in provider, public or not, newest first: "Mes réalisations",
+// where they choose which ones are public. Found from the user, never from an id of the request.
+export async function myJobPhotos(userId: string): Promise<MyJobPhoto[]> {
+  const rows = await prisma.jobPhoto.findMany({
+    where: { booking: { provider: { userId } } },
+    select: {
+      ...jobPhotoSelect,
+      booking: { select: { id: true, completedAt: true, service: { select: { title: true } } } },
+    },
+    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+    take: MY_PHOTOS_LIMIT,
+  });
+  return rows.map((row) => ({
+    ...serializeJobPhoto(row),
+    booking: {
+      id: row.booking.id,
+      serviceTitle: row.booking.service?.title ?? null,
+      completedAt: row.booking.completedAt?.toISOString() ?? null,
+    },
+  }));
+}

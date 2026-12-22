@@ -14,6 +14,7 @@ const db = vi.hoisted(() => ({ providers: [] as Row[], reviews: [] as Row[] }));
 const prismaMock = vi.hoisted(() => ({
   providerProfile: { findFirst: vi.fn(), findMany: vi.fn() },
   review: { findMany: vi.fn(), groupBy: vi.fn() },
+  jobPhoto: { findMany: vi.fn() },
 }));
 vi.mock('@/lib/prisma', () => ({ prisma: prismaMock }));
 
@@ -106,6 +107,8 @@ const call = (id: string) => GET(new Request(`http://localhost/api/providers/${i
 const context = (id: string) => ({ params: Promise.resolve({ id }) });
 
 beforeEach(() => {
+  // No job photo unless a test adds some (tests/job-photos/ covers the portfolio).
+  prismaMock.jobPhoto.findMany.mockReset().mockResolvedValue([]);
   db.providers = [
     makeProvider(),
     makeProvider({ id: 'pending', status: 'PENDING' }),
@@ -185,6 +188,7 @@ describe('GET /api/providers/{id} (public)', () => {
         { stars: 2, count: 0 },
         { stars: 1, count: 0 },
       ],
+      portfolio: [],
       reviews: [
         {
           id: 'r2',

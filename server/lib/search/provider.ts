@@ -1,3 +1,4 @@
+import { providerPortfolio } from '@/lib/job-photos/service';
 import { prisma } from '@/lib/prisma';
 
 import { listedWhere } from './listed';
@@ -34,7 +35,7 @@ export async function getListedProvider(id: string) {
   });
   if (row === null) return null;
 
-  const [latest, perStar] = await Promise.all([
+  const [latest, perStar, portfolio] = await Promise.all([
     prisma.review.findMany({
       where: { providerId: id },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
@@ -52,6 +53,7 @@ export async function getListedProvider(id: string) {
       where: { providerId: id },
       _count: { _all: true },
     }),
+    providerPortfolio(id),
   ]);
 
   // toItem keeps the order of the services, so the descriptions line up with them.
@@ -62,6 +64,8 @@ export async function getListedProvider(id: string) {
       ...service,
       description: row.services[index].description,
     })),
+    // "Réalisations": only the job photos the provider made public, newest first ([] when none).
+    portfolio,
     // How many reviews have each star, from 5 to 1 (0 for a star nobody gave): the bars of the page.
     ratingBreakdown: STARS.map((stars) => ({
       stars,

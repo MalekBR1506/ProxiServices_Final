@@ -356,6 +356,14 @@ same object as an item of `GET /api/providers`, with the `description` of each s
     { "stars": 2, "count": 0 },
     { "stars": 1, "count": 0 }
   ],
+  "portfolio": [
+    {
+      "id": "cm4ph0001",
+      "url": "https://.../jobs/3f9c....jpg",
+      "kind": "AFTER",
+      "createdAt": "2026-12-22T15:00:00.000Z"
+    }
+  ],
   "reviews": [
     {
       "id": "cm4rv0001",
@@ -373,6 +381,9 @@ same object as an item of `GET /api/providers`, with the `description` of each s
   when none): these are the bars of the page. `reviews` are the **10 latest** reviews, newest first
   (`[]` when there is none). Each has only `id`, `rating`, `comment`, `authorName` and `createdAt`.
   `authorName` is the **first name** of the client only: never the full name or the email.
+- `portfolio` ("Réalisations") has only the [job photos](#job-photos) the provider made **public**, newest
+  first, 12 at most: `id`, `url`, `kind` and `createdAt`, never the booking or the client. `[]` when there
+  is none (the app then shows no section). A private photo is never in it.
 - This is a short version for the page of one provider. The full list, with pages and photos, is
   [List a provider's reviews](#list-a-providers-reviews) (`GET /api/providers/{id}/reviews`).
 - Each service of this page has a `description` (`""` when empty). The items of `GET /api/providers`
@@ -1074,6 +1085,26 @@ deleted too.
 
 A provider who is not the provider of the booking gets `403` (not `404`): booking ids are random, so
 this does not let anybody list the bookings.
+
+### My job photos
+
+`GET /api/provider/photos` (provider). Every photo of the jobs of the logged-in provider, **public or
+not**, newest first, 60 at most: the "Mes réalisations" screen, where the provider chooses which ones are
+public (with [Make a photo public or private](#make-a-photo-public-or-private)). Success: `200` with
+`{ "items": [...] }`; an item is a photo object with its booking:
+
+```json
+{
+  "id": "cm4ph0001",
+  "url": "https://.../jobs/3f9c....jpg",
+  "kind": "AFTER",
+  "isPublic": false,
+  "createdAt": "2026-12-22T15:00:00.000Z",
+  "booking": { "id": "cm4bk0001", "serviceTitle": "Réparation de fuite", "completedAt": null }
+}
+```
+
+Errors: `401 UNAUTHENTICATED`, `403 FORBIDDEN` for a client or an admin.
 
 ## Booking messages
 

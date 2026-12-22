@@ -120,3 +120,38 @@ export function jobPhotoErrorKey(error: unknown): string {
   }
   return 'jobPhotos.failed';
 }
+
+// ---------- Portfolio ("Réalisations") ----------
+
+// A public photo on the public provider page: no booking, no client.
+export type PortfolioPhoto = Readonly<{ id: string; url: string; kind: JobPhotoKind }>;
+
+// The photos of the "Réalisations" section, from `portfolio` of GET /api/providers/{id}. The server
+// sends only public photos; a photo that says it is not public is still left out, to be safe.
+export function readPortfolio(value: unknown): PortfolioPhoto[] {
+  if (!Array.isArray(value)) return [];
+  return readJobPhotos(
+    value.map((item: unknown) =>
+      isRecord(item) && item.isPublic === undefined ? { ...item, isPublic: true } : item,
+    ),
+  )
+    .filter((photo) => photo.isPublic)
+    .map(({ id, url, kind }) => ({ id, url, kind }));
+}
+
+// One photo of "Mes réalisations" (GET /api/provider/photos), public or not, with its booking.
+export type MyJobPhoto = JobPhoto &
+  Readonly<{ booking: { id: string; serviceTitle: string | null; completedAt: string | null } }>;
+
+export const MY_PHOTOS_PATH = '/api/provider/photos';
+
+export async function setJobPhotoPublic(
+  bookingId: string,
+  photoId: string,
+  isPublic: boolean,
+): Promise<JobPhoto> {
+  const { photo } = await api.patch<{ photo: JobPhoto }>(photoPath(bookingId, photoId), {
+    isPublic,
+  });
+  return photo;
+}
