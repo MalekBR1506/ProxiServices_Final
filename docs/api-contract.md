@@ -349,7 +349,7 @@ same object as an item of `GET /api/providers`, with the `description` of each s
 | ------ | --------------------------- | ----------------- |
 | `GET`  | `/api/providers/{id}/slots` | Anyone (no login) |
 
-**All** the 1-hour slots of one provider on one day, each **free** or **busy** (`id` is the id of the provider **profile**, like
+**All** the 30-minute slots of one provider on one day, each **free** or **busy** (`id` is the id of the provider **profile**, like
 for `GET /api/providers/{id}`). The query is `?date=YYYY-MM-DD`, required: a date that exists in the
 calendar, the day **in Tunis**. Success: `200`, `Cache-Control: no-store`:
 
@@ -359,8 +359,8 @@ calendar, the day **in Tunis**. Success: `200`, `Cache-Control: no-store`:
   "date": "2026-12-21",
   "timeZone": "Africa/Tunis",
   "slots": [
-    { "start": "2026-12-21T08:00:00.000Z", "end": "2026-12-21T09:00:00.000Z", "status": "busy" },
-    { "start": "2026-12-21T09:00:00.000Z", "end": "2026-12-21T10:00:00.000Z", "status": "free" }
+    { "start": "2026-12-21T08:00:00.000Z", "end": "2026-12-21T08:30:00.000Z", "status": "busy" },
+    { "start": "2026-12-21T08:30:00.000Z", "end": "2026-12-21T09:00:00.000Z", "status": "free" }
   ]
 }
 ```
@@ -370,8 +370,9 @@ listed, sorted by `start`, with a `status`: `"free"` (it can be booked) or `"bus
 made:
 
 - The weekly hours of the weekday of `date` (`weekday` 0 is Sunday, 1 is Monday...), read as minutes in
-  the **time zone of Tunis** (`Africa/Tunis`, through `Intl`: no fixed offset), cut into 1-hour slots
-  from the start of each interval. A last part shorter than one hour is dropped.
+  the **time zone of Tunis** (`Africa/Tunis`, through `Intl`: no fixed offset), cut into 30-minute slots
+  from the start of each interval (the same 30-minute step as the booking form and `POST /api/bookings`).
+  A last part shorter than 30 minutes is dropped.
 - A slot is `busy` when a **time off** overlaps it, when a booking in status `PENDING`, `ACCEPTED` or
   `IN_PROGRESS` has its `scheduledAt` inside it (a booking has no duration; `DECLINED`, `CANCELLED` and
   `COMPLETED` bookings do not count), or when it has already started (so a day in the past is all `busy`).

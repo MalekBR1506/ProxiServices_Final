@@ -58,55 +58,55 @@ describe('time in Tunis', () => {
 });
 
 describe('buildSlots', () => {
-  it('cuts the hours into 1-hour slots', () => {
-    const slots = buildSlots(MONDAY, [{ startMinute: 540, endMinute: 720 }]);
+  it('cuts the hours into 30-minute slots', () => {
+    const slots = buildSlots(MONDAY, [{ startMinute: 540, endMinute: 630 }]); // 9:00 to 10:30
     expect(iso(slots)).toEqual([
-      '2026-12-21T08:00:00.000Z/2026-12-21T09:00:00.000Z',
-      '2026-12-21T09:00:00.000Z/2026-12-21T10:00:00.000Z',
-      '2026-12-21T10:00:00.000Z/2026-12-21T11:00:00.000Z',
+      '2026-12-21T08:00:00.000Z/2026-12-21T08:30:00.000Z',
+      '2026-12-21T08:30:00.000Z/2026-12-21T09:00:00.000Z',
+      '2026-12-21T09:00:00.000Z/2026-12-21T09:30:00.000Z',
     ]);
   });
 
-  it('drops a last part shorter than one hour', () => {
-    const slots = buildSlots(MONDAY, [{ startMinute: 540, endMinute: 750 }]); // 9:00 to 12:30
-    expect(slots).toHaveLength(3);
-    expect(slots.at(-1)?.end.toISOString()).toBe('2026-12-21T11:00:00.000Z'); // ends at 12:00
+  it('drops a last part shorter than 30 minutes', () => {
+    const slots = buildSlots(MONDAY, [{ startMinute: 540, endMinute: 705 }]); // 9:00 to 11:45
+    expect(slots).toHaveLength(5);
+    expect(slots.at(-1)?.end.toISOString()).toBe('2026-12-21T10:30:00.000Z'); // ends at 11:30
   });
 
-  it('keeps a start that is not on the hour: 9:30 to 11:30 gives 9:30 and 10:30', () => {
-    const slots = buildSlots(MONDAY, [{ startMinute: 570, endMinute: 690 }]);
+  it('keeps a start that is not on the half hour: 9:15 to 10:30 gives 9:15 and 9:45', () => {
+    const slots = buildSlots(MONDAY, [{ startMinute: 555, endMinute: 630 }]);
     expect(slots.map((slot) => slot.start.toISOString())).toEqual([
-      '2026-12-21T08:30:00.000Z',
-      '2026-12-21T09:30:00.000Z',
+      '2026-12-21T08:15:00.000Z',
+      '2026-12-21T08:45:00.000Z',
     ]);
   });
 
-  it('gives nothing for no hours, or for less than one hour', () => {
+  it('gives nothing for no hours, or for less than 30 minutes', () => {
     expect(buildSlots(MONDAY, [])).toEqual([]);
-    expect(buildSlots(MONDAY, [{ startMinute: 540, endMinute: 599 }])).toEqual([]);
+    expect(buildSlots(MONDAY, [{ startMinute: 540, endMinute: 569 }])).toEqual([]);
   });
 
   it('joins several intervals, sorted, with no slot twice', () => {
     const slots = buildSlots(MONDAY, [
-      { startMinute: 840, endMinute: 960 },
-      { startMinute: 540, endMinute: 660 },
+      { startMinute: 840, endMinute: 900 },
       { startMinute: 540, endMinute: 600 },
+      { startMinute: 540, endMinute: 570 },
     ]);
     expect(slots.map((slot) => slot.start.toISOString())).toEqual([
       '2026-12-21T08:00:00.000Z',
-      '2026-12-21T09:00:00.000Z',
+      '2026-12-21T08:30:00.000Z',
       '2026-12-21T13:00:00.000Z',
-      '2026-12-21T14:00:00.000Z',
+      '2026-12-21T13:30:00.000Z',
     ]);
   });
 
-  it('a whole day, 0 to 1440, is 24 slots', () => {
-    expect(buildSlots(MONDAY, [{ startMinute: 0, endMinute: 1440 }])).toHaveLength(24);
+  it('a whole day, 0 to 1440, is 48 slots', () => {
+    expect(buildSlots(MONDAY, [{ startMinute: 0, endMinute: 1440 }])).toHaveLength(48);
   });
 });
 
 describe('daySlots', () => {
-  const hours = [{ startMinute: 540, endMinute: 780 }]; // 4 slots: 08Z 09Z 10Z 11Z
+  const hours = [{ startMinute: 540, endMinute: 660 }]; // 9:00 to 11:00: 4 slots, 08Z 08:30Z 09Z 09:30Z
   const base = { date: MONDAY, hours, timeOffs: [], bookedAt: [], now: BEFORE };
   const statuses = (slots: { start: Date; status: string }[]) =>
     slots.map((slot) => `${slot.start.toISOString().slice(11, 16)} ${slot.status}`);
@@ -114,29 +114,29 @@ describe('daySlots', () => {
   it('lists every slot of the day, all free when nothing takes them', () => {
     expect(statuses(daySlots(base))).toEqual([
       '08:00 free',
+      '08:30 free',
       '09:00 free',
-      '10:00 free',
-      '11:00 free',
+      '09:30 free',
     ]);
   });
 
   it('marks busy a slot with a booking, a time off, or in the past', () => {
     const result = daySlots({
       ...base,
-      bookedAt: [z('2026-12-21T09:20:00Z')],
-      timeOffs: [{ from: z('2026-12-21T10:30:00Z'), to: z('2026-12-21T11:30:00Z') }],
-      now: z('2026-12-21T08:30:00Z'),
+      bookedAt: [z('2026-12-21T08:40:00Z')],
+      timeOffs: [{ from: z('2026-12-21T09:10:00Z'), to: z('2026-12-21T09:40:00Z') }],
+      now: z('2026-12-21T08:15:00Z'),
     });
-    expect(statuses(result)).toEqual(['08:00 busy', '09:00 busy', '10:00 busy', '11:00 busy']);
+    expect(statuses(result)).toEqual(['08:00 busy', '08:30 busy', '09:00 busy', '09:30 busy']);
   });
 
   it('keeps a slot free when only a booking of another slot is near', () => {
-    const result = daySlots({ ...base, bookedAt: [z('2026-12-21T10:00:00Z')] });
-    expect(statuses(result)).toEqual(['08:00 free', '09:00 free', '10:00 busy', '11:00 free']);
+    const result = daySlots({ ...base, bookedAt: [z('2026-12-21T09:00:00Z')] });
+    expect(statuses(result)).toEqual(['08:00 free', '08:30 free', '09:00 busy', '09:30 free']);
   });
 
   it('has the same free slots as freeSlots', () => {
-    const input = { ...base, bookedAt: [z('2026-12-21T09:20:00Z')] };
+    const input = { ...base, bookedAt: [z('2026-12-21T08:40:00Z')] };
     expect(daySlots(input).filter((slot) => slot.status === 'free').length).toBe(
       freeSlots(input).length,
     );
@@ -144,23 +144,23 @@ describe('daySlots', () => {
 });
 
 describe('freeSlots', () => {
-  const hours = [{ startMinute: 540, endMinute: 780 }]; // 9:00 to 13:00: 4 slots, 08Z 09Z 10Z 11Z
+  const hours = [{ startMinute: 540, endMinute: 660 }]; // 9:00 to 11:00: 4 slots, 08Z 08:30Z 09Z 09:30Z
   const base = { date: MONDAY, hours, timeOffs: [], bookedAt: [], now: BEFORE };
   const starts = (slots: { start: Date }[]) =>
     slots.map((slot) => slot.start.toISOString().slice(11, 16));
 
   it('returns every slot when nothing takes them', () => {
-    expect(starts(freeSlots(base))).toEqual(['08:00', '09:00', '10:00', '11:00']);
+    expect(starts(freeSlots(base))).toEqual(['08:00', '08:30', '09:00', '09:30']);
   });
 
   it('a time off removes the slots it overlaps, also partly', () => {
-    const timeOffs = [{ from: z('2026-12-21T09:30:00Z'), to: z('2026-12-21T10:30:00Z') }];
-    expect(starts(freeSlots({ ...base, timeOffs }))).toEqual(['08:00', '11:00']);
+    const timeOffs = [{ from: z('2026-12-21T08:45:00Z'), to: z('2026-12-21T09:15:00Z') }];
+    expect(starts(freeSlots({ ...base, timeOffs }))).toEqual(['08:00', '09:30']);
   });
 
   it('a time off that only touches a slot does not remove it', () => {
-    const timeOffs = [{ from: z('2026-12-21T09:00:00Z'), to: z('2026-12-21T10:00:00Z') }];
-    expect(starts(freeSlots({ ...base, timeOffs }))).toEqual(['08:00', '10:00', '11:00']);
+    const timeOffs = [{ from: z('2026-12-21T08:30:00Z'), to: z('2026-12-21T09:00:00Z') }];
+    expect(starts(freeSlots({ ...base, timeOffs }))).toEqual(['08:00', '09:00', '09:30']);
   });
 
   it('a time off of several days removes the whole day', () => {
@@ -169,27 +169,27 @@ describe('freeSlots', () => {
   });
 
   it('a booking takes the slot that contains its time', () => {
-    expect(starts(freeSlots({ ...base, bookedAt: [z('2026-12-21T09:30:00Z')] }))).toEqual([
+    expect(starts(freeSlots({ ...base, bookedAt: [z('2026-12-21T08:45:00Z')] }))).toEqual([
       '08:00',
-      '10:00',
-      '11:00',
+      '09:00',
+      '09:30',
     ]);
   });
 
   it('a booking exactly at the start of a slot takes that slot, not the one before', () => {
-    expect(starts(freeSlots({ ...base, bookedAt: [z('2026-12-21T10:00:00Z')] }))).toEqual([
+    expect(starts(freeSlots({ ...base, bookedAt: [z('2026-12-21T09:00:00Z')] }))).toEqual([
       '08:00',
-      '09:00',
-      '11:00',
+      '08:30',
+      '09:30',
     ]);
   });
 
   it('removes the slots that started already, and keeps one that starts exactly now', () => {
-    const now = z('2026-12-21T09:00:00Z');
-    expect(starts(freeSlots({ ...base, now }))).toEqual(['09:00', '10:00', '11:00']);
-    expect(starts(freeSlots({ ...base, now: z('2026-12-21T09:00:01Z') }))).toEqual([
-      '10:00',
-      '11:00',
+    const now = z('2026-12-21T08:30:00Z');
+    expect(starts(freeSlots({ ...base, now }))).toEqual(['08:30', '09:00', '09:30']);
+    expect(starts(freeSlots({ ...base, now: z('2026-12-21T08:30:01Z') }))).toEqual([
+      '09:00',
+      '09:30',
     ]);
   });
 
@@ -207,8 +207,8 @@ describe('getFreeSlots: reads the weekly hours, the time off and the bookings', 
 
   beforeEach(() => {
     state.weekly = [
-      { providerId: 'p1', weekday: 1, startMinute: 540, endMinute: 780 }, // Monday 9:00 to 13:00
-      { providerId: 'p1', weekday: 2, startMinute: 600, endMinute: 660 }, // Tuesday 10:00 to 11:00
+      { providerId: 'p1', weekday: 1, startMinute: 540, endMinute: 660 }, // Monday 9:00 to 11:00
+      { providerId: 'p1', weekday: 2, startMinute: 600, endMinute: 630 }, // Tuesday 10:00 to 10:30
       { providerId: 'p2', weekday: 1, startMinute: 0, endMinute: 1440 },
     ];
     state.timeOffs = [];
@@ -223,7 +223,7 @@ describe('getFreeSlots: reads the weekly hours, the time off and the bookings', 
     );
 
   it('uses the hours of that weekday only', async () => {
-    expect(await startsOf('p1', MONDAY)).toEqual(['08:00', '09:00', '10:00', '11:00']);
+    expect(await startsOf('p1', MONDAY)).toEqual(['08:00', '08:30', '09:00', '09:30']);
     expect(await startsOf('p1', '2026-12-22')).toEqual(['09:00']); // Tuesday
     expect(await startsOf('p1', '2026-12-23')).toEqual([]); // Wednesday: no hours
     expect(prismaFake.weeklyAvailability.findMany).toHaveBeenLastCalledWith(
@@ -233,39 +233,39 @@ describe('getFreeSlots: reads the weekly hours, the time off and the bookings', 
 
   it('never uses the hours of another provider', async () => {
     expect(await startsOf('p3')).toEqual([]);
-    expect(await startsOf('p2')).toHaveLength(24);
+    expect(await startsOf('p2')).toHaveLength(48);
   });
 
   it.each(['PENDING', 'ACCEPTED', 'IN_PROGRESS'])('a %s booking takes the slot', async (status) => {
-    state.bookings = [{ providerId: 'p1', scheduledAt: z('2026-12-21T09:30:00Z'), status }];
-    expect(await startsOf()).toEqual(['08:00', '10:00', '11:00']);
+    state.bookings = [{ providerId: 'p1', scheduledAt: z('2026-12-21T08:45:00Z'), status }];
+    expect(await startsOf()).toEqual(['08:00', '09:00', '09:30']);
   });
 
   it.each(['DECLINED', 'CANCELLED', 'COMPLETED'])('a %s booking frees the slot', async (status) => {
-    state.bookings = [{ providerId: 'p1', scheduledAt: z('2026-12-21T09:30:00Z'), status }];
-    expect(await startsOf()).toEqual(['08:00', '09:00', '10:00', '11:00']);
+    state.bookings = [{ providerId: 'p1', scheduledAt: z('2026-12-21T08:45:00Z'), status }];
+    expect(await startsOf()).toEqual(['08:00', '08:30', '09:00', '09:30']);
   });
 
   it('the booking of another provider takes nothing', async () => {
     state.bookings = [
-      { providerId: 'p2', scheduledAt: z('2026-12-21T09:30:00Z'), status: 'PENDING' },
+      { providerId: 'p2', scheduledAt: z('2026-12-21T08:45:00Z'), status: 'PENDING' },
     ];
-    expect(await startsOf()).toEqual(['08:00', '09:00', '10:00', '11:00']);
+    expect(await startsOf()).toEqual(['08:00', '08:30', '09:00', '09:30']);
   });
 
   it('a booking on another day takes nothing', async () => {
     state.bookings = [
-      { providerId: 'p1', scheduledAt: z('2026-12-28T09:30:00Z'), status: 'PENDING' },
+      { providerId: 'p1', scheduledAt: z('2026-12-28T08:45:00Z'), status: 'PENDING' },
     ];
-    expect(await startsOf()).toEqual(['08:00', '09:00', '10:00', '11:00']);
+    expect(await startsOf()).toEqual(['08:00', '08:30', '09:00', '09:30']);
   });
 
   it('a time off removes the slots', async () => {
     state.timeOffs = [
-      { providerId: 'p1', from: z('2026-12-21T09:30:00Z'), to: z('2026-12-21T10:30:00Z') },
+      { providerId: 'p1', from: z('2026-12-21T08:45:00Z'), to: z('2026-12-21T09:15:00Z') },
       { providerId: 'p2', from: z('2026-12-20T00:00:00Z'), to: z('2026-12-30T00:00:00Z') },
     ];
-    expect(await startsOf()).toEqual(['08:00', '11:00']);
+    expect(await startsOf()).toEqual(['08:00', '09:30']);
   });
 
   it('the day is the day in Tunis: a booking at 23:30Z belongs to the next day', async () => {
@@ -274,12 +274,12 @@ describe('getFreeSlots: reads the weekly hours, the time off and the bookings', 
     state.bookings = [
       { providerId: 'p1', scheduledAt: z('2026-12-20T23:30:00Z'), status: 'PENDING' },
     ];
-    // The slot 00:00-01:00 in Tunis (23:00Z) is taken; 01:00-02:00 (00:00Z) is free.
-    expect(await startsOf('p1', MONDAY)).toEqual(['00:00']);
+    // The slot 00:30-01:00 in Tunis (23:30Z) is taken; the three others are free.
+    expect(await startsOf('p1', MONDAY)).toEqual(['23:00', '00:00', '00:30']);
   });
 
   it('removes the slots in the past', async () => {
-    expect(await startsOf('p1', MONDAY, z('2026-12-21T09:30:00Z'))).toEqual(['10:00', '11:00']);
+    expect(await startsOf('p1', MONDAY, z('2026-12-21T08:45:00Z'))).toEqual(['09:00', '09:30']);
   });
 });
 

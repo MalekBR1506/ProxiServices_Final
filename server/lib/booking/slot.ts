@@ -1,6 +1,7 @@
-// Until the availability calendar exists, a booking can only be made on fixed slots (docs/bookings.md):
+// A booking can only be made on this grid (docs/bookings.md, rule 11):
 // from 07:00 to 20:00, both included, every 30 minutes, from today to 28 days ahead, at least 2 hours
 // from now. All in Tunisia time (Africa/Tunis), which is UTC+1 all year: there is no summer time.
+// The free slots of the calendar (slots.ts) use the same 30-minute step.
 
 const TUNIS_OFFSET_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;

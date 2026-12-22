@@ -1,6 +1,7 @@
 import { prisma } from '@/lib/prisma';
 
 import { BLOCKING_STATUSES } from './create';
+import { SLOT_STEP_MINUTES } from './slot';
 
 // Free time slots of a provider (docs/api-contract.md, "Free slots of a provider"). The weekly hours
 // of a provider (`WeeklyAvailability`) are minutes since midnight in the time zone of Tunis, not in UTC:
@@ -11,7 +12,8 @@ import { BLOCKING_STATUSES } from './create';
 // `scheduledAt`. The `weekday` of the weekly hours follows `Date.getDay()`: 0 is Sunday, 1 is Monday.
 
 export const TIME_ZONE = 'Africa/Tunis';
-export const SLOT_MINUTES = 60;
+// 30 minutes: the same grid as the booking form and POST /api/bookings (lib/booking/slot.ts, #100).
+export const SLOT_MINUTES = SLOT_STEP_MINUTES;
 
 const MS_PER_MINUTE = 60_000;
 const MINUTES_PER_DAY = 1440;
@@ -89,8 +91,9 @@ export function nextDate(date: string): string {
 
 // ---- Slots (pure) --------------------------------------------------------------------------------
 
-// The 1-hour slots of one day: from the start of each interval of the weekly hours, one slot every
-// hour. A last part shorter than one hour is dropped. Sorted by start, without twice the same start.
+// The 30-minute slots of one day: from the start of each interval of the weekly hours, one slot every
+// 30 minutes. A last part shorter than 30 minutes is dropped. Sorted by start, without twice the same
+// start.
 export function buildSlots(date: string, hours: readonly Hours[]): Slot[] {
   const starts = new Set<number>();
   for (const { startMinute, endMinute } of hours) {
