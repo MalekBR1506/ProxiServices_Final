@@ -82,7 +82,7 @@ describe('getCurrentUser', () => {
 
     expect(findUnique).toHaveBeenCalledTimes(1);
     const { where, select } = findUnique.mock.calls[0][0];
-    const { providerProfile, ...userFields } = select;
+    const { providerProfile, deletedAt, ...userFields } = select;
     expect(where).toEqual({ id: 'user-123' });
     expect(select).not.toHaveProperty('passwordHash');
     expect(Object.keys(userFields).sort()).toEqual([
@@ -96,8 +96,10 @@ describe('getCurrentUser', () => {
       'role',
     ]);
     expect(Object.values(userFields).every((picked) => picked === true)).toBe(true);
-    // Besides the user, the status of the provider profile is read (to refuse suspended providers) and
-    // the date of the last password change (to end the sessions that began before it): both only read.
+    // Besides the user, three things are read and never returned: the deletion date (to refuse a deleted
+    // account), the date of the last password change (to end the sessions that began before it) and
+    // the status of the provider profile (to refuse suspended providers).
+    expect(deletedAt).toBe(true);
     expect(providerProfile).toEqual({ select: { status: true } });
   });
 

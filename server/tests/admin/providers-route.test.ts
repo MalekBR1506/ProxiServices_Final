@@ -57,12 +57,12 @@ function applySelect(row: Record<string, unknown>, select: Record<string, unknow
 type Where = {
   id?: string;
   status?: string | { in: string[] };
-  // Approving: the email of the provider must be verified.
-  user?: { emailVerifiedAt: { not: null } };
+  // The account is not deleted; approving also needs a verified email.
+  user?: { deletedAt: null; emailVerifiedAt?: { not: null } };
 };
 function matches(profile: Profile, where: Where = {}) {
   if (where.id !== undefined && profile.id !== where.id) return false;
-  if (where.user && !(profile.user.emailVerifiedAt instanceof Date)) return false;
+  if (where.user?.emailVerifiedAt && !(profile.user.emailVerifiedAt instanceof Date)) return false;
   if (typeof where.status === 'string') return profile.status === where.status;
   if (where.status) return where.status.in.includes(profile.status);
   return true;
@@ -594,9 +594,9 @@ describe('PATCH /api/admin/providers/[id]: the transitions', () => {
       where: {
         id: 'profile-001',
         status: { in: ['PENDING', 'SUSPENDED'] },
-        // Part of the same update: the email must be verified, so it can not change between a check
-        // and the write.
-        user: { emailVerifiedAt: { not: null } },
+        // Part of the same update: the account is not deleted and the email is verified, so neither
+        // can change between a check and the write.
+        user: { deletedAt: null, emailVerifiedAt: { not: null } },
       },
       data: { status: 'APPROVED' },
     });
@@ -609,7 +609,11 @@ describe('PATCH /api/admin/providers/[id]: the transitions', () => {
     await change('profile-001', { action: 'suspend' });
 
     expect(prismaMock.providerProfile.updateMany).toHaveBeenCalledWith({
-      where: { id: 'profile-001', status: { in: ['PENDING', 'APPROVED'] } },
+      where: {
+        id: 'profile-001',
+        status: { in: ['PENDING', 'APPROVED'] },
+        user: { deletedAt: null },
+      },
       data: { status: 'SUSPENDED' },
     });
   });
@@ -708,7 +712,11 @@ describe('PATCH /api/admin/providers/[id]: the email must be verified to approve
     expect(response.status).toBe(200);
     expect((await response.json()).provider.status).toBe('SUSPENDED');
     expect(prismaMock.providerProfile.updateMany).toHaveBeenCalledWith({
-      where: { id: 'profile-001', status: { in: ['PENDING', 'APPROVED'] } },
+      where: {
+        id: 'profile-001',
+        status: { in: ['PENDING', 'APPROVED'] },
+        user: { deletedAt: null },
+      },
       data: { status: 'SUSPENDED' },
     });
   });

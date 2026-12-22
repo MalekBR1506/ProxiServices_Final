@@ -15,15 +15,20 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef } from 'react';
 
+import { useLanguageReady } from '@/i18n/useLanguageReady';
 import { useFavouritesSync } from '@/components/favourites/useFavourite';
 import { OfflineBanner, ToastProvider } from '@/components/ui';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { canOpenGroup, homeHref, needsVerification } from '@/lib/auth-routes';
 import { applyDevRtl } from '@/lib/locale';
+import { initSentry } from '@/lib/sentry';
 import { fontFamilies, useTheme } from '@/lib/theme';
 
 // A crash in the root layout or a screen outside the groups shows ErrorState instead of a white screen.
 export { RouteErrorBoundary as ErrorBoundary } from '@/components/ui';
+
+// Error reporting (EXPO_PUBLIC_SENTRY_DSN): off when the DSN is empty.
+initSentry();
 
 // Dev-only language override (EXPO_PUBLIC_DEV_LOCALE): set the text direction before the first render.
 applyDevRtl();
@@ -41,7 +46,9 @@ export default function RootLayout() {
     [fontFamilies.manrope700]: Manrope_700Bold,
     [fontFamilies.manrope800]: Manrope_800ExtraBold,
   });
-  const ready = fontsLoaded || fontError !== null;
+  // The saved language is applied before the first screen, so there is no flash of the wrong language.
+  const languageReady = useLanguageReady();
+  const ready = (fontsLoaded || fontError !== null) && languageReady;
 
   // If the fonts fail to load, the app still opens with the system font instead of staying on the splash.
   if (!ready) return null;

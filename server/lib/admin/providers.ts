@@ -48,7 +48,7 @@ export type AdminProvider = {
   id: string;
   name: string;
   email: string;
-  phone: string;
+  phone: string | null;
   delegation: string;
   bio: string;
   categories: { slug: string; nameFr: string; nameAr: string; nameEn: string }[];
@@ -124,10 +124,15 @@ export async function changeProviderStatus(
     // condition is part of the same update, so it can not change between a check and the write.
     // Suspending does not need it.
     const { count } = await tx.providerProfile.updateMany({
+      // A deleted account is never given back to the search (R17): approving it is a conflict. A
+      // provider is approved only once the email is verified.
       where: {
         id,
         status: { in: [...from] },
-        ...(action === 'approve' ? { user: { emailVerifiedAt: { not: null } } } : {}),
+        user: {
+          deletedAt: null,
+          ...(action === 'approve' ? { emailVerifiedAt: { not: null } } : {}),
+        },
       },
       data: { status: to },
     });

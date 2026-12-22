@@ -27,7 +27,8 @@ export type UserObject = {
   id: string;
   name: string;
   email: string;
-  phone: string;
+  // Null only for a deleted account (R17), which can not log in, so it never leaves in practice.
+  phone: string | null;
   role: CurrentUser['role'];
   createdAt: Date;
   emailVerified: boolean;
@@ -48,10 +49,10 @@ export function toUserObject(user: CurrentUser): UserObject {
 }
 
 // The user who sent the request, or null when nobody is logged in: no Bearer token, a token that is
-// invalid or expired, a user that no longer exists, a provider that an admin suspended (their old
-// tokens stop working at once), or a token that was issued BEFORE the last change of the password
-// (see below). The user comes from the database, so the role is the current one and not the one
-// written in the token when it was signed.
+// invalid or expired, a user that no longer exists or deleted their account (R17), a provider that an
+// admin suspended (their old tokens stop working at once), or a token that was issued BEFORE the last
+// change of the password (see below). The user comes from the database, so the role is the current one
+// and not the one written in the token when it was signed.
 export async function getCurrentUser(request: Request): Promise<CurrentUser | null> {
   const token = getBearerToken(request);
   if (token === null) return null;
@@ -66,13 +67,14 @@ export async function getCurrentUser(request: Request): Promise<CurrentUser | nu
     select: {
       ...currentUserSelect,
       passwordChangedAt: true,
+      deletedAt: true,
       providerProfile: { select: { status: true } },
     },
   });
   if (found === null) return null;
 
-  const { providerProfile, passwordChangedAt, ...user } = found;
-  if (providerProfile?.status === 'SUSPENDED') return null;
+  const { providerProfile, passwordChangedAt, deletedAt, ...user } = found;
+  if (deletedAt instanceof Date || providerProfile?.status === 'SUSPENDED') return null;
   if (issuedBeforePasswordChange(session.issuedAt, passwordChangedAt)) return null;
   return user;
 }

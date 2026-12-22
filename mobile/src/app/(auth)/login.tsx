@@ -1,4 +1,5 @@
 import { Link } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 
 import { FormError } from '@/components/auth/FormError';
@@ -12,6 +13,8 @@ import { minTouchTarget, useTheme } from '@/lib/theme';
 // After a good answer the root layout opens the tabs of the role (lib/auth-routes.ts).
 export default function LoginScreen() {
   const { colors, typography, spacing, auth } = useTheme();
+  // Renders again when the language changes (authStrings reads the current language).
+  useTranslation();
   const form = useLoginForm();
 
   return (

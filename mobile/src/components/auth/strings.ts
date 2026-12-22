@@ -1,48 +1,66 @@
-import type { EmailError, NameError, PasswordError, PhoneError } from './validation';
+import { liveTexts } from '@/i18n/live';
 
-// French texts of the auth screens. There is no i18n setup yet (mobile/src/i18n/ is planned), so the
-// texts live in this one file. When i18n lands, each entry becomes a key in fr.json, ar.json, en.json.
+import {
+  EMAIL_MAX,
+  NAME_MAX,
+  NAME_MIN,
+  PASSWORD_MAX_BYTES,
+  PASSWORD_MIN,
+  type EmailError,
+  type NameError,
+  type PasswordError,
+  type PhoneError,
+} from './validation';
 
-export const authStrings = {
-  back: 'Retour',
-  registerTitle: 'Créer votre compte',
-  registerLead: 'Vous cherchez un artisan, ou vous en êtes un ?',
-  roleGroup: 'Je veux',
-  roleClient: 'Je cherche un artisan',
-  roleProvider: 'Je suis artisan',
-  nameLabel: 'Nom complet',
-  namePlaceholder: 'Votre nom',
-  emailLabel: 'E-mail',
-  emailPlaceholder: 'vous@exemple.tn',
-  phoneLabel: 'Téléphone',
-  phonePlaceholder: '22 123 456',
-  phonePrefix: '+216',
-  passwordLabel: 'Mot de passe',
-  passwordPlaceholder: '8 caractères, une lettre et un chiffre',
-  showPassword: 'Afficher le mot de passe',
-  hidePassword: 'Masquer le mot de passe',
-  strength: {
-    1: 'Mot de passe trop faible',
-    2: 'Mot de passe correct',
-    3: 'Bon mot de passe',
-    4: 'Excellent mot de passe',
-  },
-  registerSubmit: 'Créer mon compte',
-  loginTitle: 'Bon retour.',
-  loginLead: 'Connectez-vous pour suivre vos réservations.',
-  loginPasswordPlaceholder: 'Votre mot de passe',
-  loginSubmit: 'Se connecter',
-  loginNoAccount: 'Pas encore de compte ?',
-  loginCreateAccount: 'Créer un compte',
+// The texts of the auth screens. They live in the dictionaries (src/i18n/*.json, group "auth");
+// these objects read the current language each time a text is used, so they keep the same shape
+// for the screens and the tests. A component that shows them calls useTranslation() so it renders
+// again when the language changes.
+
+const texts = liveTexts({
+  back: 'buttons.back',
+  registerTitle: 'auth.registerTitle',
+  registerLead: 'auth.registerLead',
+  roleGroup: 'auth.roleGroup',
+  roleClient: 'auth.roleClient',
+  roleProvider: 'auth.roleProvider',
+  nameLabel: 'auth.nameLabel',
+  namePlaceholder: 'auth.namePlaceholder',
+  emailLabel: 'auth.emailLabel',
+  emailPlaceholder: 'auth.emailPlaceholder',
+  phoneLabel: 'auth.phoneLabel',
+  phonePlaceholder: 'auth.phonePlaceholder',
+  passwordLabel: 'auth.passwordLabel',
+  passwordPlaceholder: 'auth.passwordPlaceholder',
+  showPassword: 'auth.showPassword',
+  hidePassword: 'auth.hidePassword',
+  registerSubmit: 'auth.registerSubmit',
+  loginTitle: 'auth.loginTitle',
+  loginLead: 'auth.loginLead',
+  loginPasswordPlaceholder: 'auth.loginPasswordPlaceholder',
+  loginSubmit: 'auth.loginSubmit',
+  loginNoAccount: 'auth.loginNoAccount',
+  loginCreateAccount: 'auth.loginCreateAccount',
+  registerWelcome: 'auth.registerWelcome',
+  profileTitle: 'auth.profileTitle',
+  logout: 'auth.logout',
+  logoutTitle: 'auth.logoutTitle',
+  logoutText: 'auth.logoutText',
+  logoutCancel: 'buttons.cancel',
+  close: 'buttons.close',
+});
+
+// The brand name and the Tunisian dialling code are the same in every language.
+export const authStrings = Object.assign(texts, {
   logo: 'ProxiService',
-  registerWelcome: 'Compte créé. Un code vous a été envoyé par e-mail.',
-  profileTitle: 'Profil',
-  logout: 'Se déconnecter',
-  logoutTitle: 'Se déconnecter ?',
-  logoutText: 'Vous devrez saisir à nouveau votre e-mail et votre mot de passe.',
-  logoutCancel: 'Annuler',
-  close: 'Fermer',
-} as const;
+  phonePrefix: '+216',
+  strength: liveTexts({
+    1: 'auth.strength.1',
+    2: 'auth.strength.2',
+    3: 'auth.strength.3',
+    4: 'auth.strength.4',
+  }),
+});
 
 // The countdown of a code sent by email (CodeTimer).
 export const codeTimerStrings = {
@@ -114,41 +132,47 @@ export const verifyStrings = {
 
 // Texts for what the server or the network answers (chosen from the error code, never from the
 // English message of the API).
-export const authRequestErrors = {
-  invalidCredentials: 'E-mail ou mot de passe incorrect.',
-  emailTaken: 'Un compte existe déjà avec cet e-mail',
-  network: 'Impossible de joindre le serveur. Vérifiez votre connexion.',
-  suspended: 'Votre compte est suspendu. Contactez le support.',
-  generic: 'Une erreur est survenue. Réessayez dans un instant.',
-  // A field the server refused (VALIDATION_ERROR) although the screen's own checks accepted it.
-  field: {
-    name: 'Nom invalide',
-    email: 'Adresse e-mail invalide',
-    phone: 'Numéro tunisien : 8 chiffres',
-    password: 'Mot de passe invalide (8 caractères, une lettre et un chiffre)',
+export const authRequestErrors = Object.assign(
+  liveTexts({
+    invalidCredentials: 'auth.requestErrors.invalidCredentials',
+    emailTaken: 'auth.requestErrors.emailTaken',
+    network: 'errors.network',
+    suspended: 'auth.requestErrors.suspended',
+    generic: 'auth.requestErrors.generic',
+  }),
+  {
+    // A field the server refused (VALIDATION_ERROR) although the screen's own checks accepted it.
+    field: liveTexts({
+      name: 'auth.requestErrors.field.name',
+      email: 'auth.requestErrors.field.email',
+      phone: 'auth.requestErrors.field.phone',
+      password: 'auth.requestErrors.field.password',
+    }),
   },
-} as const;
+);
 
+// The messages under the fields. The limits come from validation.ts, so a message and its rule
+// cannot disagree; "count" picks the plural form of the language (Arabic has six).
 export const authErrors = {
-  name: {
-    required: 'Entrez votre nom complet',
-    tooShort: 'Au moins 2 caractères',
-    tooLong: '60 caractères au plus',
-  } satisfies Record<NameError, string>,
-  email: {
-    required: 'Entrez votre adresse e-mail',
-    tooLong: '254 caractères au plus',
-    invalid: 'Adresse e-mail invalide',
-  } satisfies Record<EmailError, string>,
-  phone: {
-    required: 'Entrez votre numéro de téléphone',
-    invalid: 'Numéro tunisien : 8 chiffres',
-  } satisfies Record<PhoneError, string>,
-  password: {
-    required: 'Choisissez un mot de passe',
-    tooShort: 'Au moins 8 caractères',
-    noLetter: 'Ajoutez au moins une lettre',
-    noDigit: 'Ajoutez au moins un chiffre',
-    tooLong: '72 octets au plus (une lettre accentuée compte pour 2)',
-  } satisfies Record<PasswordError, string>,
-} as const;
+  name: liveTexts({
+    required: 'auth.errors.nameRequired',
+    tooShort: ['auth.errors.minChars', { count: NAME_MIN }],
+    tooLong: ['auth.errors.maxChars', { count: NAME_MAX }],
+  }) satisfies Record<NameError, string>,
+  email: liveTexts({
+    required: 'auth.errors.emailRequired',
+    tooLong: ['auth.errors.maxChars', { count: EMAIL_MAX }],
+    invalid: 'auth.errors.emailInvalid',
+  }) satisfies Record<EmailError, string>,
+  phone: liveTexts({
+    required: 'auth.errors.phoneRequired',
+    invalid: 'auth.errors.phoneInvalid',
+  }) satisfies Record<PhoneError, string>,
+  password: liveTexts({
+    required: 'auth.errors.passwordRequired',
+    tooShort: ['auth.errors.minChars', { count: PASSWORD_MIN }],
+    noLetter: 'auth.errors.passwordNoLetter',
+    noDigit: 'auth.errors.passwordNoDigit',
+    tooLong: ['auth.errors.maxBytes', { count: PASSWORD_MAX_BYTES }],
+  }) satisfies Record<PasswordError, string>,
+};
