@@ -10,6 +10,8 @@ import { createProvider, createService, fakeFindMany, resetFixtures } from '../h
 // in-memory providers, and the distance is computed by the real code. The parameters themselves
 // (bad values, lat without lng...) are in tests/search/pagination.test.ts and lib/search/params.test.ts.
 const findMany = vi.hoisted(() => vi.fn());
+// The badges have their own tests (tests/badges/): here no provider has one.
+vi.mock('@/lib/badges/batch', () => ({ providerBadgesFor: async () => new Map() }));
 vi.mock('@/lib/prisma', () => ({ prisma: { providerProfile: { findMany } } }));
 
 // The searched point: the centre of Tunis.

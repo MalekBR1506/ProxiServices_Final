@@ -314,6 +314,7 @@ same object as an item of `GET /api/providers`, with the `description` of each s
     { "stars": 2, "count": 0 },
     { "stars": 1, "count": 0 }
   ],
+  "badges": [{ "id": "VERIFIED" }, { "id": "FAST_REPLY" }],
   "reviews": [
     {
       "id": "cm4rv0001",
@@ -337,11 +338,61 @@ same object as an item of `GET /api/providers`, with the `description` of each s
   do not have it.
 - `latitude` and `longitude` can be `null`. `priceMin`, `priceMax` (in DT) and `durationMin` (in
   minutes) can be `null`. `services` are sorted by title and `categories` by French name.
+- `badges` are the badges of the provider (see [Badges](#badges)), `[]` when none. Each item of
+  `GET /api/providers` and of `GET /api/favourites` has them too.
 - The phone, the email and the password hash are **never** in the answer.
 
 | Error           | When                                                                                      |
 | --------------- | ----------------------------------------------------------------------------------------- |
 | 404 `NOT_FOUND` | The id does not exist, or the provider is not listed (`PENDING`, `SUSPENDED`, no service) |
+
+## Badges
+
+Small labels about a provider or a client, **computed by the server from the data each time they are
+read** (`server/lib/badges/`). Nobody sets them by hand and they are never stored: a badge goes away by
+itself when its rule is no longer true. The only one that follows a decision is "Vérifié", which is the
+`APPROVED` status an admin gives (see [Providers](#providers)). The badges are only added to the answers:
+they never change the order of the search.
+
+A badge is an object with an `id` (and `year` for `MEMBER_SINCE`). The app shows the text: the API sends
+no text. "In 90 days" means: from 90 days before now to now (a day-89 event counts, a day-91 one does
+not).
+
+Provider badges, in this order:
+
+| `id`         | Text (fr)            | Rule                                                                                                 |
+| ------------ | -------------------- | ---------------------------------------------------------------------------------------------------- |
+| `VERIFIED`   | Vérifié              | The provider is `APPROVED`                                                                           |
+| `TOP_RATED`  | Top noté             | `ratingAvg` at least 4.8 with at least 10 reviews                                                    |
+| `FAST_REPLY` | Répond vite          | The median answer time of the requests sent in 90 days is under 30 minutes                           |
+| `RELIABLE`   | Fiable               | At least 95 % of the requests answered in 90 days were accepted, and no cancellation by the provider |
+| `JOBS_100`   | 100 travaux          | At least 100 `COMPLETED` bookings                                                                    |
+| `JOBS_50`    | 50 travaux           | At least 50 `COMPLETED` bookings (not sent together with `JOBS_100`)                                 |
+| `NEW`        | Nouveau sur Depanini | Fewer than 5 requests ever, whatever their status                                                    |
+
+- An **answered** request is one the provider accepted (`acceptedAt`) or declined. A declined request
+  has no timestamp of its own: `DECLINED` is final and nothing writes the row after it, so its
+  `updatedAt` is the time of the answer. A request still `PENDING`, or cancelled by the client before an
+  answer, is not answered and counts neither for nor against the provider.
+- `FAST_REPLY` and `RELIABLE` need **at least 5 answered requests** in 90 days. Below that the provider
+  has no answer time and no percentage (never "0 %").
+- A provider can not cancel (see `docs/bookings.md`, rule 5): every cancellation is the client's, so
+  none counts against the provider.
+
+Client badges, in this order:
+
+| `id`              | Text (fr)          | Rule                                                                                      |
+| ----------------- | ------------------ | ----------------------------------------------------------------------------------------- |
+| `RELIABLE_CLIENT` | Client fiable      | At least 1 `COMPLETED` booking, and in 90 days no last-minute cancellation and no no-show |
+| `HELPFUL_REVIEWS` | Avis utiles        | At least 10 reviews written                                                               |
+| `LOYAL`           | Fidèle             | At least 5 `COMPLETED` bookings with the same provider                                    |
+| `MEMBER_SINCE`    | Membre depuis 2026 | Always there; `year` is the year of sign-up in Tunis time                                 |
+
+- A **last-minute cancellation** is a booking the client cancelled less than 24 hours before its
+  `scheduledAt` (or after it). The time of the cancellation is the `updatedAt` of the `CANCELLED`
+  booking. A booking cancelled because its provider deleted their account is not counted.
+- A **no-show** is a report with the reason `NO_SHOW` made by the provider of the booking, unless an
+  admin rejected it (`REJECTED`). A report made by the client is about the provider and is not counted.
 
 ## Admin
 

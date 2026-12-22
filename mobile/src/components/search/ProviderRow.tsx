@@ -1,9 +1,12 @@
 import { Image } from 'expo-image';
+import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { BadgeRow, badgeLabels } from '@/components/badges/BadgeRow';
 import { FavouriteButton } from '@/components/favourites/FavouriteButton';
 import { tradePhoto } from '@/components/home/trade-photos';
 import { Badge } from '@/components/ui';
+import { cardBadges, readProviderBadges } from '@/lib/badges';
 import { type AppLocale } from '@/lib/locale';
 import { useTheme } from '@/lib/theme';
 
@@ -28,11 +31,22 @@ export function ProviderRow({
   divider?: boolean;
 }>) {
   const { colors, typography, search } = useTheme();
+  const { t } = useTranslation();
   const { row } = search;
   const strings = searchStrings[locale];
   const openProvider = useOpenProvider();
   const summary = summarizeProvider(provider, locale);
   const photo = summary.categorySlug ? tradePhoto(summary.categorySlug) : null;
+  // Two badges at most. Not "Vérifié": every provider of the search is. Not "Nouveau sur …" when the
+  // row already shows "Nouveau" in place of the rating.
+  const badges = cardBadges(
+    readProviderBadges(provider.badges),
+    2,
+    summary.rating ? ['VERIFIED'] : ['VERIFIED', 'NEW'],
+  );
+  const spoken = [providerAccessibilityLabel(summary, locale), ...badgeLabels(t, badges)].join(
+    '. ',
+  );
 
   const meta = [
     { key: 'reviews', text: summary.reviews },
@@ -40,10 +54,7 @@ export function ProviderRow({
   ].filter((part) => part.text !== null);
 
   return (
-    <PressableScale
-      onPress={() => openProvider(provider.id)}
-      accessibilityLabel={providerAccessibilityLabel(summary, locale)}
-    >
+    <PressableScale onPress={() => openProvider(provider.id)} accessibilityLabel={spoken}>
       <View
         style={{
           flexDirection: 'row',
@@ -123,6 +134,7 @@ export function ProviderRow({
               </Text>
             ))}
           </View>
+          <BadgeRow badges={badges} />
           {summary.description ? (
             <Text
               numberOfLines={1}

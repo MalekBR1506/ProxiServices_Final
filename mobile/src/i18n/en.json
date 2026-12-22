@@ -155,5 +155,16 @@
     "minutesAgo_other": "{{count}} min ago",
     "hoursAgo_one": "{{count}} h ago",
     "hoursAgo_other": "{{count}} h ago"
+  },
+  "badges": {
+    "names": {
+      "VERIFIED": "Verified",
+      "TOP_RATED": "Top rated",
+      "FAST_REPLY": "Quick to reply",
+      "RELIABLE": "Reliable",
+      "JOBS_100": "100 jobs",
+      "JOBS_50": "50 jobs",
+      "NEW": "New on {{brand}}"
+    }
   }
 }

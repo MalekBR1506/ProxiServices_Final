@@ -175,5 +175,16 @@
     "hoursAgo_few": "قبل {{count}} ساعات",
     "hoursAgo_many": "قبل {{count}} ساعة",
     "hoursAgo_other": "قبل {{count}} ساعة"
+  },
+  "badges": {
+    "names": {
+      "VERIFIED": "موثّق",
+      "TOP_RATED": "الأعلى تقييمًا",
+      "FAST_REPLY": "يردّ بسرعة",
+      "RELIABLE": "موثوق",
+      "JOBS_100": "100 عمل منجز",
+      "JOBS_50": "50 عملًا منجزًا",
+      "NEW": "جديد على {{brand}}"
+    }
   }
 }
