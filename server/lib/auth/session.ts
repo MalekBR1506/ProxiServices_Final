@@ -43,18 +43,31 @@ function isRole(value: unknown): value is Role {
   return typeof value === 'string' && (ROLES as readonly string[]).includes(value);
 }
 
-// Returns the session of a valid token, or null for any token problem: tampered, expired, malformed,
-// signed with another secret or another algorithm, or with missing or unknown claims. It only throws
-// when JWT_SECRET itself is missing or too short.
-export async function verifyToken(token: string): Promise<Session | null> {
+// What a valid token says: who and which role (a Session), and WHEN it was issued.
+// `issuedAt` is the `iat` claim in whole seconds, or null when the token has none (signToken always
+// sets it; a token without it is still signed by us, but its age is unknown).
+export type TokenInfo = Session & { issuedAt: number | null };
+
+// Returns what a valid token says, or null for any token problem: tampered, expired, malformed, signed
+// with another secret or another algorithm, or with missing or unknown claims. It only throws when
+// JWT_SECRET itself is missing or too short. getCurrentUser uses `issuedAt` to end the sessions that
+// began before a password change.
+export async function readToken(token: string): Promise<TokenInfo | null> {
   const secret = getSecret();
   try {
     const { payload } = await jwtVerify(token, secret, { algorithms: [ALGORITHM] });
     if (typeof payload.sub !== 'string' || payload.sub === '' || !isRole(payload.role)) {
       return null;
     }
-    return { userId: payload.sub, role: payload.role };
+    const issuedAt = typeof payload.iat === 'number' ? payload.iat : null;
+    return { userId: payload.sub, role: payload.role, issuedAt };
   } catch {
     return null;
   }
+}
+
+// Same as readToken, without the date: the session of a valid token, or null.
+export async function verifyToken(token: string): Promise<Session | null> {
+  const info = await readToken(token);
+  return info === null ? null : { userId: info.userId, role: info.role };
 }

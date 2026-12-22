@@ -108,7 +108,10 @@
       "passwordRequired": "Choisissez un mot de passe",
       "passwordNoLetter": "Ajoutez au moins une lettre",
       "passwordNoDigit": "Ajoutez au moins un chiffre"
-    }
+    },
+    "confirmLabel": "Confirmer le mot de passe",
+    "mismatch": "Les mots de passe ne correspondent pas",
+    "samePassword": "Choisissez un mot de passe différent"
   },
   "admin": {
     "summary": "Résumé",

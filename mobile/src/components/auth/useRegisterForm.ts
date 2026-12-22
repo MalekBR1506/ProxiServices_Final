@@ -1,9 +1,13 @@
+import { useRouter } from 'expo-router';
 import { useRef, useState, type ComponentRef } from 'react';
 import { Keyboard, type TextInput } from 'react-native';
 
 import { useToast } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 
+import { closeRegister } from './close-register';
+import { markCodeSent } from './code-timer';
+import { passwordsMatch, shownConfirmError } from './password-reset';
 import { describeFailure, registerRequest, type AuthField } from './requests';
 import { authErrors, authStrings } from './strings';
 import {
@@ -33,6 +37,7 @@ const NO_TOUCH: Record<Field, boolean> = {
 // (formError); a refused field is shown under its field. Only the success message is a toast.
 export function useRegisterForm() {
   const toast = useToast();
+  const router = useRouter();
   const { signIn } = useAuth();
   const [busy, setBusy] = useState(false);
   // What the server refused, under the field; it goes away when the user edits that field.
@@ -47,6 +52,9 @@ export function useRegisterForm() {
   const [role, setRole] = useState<Role>('CLIENT');
   const [touched, setTouched] = useState(NO_TOUCH);
   const [submitted, setSubmitted] = useState(false);
+  // The second typing of the password: the error shows once the field has been left.
+  const [confirmation, setConfirmation] = useState('');
+  const [confirmationLeft, setConfirmationLeft] = useState(false);
 
   // One useRef per line, at the top level of the hook: the React Compiler caches an object and the
   // hooks inside it would be skipped on the next render ("Rendered fewer hooks than expected").
@@ -54,9 +62,17 @@ export function useRegisterForm() {
   const emailRef = useRef<InputRef>(null);
   const phoneRef = useRef<InputRef>(null);
   const passwordRef = useRef<InputRef>(null);
-  const refs = { name: nameRef, email: emailRef, phone: phoneRef, password: passwordRef };
+  const confirmationRef = useRef<InputRef>(null);
+  const refs = {
+    name: nameRef,
+    email: emailRef,
+    phone: phoneRef,
+    password: passwordRef,
+    confirmation: confirmationRef,
+  };
 
   const codes: RegisterErrors = validateRegister(values);
+  const sameTyping = passwordsMatch(values.password, confirmation);
 
   const errorText = (field: Field): string | undefined => {
     if (!touched[field] && !submitted) return serverError[field];
@@ -88,10 +104,17 @@ export function useRegisterForm() {
       refs[firstInvalid].current?.focus();
       return;
     }
+    if (!sameTyping) {
+      setConfirmationLeft(true);
+      confirmationRef.current?.focus();
+      return;
+    }
 
     setBusy(true);
     try {
       const answer = await registerRequest(values, role);
+      markCodeSent(answer.user.email);
+      await closeRegister(router);
       await signIn(answer.token, answer.user);
       toast.show(authStrings.registerWelcome, 'success');
     } catch (error) {
@@ -105,7 +128,7 @@ export function useRegisterForm() {
   };
 
   // Props shared by the four inputs of the form.
-  const fieldProps = (field: Field, next?: Field) => ({
+  const fieldProps = (field: Field, next?: Field | 'confirmation') => ({
     value: values[field],
     onChangeText: (text: string) => {
       setValues((current) => ({ ...current, [field]: text }));
@@ -120,9 +143,36 @@ export function useRegisterForm() {
     onSubmitEditing: next ? () => refs[next].current?.focus() : submit,
   });
 
+  // Props of the "confirm the password" input, under the password.
+  const confirmationProps = {
+    value: confirmation,
+    onChangeText: (text: string) => {
+      setConfirmation(text);
+      setFormError(undefined);
+    },
+    onBlur: () => setConfirmationLeft(true),
+    error: shownConfirmError(values.password, confirmation, confirmationLeft || submitted),
+    ref: confirmationRef,
+    returnKeyType: 'done' as const,
+    submitBehavior: 'blurAndSubmit' as const,
+    onSubmitEditing: submit,
+  };
+
   const password = values.password;
   const strength = password.length > 0 ? passwordStrength(password) : undefined;
   const strengthLabel = strength ? authStrings.strength[strength as 1 | 2 | 3 | 4] : undefined;
 
-  return { role, setRole, fieldProps, submit, busy, formError, strength, strengthLabel };
+  return {
+    role,
+    setRole,
+    fieldProps,
+    confirmationProps,
+    // The button waits until the two typings of the password are the same.
+    canSubmit: sameTyping,
+    submit,
+    busy,
+    formError,
+    strength,
+    strengthLabel,
+  };
 }

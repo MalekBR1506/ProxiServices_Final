@@ -41,6 +41,7 @@ beforeEach(() => {
       passwordHash: storedHash,
       role: 'CLIENT',
       createdAt: new Date('2026-12-01T10:00:00Z'),
+      emailVerifiedAt: new Date('2026-12-02T08:00:00Z'),
       updatedAt: new Date('2026-12-01T10:00:00Z'),
     },
     {
@@ -51,6 +52,7 @@ beforeEach(() => {
       passwordHash: storedHash,
       role: 'PROVIDER',
       createdAt: new Date('2026-12-01T10:00:00Z'),
+      emailVerifiedAt: null,
       updatedAt: new Date('2026-12-01T10:00:00Z'),
     },
     {
@@ -61,6 +63,7 @@ beforeEach(() => {
       passwordHash: storedHash,
       role: 'ADMIN',
       createdAt: new Date('2026-12-04T10:00:00Z'),
+      emailVerifiedAt: new Date('2026-12-04T10:00:00Z'),
       updatedAt: new Date('2026-12-04T10:00:00Z'),
     },
   ];
@@ -106,9 +109,12 @@ describe('POST /api/auth/login: success', () => {
       phone: '+21622123456',
       role: 'CLIENT',
       createdAt: '2026-12-01T10:00:00.000Z',
+      // The date of the verification never leaves: only whether there is one.
+      emailVerified: true,
     });
     expect(text).not.toContain('passwordHash');
     expect(text).not.toContain(storedHash);
+    expect(text).not.toContain('emailVerifiedAt');
     expect(text).not.toContain(PASSWORD);
   });
 
@@ -277,6 +283,7 @@ describe('POST /api/auth/login: a provider that an admin suspended (403 ACCOUNT_
     expect(Object.keys(body.user).sort()).toEqual([
       'createdAt',
       'email',
+      'emailVerified',
       'id',
       'name',
       'phone',
