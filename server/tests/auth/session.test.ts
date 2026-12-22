@@ -39,7 +39,7 @@ describe('signToken and verifyToken', () => {
     expect(await verifyToken(token)).toEqual({ userId: 'provider-9', role: 'PROVIDER' });
   });
 
-  it('is an HS256 token with sub, role, iat and a 7 day expiry', async () => {
+  it('is an HS256 token with sub, role, iat and a 30 day expiry', async () => {
     const token = await signToken(session);
     // The first two parts are JSON; the third one is the binary signature.
     const [header, payload] = token
@@ -50,7 +50,7 @@ describe('signToken and verifyToken', () => {
     expect(header).toEqual({ alg: 'HS256' });
     expect(payload.sub).toBe('user-123');
     expect(payload.role).toBe('CLIENT');
-    expect(payload.exp - payload.iat).toBe(7 * 24 * 60 * 60);
+    expect(payload.exp - payload.iat).toBe(30 * 24 * 60 * 60);
   });
 });
 
@@ -71,16 +71,16 @@ describe('verifyToken returns null (and never throws) for a bad token', () => {
     ).toBeNull();
   });
 
-  it('an expired token (7 days and 1 second later)', async () => {
+  it('an expired token (30 days and 1 second later)', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-12-01T10:00:00Z'));
     const token = await signToken(session);
 
-    vi.setSystemTime(new Date('2026-12-08T10:00:01Z'));
+    vi.setSystemTime(new Date('2026-12-31T10:00:01Z'));
     expect(await verifyToken(token)).toBeNull();
 
     // Still valid one second before it expires.
-    vi.setSystemTime(new Date('2026-12-08T09:59:59Z'));
+    vi.setSystemTime(new Date('2026-12-31T09:59:59Z'));
     expect(await verifyToken(token)).toEqual(session);
   });
 
