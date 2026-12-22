@@ -6,6 +6,7 @@ import { useToast } from '@/components/ui';
 import { api } from '@/lib/api';
 import { useApiGet } from '@/lib/useApi';
 
+import { pickedAddressToApply } from './address';
 import {
   isTaken,
   sameTime,
@@ -26,6 +27,8 @@ export function useBookingForm(
   initial: Readonly<{
     serviceId: string | null;
     description: string;
+    // The address chosen on the map (pick-address screen), and when: it is put in the field once.
+    picked?: Readonly<{ address: string; at: string }>;
     slot?: Readonly<{ day: string; time: Time }> | null;
   }>,
   strings: BookingStrings,
@@ -37,6 +40,18 @@ export function useBookingForm(
   const [chosenTime, setTime] = useState<Time | null>(initial.slot?.time ?? null);
   const [address, setAddress] = useState('');
   const [description, setDescription] = useState(initial.description);
+  // The `at` of the map address already put in the field.
+  const [appliedAt, setAppliedAt] = useState('');
+  // Back from the map with an address: it replaces the one in the field, once.
+  const fromMap = pickedAddressToApply(
+    initial.picked?.address ?? '',
+    initial.picked?.at ?? '',
+    appliedAt,
+  );
+  if (fromMap !== null) {
+    setAppliedAt(initial.picked?.at ?? '');
+    setAddress(fromMap);
+  }
   // The moment of the last try: null until "Confirmer" was pressed once.
   const [triedAt, setTriedAt] = useState<Date | null>(null);
   const [serverErrors, setServerErrors] = useState<ServerErrors>({});

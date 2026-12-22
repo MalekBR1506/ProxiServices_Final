@@ -178,5 +178,13 @@
     "radiusValue": "{{km}} km",
     "radiusMore": "Augmenter le rayon",
     "radiusLess": "Réduire le rayon"
+  },
+  "bookingAddress": {
+    "button": "Choisir sur la carte",
+    "title": "Adresse sur la carte",
+    "lead": "Cherchez votre adresse ou placez le repère sur la carte.",
+    "confirm": "Utiliser cette adresse",
+    "handPosition": "Position sur la carte : {{coordinates}}",
+    "back": "Retour"
   }
 }

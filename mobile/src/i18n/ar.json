@@ -198,5 +198,13 @@
     "radiusValue": "{{km}} كم",
     "radiusMore": "زيادة المدى",
     "radiusLess": "تقليل المدى"
+  },
+  "bookingAddress": {
+    "button": "اختيار من الخريطة",
+    "title": "العنوان على الخريطة",
+    "lead": "ابحث عن عنوانك أو ضع الدبوس على الخريطة.",
+    "confirm": "استخدام هذا العنوان",
+    "handPosition": "الموقع على الخريطة: {{coordinates}}",
+    "back": "رجوع"
   }
 }
