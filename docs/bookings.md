@@ -72,6 +72,9 @@ sent to.
     included), every 30 minutes, at least 2 hours from now, in Tunisia time. The free slots of the
     calendar (`GET /api/providers/{id}/slots`) use the same 30-minute step, cut from the weekly hours
     of the provider.
+12. `POST /api/bookings` does not check the weekly hours or the days off of the provider yet: a
+    follow-up. When it does, urgent requests must skip the weekly hours check. The weekly hours have
+    one interval per weekday, so there is no lunch break for now.
 
 ## Tracking screen
 

@@ -818,6 +818,11 @@ list clears the week. The body is `{ "availability": [ ...intervals ] }`:
 | 403 `FORBIDDEN`        | The caller is not a provider                                        |
 | 404 `NOT_FOUND`        | The provider has no profile (an account made by hand)               |
 
+- One interval per weekday means **no lunch break** for now: a day is one block, from `startMinute` to
+  `endMinute`.
+- `POST /api/bookings` does **not** check the weekly hours or the time off yet: a follow-up. When it
+  does, **urgent** requests must skip the weekly hours check (they have their own 07:00 to 20:00 limit).
+
 ## Provider time off
 
 | Method   | Path                          | Who can call it      |
