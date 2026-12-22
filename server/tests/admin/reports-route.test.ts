@@ -244,6 +244,39 @@ async function patch(id: string, body: unknown, token?: string) {
 }
 
 describe('GET /api/admin/reports', () => {
+  it('shows the before / after photos of the booking, public or not, and asks for them', async () => {
+    const report = makeReport(1);
+    const photo = (id: string, isPublic: boolean) => ({
+      id,
+      url: `http://localhost/api/uploads/jobs/${id}.jpg`,
+      kind: 'AFTER',
+      isPublic,
+      createdAt: new Date(NOW - DAY),
+    });
+    report.booking.photos = [photo('private-1', false), photo('public-1', true)];
+    db.reports = [report];
+
+    const body = await (await list()).json();
+
+    expect(body.items[0].booking.photos).toEqual([
+      {
+        id: 'private-1',
+        url: 'http://localhost/api/uploads/jobs/private-1.jpg',
+        kind: 'AFTER',
+        isPublic: false,
+        createdAt: new Date(NOW - DAY).toISOString(),
+      },
+      {
+        id: 'public-1',
+        url: 'http://localhost/api/uploads/jobs/public-1.jpg',
+        kind: 'AFTER',
+        isPublic: true,
+        createdAt: new Date(NOW - DAY).toISOString(),
+      },
+    ]);
+    expect(JSON.stringify(db.lastSelect)).toContain('photos');
+  });
+
   it('lists the reports newest first, with the page, the limit and the total', async () => {
     db.reports = [makeReport(3), makeReport(1), makeReport(2)];
 

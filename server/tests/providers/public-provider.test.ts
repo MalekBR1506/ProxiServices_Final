@@ -367,6 +367,41 @@ describe('the reviews of the public page', () => {
     ]);
   });
 
+  it('shows in "portfolio" only the job photos the provider made public', async () => {
+    const photos = [
+      { id: 'public-1', isPublic: true, providerId: 'profile-1' },
+      { id: 'private-1', isPublic: false, providerId: 'profile-1' },
+      { id: 'public-other', isPublic: true, providerId: 'profile-2' },
+    ].map((photo) => ({
+      ...photo,
+      url: `http://localhost/api/uploads/jobs/${photo.id}.jpg`,
+      kind: 'AFTER',
+      createdAt: new Date('2026-12-20T10:00:00Z'),
+    }));
+    prismaMock.jobPhoto.findMany.mockImplementation(
+      async ({ where }: { where: { isPublic: boolean; booking: { providerId: string } } }) =>
+        photos.filter(
+          (photo) =>
+            photo.isPublic === where.isPublic && photo.providerId === where.booking.providerId,
+        ),
+    );
+
+    const body = await (await call('profile-1')).json();
+
+    expect(body.portfolio).toEqual([
+      {
+        id: 'public-1',
+        url: 'http://localhost/api/uploads/jobs/public-1.jpg',
+        kind: 'AFTER',
+        createdAt: '2026-12-20T10:00:00.000Z',
+      },
+    ]);
+    // Asked with isPublic: true, and nothing that would tell who the client is.
+    const query = prismaMock.jobPhoto.findMany.mock.calls[0][0];
+    expect(query.where).toEqual({ isPublic: true, booking: { providerId: 'profile-1' } });
+    expect(Object.keys(query.select)).toEqual(['id', 'url', 'kind', 'createdAt']);
+  });
+
   it('does not read any review for a provider that is not listed', async () => {
     expect((await call('pending')).status).toBe(404);
 

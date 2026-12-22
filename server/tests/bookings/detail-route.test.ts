@@ -166,6 +166,30 @@ describe('GET /api/bookings/[id]: the two parties', () => {
   });
 });
 
+describe('GET /api/bookings/[id]: the job photos', () => {
+  it('gives the before / after photos, even private ones, to the client and to the provider', async () => {
+    const photos = [
+      {
+        id: 'photo-1',
+        url: 'http://localhost/api/uploads/jobs/photo-1.jpg',
+        kind: 'BEFORE',
+        isPublic: false,
+        createdAt: new Date('2026-12-08T09:40:00.000Z'),
+      },
+    ];
+    db.bookings = [booking('booking-1', { status: 'COMPLETED', photos })];
+    const expected = [{ ...photos[0], createdAt: '2026-12-08T09:40:00.000Z' }];
+
+    for (const [userId, role] of [
+      ['client-1', 'CLIENT'],
+      ['provider-user-1', 'PROVIDER'],
+    ] as const) {
+      const body = await (await as(userId, role)).json();
+      expect(body.booking.photos).toEqual(expected);
+    }
+  });
+});
+
 describe('GET /api/bookings/[id]: everybody else gets 404, not 403', () => {
   it.each([
     ['another client', 'client-2', 'CLIENT'],
