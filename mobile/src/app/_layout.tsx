@@ -13,11 +13,12 @@ import { useFonts } from 'expo-font';
 import { Stack, useRouter } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { useLanguageReady } from '@/i18n/useLanguageReady';
 import { useFavouritesSync } from '@/components/favourites/useFavourite';
 import { OfflineBanner, ToastProvider } from '@/components/ui';
+import { loadAppearance } from '@/lib/appearance';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { canOpenGroup, homeHref } from '@/lib/auth-routes';
 import { applyDevRtl } from '@/lib/locale';
@@ -46,9 +47,16 @@ export default function RootLayout() {
     [fontFamilies.manrope700]: Manrope_700Bold,
     [fontFamilies.manrope800]: Manrope_800ExtraBold,
   });
+  const [appearanceLoaded, setAppearanceLoaded] = useState(false);
   // The saved language is applied before the first screen, so there is no flash of the wrong language.
   const languageReady = useLanguageReady();
-  const ready = (fontsLoaded || fontError !== null) && languageReady;
+  const ready = (fontsLoaded || fontError !== null) && appearanceLoaded && languageReady;
+
+  // The saved Système / Clair / Sombre choice is applied before the first screen, so the app never
+  // flashes the wrong theme. A missing or unreadable choice means Système.
+  useEffect(() => {
+    loadAppearance().then(() => setAppearanceLoaded(true));
+  }, []);
 
   // If the fonts fail to load, the app still opens with the system font instead of staying on the splash.
   if (!ready) return null;
@@ -56,13 +64,20 @@ export default function RootLayout() {
   return (
     <ToastProvider>
       <AuthProvider>
-        <StatusBar style="auto" />
+        <ThemedStatusBar />
         <OfflineBanner>
           <RootNavigator />
         </OfflineBanner>
       </AuthProvider>
     </ToastProvider>
   );
+}
+
+// Light icons on the dark theme, dark icons on the light theme. It follows the theme itself, which
+// follows the Système / Clair / Sombre choice (lib/appearance.ts), not only the phone setting.
+function ThemedStatusBar() {
+  const { isDark } = useTheme();
+  return <StatusBar style={isDark ? 'light' : 'dark'} />;
 }
 
 // Who may open what (lib/auth-routes.ts). Expo Router only opens a screen when its guard is true,

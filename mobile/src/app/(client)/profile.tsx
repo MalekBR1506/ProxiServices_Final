@@ -4,6 +4,7 @@ import { DeleteAccountRow } from '@/components/account/DeleteAccountRow';
 import { AccountSection } from '@/components/auth/AccountSection';
 import { LanguagePicker } from '@/components/profile/LanguagePicker';
 import { FavouritesRow } from '@/components/favourites/FavouritesRow';
+import { AppearanceSection } from '@/components/settings/AppearanceSection';
 import { Button, Screen } from '@/components/ui';
 import { useTheme } from '@/lib/theme';
 
@@ -17,6 +18,7 @@ export default function ProfileScreen() {
     <Screen tabBar contentStyle={{ gap: spacing.lg }}>
       <AccountSection />
       <FavouritesRow />
+      <AppearanceSection />
       <LanguagePicker />
       {/* Developer shortcut: not in production builds. */}
       {__DEV__ ? (
