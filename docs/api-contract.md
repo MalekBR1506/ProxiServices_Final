@@ -343,6 +343,50 @@ same object as an item of `GET /api/providers`, with the `description` of each s
 | --------------- | ----------------------------------------------------------------------------------------- |
 | 404 `NOT_FOUND` | The id does not exist, or the provider is not listed (`PENDING`, `SUSPENDED`, no service) |
 
+## Slots of a provider
+
+| Method | Path                        | Who can call it   |
+| ------ | --------------------------- | ----------------- |
+| `GET`  | `/api/providers/{id}/slots` | Anyone (no login) |
+
+**All** the 30-minute slots of one provider on one day, each **free** or **busy** (`id` is the id of the provider **profile**, like
+for `GET /api/providers/{id}`). The query is `?date=YYYY-MM-DD`, required: a date that exists in the
+calendar, the day **in Tunis**. Success: `200`, `Cache-Control: no-store`:
+
+```json
+{
+  "providerId": "cm4pp0001",
+  "date": "2026-12-21",
+  "timeZone": "Africa/Tunis",
+  "slots": [
+    { "start": "2026-12-21T08:00:00.000Z", "end": "2026-12-21T08:30:00.000Z", "status": "busy" },
+    { "start": "2026-12-21T08:30:00.000Z", "end": "2026-12-21T09:00:00.000Z", "status": "free" }
+  ]
+}
+```
+
+`start` and `end` are ISO 8601 strings in UTC (9:00 in Tunis is `08:00:00.000Z`). Every slot of the day is
+listed, sorted by `start`, with a `status`: `"free"` (it can be booked) or `"busy"` (it can not). How they are
+made:
+
+- The weekly hours of the weekday of `date` (`weekday` 0 is Sunday, 1 is Monday...), read as minutes in
+  the **time zone of Tunis** (`Africa/Tunis`, through `Intl`: no fixed offset), cut into 30-minute slots
+  from the start of each interval (the same 30-minute step as the booking form and `POST /api/bookings`).
+  A last part shorter than 30 minutes is dropped.
+- A slot is `busy` when a **time off** overlaps it, when a booking in status `PENDING`, `ACCEPTED` or
+  `IN_PROGRESS` has its `scheduledAt` inside it (a booking has no duration; `DECLINED`, `CANCELLED` and
+  `COMPLETED` bookings do not count), or when it has already started (so a day in the past is all `busy`).
+  Any other slot is `free`.
+- No weekly hours for that weekday means `"slots": []`. A provider who never set their hours has no slot.
+
+| Error                  | When                                                                                                                       |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| 400 `VALIDATION_ERROR` | `date` is missing or is not a real date like `2026-12-21` (`fields.date`)                                                  |
+| 404 `NOT_FOUND`        | The provider does not exist or is not listed (not `APPROVED`, or no service): the same answer as `GET /api/providers/{id}` |
+
+The route only reads. `POST /api/bookings` does not check these slots yet: it only refuses a second
+active booking at exactly the same `scheduledAt`.
+
 ## Admin
 
 Every route under `/api/admin/` is for admins only. The rules are the same for all of them:
@@ -732,6 +776,162 @@ like an id that does not exist: a provider can not find out which ids exist.
 | 401 `UNAUTHENTICATED`  | No token, or an invalid or expired token                                                         |
 | 403 `FORBIDDEN`        | The caller is not a provider                                                                     |
 | 404 `NOT_FOUND`        | The service does not exist or is not the caller's, or the provider has no profile                |
+
+## Provider availability
+
+| Method | Path                         | Who can call it |
+| ------ | ---------------------------- | --------------- |
+| `GET`  | `/api/provider/availability` | Provider        |
+| `PUT`  | `/api/provider/availability` | Provider        |
+
+The weekly opening hours of the **logged-in** provider. The owner is found from the token. Every
+answer is `Cache-Control: no-store`. One interval is a weekday and two times in **minutes since
+midnight** (9:00 is `540`, 17:30 is `1050`, the end of the day is `1440`):
+
+```json
+{
+  "availability": [
+    { "weekday": 1, "startMinute": 540, "endMinute": 1020 },
+    { "weekday": 2, "startMinute": 540, "endMinute": 1020 }
+  ]
+}
+```
+
+`GET` answers `200` with `{ "availability": [ ... ] }`, sorted by `weekday`. A provider that never set
+their week gets `{ "availability": [] }`.
+
+`PUT` **replaces the whole week** in one transaction (the old intervals are deleted and the new ones
+created, or nothing changes) and answers `200` with the new `{ "availability": [ ... ] }`. An empty
+list clears the week. The body is `{ "availability": [ ...intervals ] }`:
+
+| Field         | Type    | Rule                                                                                                    |
+| ------------- | ------- | ------------------------------------------------------------------------------------------------------- |
+| `weekday`     | integer | Required, 0 to 6. Each weekday can appear only once                                                     |
+| `startMinute` | integer | Required, 0 to 1439                                                                                     |
+| `endMinute`   | integer | Required, 1 to 1440, and greater than `startMinute`                                                     |
+| (the list)    | array   | Required, at most 7 intervals. A field of the list is named like `availability.2.endMinute` in `fields` |
+
+| Error                  | When                                                                |
+| ---------------------- | ------------------------------------------------------------------- |
+| 400 `VALIDATION_ERROR` | `PUT` only: a field breaks a rule, or the body is not a JSON object |
+| 401 `UNAUTHENTICATED`  | No token, or an invalid or expired token                            |
+| 403 `FORBIDDEN`        | The caller is not a provider                                        |
+| 404 `NOT_FOUND`        | The provider has no profile (an account made by hand)               |
+
+- One interval per weekday means **no lunch break** for now: a day is one block, from `startMinute` to
+  `endMinute`.
+- `POST /api/bookings` does **not** check the weekly hours or the time off yet: a follow-up. When it
+  does, **urgent** requests must skip the weekly hours check (they have their own 07:00 to 20:00 limit).
+
+## Provider time off
+
+| Method   | Path                          | Who can call it      |
+| -------- | ----------------------------- | -------------------- |
+| `GET`    | `/api/provider/time-off`      | Provider             |
+| `POST`   | `/api/provider/time-off`      | Provider             |
+| `DELETE` | `/api/provider/time-off/{id}` | Provider (the owner) |
+
+The periods when the **logged-in** provider is not available (holiday, sickness...). Every answer is
+`Cache-Control: no-store`.
+
+```json
+{
+  "timeOff": {
+    "id": "cm4to0001",
+    "from": "2026-12-24T08:00:00.000Z",
+    "to": "2026-12-27T20:00:00.000Z",
+    "reason": "Vacances"
+  }
+}
+```
+
+`from` and `to` are ISO 8601 dates in UTC. `reason` is `null` when there is none.
+
+- `GET /api/provider/time-off`: `200` with `{ "timeOffs": [ ... ] }`, the first to start first. An empty
+  list is `{ "timeOffs": [] }`.
+- `POST /api/provider/time-off`: `201` with `{ "timeOff": { ... } }`, the one that was created.
+
+  | Field    | Type   | Rule                                                                            |
+  | -------- | ------ | ------------------------------------------------------------------------------- |
+  | `from`   | string | Required. An ISO 8601 date and time with `Z` or an offset                       |
+  | `to`     | string | Required. Same format, and after `from`                                         |
+  | `reason` | string | Optional, at most 200 characters (trimmed). An empty reason is stored as `null` |
+
+- `DELETE /api/provider/time-off/{id}`: no body. `200` with `{ "timeOff": { ... } }`, the one that was
+  deleted. A time off that belongs to another provider answers **`404 NOT_FOUND`**, exactly like an id
+  that does not exist.
+
+| Error                  | When                                                                                                  |
+| ---------------------- | ----------------------------------------------------------------------------------------------------- |
+| 400 `VALIDATION_ERROR` | `POST` only: a field breaks a rule, or the body is not a JSON object                                  |
+| 401 `UNAUTHENTICATED`  | No token, or an invalid or expired token                                                              |
+| 403 `FORBIDDEN`        | The caller is not a provider                                                                          |
+| 404 `NOT_FOUND`        | `DELETE`: the time off does not exist or is not the caller's. All routes: the provider has no profile |
+
+Nothing checks the bookings against the availability or the time off yet.
+
+## Provider agenda
+
+| Method | Path                   | Who can call it |
+| ------ | ---------------------- | --------------- |
+| `GET`  | `/api/provider/agenda` | Provider        |
+
+The bookings of the **logged-in** provider for one calendar month, grouped by day, to draw a month
+view and the list of a day. It only reads. `Cache-Control: no-store`. The query is `?month=YYYY-MM`,
+required, a month between `2000-01` and `2100-12`. The month is the calendar month **in Tunis**
+(`Africa/Tunis`, through `Intl`: no fixed offset): from midnight on the 1st to midnight on the 1st of
+the next month. Success: `200`.
+
+```json
+{
+  "month": "2026-12",
+  "timeZone": "Africa/Tunis",
+  "days": [
+    {
+      "date": "2026-12-21",
+      "count": 2,
+      "bookings": [
+        {
+          "id": "cm4bk0001",
+          "scheduledAt": "2026-12-21T08:00:00.000Z",
+          "status": "PENDING",
+          "clientName": "Leila Karoui",
+          "clientPhone": null,
+          "serviceTitle": "Réparation de fuite"
+        },
+        {
+          "id": "cm4bk0002",
+          "scheduledAt": "2026-12-21T13:00:00.000Z",
+          "status": "ACCEPTED",
+          "clientName": "Karim Ben Salah",
+          "clientPhone": "+21698123456",
+          "serviceTitle": null
+        }
+      ]
+    }
+  ]
+}
+```
+
+- `days` has only the days that have at least one booking, sorted by `date` (`YYYY-MM-DD`, the day in
+  Tunis). A month without booking is `"days": []`.
+- `bookings` are sorted by `scheduledAt`, then by `id`. `count` is the number of bookings of the day.
+- `clientPhone` is the phone of the client **only** when the booking is `ACCEPTED`, `IN_PROGRESS` or
+  `COMPLETED` (the provider has accepted it, same rule as the booking object). For `PENDING`, `DECLINED`
+  and `CANCELLED` it is `null`: the server never sends it.
+- Every status is included (the six values of `BookingStatus`): nothing is hidden, the app shows the
+  status.
+- `scheduledAt` is an ISO 8601 string in UTC (9:00 in Tunis is `08:00:00.000Z`). A booking at
+  23:30 UTC on the 20th is on the **21st** in Tunis.
+- `serviceTitle` is `null` when the booking has no service (a service that was deleted).
+- Only the bookings sent to the caller's profile. A booking of another provider never appears. The
+  answer holds only the name of the client: no email, phone or address.
+
+| Error                  | When                                                                 |
+| ---------------------- | -------------------------------------------------------------------- |
+| 400 `VALIDATION_ERROR` | `month` is missing or is not a month like `2026-12` (`fields.month`) |
+| 401 `UNAUTHENTICATED`  | No token, or an invalid or expired token                             |
+| 403 `FORBIDDEN`        | The caller is not a provider                                         |
 
 ## Bookings
 
