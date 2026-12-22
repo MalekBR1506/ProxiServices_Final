@@ -127,6 +127,9 @@ model Booking {
   acceptedAt  DateTime?
   startedAt   DateTime?
   completedAt DateTime?
+  // What the provider was paid, in millimes (1 DT = 1000 millimes), given when the job is completed (M22).
+  // Null for a job that is not completed, and for the ones completed before this field existed.
+  finalPriceMillimes Int?
   createdAt   DateTime      @default(now())
   updatedAt   DateTime      @updatedAt
 
