@@ -44,6 +44,8 @@ const {
   notificationCreate: vi.fn(),
   db: { users: [] as UserRow[], bookings: [] as Row[], notifications: [] as unknown[] },
 }));
+// The badges of the clients have their own tests (tests/badges/): here nobody has one.
+vi.mock('@/lib/badges/batch', () => ({ clientBadgesFor: async () => new Map() }));
 vi.mock('@/lib/prisma', () => {
   const tx = {
     booking: { findFirst, updateMany, findUniqueOrThrow },

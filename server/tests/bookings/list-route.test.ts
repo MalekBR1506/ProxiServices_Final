@@ -28,6 +28,15 @@ const { findUnique, findMany, count, transaction, db } = vi.hoisted(() => ({
 vi.mock('@/lib/prisma', () => ({
   prisma: { user: { findUnique }, booking: { findMany, count }, $transaction: transaction },
 }));
+// The badges of the clients have their own tests (tests/badges/): here a fake that gives
+// "Membre depuis 2026" to every client it is asked about.
+const clientBadgesFor = vi.hoisted(() =>
+  vi.fn(
+    async (ids: readonly string[]) =>
+      new Map(ids.map((id) => [id, [{ id: 'MEMBER_SINCE', year: 2026 }]])),
+  ),
+);
+vi.mock('@/lib/badges/batch', () => ({ clientBadgesFor }));
 
 const SECRET = 'test-secret-for-list-bookings-tests-0123456789abcdef';
 
@@ -228,6 +237,37 @@ describe('GET /api/bookings: a client', () => {
 });
 
 describe('GET /api/bookings: a provider', () => {
+  it('sees the badges of each client, asked once for the clients of the page', async () => {
+    clientBadgesFor.mockClear();
+    db.bookings = [
+      booking('for-me-1'),
+      booking('for-me-2', {
+        clientId: 'client-2',
+        client: { id: 'client-2', name: 'Amine Gharbi', phone: '+21620000003' },
+        scheduledAt: new Date('2026-12-10T09:30:00.000Z'),
+      }),
+    ];
+
+    const body = await (await asProvider()).json();
+
+    expect(body.items.map((item: { client: unknown }) => item.client)).toEqual([
+      expect.objectContaining({ id: 'client-2', badges: [{ id: 'MEMBER_SINCE', year: 2026 }] }),
+      expect.objectContaining({ id: 'client-1', badges: [{ id: 'MEMBER_SINCE', year: 2026 }] }),
+    ]);
+    expect(clientBadgesFor).toHaveBeenCalledTimes(1);
+    expect(clientBadgesFor.mock.calls[0][0]).toEqual(['client-2', 'client-1']);
+  });
+
+  it('a client gets no badges in their own list, and none are computed', async () => {
+    clientBadgesFor.mockClear();
+    db.bookings = [booking('mine')];
+
+    const body = await (await asClient()).json();
+
+    expect(body.items[0].client).not.toHaveProperty('badges');
+    expect(clientBadgesFor).not.toHaveBeenCalled();
+  });
+
   it('sees only the bookings sent to their profile, from any client', async () => {
     db.bookings = [
       booking('for-me-1'),

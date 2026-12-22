@@ -1,4 +1,5 @@
 import type { Prisma, Role } from '@/app/generated/prisma/client';
+import { clientBadgesFor } from '@/lib/badges/batch';
 import { prisma } from '@/lib/prisma';
 import { DEFAULT_LIMIT, type ListBookingsQuery } from '@/lib/validation/booking';
 
@@ -45,5 +46,19 @@ export async function listBookings(
     prisma.booking.count({ where }),
   ]);
 
-  return { items: rows.map(serializeBooking), page, limit, total };
+  const items = rows.map(serializeBooking);
+  if (user.role !== 'PROVIDER') return { items, page, limit, total };
+
+  // The provider also sees the badges of each client ("Client fiable"...), on the request cards. The
+  // clients of the page in 5 grouped queries (lib/badges/batch.ts), never one query per booking.
+  const badges = await clientBadgesFor(items.map((item) => item.client.id));
+  return {
+    items: items.map((item) => ({
+      ...item,
+      client: { ...item.client, badges: badges.get(item.client.id) ?? [] },
+    })),
+    page,
+    limit,
+    total,
+  };
 }

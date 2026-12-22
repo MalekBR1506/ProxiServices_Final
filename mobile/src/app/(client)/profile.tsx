@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 
 import { DeleteAccountRow } from '@/components/account/DeleteAccountRow';
 import { AccountSection } from '@/components/auth/AccountSection';
+import { MyBadgesRow } from '@/components/badges/MyBadgesRow';
 import { LanguagePicker } from '@/components/profile/LanguagePicker';
 import { FavouritesRow } from '@/components/favourites/FavouritesRow';
 import { Button, Screen } from '@/components/ui';
@@ -17,6 +18,7 @@ export default function ProfileScreen() {
     <Screen tabBar contentStyle={{ gap: spacing.lg }}>
       <AccountSection />
       <FavouritesRow />
+      <MyBadgesRow />
       <LanguagePicker />
       {/* Developer shortcut: not in production builds. */}
       {__DEV__ ? (

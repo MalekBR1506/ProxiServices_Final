@@ -155,5 +155,56 @@
     "minutesAgo_other": "{{count}} min ago",
     "hoursAgo_one": "{{count}} h ago",
     "hoursAgo_other": "{{count}} h ago"
+  },
+  "badges": {
+    "names": {
+      "VERIFIED": "Verified",
+      "TOP_RATED": "Top rated",
+      "FAST_REPLY": "Quick to reply",
+      "RELIABLE": "Reliable",
+      "JOBS_100": "100 jobs",
+      "JOBS_50": "50 jobs",
+      "NEW": "New on {{brand}}",
+      "RELIABLE_CLIENT": "Reliable client",
+      "HELPFUL_REVIEWS": "Helpful reviews",
+      "LOYAL": "Loyal",
+      "MEMBER_SINCE": "Member since {{year}}"
+    },
+    "clientBadges": "Client badges: {{list}}",
+    "screen": {
+      "row": "My badges",
+      "title": "My badges",
+      "earned": "Earned",
+      "toEarn": "To earn",
+      "loading": "Loading your badges",
+      "errorTitle": "Badges unavailable",
+      "noneEarned": "No badge yet: here is how to earn them.",
+      "allEarned": "You have every badge.",
+      "stats": "Your numbers over 90 days",
+      "earnedLabel": "Earned",
+      "toEarnLabel": "Not earned yet"
+    },
+    "howTo": {
+      "VERIFIED": "An administrator checks and approves your profile.",
+      "TOP_RATED": "Keep a rating of at least 4.8 out of 5 with at least 10 reviews.",
+      "FAST_REPLY": "Answer requests in under 30 minutes (median over 90 days, from 5 answers).",
+      "RELIABLE": "Accept at least 95% of the requests you answer over 90 days (from 5 answers).",
+      "JOBS_100": "Finish 100 jobs.",
+      "JOBS_50": "Finish 50 jobs.",
+      "NEW": "Given when you join {{brand}}, until your first 5 requests.",
+      "RELIABLE_CLIENT": "Finish a booking, then for 90 days avoid cancelling less than 24 h ahead and reported no-shows.",
+      "HELPFUL_REVIEWS": "Write 10 reviews after your finished bookings.",
+      "LOYAL": "Finish 5 bookings with the same provider.",
+      "MEMBER_SINCE": "The year you created your account."
+    },
+    "progress": {
+      "count": "Your progress: {{done}} / {{goal}}",
+      "rating": "You: {{rating}} out of 5, {{reviews}} / {{goal}} reviews"
+    },
+    "stats": {
+      "notYet": "No rate or answer time yet: {{done}} / {{goal}} requests answered in 90 days.",
+      "rate": "Requests accepted: {{rate}}%",
+      "median": "Median answer time: {{minutes}} min"
+    }
   }
 }

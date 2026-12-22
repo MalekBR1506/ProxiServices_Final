@@ -155,5 +155,56 @@
     "minutesAgo_other": "il y a {{count}} min",
     "hoursAgo_one": "il y a {{count}} h",
     "hoursAgo_other": "il y a {{count}} h"
+  },
+  "badges": {
+    "names": {
+      "VERIFIED": "Vérifié",
+      "TOP_RATED": "Top noté",
+      "FAST_REPLY": "Répond vite",
+      "RELIABLE": "Fiable",
+      "JOBS_100": "100 travaux",
+      "JOBS_50": "50 travaux",
+      "NEW": "Nouveau sur {{brand}}",
+      "RELIABLE_CLIENT": "Client fiable",
+      "HELPFUL_REVIEWS": "Avis utiles",
+      "LOYAL": "Fidèle",
+      "MEMBER_SINCE": "Membre depuis {{year}}"
+    },
+    "clientBadges": "Badges du client : {{list}}",
+    "screen": {
+      "row": "Mes badges",
+      "title": "Mes badges",
+      "earned": "Obtenus",
+      "toEarn": "À obtenir",
+      "loading": "Chargement de vos badges",
+      "errorTitle": "Badges indisponibles",
+      "noneEarned": "Pas encore de badge : voici comment en obtenir.",
+      "allEarned": "Vous avez tous les badges.",
+      "stats": "Vos chiffres sur 90 jours",
+      "earnedLabel": "Obtenu",
+      "toEarnLabel": "Pas encore obtenu"
+    },
+    "howTo": {
+      "VERIFIED": "Un administrateur vérifie et valide votre profil.",
+      "TOP_RATED": "Gardez une note d'au moins 4,8 sur 5 avec au moins 10 avis.",
+      "FAST_REPLY": "Répondez aux demandes en moins de 30 minutes (médiane sur 90 jours, dès 5 réponses).",
+      "RELIABLE": "Acceptez au moins 95 % des demandes auxquelles vous répondez sur 90 jours (dès 5 réponses).",
+      "JOBS_100": "Terminez 100 travaux.",
+      "JOBS_50": "Terminez 50 travaux.",
+      "NEW": "Donné à votre arrivée sur {{brand}}, jusqu'à vos 5 premières demandes.",
+      "RELIABLE_CLIENT": "Terminez une réservation, puis évitez pendant 90 jours les annulations à moins de 24 h et les absences signalées.",
+      "HELPFUL_REVIEWS": "Écrivez 10 avis après vos réservations terminées.",
+      "LOYAL": "Terminez 5 réservations avec le même artisan.",
+      "MEMBER_SINCE": "L'année où vous avez créé votre compte."
+    },
+    "progress": {
+      "count": "Où vous en êtes : {{done}} / {{goal}}",
+      "rating": "Vous : {{rating}} sur 5, {{reviews}} / {{goal}} avis"
+    },
+    "stats": {
+      "notYet": "Pas encore de taux ni de temps de réponse : {{done}} / {{goal}} demandes traitées sur 90 jours.",
+      "rate": "Demandes acceptées : {{rate}} %",
+      "median": "Temps de réponse médian : {{minutes}} min"
+    }
   }
 }

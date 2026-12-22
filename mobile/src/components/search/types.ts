@@ -1,6 +1,8 @@
 // A provider as GET /api/providers sends it (server/lib/search/query.ts, `toItem`). `id` is the id of
 // the provider profile (the one provider/[id] and the booking use). There is no photo, no years of
 // experience and no availability in the API yet: the cards do not show them.
+import type { ProviderBadge } from '@/lib/badges';
+
 export type ProviderCategory = Readonly<{
   slug: string;
   nameFr: string;
@@ -30,4 +32,6 @@ export type ProviderListItem = Readonly<{
   services: readonly ProviderService[];
   // Only when the request has a position (lat and lng).
   distanceKm?: number;
+  // The badges of the provider (lib/badges.ts). Optional: an older server does not send them.
+  badges?: readonly ProviderBadge[];
 }>;
