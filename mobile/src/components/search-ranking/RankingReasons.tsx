@@ -1,7 +1,7 @@
+import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
 import { Badge } from '@/components/ui';
-import type { AppLocale } from '@/lib/locale';
 import { spacing } from '@/lib/theme';
 
 import { reasonChips } from './reasons';
@@ -12,13 +12,12 @@ import { reasonChips } from './reasons';
 // the theme tokens, so light and dark mode and the Arabic mirroring come from the kit.
 export function RankingReasons({
   reasons,
-  locale,
 }: Readonly<{
   // `reasons` of the provider as the API sends it (absent unless sort=best).
   reasons: readonly string[] | null | undefined;
-  locale: AppLocale;
 }>) {
-  const chips = reasonChips(reasons, locale);
+  const { t } = useTranslation();
+  const chips = reasonChips(reasons);
   if (chips.length === 0) return null;
 
   return (
@@ -27,7 +26,7 @@ export function RankingReasons({
         <Badge
           key={chip.reason}
           variant="neutral"
-          label={chip.label}
+          label={t(chip.labelKey)}
           icon={chip.icon}
           testID={`ranking-reason-${chip.reason}`}
         />

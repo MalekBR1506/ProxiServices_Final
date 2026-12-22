@@ -1,10 +1,8 @@
 import type Feather from '@expo/vector-icons/Feather';
 
-import type { AppLocale } from '@/lib/locale';
-
 // The reasons the search API sends with `sort=best` (server/lib/search/ranking.ts, `REASONS`;
 // docs/api-contract.md, "Smart ranking"). Anything else is ignored, so a new reason on the server
-// never shows a blank chip in an older app.
+// never shows a blank chip in an older app. The words are in the i18n dictionaries (`search.ranking.*`).
 export type RankingReason = 'near' | 'top_rated' | 'available_today';
 
 // At most this many chips on a card: it must stay one short line.
@@ -19,31 +17,24 @@ export const reasonIcons: Record<RankingReason, keyof typeof Feather.glyphMap> =
   available_today: 'clock',
 };
 
-// Short words, one or two. The Arabic texts should be read by a native speaker before release.
-export const reasonLabels: Record<AppLocale, Record<RankingReason, string>> = {
-  fr: { near: 'Proche', top_rated: 'Très bien noté', available_today: "Dispo aujourd'hui" },
-  en: { near: 'Nearby', top_rated: 'Top rated', available_today: 'Available today' },
-  ar: { near: 'قريب', top_rated: 'تقييم ممتاز', available_today: 'متاح اليوم' },
-};
+// The i18n key of the word of each reason.
+export const reasonKeys = {
+  near: 'search.ranking.near',
+  top_rated: 'search.ranking.topRated',
+  available_today: 'search.ranking.availableToday',
+} as const satisfies Record<RankingReason, string>;
 
 export type ReasonChip = Readonly<{
   reason: RankingReason;
-  label: string;
+  labelKey: (typeof reasonKeys)[RankingReason];
   icon: keyof typeof Feather.glyphMap;
 }>;
 
 // The chips to show for the `reasons` of one provider: known reasons only, no duplicate, at most
 // MAX_REASONS, always in the same order. An absent or empty list gives no chip.
-export function reasonChips(
-  reasons: readonly string[] | null | undefined,
-  locale: AppLocale,
-): ReasonChip[] {
+export function reasonChips(reasons: readonly string[] | null | undefined): ReasonChip[] {
   if (!reasons || reasons.length === 0) return [];
   return PRIORITY.filter((reason) => reasons.includes(reason))
     .slice(0, MAX_REASONS)
-    .map((reason) => ({
-      reason,
-      label: reasonLabels[locale][reason],
-      icon: reasonIcons[reason],
-    }));
+    .map((reason) => ({ reason, labelKey: reasonKeys[reason], icon: reasonIcons[reason] }));
 }
