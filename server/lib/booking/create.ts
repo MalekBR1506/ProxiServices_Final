@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma';
 import type { CreateBookingInput } from '@/lib/validation/booking';
 
 import { notifyBookingRequested } from '@/lib/notifications';
+import { isPaused } from '@/lib/providers/pause';
 
 import { bookingWithPartiesSelect, serializeBooking, type BookingObject } from './serialize';
 
@@ -19,6 +20,7 @@ export const BLOCKING_STATUSES = [
 export type CreateBookingResult =
   | { kind: 'created'; booking: BookingObject }
   | { kind: 'provider-not-found' }
+  | { kind: 'provider-paused' }
   | { kind: 'service-not-found' }
   | { kind: 'slot-taken' };
 
@@ -32,17 +34,19 @@ export type CreateBookingResult =
 // (MariaDB, REPEATABLE READ), so it must come after the wait.
 //
 // Only a provider that an admin APPROVED can be booked: a PENDING or SUSPENDED provider is "not
-// found", like one that does not exist.
+// found", like one that does not exist. A provider "En pause" (lib/providers/pause.ts) is found but
+// refuses new requests: `provider-paused`. Their bookings already accepted are not concerned.
 export function createBooking(
   clientId: string,
   input: CreateBookingInput,
 ): Promise<CreateBookingResult> {
   return prisma.$transaction(async (tx): Promise<CreateBookingResult> => {
-    const providers = await tx.$queryRaw<{ id: string }[]>`
-      SELECT id FROM provider_profiles
+    const providers = await tx.$queryRaw<{ id: string; pausedUntil: Date | string | null }[]>`
+      SELECT id, pausedUntil FROM provider_profiles
       WHERE id = ${input.providerId} AND status = 'APPROVED'
       FOR UPDATE`;
     if (providers.length === 0) return { kind: 'provider-not-found' };
+    if (isPaused(providers[0].pausedUntil, new Date())) return { kind: 'provider-paused' };
 
     if (input.serviceId !== undefined) {
       const service = await tx.service.findFirst({
