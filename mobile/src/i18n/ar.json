@@ -203,5 +203,14 @@
     "starLabel_many": "{{value}} نجمة من 5",
     "starLabel_other": "{{value}} نجمة من 5",
     "ratingValue": "التقييم {{value}} من 5"
+  },
+  "alerts": {
+    "many_zero": "لديك {{count}} إشعار جديد.",
+    "many_one": "لديك إشعار جديد واحد.",
+    "many_two": "لديك إشعاران جديدان.",
+    "many_few": "لديك {{count}} إشعارات جديدة.",
+    "many_many": "لديك {{count}} إشعارًا جديدًا.",
+    "many_other": "لديك {{count}} إشعار جديد.",
+    "channel": "الحجوزات والتقييمات"
   }
 }

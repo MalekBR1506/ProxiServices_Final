@@ -175,5 +175,10 @@
     "starLabel_one": "{{value}} star out of 5",
     "starLabel_other": "{{value}} stars out of 5",
     "ratingValue": "Rated {{value}} out of 5"
+  },
+  "alerts": {
+    "many_one": "You have {{count}} new notification.",
+    "many_other": "You have {{count}} new notifications.",
+    "channel": "Bookings and reviews"
   }
 }

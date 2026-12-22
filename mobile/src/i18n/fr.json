@@ -175,5 +175,10 @@
     "starLabel_one": "{{value}} étoile sur 5",
     "starLabel_other": "{{value}} étoiles sur 5",
     "ratingValue": "Note {{value}} sur 5"
+  },
+  "alerts": {
+    "many_one": "Vous avez {{count}} nouvelle notification.",
+    "many_other": "Vous avez {{count}} nouvelles notifications.",
+    "channel": "Réservations et avis"
   }
 }
