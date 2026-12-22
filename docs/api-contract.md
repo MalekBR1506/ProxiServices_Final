@@ -1290,6 +1290,7 @@ model is never trusted):
 ```json
 {
   "conversationId": "cmxa7cnlr0000moercod3ldxi",
+  "messageId": "cmxa7cnlr0001moercod3ldxi",
   "reply": "Fhemtek, 3andek mochkla fel robinet. Hethom el plombiers elli 9rab lik, akhtar we7ed w reservi.",
   "category": "plumbing",
   "urgency": "normal",
@@ -1313,6 +1314,7 @@ model is never trusted):
 | Field            | Type           | Values                                                                                                                                                                                                |
 | ---------------- | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `conversationId` | string         | The conversation of this message: the one that was sent, or the new one                                                                                                                               |
+| `messageId`      | string         | The id of the saved answer (the assistant message). The app sends it to flag the answer (`POST /api/chat/flags`)                                                                                      |
 | `reply`          | string         | The text to show, in the language and the script of the message (1 to 600 characters)                                                                                                                 |
 | `category`       | string or null | A category slug (`plumbing`, `electricity`, `ac-repair`, `carpentry`, `painting`, `cleaning`, `locksmith`, `appliances`), or `null` when no trade fits                                                |
 | `urgency`        | string         | `low`, `normal` or `urgent`                                                                                                                                                                           |
