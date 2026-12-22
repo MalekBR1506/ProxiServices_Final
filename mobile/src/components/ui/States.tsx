@@ -8,8 +8,10 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
+import { useTranslation } from 'react-i18next';
+
 import { emptyStateLabel, hasEmptyAction } from '@/lib/empty-state';
-import { ERROR_TITLE, errorMessage, isNetworkError } from '@/lib/error-messages';
+import { errorMessage, errorTitle, isNetworkError } from '@/lib/error-messages';
 import { useReduceMotion } from '@/lib/motion';
 import { skeletonRowCount } from '@/lib/skeleton';
 import { useTheme } from '@/lib/theme';
@@ -30,7 +32,7 @@ import { Skeleton, SkeletonBlock } from './Skeleton';
 export type LoadingStateProps = Readonly<{
   // Spinner (default) or rows of placeholders that look like the real list.
   variant?: 'spinner' | 'skeleton';
-  // Read by screen readers, and shown under the spinner. Default: "Chargement".
+  // Read by screen readers, and shown under the spinner. Default: the dictionary text "states.loading".
   label?: string;
   // Number of placeholder rows of the skeleton (default 3, at most 6).
   rows?: number;
@@ -45,7 +47,8 @@ export function LoadingState({
   style,
   testID,
 }: LoadingStateProps) {
-  const accessibilityLabel = label ?? 'Chargement';
+  const { t } = useTranslation();
+  const accessibilityLabel = label ?? t('states.loading');
   const common = { accessibilityLabel, style, testID } as const;
   return variant === 'skeleton' ? (
     <SkeletonRows {...common} rows={rows} />
@@ -117,7 +120,7 @@ export type ErrorStateProps = Readonly<{
   code?: string;
   // Replaces the message of the code, for an error that is not an API error.
   message?: string;
-  // Short title (default "Chargement impossible"). Not shown in the compact form.
+  // Short title (default: the dictionary text "errors.loadFailedTitle"). Not shown in the compact form.
   title?: string;
   // "Réessayer" calls it. Without it the state has no button.
   onRetry?: () => void;
@@ -131,14 +134,17 @@ export type ErrorStateProps = Readonly<{
 export function ErrorState({
   code,
   message,
-  title = ERROR_TITLE,
+  title: titleProp,
   onRetry,
-  retryLabel = 'Réessayer',
+  retryLabel,
   compact = false,
   style,
   testID,
 }: ErrorStateProps) {
   const { colors, typography, spacing } = useTheme();
+  const { t } = useTranslation();
+  const title = titleProp ?? errorTitle();
+  const retry = retryLabel ?? t('buttons.retry');
   const text = message ?? errorMessage(code);
   const icon = isNetworkError(code) ? 'wifi-off' : 'alert-circle';
 
@@ -169,9 +175,7 @@ export function ErrorState({
           <Feather name={icon} size={18} color={colors.error} />
           <Text style={[typography.small, { color: colors.error, flexShrink: 1 }]}>{text}</Text>
         </View>
-        {onRetry ? (
-          <Button label={retryLabel} variant="primary" size="sm" onPress={onRetry} />
-        ) : null}
+        {onRetry ? <Button label={retry} variant="primary" size="sm" onPress={onRetry} /> : null}
       </View>
     );
   }
@@ -191,7 +195,7 @@ export function ErrorState({
           {title}
         </Text>
         <Text style={[typography.body, { color: colors.error, textAlign: 'center' }]}>{text}</Text>
-        {onRetry ? <Button label={retryLabel} variant="primary" onPress={onRetry} /> : null}
+        {onRetry ? <Button label={retry} variant="primary" onPress={onRetry} /> : null}
       </View>
     </Card>
   );
