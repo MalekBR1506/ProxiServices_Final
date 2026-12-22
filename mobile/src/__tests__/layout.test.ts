@@ -2,8 +2,10 @@ import {
   BOLD_LETTER_WIDTH,
   cappedHeight,
   fitWordFontSize,
+  isWideScreen,
   pagePadding,
   scaledLineHeight,
+  toRows,
 } from '@/lib/layout';
 import { home } from '@/lib/theme';
 
@@ -83,5 +85,33 @@ describe('pagePadding', () => {
     expect(pagePadding(768, 22, 640)).toBe(64);
     expect(768 - pagePadding(768, 22, 640) * 2).toBe(640);
     expect(pagePadding(1024, 22, 640)).toBe(192);
+  });
+});
+
+describe('isWideScreen', () => {
+  it('is false on phones, true on tablets (the services of a provider in two columns)', () => {
+    expect(isWideScreen(360, 600)).toBe(false);
+    expect(isWideScreen(430, 600)).toBe(false);
+    expect(isWideScreen(600, 600)).toBe(true);
+    expect(isWideScreen(820, 600)).toBe(true);
+  });
+});
+
+describe('toRows', () => {
+  it('cuts the list in rows of two, the last one shorter when the count is odd', () => {
+    expect(toRows(['a', 'b', 'c'], 2)).toEqual([['a', 'b'], ['c']]);
+    expect(toRows(['a', 'b', 'c', 'd'], 2)).toEqual([
+      ['a', 'b'],
+      ['c', 'd'],
+    ]);
+  });
+
+  it('gives one item per row on a phone, as before', () => {
+    expect(toRows(['a', 'b'], 1)).toEqual([['a'], ['b']]);
+  });
+
+  it('is empty for no item, and never uses less than one column', () => {
+    expect(toRows([], 2)).toEqual([]);
+    expect(toRows(['a', 'b'], 0)).toEqual([['a'], ['b']]);
   });
 });

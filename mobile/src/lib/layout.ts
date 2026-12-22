@@ -37,3 +37,17 @@ export function cappedHeight(height: number, windowHeight: number, share: number
 export function pagePadding(windowWidth: number, padding: number, maxWidth: number): number {
   return Math.max(padding, Math.floor((windowWidth - maxWidth) / 2));
 }
+
+// A tablet, or a phone turned sideways: from this width the content can be laid out in two columns.
+export function isWideScreen(windowWidth: number, wideFrom: number): boolean {
+  return windowWidth >= wideFrom;
+}
+
+// `items` cut into rows of `columns` items (the last row can be shorter), for a grid built from rows.
+export function toRows<T>(items: readonly T[], columns: number): T[][] {
+  const size = Math.max(1, Math.floor(columns));
+  const rows: T[][] = [];
+  for (let start = 0; start < items.length; start += size)
+    rows.push(items.slice(start, start + size));
+  return rows;
+}

@@ -427,6 +427,8 @@ export const screen = {
   statusBarOpacity: 0.85,
   // On a tablet the content stays this wide at most, in the middle of the page.
   maxContentWidth: 640,
+  // From this window width (a tablet), lists such as the services of a provider use two columns.
+  wideFrom: 600,
 } as const;
 
 // Home screen metrics, from the prototype CSS (`.hero`, `.glass`, `.dark`, `.proof`) and the screens
