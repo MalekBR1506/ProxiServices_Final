@@ -154,3 +154,17 @@ on a push to the production branch) and, when there is a migration, `migrate dep
 - [ ] No `.env`, no key, no password was committed (`git status` before each commit).
 - [ ] `JWT_SECRET` of production is not the one of development.
 - [ ] The demo seed was **not** run on the production database.
+
+## 8. The two manual workflows
+
+Both are in `.github/workflows/`, start only with **Run workflow** (GitHub, Actions) and never by a push or
+a PR. If a secret is missing they end in success with a yellow warning that names it, and do nothing.
+
+| Workflow            | Secrets                                              | Also needed                                           | Does                                                                      |
+| ------------------- | ---------------------------------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------- |
+| `deploy-server.yml` | `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` | The Vercel project of step 3                          | Deploys `server/` (preview or production). It never runs a migration      |
+| `publish-app.yml`   | `EXPO_TOKEN`                                         | `extra.eas.projectId` and `updates.url` in `app.json` | Publishes an EAS Update on `preview`, prints the Expo Go link and QR code |
+
+Add the secrets in the repository: Settings, Secrets and variables, Actions. Create the Vercel token at
+vercel.com/account/tokens and the Expo token at expo.dev (Account settings, Access tokens). The ids of the
+Vercel project are in its Settings, General (or in `server/.vercel/project.json` after `vercel link`).
