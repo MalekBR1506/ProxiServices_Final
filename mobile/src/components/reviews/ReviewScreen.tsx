@@ -1,6 +1,7 @@
 import Feather from '@expo/vector-icons/Feather';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { AccessibilityInfo, I18nManager, Pressable, Text, TextInput, View } from 'react-native';
 
 import { StarRating } from '@/components/reviews/StarRating';
@@ -9,9 +10,9 @@ import { api, ApiError } from '@/lib/api';
 import { bookingWhen, serviceTitle, type ClientBooking } from '@/lib/bookings';
 import {
   COMMENT_MAX,
-  REVIEW_STRINGS,
   reviewErrorMessage,
   reviewPath,
+  reviewStrings,
   validateReview,
   type ReviewErrors,
 } from '@/lib/review';
@@ -20,6 +21,7 @@ import { useApiGet } from '@/lib/useApi';
 
 // Stars and a comment for a finished booking (POST /api/bookings/{id}/review).
 export function ReviewScreen({ bookingId }: Readonly<{ bookingId: string }>) {
+  const { t } = useTranslation();
   const { colors, typography, spacing, radius, textField } = useTheme();
   const router = useRouter();
   const toast = useToast();
@@ -30,11 +32,12 @@ export function ReviewScreen({ bookingId }: Readonly<{ bookingId: string }>) {
   const [comment, setComment] = useState('');
   const [errors, setErrors] = useState<ReviewErrors>({});
   const [sending, setSending] = useState(false);
+  const texts = reviewStrings(t);
 
   const goBack = () => (router.canGoBack() ? router.back() : router.replace('/bookings'));
 
   const submit = async () => {
-    const found = validateReview({ rating, comment });
+    const found = validateReview({ rating, comment }, t);
     setErrors(found);
     const message = found.rating ?? found.comment;
     if (message) {
@@ -44,11 +47,11 @@ export function ReviewScreen({ bookingId }: Readonly<{ bookingId: string }>) {
     setSending(true);
     try {
       await api.post(reviewPath(bookingId), { rating, comment: comment.trim() });
-      toast.show(REVIEW_STRINGS.success, 'success');
+      toast.show(texts.success, 'success');
       goBack();
     } catch (failure) {
       toast.show(
-        reviewErrorMessage(failure instanceof ApiError ? failure.code : 'UNKNOWN'),
+        reviewErrorMessage(failure instanceof ApiError ? failure.code : 'UNKNOWN', t),
         'error',
       );
       setSending(false);
@@ -70,20 +73,14 @@ export function ReviewScreen({ bookingId }: Readonly<{ bookingId: string }>) {
   let content;
   if (!booking) {
     content =
-      error && !loading ? (
-        <ErrorState onRetry={refresh} />
-      ) : (
-        <LoadingState label={REVIEW_STRINGS.loading} />
-      );
+      error && !loading ? <ErrorState onRetry={refresh} /> : <LoadingState label={texts.loading} />;
   } else if (booking.review !== null || booking.status !== 'COMPLETED') {
     content = (
       <EmptyState
         icon="star"
-        title={REVIEW_STRINGS.unavailableTitle}
-        message={
-          booking.review !== null ? REVIEW_STRINGS.alreadyReviewed : REVIEW_STRINGS.notCompleted
-        }
-        actionLabel={REVIEW_STRINGS.back}
+        title={texts.unavailableTitle}
+        message={booking.review !== null ? texts.alreadyReviewed : texts.notCompleted}
+        actionLabel={texts.back}
         onAction={goBack}
       />
     );
@@ -95,9 +92,7 @@ export function ReviewScreen({ bookingId }: Readonly<{ bookingId: string }>) {
         </Text>
 
         <View style={{ gap: spacing.sm }}>
-          <Text style={[typography.bodyStrong, { color: colors.text }]}>
-            {REVIEW_STRINGS.ratingLabel}
-          </Text>
+          <Text style={[typography.bodyStrong, { color: colors.text }]}>{texts.ratingLabel}</Text>
           <StarRating
             value={rating}
             onChange={(value) => {
@@ -109,9 +104,7 @@ export function ReviewScreen({ bookingId }: Readonly<{ bookingId: string }>) {
         </View>
 
         <View style={{ gap: spacing.sm }}>
-          <Text style={[typography.bodyStrong, { color: colors.text }]}>
-            {REVIEW_STRINGS.commentLabel}
-          </Text>
+          <Text style={[typography.bodyStrong, { color: colors.text }]}>{texts.commentLabel}</Text>
           <TextInput
             multiline
             value={comment}
@@ -120,8 +113,8 @@ export function ReviewScreen({ bookingId }: Readonly<{ bookingId: string }>) {
               setErrors((current) => ({ ...current, comment: undefined }));
             }}
             maxLength={COMMENT_MAX}
-            accessibilityLabel={REVIEW_STRINGS.commentLabel}
-            placeholder={REVIEW_STRINGS.commentPlaceholder}
+            accessibilityLabel={texts.commentLabel}
+            placeholder={texts.commentPlaceholder}
             placeholderTextColor={colors.textMuted}
             selectionColor={colors.primary}
             textAlignVertical="top"
@@ -142,7 +135,7 @@ export function ReviewScreen({ bookingId }: Readonly<{ bookingId: string }>) {
         </View>
 
         <Button
-          label={REVIEW_STRINGS.submit}
+          label={texts.submit}
           variant="action"
           loading={sending}
           onPress={() => void submit()}
@@ -156,7 +149,7 @@ export function ReviewScreen({ bookingId }: Readonly<{ bookingId: string }>) {
       <View style={{ gap: spacing.lg }}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={REVIEW_STRINGS.back}
+          accessibilityLabel={texts.back}
           onPress={goBack}
           style={{
             alignSelf: 'flex-start',
@@ -172,7 +165,7 @@ export function ReviewScreen({ bookingId }: Readonly<{ bookingId: string }>) {
           />
         </Pressable>
         <Text accessibilityRole="header" style={[typography.title, { color: colors.text }]}>
-          {REVIEW_STRINGS.title}
+          {texts.title}
         </Text>
         {content}
       </View>
