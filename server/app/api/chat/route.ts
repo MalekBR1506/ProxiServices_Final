@@ -24,7 +24,7 @@ const CHAT_RATE_LIMIT = { limit: 20, windowMs: 10 * 60 * 1000 };
 // The chatbot: a message of a logged in user, answered by the model. Body { message, conversationId?,
 // lat?, lng? }. Without conversationId a new conversation starts; with one, the message continues it
 // (the model reads the last messages of it). Answers 200 { conversationId, reply, category, urgency,
-// action, language, quickReplies, summary, providers }, 400, 401, 404 or 429 (more than 20 messages in 10 minutes). See docs/api-contract.md, "Chat".
+// action, language, quickReplies, summary, providers, need, providerId, messageId }, 400, 401, 404 or 429 (more than 20 messages in 10 minutes). See docs/api-contract.md, "Chat".
 export async function POST(request: Request) {
   const auth = await requireUser(request);
   if (auth instanceof Response) return auth;
@@ -72,7 +72,9 @@ export async function POST(request: Request) {
   const { safety } = answer;
   // The providers of the category, near the client when a position was sent. The position is only used
   // for this search: it is not stored and not sent to the model. A search that fails gives [].
-  const wantsProviders = answer.action === 'suggest_providers' && answer.category !== null;
+  const wantsProviders =
+    (answer.action === 'suggest_providers' || answer.action === 'open_booking') &&
+    answer.category !== null;
   const providers =
     wantsProviders && answer.category !== null
       ? await suggestProviders(
@@ -80,8 +82,9 @@ export async function POST(request: Request) {
           lat !== undefined && lng !== undefined ? { lat, lng } : undefined,
         )
       : [];
-  // The model wrote "here are the providers" before the search ran. When the search finds nobody, that
-  // reply would be false: a fixed text says so instead (lib/chatbot/no-providers.ts), the action becomes
+  // (open_booking uses the same search: the best provider of the category is the one the booking opens
+  // for, see `providerId` in responses.ts.) The model wrote "here are the providers" before the search
+  // ran. When the search finds nobody, that reply would be false: a fixed text says so instead (lib/chatbot/no-providers.ts), the action becomes
   // a plain answer, and that is the reply that is stored too.
   const finalAnswer =
     wantsProviders && providers.length === 0
