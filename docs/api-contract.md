@@ -369,6 +369,7 @@ of the answer. Success: `200` with `{ "token": "...", "user": { ... }, "renewed"
 | Error                 | When                                                        |
 | --------------------- | ----------------------------------------------------------- |
 | 401 `UNAUTHENTICATED` | No token, or an invalid, expired or stale token, or no user |
+| 429 `RATE_LIMITED`    | More than 20 calls in 1 hour for the same account           |
 
 ### Protecting a route (for the people who write routes)
 

@@ -2,6 +2,7 @@ import { SignJWT } from 'jose';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { POST } from '@/app/api/auth/refresh/route';
+import { refreshLimiter } from '@/lib/auth/refresh-limit';
 import { shouldRenew, signToken, verifyToken, verifyTokenWithAge } from '@/lib/auth/session';
 
 // No database: Prisma is replaced by a fake with one method, findUnique.
@@ -26,6 +27,7 @@ beforeEach(() => {
     deletedAt: null,
     providerProfile: null,
   };
+  refreshLimiter.reset();
   findUnique.mockReset().mockImplementation(async () => row);
 });
 
@@ -165,5 +167,48 @@ describe('POST /api/auth/refresh', () => {
 
     expect((await refresh(other)).status).toBe(401);
     expect((await refresh(unknownRole)).status).toBe(401);
+  });
+});
+
+describe('POST /api/auth/refresh limit', () => {
+  it('answers 429 with Retry-After after 20 calls in an hour for the same account', async () => {
+    const token = await tokenOfAge(60);
+
+    for (let call = 0; call < 20; call += 1) {
+      expect((await refresh(token)).status).toBe(200);
+    }
+    const response = await refresh(token);
+
+    expect(response.status).toBe(429);
+    expect((await response.json()).error.code).toBe('RATE_LIMITED');
+    expect(Number(response.headers.get('retry-after'))).toBeGreaterThan(0);
+    expect(Number(response.headers.get('retry-after'))).toBeLessThanOrEqual(3600);
+  });
+
+  it('counts each account on its own', async () => {
+    const token = await tokenOfAge(60);
+    for (let call = 0; call < 20; call += 1) await refresh(token);
+    expect((await refresh(token)).status).toBe(429);
+
+    row = { ...row, id: 'user-2' }; // the guard reads the account from the database
+    expect((await refresh(token)).status).toBe(200);
+  });
+
+  it('does not count a call that the guard refuses', async () => {
+    for (let call = 0; call < 25; call += 1) expect((await refresh('garbage')).status).toBe(401);
+
+    expect((await refresh(await tokenOfAge(60))).status).toBe(200);
+  });
+
+  it('lets the account use the route again when the hour has passed', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-10T10:00:00Z'));
+    const token = await tokenOfAge(60);
+    for (let call = 0; call < 20; call += 1) await refresh(token);
+    expect((await refresh(token)).status).toBe(429);
+
+    vi.setSystemTime(new Date('2026-12-10T11:00:01Z'));
+
+    expect((await refresh(await tokenOfAge(60))).status).toBe(200);
   });
 });
