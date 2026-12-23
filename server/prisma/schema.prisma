@@ -106,6 +106,13 @@ model Service {
   @@map("services")
 }
 
+// The answer of the client to the estimated price of a booking (M35).
+enum EstimateStatus {
+  PENDING
+  CONFIRMED
+  REFUSED
+}
+
 enum BookingStatus {
   PENDING
   ACCEPTED
@@ -116,22 +123,32 @@ enum BookingStatus {
 }
 
 model Booking {
-  id          String        @id @default(cuid())
-  clientId    String
-  providerId  String
-  serviceId   String?
-  scheduledAt DateTime
-  address     String
-  description String        @db.Text
-  status      BookingStatus @default(PENDING)
-  acceptedAt  DateTime?
-  startedAt   DateTime?
-  completedAt DateTime?
+  id                        String          @id @default(cuid())
+  clientId                  String
+  providerId                String
+  serviceId                 String?
+  scheduledAt               DateTime
+  address                   String
+  description               String          @db.Text
+  status                    BookingStatus   @default(PENDING)
+  acceptedAt                DateTime?
+  startedAt                 DateTime?
+  completedAt               DateTime?
   // What the provider was paid, in millimes (1 DT = 1000 millimes), given when the job is completed (M22).
   // Null for a job that is not completed, and for the ones completed before this field existed.
-  finalPriceMillimes Int?
-  createdAt   DateTime      @default(now())
-  updatedAt   DateTime      @updatedAt
+  finalPriceMillimes        Int?
+  // Why the final price is more than 20 % above the estimate (M35): a short text of the provider, else null.
+  finalPriceReason          String?         @db.VarChar(200)
+  // The estimated price (M35): the provider gives it when they accept the booking, in millimes. `Max` is
+  // empty for one price and is the top of the range otherwise. The client then confirms it (the job can
+  // start) or refuses it (the booking is CANCELLED). All null for a booking accepted before M35.
+  estimatedPriceMinMillimes Int?
+  estimatedPriceMaxMillimes Int?
+  estimateStatus            EstimateStatus?
+  estimateNote              String?         @db.VarChar(200)
+  estimateDecidedAt         DateTime?
+  createdAt                 DateTime        @default(now())
+  updatedAt                 DateTime        @updatedAt
 
   client   User             @relation(fields: [clientId], references: [id], onDelete: Restrict)
   provider ProviderProfile  @relation(fields: [providerId], references: [id], onDelete: Restrict)

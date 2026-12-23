@@ -115,6 +115,22 @@ the provider profile. Deleting an account does **not** delete the user row (it i
 deletion code), so the cascade does not fire then: the code that deletes an account must delete the
 favourites of that user itself.
 
+## Estimated price of a booking
+
+A provider who accepts a booking gives an estimate (M35). It is kept on the booking, in millimes
+(1 DT = 1000 millimes):
+
+| Column                      | Meaning                                                                   |
+| --------------------------- | ------------------------------------------------------------------------- |
+| `estimatedPriceMinMillimes` | The price, or the bottom of the range                                     |
+| `estimatedPriceMaxMillimes` | The top of the range. Empty for one price                                 |
+| `estimateStatus`            | `PENDING` (the client has not answered), `CONFIRMED` or `REFUSED`         |
+| `estimateNote`              | A short note of the provider (200 characters at most)                     |
+| `estimateDecidedAt`         | When the client answered                                                  |
+| `finalPriceReason`          | Why the final price is more than 20 % above the estimate (200 characters) |
+
+All of them are empty for a booking accepted before M35. A refused estimate cancels the booking.
+
 ## Reset the database
 
 To delete everything and start again from the migrations (all data is lost):
