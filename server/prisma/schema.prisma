@@ -27,15 +27,18 @@ enum ProviderStatus {
 // An account that deletes itself is not removed: its personal data is erased and `deletedAt` is set
 // (see docs/database.md, "Deleting an account"). `phone` is null once it is erased.
 model User {
-  id           String    @id @default(cuid())
-  name         String
-  email        String    @unique
-  phone        String?
-  passwordHash String
-  role         Role
-  deletedAt    DateTime?
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
+  id              String    @id @default(cuid())
+  name            String
+  email           String    @unique
+  phone           String?
+  passwordHash    String
+  role            Role
+  deletedAt       DateTime?
+  // When the user accepted the terms of use and the privacy policy (docs/legal), at sign-up. null for the
+  // accounts that were created before the field existed (and for the accounts of the seed).
+  termsAcceptedAt DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
 
   providerProfile ProviderProfile?
   bookings        Booking[]

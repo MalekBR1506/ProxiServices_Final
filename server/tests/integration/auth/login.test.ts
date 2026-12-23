@@ -48,6 +48,7 @@ const newAccount = (role: 'CLIENT' | 'PROVIDER') => ({
   phone: '22123456',
   password: 'Secret1234',
   role,
+  acceptTerms: true,
 });
 
 beforeEach(resetDb);

@@ -76,6 +76,12 @@ Coordinates of the sample providers are random points within about 2 km of a del
 27 delegations of Greater Tunis (Tunis, Ariana, Ben Arous and Manouba) and their centre coordinates
 are in `server/prisma/data/delegations.ts`. The sample phone numbers are random and not real.
 
+## Terms accepted
+
+`users.termsAcceptedAt` is the date when the user accepted the terms of use and the privacy policy
+(`docs/legal`). Sign-up sets it (the body must hold `acceptTerms: true`). It is `NULL` for an account
+that was created before the field existed and for the accounts of the seed. The app does not show it.
+
 ## Deleting an account
 
 A user can delete their own account (task R17). The row of `users` is **not removed**: the personal data

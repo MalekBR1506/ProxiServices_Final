@@ -18,6 +18,7 @@ const clientBody = {
   phone: '22123456',
   password: 'Secret1234',
   role: 'CLIENT',
+  acceptTerms: true,
 };
 
 function register(body: unknown): Promise<Response> {

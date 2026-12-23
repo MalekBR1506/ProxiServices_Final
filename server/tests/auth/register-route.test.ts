@@ -26,6 +26,7 @@ const clientBody = {
   phone: '22123456',
   password: 'Test1234',
   role: 'CLIENT',
+  acceptTerms: true,
 };
 
 function register(body: unknown): Promise<Response> {
@@ -171,6 +172,7 @@ describe('POST /api/auth/register: success', () => {
       'passwordHash',
       'phone',
       'role',
+      'termsAcceptedAt',
     ]);
     expect(create.mock.calls[0][0].data.passwordHash).not.toBe('x');
   });
@@ -229,6 +231,7 @@ describe('POST /api/auth/register: 400 VALIDATION_ERROR', () => {
           phone: 'Required',
           password: 'Required',
           role: 'Required',
+          acceptTerms: 'Required',
         },
       },
     });
