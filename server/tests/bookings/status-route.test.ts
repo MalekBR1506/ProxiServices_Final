@@ -82,6 +82,13 @@ function booking(status: string, over: Partial<Row> = {}): Row {
     acceptedAt: null,
     startedAt: null,
     completedAt: null,
+    finalPriceMillimes: null,
+    finalPriceReason: null,
+    estimatedPriceMinMillimes: null,
+    estimatedPriceMaxMillimes: null,
+    estimateStatus: null,
+    estimateNote: null,
+    estimateDecidedAt: null,
     client: { id: 'client-1', name: 'Leila Karoui', phone: '+21620000001' },
     provider: {
       id: 'profile-1',
@@ -126,7 +133,15 @@ beforeEach(() => {
   });
   findFirst.mockReset().mockImplementation(async ({ where }) => {
     const row = db.bookings.find((candidate) => matches(candidate, where));
-    return row ? { status: row.status, scheduledAt: row.scheduledAt } : null;
+    return row
+      ? {
+          status: row.status,
+          scheduledAt: row.scheduledAt,
+          estimateStatus: row.estimateStatus ?? null,
+          estimatedPriceMinMillimes: row.estimatedPriceMinMillimes ?? null,
+          estimatedPriceMaxMillimes: row.estimatedPriceMaxMillimes ?? null,
+        }
+      : null;
   });
   updateMany.mockReset().mockImplementation(async ({ where, data }) => {
     db.beforeUpdate?.();
@@ -171,7 +186,11 @@ const as = async (userId: string, role: Role, status: unknown, id = 'booking-1')
   patch(
     await signToken({ userId, role }),
     id,
-    status === 'COMPLETED' ? { status, finalPriceMillimes: 45000 } : { status },
+    status === 'COMPLETED'
+      ? { status, finalPriceMillimes: 45000 }
+      : status === 'ACCEPTED'
+        ? { status, estimate: { minMillimes: 80000, maxMillimes: 100000 } }
+        : { status },
   );
 const asClient = (status: unknown) => as('client-1', 'CLIENT', status);
 const asProvider = (status: unknown) => as('provider-user-1', 'PROVIDER', status);
@@ -228,6 +247,16 @@ describe('PATCH /api/bookings/[id]/status: the allowed changes', () => {
         acceptedAt: NOW.toISOString(),
         startedAt: null,
         completedAt: null,
+        finalPriceMillimes: null,
+        finalPriceReason: null,
+        estimate: {
+          minMillimes: 80000,
+          maxMillimes: 100000,
+          status: 'PENDING',
+          note: null,
+          decidedAt: null,
+        },
+        cancelReason: null,
         client: { id: 'client-1', name: 'Leila Karoui', phone: '+21620000001' },
         provider: {
           id: 'profile-1',
@@ -248,7 +277,14 @@ describe('PATCH /api/bookings/[id]/status: the allowed changes', () => {
     expect(updateMany).toHaveBeenCalledTimes(1);
     expect(updateMany.mock.calls[0][0]).toEqual({
       where: { id: 'booking-1', status: 'PENDING' },
-      data: { status: 'ACCEPTED', acceptedAt: NOW },
+      data: {
+        status: 'ACCEPTED',
+        acceptedAt: NOW,
+        estimatedPriceMinMillimes: 80000,
+        estimatedPriceMaxMillimes: 100000,
+        estimateNote: null,
+        estimateStatus: 'PENDING',
+      },
     });
   });
 
@@ -266,12 +302,20 @@ describe('PATCH /api/bookings/[id]/status: the allowed changes', () => {
 
     const response = await patch(token, 'booking-1', {
       status: 'ACCEPTED',
+      estimate: { minMillimes: 80000 },
       clientId: 'client-2',
       address: 'elsewhere',
     });
 
     expect(response.status).toBe(200);
-    expect(updateMany.mock.calls[0][0].data).toEqual({ status: 'ACCEPTED', acceptedAt: NOW });
+    expect(updateMany.mock.calls[0][0].data).toEqual({
+      status: 'ACCEPTED',
+      acceptedAt: NOW,
+      estimatedPriceMinMillimes: 80000,
+      estimatedPriceMaxMillimes: null,
+      estimateNote: null,
+      estimateStatus: 'PENDING',
+    });
   });
 });
 
@@ -468,7 +512,7 @@ describe('PATCH /api/bookings/[id]/status: the notifications', () => {
       'PROVIDER',
       'client-1',
       'BOOKING_ACCEPTED',
-      'Sami Trabelsi a accepté votre demande.',
+      'Sami Trabelsi a accepté votre demande. Confirmez son estimation de prix.',
     ],
     [
       'PENDING',

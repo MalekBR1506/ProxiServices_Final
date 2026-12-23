@@ -759,6 +759,9 @@ Every booking route returns this object.
   "startedAt": null,
   "completedAt": null,
   "finalPriceMillimes": null,
+  "finalPriceReason": null,
+  "estimate": null,
+  "cancelReason": null,
   "client": {
     "id": "cm4us0001",
     "name": "Leila Karoui",
@@ -784,6 +787,11 @@ Every booking route returns this object.
 - `service` is `null` when the booking has no service. Prices are in Tunisian dinars, sent as strings
   so that no precision is lost, and can be `null`.
 - `review` is `null` or a [review object](#the-review-object).
+- `estimate` is `null` for a booking accepted before the estimated price existed. Otherwise it is
+  `{ minMillimes, maxMillimes, status, note, decidedAt }`: `maxMillimes` is `null` for one price, `status`
+  is `PENDING`, `CONFIRMED` or `REFUSED`, `decidedAt` is `null` until the client answers.
+- `finalPriceReason` is why the final price is more than 20 % above the estimate, else `null`.
+  `cancelReason` is `"ESTIMATE_REFUSED"` when the client refused the estimate, else `null`.
 - Phone numbers are visible only to the two parties of the booking. The `client.phone` is `null` when the client deleted their account (R17).
 
 - Phone numbers are visible only to the two parties of the booking. The client's phone number is
@@ -904,6 +912,8 @@ No request body. Success: `200` with `{ "booking": <booking object> }`.
 | -------------------- | ------- | ---------------- | -------------------------------------------------------------------------------------------------------------------------- |
 | `status`             | string  | yes              | `ACCEPTED`, `DECLINED`, `IN_PROGRESS`, `COMPLETED` or `CANCELLED`                                                          |
 | `finalPriceMillimes` | integer | with `COMPLETED` | What the provider was paid, in millimes (1 DT = 1000): a whole number from 1 to 100 000 000. Refused with any other status |
+| `finalPriceReason`   | string  | see below        | Up to 200 characters. Only with `COMPLETED`; needed when the price is more than 20 % above the estimate                    |
+| `estimate`           | object  | with `ACCEPTED`  | The estimated price (see below). Refused with any other status                                                             |
 
 ```json
 { "status": "ACCEPTED" }
@@ -921,19 +931,39 @@ No request body. Success: `200` with `{ "booking": <booking object> }`.
 { "status": "COMPLETED", "finalPriceMillimes": 45000 }
 ```
 
+**Estimated price (M35).** A provider who accepts a booking gives an estimate:
+
+```json
+{
+  "status": "ACCEPTED",
+  "estimate": { "minMillimes": 80000, "maxMillimes": 100000, "note": "Pièces en plus" }
+}
+```
+
+`minMillimes` (1 to 100 000 000) is the price, or the bottom of a range; `maxMillimes` is optional (the top of
+the range, at least `minMillimes`); `note` is optional, 200 characters at most. The booking is `ACCEPTED` and
+its `estimate.status` is `PENDING`: the client has to answer (see "Answer the estimated price"), and the job
+**can not start** (`409 ESTIMATE_NOT_CONFIRMED`) until they confirm. A booking accepted before the estimates
+existed has `estimate: null` and starts as before. `ACCEPTED` without `estimate` is `400` (`fields.estimate`).
+
+**Final price against the estimate.** If `finalPriceMillimes` is more than 20 % above `estimate.maxMillimes`
+(or above `minMillimes` when there is no top), `COMPLETED` also needs `finalPriceReason` (`400`,
+`fields.finalPriceReason`). Exactly 20 % above needs no reason. The reason is kept in `finalPriceReason` of the booking.
+
 Success: `200` with `{ "booking": <booking object> }`. Completing a job stores the price in
 `finalPriceMillimes` of the booking (it is `null` for every other booking, and for the jobs completed
 before this field existed). The price is checked **after** the role and the lifecycle: a client who sends
 `COMPLETED` gets `403`, and a booking that is not `IN_PROGRESS` gets `409`, whatever the price.
 
-| Error                    | When                                                                                                                                                                                                                  |
-| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 400 `VALIDATION_ERROR`   | `status` is missing or not in the list (`PENDING` is refused); `COMPLETED` without `finalPriceMillimes`, or a price that is not a whole number in range, or a price with another status (`fields.finalPriceMillimes`) |
-| 401 `UNAUTHENTICATED`    | Not logged in                                                                                                                                                                                                         |
-| 403 `FORBIDDEN`          | The role cannot request this status, for example a client sends `ACCEPTED`                                                                                                                                            |
-| 404 `NOT_FOUND`          | The booking does not exist or is not the caller's                                                                                                                                                                     |
-| 409 `INVALID_TRANSITION` | The current status does not allow this change                                                                                                                                                                         |
-| 409 `BOOKING_TOO_EARLY`  | `IN_PROGRESS` before the day of the booking                                                                                                                                                                           |
+| Error                        | When                                                                                                                                                                                                                  |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 400 `VALIDATION_ERROR`       | `status` is missing or not in the list (`PENDING` is refused); `COMPLETED` without `finalPriceMillimes`, or a price that is not a whole number in range, or a price with another status (`fields.finalPriceMillimes`) |
+| 401 `UNAUTHENTICATED`        | Not logged in                                                                                                                                                                                                         |
+| 403 `FORBIDDEN`              | The role cannot request this status, for example a client sends `ACCEPTED`                                                                                                                                            |
+| 404 `NOT_FOUND`              | The booking does not exist or is not the caller's                                                                                                                                                                     |
+| 409 `INVALID_TRANSITION`     | The current status does not allow this change                                                                                                                                                                         |
+| 409 `BOOKING_TOO_EARLY`      | `IN_PROGRESS` before the day of the booking                                                                                                                                                                           |
+| 409 `ESTIMATE_NOT_CONFIRMED` | `IN_PROGRESS` while the client has not confirmed the estimate                                                                                                                                                         |
 
 The 409 error of this route also says the status of the booking now (`from`) and the status that was
 asked for (`to`), so the app can tell the user why:
@@ -954,6 +984,29 @@ day the answer is `409` with the code `BOOKING_TOO_EARLY` and the booking does n
 
 A person who is not the client or the provider of the booking always gets `404`, never `409`, so the
 answer does not reveal that the booking exists.
+
+### Answer the estimated price
+
+`PATCH /api/bookings/{id}/estimate` (the booking's client)
+
+```json
+{ "decision": "CONFIRMED" }
+```
+
+`decision` is `CONFIRMED` or `REFUSED`. Success: `200` with `{ "booking": <booking object> }`.
+
+- `CONFIRMED`: `estimate.status` becomes `CONFIRMED` and `estimate.decidedAt` is set. The job can start.
+- `REFUSED`: the booking becomes `CANCELLED`, `estimate.status` is `REFUSED` and `cancelReason` is
+  `"ESTIMATE_REFUSED"`. The provider gets a `BOOKING_CANCELLED` notification whose `data.reason` is
+  `"ESTIMATE_REFUSED"`.
+
+| Error                      | When                                                                                  |
+| -------------------------- | ------------------------------------------------------------------------------------- |
+| 400 `VALIDATION_ERROR`     | `decision` is missing or is not `CONFIRMED` or `REFUSED`                              |
+| 401 `UNAUTHENTICATED`      | Not logged in                                                                         |
+| 403 `FORBIDDEN`            | Not a client                                                                          |
+| 404 `NOT_FOUND`            | The booking does not exist or is not the client's                                     |
+| 409 `ESTIMATE_NOT_PENDING` | The estimate was already answered, or there is none, or the booking is not `ACCEPTED` |
 
 ## Booking messages
 

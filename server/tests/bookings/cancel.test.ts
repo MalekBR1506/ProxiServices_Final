@@ -86,6 +86,13 @@ function booking(status: string, over: Partial<Row> = {}): Row {
     acceptedAt: status === 'PENDING' ? null : ACCEPTED_AT,
     startedAt: null,
     completedAt: null,
+    finalPriceMillimes: null,
+    finalPriceReason: null,
+    estimatedPriceMinMillimes: null,
+    estimatedPriceMaxMillimes: null,
+    estimateStatus: null,
+    estimateNote: null,
+    estimateDecidedAt: null,
     client: { id: 'client-1', name: 'Leila Karoui', phone: '+21620000001' },
     provider: {
       id: 'profile-1',
@@ -185,6 +192,8 @@ describe('a client cancels their booking', () => {
       acceptedAt: null,
       startedAt: null,
       completedAt: null,
+      finalPriceMillimes: null,
+      cancelReason: null,
     });
     expect(updateMany.mock.calls[0][0]).toEqual({
       where: { id: 'booking-1', status: 'PENDING' },
@@ -214,10 +223,14 @@ describe('a client cancels their booking', () => {
     expect(Object.keys((await response.json()).booking).sort()).toEqual([
       'acceptedAt',
       'address',
+      'cancelReason',
       'client',
       'completedAt',
       'createdAt',
       'description',
+      'estimate',
+      'finalPriceMillimes',
+      'finalPriceReason',
       'id',
       'provider',
       'review',

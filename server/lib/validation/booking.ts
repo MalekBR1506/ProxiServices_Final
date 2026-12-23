@@ -97,6 +97,46 @@ export const FINAL_PRICE_MIN = 1;
 // 100 000 DT: a typing mistake (an extra zero) is refused, a real job is never that high.
 export const FINAL_PRICE_MAX = 100_000_000;
 
+// The estimated price the provider gives when they accept (M35), in millimes, with the same limits as
+// the final price. `maxMillimes` is the top of a range; without it the estimate is one price.
+export const ESTIMATE_NOTE_MAX = 200;
+export const FINAL_PRICE_REASON_MAX = 200;
+// A final price more than 20 % above the top of the estimate needs a reason of the provider.
+export const ESTIMATE_OVERRUN_PERCENT = 20;
+
+const millimes = () =>
+  z
+    .number({ error: 'Must be a number of millimes' })
+    .int('Must be a whole number of millimes')
+    .min(FINAL_PRICE_MIN, `Must be at least ${FINAL_PRICE_MIN}`)
+    .max(FINAL_PRICE_MAX, `Must be at most ${FINAL_PRICE_MAX}`);
+
+// A short text: trimmed, and an empty one counts as no text.
+const shortText = (max: number) =>
+  z
+    .string({ error: 'Must be a string' })
+    .trim()
+    .max(max, `Must be at most ${max} characters`)
+    .transform((value) => (value === '' ? undefined : value))
+    .optional();
+
+export const estimateSchema = z
+  .strictObject({
+    minMillimes: millimes(),
+    maxMillimes: millimes().optional(),
+    note: shortText(ESTIMATE_NOTE_MAX),
+  })
+  .refine(
+    (estimate) =>
+      estimate.maxMillimes === undefined || estimate.maxMillimes >= estimate.minMillimes,
+    {
+      path: ['maxMillimes'],
+      error: 'Must be at least the minimum',
+    },
+  );
+
+export type EstimateInput = z.infer<typeof estimateSchema>;
+
 export const updateBookingStatusSchema = z
   .object({
     status: z.enum(REQUESTABLE_STATUSES, {
@@ -108,14 +148,29 @@ export const updateBookingStatusSchema = z
     // What the provider was paid, in millimes (1 DT = 1000 millimes): a whole number, given with COMPLETED.
     // That it is required for COMPLETED is checked after the role and the lifecycle (lib/booking/status.ts),
     // so a client who asks for COMPLETED still gets the 403 and not a 400.
-    finalPriceMillimes: z
-      .number({ error: 'Must be a number of millimes' })
-      .int('Must be a whole number of millimes')
-      .min(FINAL_PRICE_MIN, `Must be at least ${FINAL_PRICE_MIN}`)
-      .max(FINAL_PRICE_MAX, `Must be at most ${FINAL_PRICE_MAX}`)
-      .optional(),
+    finalPriceMillimes: millimes().optional(),
+    // Why the final price is far above the estimate; needed only in that case (lib/booking/status.ts).
+    finalPriceReason: shortText(FINAL_PRICE_REASON_MAX),
+    // The estimated price, given with ACCEPTED. That it is required is checked after the role and the
+    // lifecycle (lib/booking/status.ts), like the final price.
+    estimate: estimateSchema.optional(),
   })
   .refine((body) => body.finalPriceMillimes === undefined || body.status === 'COMPLETED', {
     path: ['finalPriceMillimes'],
     error: 'Only when the status is COMPLETED',
+  })
+  .refine((body) => body.finalPriceReason === undefined || body.status === 'COMPLETED', {
+    path: ['finalPriceReason'],
+    error: 'Only when the status is COMPLETED',
+  })
+  .refine((body) => body.estimate === undefined || body.status === 'ACCEPTED', {
+    path: ['estimate'],
+    error: 'Only when the status is ACCEPTED',
   });
+
+// PATCH /api/bookings/{id}/estimate: the client confirms or refuses the estimated price (M35).
+export const decideEstimateSchema = z.strictObject({
+  decision: z.enum(['CONFIRMED', 'REFUSED'], { error: 'Must be CONFIRMED or REFUSED' }),
+});
+
+export type EstimateDecision = z.infer<typeof decideEstimateSchema>['decision'];

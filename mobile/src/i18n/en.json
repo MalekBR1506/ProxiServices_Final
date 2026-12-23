@@ -191,6 +191,65 @@
       "invalid": "Invalid price. Write a number, for example 85,500.",
       "zero": "The price must be more than 0.",
       "tooBig": "The price cannot be more than 100 000 DT."
-    }
+    },
+    "estimateLine": "Estimate: {{range}}",
+    "reasonLabel": "Reason for the difference",
+    "reasonPlaceholder": "e.g. A part had to be replaced",
+    "reasonHint": "The final price is more than 20 % above the estimate. Tell the client why.",
+    "reasonError": "Write a short reason for the client."
+  },
+  "estimate": {
+    "sheet": {
+      "title": "Price estimate",
+      "close": "Close",
+      "intro": "Give the client an estimated price before you start. They have to confirm it.",
+      "mode": "Type of estimate",
+      "single": "One price",
+      "range": "Range",
+      "singleLabel": "Estimated price (DT)",
+      "minLabel": "Lowest price (DT)",
+      "maxLabel": "Highest price (DT)",
+      "placeholder": "e.g. 85,500",
+      "hint": "Amount in dinars, up to 3 decimals",
+      "noteLabel": "Note for the client (optional)",
+      "notePlaceholder": "e.g. Parts extra",
+      "noteCount": "{{count}} / {{max}} characters",
+      "confirm": "Accept with this estimate",
+      "cancel": "Cancel",
+      "errors": {
+        "empty": "Enter a price in dinars.",
+        "invalid": "Invalid price. Write a number, for example 85,500.",
+        "zero": "The price must be more than 0.",
+        "tooBig": "The price can not be more than 100,000 DT.",
+        "rangeOrder": "The highest price must be the same as or more than the lowest."
+      }
+    },
+    "card": {
+      "title": "Price estimate",
+      "pending": "{{name}} suggests this estimate. Confirm it so the job can start.",
+      "pendingProvider": "Waiting for the client’s answer.",
+      "confirmed": "Estimate confirmed",
+      "confirmedProvider": "The client confirmed the estimate.",
+      "refused": "Estimate refused",
+      "refusedProvider": "The client refused the estimate. The booking is cancelled.",
+      "note": "Note from the provider",
+      "confirm": "Confirm the estimate",
+      "refuse": "Refuse",
+      "failed": "Your answer was not saved. Try again.",
+      "refuseSheet": {
+        "title": "Refuse the estimate?",
+        "message": "The booking will be cancelled and the provider will be told.",
+        "confirm": "Refuse and cancel",
+        "cancel": "Keep the estimate",
+        "close": "Close"
+      },
+      "startWaits": "You can start once the client has confirmed the estimate."
+    },
+    "compare": {
+      "estimate": "Estimate",
+      "final": "Final price",
+      "reason": "Reason for the difference"
+    },
+    "cancelled": "Cancelled: estimate refused"
   }
 }
