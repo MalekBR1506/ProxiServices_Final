@@ -33,19 +33,25 @@ enum VerificationPurpose {
 // An account that deletes itself is not removed: its personal data is erased and `deletedAt` is set
 // (see docs/database.md, "Deleting an account"). `phone` is null once it is erased.
 model User {
-  id                String    @id @default(cuid())
-  name              String
-  email             String    @unique
-  phone             String?
-  passwordHash      String
-  role              Role
+  id                    String    @id @default(cuid())
+  name                  String
+  email                 String    @unique
+  phone                 String?
+  passwordHash          String
+  role                  Role
   // When the user proved that the email is theirs (with a code). Null: not verified yet.
-  emailVerifiedAt   DateTime?
+  emailVerifiedAt       DateTime?
   // When the password was last changed or reset. A login token issued before this date is refused.
-  passwordChangedAt DateTime?
-  deletedAt         DateTime?
-  createdAt         DateTime  @default(now())
-  updatedAt         DateTime  @updatedAt
+  passwordChangedAt     DateTime?
+  // The language of the app of this user (fr, ar or en): the emails the server sends them are written in it
+  // (lib/notify). The app tells it (PATCH /api/me/language); French until then.
+  language              String    @default("fr") @db.VarChar(2)
+  // A provider gets an email for each new booking request (lib/notify/new-request-email.ts). They can
+  // turn it off in the notification settings. On by default.
+  notifyNewRequestEmail Boolean   @default(true)
+  deletedAt             DateTime?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
 
   providerProfile   ProviderProfile?
   bookings          Booking[]
