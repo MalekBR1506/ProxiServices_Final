@@ -150,7 +150,7 @@ What it says:
 - **The server saturates at about 40 calls per second** on this laptop: from 50 to 100 users the calls per
   second stay flat (38.7, then 40.2) and the waiting time doubles. More users only make the queue longer.
 - **The chatbot is the slowest route** (4.5 s at 100 users, with the keyword fallback): it writes the
-  conversation and the messages, searches providers and writes the rate limit rows, about 8 queries.
+  conversation and the messages, searches providers and writes the rate limit rows: several queries for each message.
 - **At 10 users everything answers in under half a second** (p99 480 ms): x1 is comfortable.
 - **Not measured:** x100 (1,000 users), a real host, the real AI providers, and the photos.
 
