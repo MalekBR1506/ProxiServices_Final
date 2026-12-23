@@ -24,12 +24,14 @@ describe('the enums of the schema', () => {
     expect(Object.values(ProviderStatus)).toEqual(['PENDING', 'APPROVED', 'SUSPENDED']);
   });
 
-  it('AdminActionType has the four actions of the admin log', () => {
+  it('AdminActionType has the six actions of the admin log', () => {
     expect(Object.values(AdminActionType)).toEqual([
       'PROVIDER_APPROVED',
       'PROVIDER_SUSPENDED',
       'REPORT_STATUS_CHANGED',
       'CHAT_FLAG_REVIEWED',
+      'TRADE_REQUEST_ACCEPTED',
+      'TRADE_REQUEST_REFUSED',
     ]);
   });
 
@@ -37,8 +39,13 @@ describe('the enums of the schema', () => {
     expect(Object.values(TradeRequestStatus)).toEqual(['PENDING', 'ACCEPTED', 'REFUSED']);
   });
 
-  it('AdminTargetType has the three things an admin can act on', () => {
-    expect(Object.values(AdminTargetType)).toEqual(['PROVIDER', 'REPORT', 'CHAT_MESSAGE']);
+  it('AdminTargetType has the four things an admin can act on', () => {
+    expect(Object.values(AdminTargetType)).toEqual([
+      'PROVIDER',
+      'REPORT',
+      'CHAT_MESSAGE',
+      'TRADE_REQUEST',
+    ]);
   });
 });
 
@@ -170,6 +177,82 @@ describe('the migration add_admin_action_log', () => {
   });
 });
 
+describe('the migration of the reports (I18)', () => {
+  const folder = readdirSync(new URL('../../prisma/migrations/', import.meta.url)).find((name) =>
+    name.endsWith('_add_reports'),
+  );
+  const sql = folder
+    ? readFileSync(
+        new URL(`../../prisma/migrations/${folder}/migration.sql`, import.meta.url),
+        'utf8',
+      )
+    : '';
+  const schema = readFileSync(new URL('../../prisma/schema.prisma', import.meta.url), 'utf8');
+
+  it('exists', () => {
+    expect(folder).toBeDefined();
+  });
+
+  it('creates the table reports with the reason and the status as enums', () => {
+    expect(sql).toMatch(/CREATE TABLE `reports`/);
+    for (const column of [
+      'id',
+      'reporterId',
+      'bookingId',
+      'reason',
+      'description',
+      'status',
+      'adminNote',
+      'resolvedAt',
+      'createdAt',
+      'updatedAt',
+    ]) {
+      expect(sql, column).toContain('`' + column + '`');
+    }
+    expect(sql).toMatch(/`adminNote` TEXT NULL/);
+    expect(sql).toMatch(/`resolvedAt` DATETIME\(3\) NULL/);
+    expect(sql).toMatch(
+      /`reason` ENUM\('NO_SHOW', 'QUALITY', 'PRICE', 'BEHAVIOUR', 'OTHER'\) NOT NULL/,
+    );
+    expect(sql).toMatch(
+      /`status` ENUM\('OPEN', 'IN_REVIEW', 'RESOLVED', 'REJECTED'\) NOT NULL DEFAULT 'OPEN'/,
+    );
+    expect(sql).toMatch(/`description` TEXT NOT NULL/);
+  });
+
+  // One OPEN report per person and booking is checked by the route, so a closed one can be followed
+  // by a new one: the index is not unique.
+  it('indexes the reporter and the booking without a unique rule', () => {
+    expect(sql).toMatch(/INDEX `reports_reporterId_bookingId_idx`\(`reporterId`, `bookingId`\)/);
+    expect(sql).not.toContain('UNIQUE INDEX');
+  });
+
+  it('keeps the author and the booking: both foreign keys are RESTRICT', () => {
+    expect(sql).toMatch(
+      /FOREIGN KEY \(`reporterId`\) REFERENCES `users`\(`id`\) ON DELETE RESTRICT/,
+    );
+    expect(sql).toMatch(
+      /FOREIGN KEY \(`bookingId`\) REFERENCES `bookings`\(`id`\) ON DELETE RESTRICT/,
+    );
+    expect(schema).toMatch(/reporter\s+User\s+@relation\(.*onDelete: Restrict\)/);
+    expect(schema).toMatch(/booking\s+Booking\s+@relation\(.*onDelete: Restrict\)/);
+  });
+
+  it('only adds: the new table and its two foreign keys, no change to existing data or tables', () => {
+    const statements = sql
+      .replace(/^--.*$/gm, '')
+      .split(';')
+      .map((statement) => statement.trim())
+      .filter((statement) => statement !== '');
+
+    expect(statements).toHaveLength(3);
+    expect(statements[0]).toMatch(/^CREATE TABLE `reports`/);
+    expect(statements[1]).toMatch(/^ALTER TABLE `reports` ADD CONSTRAINT/);
+    expect(statements[2]).toMatch(/^ALTER TABLE `reports` ADD CONSTRAINT/);
+    expect(sql).not.toMatch(/\b(INSERT|TRUNCATE|DROP|RENAME)\b|^UPDATE |^DELETE /im);
+  });
+});
+
 describe('the seed', () => {
   const seed = readFileSync(new URL('../../prisma/seed.ts', import.meta.url), 'utf8');
 
@@ -188,6 +271,30 @@ describe('the seed', () => {
     expect(block.match(/role: Role\.ADMIN/g)).toHaveLength(2); // in the update and in the create
     expect(block).toContain('passwordHash,'); // the same demo hash as the other accounts
     expect(block).not.toContain('providerProfile');
+  });
+});
+
+describe('the migration booking_messages', () => {
+  const folder = readdirSync(new URL('../../prisma/migrations/', import.meta.url)).find((name) =>
+    name.endsWith('_booking_messages'),
+  );
+  const sql = readFileSync(
+    new URL(`../../prisma/migrations/${folder}/migration.sql`, import.meta.url),
+    'utf8',
+  );
+
+  it('creates the table with an index on the booking', () => {
+    expect(sql).toContain('CREATE TABLE `booking_messages`');
+    expect(sql).toContain('INDEX `booking_messages_bookingId_idx`(`bookingId`)');
+  });
+
+  it('keeps the text long and the message unread at first', () => {
+    expect(sql).toContain('`text` TEXT NOT NULL');
+    expect(sql).toContain('`readAt` DATETIME(3) NULL');
+  });
+
+  it('only adds a table', () => {
+    expect(sql).not.toMatch(/DROP|MODIFY|CHANGE/);
   });
 });
 

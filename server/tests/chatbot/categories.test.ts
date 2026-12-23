@@ -207,3 +207,54 @@ describe('matchCategories: how words are matched', () => {
     expect(findCategory('')).toBeNull();
   });
 });
+
+describe('matchCategories: the trades of the trade requests', () => {
+  it.each([
+    ['Je cherche un jardinier pour la pelouse', 'gardening'],
+    ['I need a gardener', 'gardening'],
+    ['Il faut un macon pour un mur en briques', 'masonry'],
+    ['Pose de carrelage dans la cuisine', 'tiling'],
+    ['My radiator does not heat', 'heating'],
+    ['Mon chauffage ne marche plus', 'heating'],
+    ['Réparation de portail et soudure', 'ironwork'],
+    ['Changer ma fenetre aluminium', 'aluminium-joinery'],
+    ['Je veux un demenagement samedi', 'moving'],
+    ['Installer une parabole', 'satellite-tv'],
+    ['أحتاج بستاني للحديقة', 'gardening'],
+    ['تبليط الحمام', 'tiling'],
+  ])('%s → %s', (message, expected) => {
+    expect(findCategory(message)).toBe(expected);
+  });
+
+  it.each([
+    ['jnina', 'gardening'],
+    ['n7eb jardin w gazon', 'gardening'],
+    ['n7eb banney', 'masonry'],
+    ['n7eb maçon', 'masonry'],
+    ['carro fl koujina', 'tiling'],
+    ['blat fl hammem', 'tiling'],
+    ['sakhan ma yskhounch', 'heating'],
+    ['n7eb 7added', 'ironwork'],
+    ['fenetre aluminium', 'aluminium-joinery'],
+    ['tan9il el 3afech demenagement', 'moving'],
+    ['n7eb parabole w recepteur', 'satellite-tv'],
+    ['عندي جنينة', 'gardening'],
+    ['نحب بنّاي', 'masonry'],
+    ['كارو في الكوجينة', 'tiling'],
+    ['شوفاج', 'heating'],
+    ['نحب حدّاد', 'ironwork'],
+    ['ألومينيوم', 'aluminium-joinery'],
+    ['تنقيل', 'moving'],
+    ['ريسيفور', 'satellite-tv'],
+  ])('derja word validated by Malek: %s → %s', (message, expected) => {
+    expect(findCategory(message)).toBe(expected);
+  });
+
+  it('does not use "alu" as a keyword', () => {
+    expect(findCategory('alu')).toBeNull();
+  });
+
+  it('leaves the water heater to plumbing, as before', () => {
+    expect(findCategory('Mon chauffe eau fuit')).toBe('plumbing');
+  });
+});
