@@ -7,6 +7,8 @@ export type { ButtonProps, ButtonSize, ButtonVariant } from './Button';
 export { Card } from './Card';
 export type { CardProps, CardSize } from './Card';
 export { Chip } from './Chip';
+export { DetailFooter } from './DetailFooter';
+export type { DetailFooterProps } from './DetailFooter';
 export { ListRow } from './ListRow';
 export type { ListRowProps } from './ListRow';
 export { PressableCard } from './PressableCard';

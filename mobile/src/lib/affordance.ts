@@ -9,6 +9,9 @@ export function chevronName(isRtl: boolean): 'chevron-right' | 'chevron-left' {
   return isRtl ? 'chevron-left' : 'chevron-right';
 }
 
+// The words of the footer line of a card that has buttons of its own (components/ui/DetailFooter).
+export const DETAIL_FOOTER_LABEL = 'Voir le détail';
+
 // The smallest height of something that can be tapped.
 export const TAPPABLE_MIN_HEIGHT = minTouchTarget;
 

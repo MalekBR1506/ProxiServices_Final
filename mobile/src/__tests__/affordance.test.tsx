@@ -1,8 +1,10 @@
 import type { ReactElement } from 'react';
 
+import { DetailFooter } from '@/components/ui/DetailFooter';
 import { PressableCard } from '@/components/ui/PressableCard';
 import {
   chevronName,
+  DETAIL_FOOTER_LABEL,
   rowLabel,
   TAPPABLE_MIN_HEIGHT,
   tappableAccessibility,
@@ -12,8 +14,10 @@ jest.mock('@/components/ui/Card', () => ({ Card: 'Card' }));
 jest.mock('@/lib/theme', () => ({
   minTouchTarget: 48,
   useTheme: () => ({
-    colors: { textMuted: '#666' },
+    colors: { textMuted: '#666', line: '#ccc', accentText: '#9C4524', surfaceAlt: '#eee' },
+    typography: { bodyStrong: {} },
     spacing: { md: 12 },
+    radius: { thumbnail: 12 },
   }),
 }));
 
@@ -94,5 +98,51 @@ describe('PressableCard', () => {
 
     expect(withChevron.filter(Boolean)).toHaveLength(2);
     expect(without.filter(Boolean)).toHaveLength(1);
+  });
+});
+
+describe('DetailFooter', () => {
+  type FooterChild = ReactElement<{
+    accessibilityRole?: string;
+    accessibilityLabel?: string;
+    onPress?: () => void;
+    style?: unknown;
+    children?: unknown;
+  }>;
+
+  const render = () => {
+    const onPress = jest.fn();
+    const footer = DetailFooter({
+      onPress,
+      accessibilityLabel: 'Voir le détail de la réservation de Amine',
+    }) as ReactElement<{ children: FooterChild[] }>;
+    const [hairline, button] = footer.props.children;
+    return { onPress, hairline, button };
+  };
+
+  it('says "Voir le détail" by default, in French', () => {
+    expect(DETAIL_FOOTER_LABEL).toBe('Voir le détail');
+  });
+
+  it('is one button that opens the detail, with the label of what it opens', () => {
+    const { button, onPress } = render();
+
+    button.props.onPress?.();
+
+    expect(onPress).toHaveBeenCalledTimes(1);
+    expect(button.props.accessibilityRole).toBe('button');
+    expect(button.props.accessibilityLabel).toBe('Voir le détail de la réservation de Amine');
+  });
+
+  it('puts a hairline above the button that a screen reader skips', () => {
+    const { hairline } = render();
+
+    expect(hairline.props).toMatchObject({ importantForAccessibility: 'no' });
+  });
+
+  it('refuses a blank label', () => {
+    expect(() => DetailFooter({ onPress: jest.fn(), accessibilityLabel: ' ' })).toThrow(
+      /accessibilityLabel/,
+    );
   });
 });

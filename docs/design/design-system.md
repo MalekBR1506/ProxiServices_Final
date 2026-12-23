@@ -167,6 +167,8 @@ Anything that opens something looks tappable (components `PressableCard` and `Li
 
 A card or row that does nothing has no chevron and no pressed state.
 
+A card that already has buttons of its own (a booking with Annuler, a request with Accepter and Refuser) never holds a button inside a button. Its content is not tappable; a footer line `DetailFooter` ("Voir le détail ›", `accentText`, separated by a hairline) is the only part that opens the detail.
+
 ## 8. Accessibility
 
 - **Touch targets:** at least 48 × 48 (project minimum 44 pt). Use `hitSlop` for small icons.
