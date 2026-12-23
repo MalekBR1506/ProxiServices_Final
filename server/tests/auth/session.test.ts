@@ -1,7 +1,7 @@
 import { SignJWT } from 'jose';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { signToken, verifyToken } from '../../lib/auth/session';
+import { readToken, signToken, verifyToken } from '../../lib/auth/session';
 
 // Fake secrets for the tests only (at least 32 characters). The CI workflow does not define JWT_SECRET.
 const SECRET = 'test-secret-for-session-tests-0123456789abcdef';
@@ -51,6 +51,55 @@ describe('signToken and verifyToken', () => {
     expect(payload.sub).toBe('user-123');
     expect(payload.role).toBe('CLIENT');
     expect(payload.exp - payload.iat).toBe(30 * 24 * 60 * 60);
+  });
+});
+
+describe('readToken: what a token says, and when it was issued', () => {
+  it('gives the user, the role and the issue date in whole seconds', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-09T10:00:00.750Z'));
+
+    const info = await readToken(await signToken(session));
+
+    expect(info).toEqual({
+      userId: 'user-123',
+      role: 'CLIENT',
+      issuedAt: Math.floor(Date.parse('2026-12-09T10:00:00.000Z') / 1000),
+    });
+    vi.useRealTimers();
+  });
+
+  it('gives null as the issue date for a signed token that has none', async () => {
+    const noIat = await new SignJWT({ role: 'CLIENT' })
+      .setProtectedHeader({ alg: 'HS256' })
+      .setSubject('user-123')
+      .setExpirationTime('7d')
+      .sign(encode(SECRET));
+
+    expect(await readToken(noIat)).toEqual({ ...session, issuedAt: null });
+  });
+
+  it('gives null for a bad token, like verifyToken', async () => {
+    expect(await readToken('garbage')).toBeNull();
+    expect(await readToken('a.b.c')).toBeNull();
+    const other = await new SignJWT({ role: 'CLIENT' })
+      .setProtectedHeader({ alg: 'HS256' })
+      .setSubject('user-123')
+      .setIssuedAt()
+      .setExpirationTime('7d')
+      .sign(encode(OTHER_SECRET));
+    expect(await readToken(other)).toBeNull();
+  });
+
+  it('verifyToken keeps its answer: the user and the role, without the date', async () => {
+    expect(await verifyToken(await signToken(session))).toEqual(session);
+  });
+
+  it('rejects when JWT_SECRET is missing, like verifyToken', async () => {
+    const token = await signToken(session);
+    vi.stubEnv('JWT_SECRET', '');
+
+    await expect(readToken(token)).rejects.toThrow(/JWT_SECRET is not set/);
   });
 });
 
