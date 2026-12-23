@@ -141,7 +141,7 @@ does not fire and the `TradeRequest` rows of a deleted provider stay in the tabl
 ## Unmet needs
 
 An unmet need is something a client looked for and the app could not give (M31). It is the table
-`unmet_needs` (migration `20261223100000_add_unmet_needs`, model `UnmetNeed`, enum `UnmetNeedStatus`):
+`unmet_needs` (migration `20261223100100_add_unmet_needs`, model `UnmetNeed`, enum `UnmetNeedStatus`):
 
 | Field         | Meaning                                                                                                                                    |
 | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
