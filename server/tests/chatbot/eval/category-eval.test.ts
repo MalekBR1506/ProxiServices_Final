@@ -13,12 +13,12 @@ const GROUPS: EvalGroup[] = ['fr', 'en', 'ar', 'derjaAr', 'derjaLatin', 'mixed',
 
 // Minimum share of right answers, per way of writing. Raise them when the keywords improve.
 const MINIMUM: Record<EvalGroup, number> = {
-  fr: 0.9,
-  en: 0.75,
-  ar: 0.9,
-  derjaAr: 0.75,
-  derjaLatin: 0.8,
-  mixed: 0.7,
+  fr: 0.95,
+  en: 0.95,
+  ar: 0.95,
+  derjaAr: 0.9,
+  derjaLatin: 0.9,
+  mixed: 0.9,
   noTrade: 1,
 };
 
