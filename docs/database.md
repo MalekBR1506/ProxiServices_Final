@@ -115,6 +115,12 @@ the provider profile. Deleting an account does **not** delete the user row (it i
 deletion code), so the cascade does not fire then: the code that deletes an account must delete the
 favourites of that user itself.
 
+## Language and the new-request email
+
+`users.language` (`fr`, `ar` or `en`, default `fr`) is the language of the emails the server sends to the
+user. `users.notifyNewRequestEmail` (default `true`) is the switch of the email a provider gets for each new
+booking request; it is kept with the other notification switches.
+
 ## Reset the database
 
 To delete everything and start again from the migrations (all data is lost):

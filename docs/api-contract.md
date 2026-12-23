@@ -1617,6 +1617,23 @@ only one favourite.
 "favourite": false }`. It is **idempotent**: removing a provider that is not a favourite, or that does not
 exist any more, is still `200`. A client can only remove their own favourites.
 
+## Emails of the server
+
+### The language of the user
+
+`PATCH /api/me/language`, any logged-in user. Body: `{ "language": "fr" | "ar" | "en" }` (nothing else).
+Success: `200` with `{ "language": "fr" }`. The server writes the emails it sends to this user in that
+language (French until the app has told it). Errors: `400 VALIDATION_ERROR`, `401 UNAUTHORIZED`.
+
+### Email for a new request
+
+When a client's booking request is saved, the server emails the provider (in the background, after the
+answer: a failed email is logged and never blocks the booking). It says the trade, the day and the time,
+the area (delegation and governorate found in the address, never the address itself), the **first name** of
+the client and a link (`proxiservice://booking/<id>`, or `APP_LINK_BASE`) that opens the request. An urgent
+request has "URGENT" at the start of the subject. The provider can turn these emails off with the setting
+`newRequestEmail` (on by default).
+
 ## Database fields
 
 **Status: agreed with Rania (schema owner) on 2026-12-01.**

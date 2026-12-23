@@ -146,7 +146,7 @@ export async function emailNewRequest(
           select: {
             categories: { select: { nameFr: true, nameAr: true, nameEn: true }, take: 1 },
             user: {
-              select: { name: true, email: true, language: true },
+              select: { name: true, email: true, language: true, notifyNewRequestEmail: true },
             },
           },
         },
@@ -154,6 +154,8 @@ export async function emailNewRequest(
     });
     if (!booking) return 'skipped';
     const user = booking.provider.user;
+    // The provider turned these emails off in the notification settings.
+    if (!user.notifyNewRequestEmail) return 'off';
 
     const language = toMailLanguage(user.language);
     const category = booking.service?.category ?? booking.provider.categories[0];
