@@ -209,5 +209,77 @@
     "emptyTitle": "Pas encore de photo",
     "emptyText": "Ajoutez des photos avant / après en terminant un travail.",
     "emptyAction": "Voir mes demandes"
+  },
+  "portfolio": {
+    "profileTitle": "Réalisations",
+    "profileLoading": "Chargement des réalisations",
+    "errorTitle": "Réalisations indisponibles",
+    "stats": {
+      "posts": "Réalisations",
+      "likes": "J'aime",
+      "rating": "Note"
+    },
+    "emptyTitle": "Aucune réalisation pour l'instant",
+    "emptyOwn": "Montrez vos plus beaux chantiers : ajoutez vos premières photos.",
+    "emptyOther": "Cet artisan n'a pas encore publié de réalisation.",
+    "emptyAction": "Publier une réalisation",
+    "photoOf": "Réalisation {{n}} sur {{total}}",
+    "tile": "Ouvrir la réalisation {{n}}, {{likes}} j'aime",
+    "post": {
+      "title": "Réalisation",
+      "loading": "Chargement de la réalisation",
+      "errorTitle": "Réalisation introuvable",
+      "like": "J'aime",
+      "unlike": "Retirer mon j'aime",
+      "likesLabel": "{{n}} j'aime",
+      "commentsTitle": "Commentaires ({{n}})",
+      "noComments": "Soyez le premier à commenter.",
+      "commentsError": "Les commentaires n'ont pas pu être chargés.",
+      "delete": "Supprimer cette réalisation",
+      "deleteTitle": "Supprimer cette réalisation ?",
+      "deleteText": "Les photos, les j'aime et les commentaires seront supprimés.",
+      "deleted": "Réalisation supprimée.",
+      "deleteFailed": "La suppression a échoué. Réessayez.",
+      "linkedJob": "Lié à un travail terminé"
+    },
+    "comment": {
+      "placeholder": "Ajouter un commentaire…",
+      "label": "Votre commentaire",
+      "send": "Publier",
+      "remove": "Supprimer ce commentaire",
+      "hide": "Masquer ce commentaire",
+      "removed": "Commentaire supprimé.",
+      "failed": "Le commentaire n'a pas pu être publié. Réessayez.",
+      "tooMany": "Trop de commentaires, réessayez dans une minute.",
+      "tooLong": "{{n}} caractères au maximum.",
+      "masked": "Les numéros et les e-mails sont masqués."
+    },
+    "new": {
+      "title": "Nouvelle réalisation",
+      "photos": "Photos ({{n}} sur {{max}})",
+      "addPhotos": "Ajouter des photos",
+      "removePhoto": "Retirer la photo {{n}}",
+      "cover": "Couverture",
+      "text": "Décrivez le travail",
+      "textHint": "{{n}} caractères sur {{max}}",
+      "job": "Travail terminé (facultatif)",
+      "jobNone": "Aucun",
+      "publish": "Publier",
+      "published": "Réalisation publiée.",
+      "needPhoto": "Ajoutez au moins une photo.",
+      "needText": "Écrivez une courte description.",
+      "failed": "La publication a échoué. Réessayez.",
+      "denied": "Autorisez l'accès à vos photos dans les réglages du téléphone.",
+      "tooMany": "6 photos au maximum.",
+      "back": "Retour"
+    },
+    "share": {
+      "post": "Partager",
+      "profile": "Partager le profil",
+      "postMessage": "Regardez cette réalisation de {{name}} sur {{app}} : {{text}}",
+      "profileMessage": "Découvrez les réalisations de {{name}} sur {{app}}.",
+      "failed": "Le partage n'a pas pu s'ouvrir."
+    },
+    "seeAll": "Voir ses réalisations"
   }
 }
