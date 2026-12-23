@@ -1,4 +1,4 @@
-import type { BookingStatus, Prisma } from '@/app/generated/prisma/client';
+import type { BookingStatus, EstimateStatus, Prisma } from '@/app/generated/prisma/client';
 import { reviewSelect, serializeReview, type ReviewObject } from '@/lib/review/serialize';
 
 // The booking object of docs/api-contract.md ("The booking object"), shared by the booking routes.
@@ -17,6 +17,12 @@ export const bookingSelect = {
   startedAt: true,
   completedAt: true,
   finalPriceMillimes: true,
+  finalPriceReason: true,
+  estimatedPriceMinMillimes: true,
+  estimatedPriceMaxMillimes: true,
+  estimateStatus: true,
+  estimateNote: true,
+  estimateDecidedAt: true,
   client: { select: { id: true, name: true, phone: true } },
   provider: {
     select: {
@@ -48,6 +54,12 @@ export const bookingWithPartiesSelect = {
   startedAt: true,
   completedAt: true,
   finalPriceMillimes: true,
+  finalPriceReason: true,
+  estimatedPriceMinMillimes: true,
+  estimatedPriceMaxMillimes: true,
+  estimateStatus: true,
+  estimateNote: true,
+  estimateDecidedAt: true,
   clientId: true,
   client: { select: { id: true, name: true, phone: true } },
   provider: {
@@ -77,6 +89,19 @@ export type BookingObject = {
   completedAt: string | null;
   // What the provider was paid, in millimes (1 DT = 1000): set when the job is completed, else null.
   finalPriceMillimes: number | null;
+  // Why the final price is more than 20 % above the estimate (M35), else null.
+  finalPriceReason: string | null;
+  // The estimated price of the provider (M35); null for a booking accepted before it existed.
+  estimate: {
+    minMillimes: number;
+    // null: one price. A number: the top of the range.
+    maxMillimes: number | null;
+    status: EstimateStatus;
+    note: string | null;
+    decidedAt: string | null;
+  } | null;
+  // Why a booking was cancelled when it was not the client's own choice: the estimate was refused.
+  cancelReason: 'ESTIMATE_REFUSED' | null;
   // The phone of the client is null until the provider has accepted the booking.
   client: { id: string; name: string; phone: string | null };
   provider: { id: string; name: string; phone: string; ratingAvg: number; ratingCount: number };
@@ -111,6 +136,18 @@ export function serializeBooking(row: BookingRow): BookingObject {
     startedAt: iso(row.startedAt),
     completedAt: iso(row.completedAt),
     finalPriceMillimes: row.finalPriceMillimes,
+    finalPriceReason: row.finalPriceReason,
+    estimate:
+      row.estimateStatus !== null && row.estimatedPriceMinMillimes !== null
+        ? {
+            minMillimes: row.estimatedPriceMinMillimes,
+            maxMillimes: row.estimatedPriceMaxMillimes,
+            status: row.estimateStatus,
+            note: row.estimateNote,
+            decidedAt: iso(row.estimateDecidedAt),
+          }
+        : null,
+    cancelReason: row.estimateStatus === 'REFUSED' ? 'ESTIMATE_REFUSED' : null,
     client: {
       id: row.client.id,
       name: row.client.name,

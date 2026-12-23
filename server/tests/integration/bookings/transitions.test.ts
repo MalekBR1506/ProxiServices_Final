@@ -2,6 +2,7 @@ import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 
 import type { BookingStatus } from '@/app/generated/prisma/client';
 import { POST as createBookingRoute } from '@/app/api/bookings/route';
+import { PATCH as estimateRoute } from '@/app/api/bookings/[id]/estimate/route';
 import { PATCH as statusRoute } from '@/app/api/bookings/[id]/status/route';
 import { signToken } from '@/lib/auth/session';
 import { prisma } from '@/lib/prisma';
@@ -73,8 +74,27 @@ function change(world: World, role: Role, bookingId: string, status: BookingStat
       },
       // A job is completed with its final price (M22): 85 DT. Ignored by the other changes.
       body: JSON.stringify(
-        status === 'COMPLETED' ? { status, finalPriceMillimes: 85_000 } : { status },
+        status === 'COMPLETED'
+          ? { status, finalPriceMillimes: 85_000 }
+          : status === 'ACCEPTED'
+            ? { status, estimate: { minMillimes: 80_000, maxMillimes: 100_000 } }
+            : { status },
       ),
+    }),
+    { params: Promise.resolve({ id: bookingId }) },
+  );
+}
+
+// The client confirms the estimated price that came with ACCEPTED (M35), so the job can start.
+function confirmEstimate(world: World, bookingId: string) {
+  return estimateRoute(
+    new Request(`http://localhost/api/bookings/${bookingId}/estimate`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${world.tokens.CLIENT}`,
+      },
+      body: JSON.stringify({ decision: 'CONFIRMED' }),
     }),
     { params: Promise.resolve({ id: bookingId }) },
   );
@@ -117,6 +137,7 @@ describe('PATCH /api/bookings/[id]/status: every allowed change (real database)'
     const { id } = await createBooking(world, 'PENDING');
 
     expect((await change(world, 'PROVIDER', id, 'ACCEPTED')).status).toBe(200);
+    expect((await confirmEstimate(world, id)).status).toBe(200);
     // The day of the visit arrives.
     await prisma.booking.update({ where: { id }, data: { scheduledAt: new Date() } });
     expect((await change(world, 'PROVIDER', id, 'IN_PROGRESS')).status).toBe(200);

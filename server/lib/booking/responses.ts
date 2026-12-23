@@ -101,3 +101,43 @@ export function bookingTooEarly(): Response {
 export function finalPriceRequired(): Response {
   return withNoStore(validationErrorResponse({ finalPriceMillimes: 'Required to complete a job' }));
 }
+
+// 400: a provider accepts a booking with an estimated price (`fields.estimate`).
+export function estimateRequired(): Response {
+  return withNoStore(validationErrorResponse({ estimate: 'Required to accept a booking' }));
+}
+
+// 400: the final price is more than 20 % above the estimate, so the provider must say why.
+export function finalPriceReasonRequired(): Response {
+  return withNoStore(
+    validationErrorResponse({
+      finalPriceReason: 'Required when the price is more than 20 % above the estimate',
+    }),
+  );
+}
+
+// 409: the client has not confirmed the estimated price, so the job can not start yet.
+export function estimateNotConfirmed(): Response {
+  return authJson(
+    {
+      error: {
+        code: 'ESTIMATE_NOT_CONFIRMED',
+        message: 'The client has not confirmed the estimated price yet.',
+      },
+    },
+    409,
+  );
+}
+
+// 409: the estimate of this booking is not waiting for an answer (already answered, or none).
+export function estimateNotPending(): Response {
+  return authJson(
+    {
+      error: {
+        code: 'ESTIMATE_NOT_PENDING',
+        message: 'This booking has no estimated price waiting for an answer.',
+      },
+    },
+    409,
+  );
+}
