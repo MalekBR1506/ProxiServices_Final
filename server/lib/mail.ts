@@ -95,3 +95,62 @@ export async function sendCode(
   });
   await transport.sendMail({ from: smtp.from, to: email, subject, text });
 }
+
+// The alert sent after a password change: the date, and what to do when it was not the owner.
+const changedMessages: Record<MailLanguage, (when: string) => Message> = {
+  fr: (when) => ({
+    subject: 'ProxiService : votre mot de passe a été modifié',
+    text: `Votre mot de passe ProxiService a été modifié le ${when}.\nVos autres appareils ont été déconnectés.\nSi ce n'est pas vous, réinitialisez votre mot de passe tout de suite avec « Mot de passe oublié ».`,
+  }),
+  en: (when) => ({
+    subject: 'ProxiService: your password was changed',
+    text: `Your ProxiService password was changed on ${when}.\nYour other devices were signed out.\nIf this was not you, reset your password now with "Forgot password".`,
+  }),
+  ar: (when) => ({
+    subject: 'ProxiService: تم تغيير كلمة المرور',
+    text: `تم تغيير كلمة مرور ProxiService الخاصة بك في ${when}.\nتم تسجيل الخروج من أجهزتك الأخرى.\nإذا لم تكن أنت، أعد تعيين كلمة المرور فورًا عبر «نسيت كلمة المرور».`,
+  }),
+};
+
+const LOCALES: Record<MailLanguage, string> = { fr: 'fr-FR', en: 'en-GB', ar: 'ar-TN-u-nu-latn' };
+
+// The date of the alert, in the language of the user and in the time of Tunisia.
+export function formatChangeDate(when: Date, language: MailLanguage): string {
+  return new Intl.DateTimeFormat(LOCALES[language], {
+    dateStyle: 'long',
+    timeStyle: 'short',
+    timeZone: 'Africa/Tunis',
+    hourCycle: 'h23',
+  }).format(when);
+}
+
+// Tells the owner of the account that the password changed. Like sendCode: without SMTP settings the
+// message is printed outside production (no password, no code in it), and rejects in production.
+export async function sendPasswordChanged(
+  email: string,
+  language: MailLanguage = 'fr',
+  when: Date = new Date(),
+): Promise<void> {
+  if (/[\r\n]/.test(email)) throw new Error('The email address is not valid');
+
+  const { subject, text } = changedMessages[language](formatChangeDate(when, language));
+  const smtp = smtpSettings();
+  if (!smtp) {
+    if (process.env.NODE_ENV === 'production') {
+      throw new Error('SMTP_USER and SMTP_PASS are not set: the alert can not be sent');
+    }
+    console.log(
+      `[mail] password changed alert for ${email}. SMTP is not set, so nothing was sent.`,
+    );
+    return;
+  }
+
+  const transport = nodemailer.createTransport({
+    service: 'gmail',
+    auth: { user: smtp.user, pass: smtp.pass },
+    connectionTimeout: TIMEOUT_MS,
+    greetingTimeout: TIMEOUT_MS,
+    socketTimeout: TIMEOUT_MS,
+  });
+  await transport.sendMail({ from: smtp.from, to: email, subject, text });
+}
