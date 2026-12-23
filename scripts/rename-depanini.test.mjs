@@ -4,7 +4,9 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import {
   isSkippedFile,
+  isDatabaseNameLine,
   isStorageKeyLine,
+  keptReason,
   plan,
   planFile,
   renamePath,
@@ -99,4 +101,44 @@ test('--dry-run changes nothing: the working tree is the same before and after',
 test('no flag is a dry run too', () => {
   const out = execFileSync('node', [script]).toString();
   assert.match(out, /Dry run/);
+});
+
+test('keeps the names of the databases, the Expo slug and scheme and the package names', () => {
+  for (const line of [
+    'MARIADB_DATABASE: proxiservice_test',
+    'DATABASE_URL: mysql://root:root@127.0.0.1:3306/proxiservice_test',
+    'DATABASE_URL="mysql://root:@localhost:3306/proxiservice"',
+    '   CREATE DATABASE proxiservice CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;',
+    "echo 'ALTER DATABASE proxiservice_test CHARACTER SET utf8mb4;'",
+    '2. The `proxiservice` database exists (phpMyAdmin, left column).',
+    "expect(databaseName('mysql://root:@localhost:3306/proxiservice_test'))",
+    "assertTestDatabase('mysql://root:@localhost:3306/test_proxiservice')",
+  ]) {
+    assert.ok(isDatabaseNameLine(line), line);
+    assert.equal(keptReason('docs/database.md', line), 'database name', line);
+  }
+  assert.equal(keptReason('mobile/app.json', '    "slug": "proxiservice",'), 'expo slug or scheme');
+  assert.equal(keptReason('mobile/app.json', '    "scheme": "proxiservice",'), 'expo slug or scheme');
+  assert.equal(keptReason('package.json', '  "name": "proxiservice-root",'), 'package name');
+  assert.equal(keptReason('server/package.json', '  "name": "proxiservice-server",'), 'package name');
+});
+
+test('renames the app name, the texts, the docs and the demo emails next to them', () => {
+  for (const [path, line] of [
+    ['mobile/app.json', '    "name": "ProxiService",'],
+    ['docs/database.md', 'ProxiService uses Prisma with MariaDB.'],
+    ['docs/database.md', '| Client   | `client@proxiservice.tn` | Owns the sample bookings |'],
+    ['server/prisma/seed.ts', "email: 'admin@proxiservice.tn',"],
+    ['AGENTS.md', '# ProxiService: instructions for AI agents'],
+  ]) {
+    assert.equal(keptReason(path, line), null, line);
+  }
+});
+
+test('rewrite keeps the kept lines of a path and renames the rest', () => {
+  const app = '{\n  "name": "ProxiService",\n  "slug": "proxiservice",\n  "scheme": "proxiservice"\n}';
+  assert.equal(
+    rewrite(app, 'mobile/app.json'),
+    '{\n  "name": "Depanini",\n  "slug": "proxiservice",\n  "scheme": "proxiservice"\n}',
+  );
 });

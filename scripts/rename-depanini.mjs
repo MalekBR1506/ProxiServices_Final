@@ -13,10 +13,16 @@
 //   - server/prisma/migrations/: a migration that was applied must never change;
 //   - binary files (images, fonts, videos...);
 //   - the name of the GitHub repository (ProxiServices_Final, Proxi_Services_Final): links keep working.
-// Lines that hold a storage key of the phone (`proxiservice.token`, `proxiservice.language`...) are
-// reported ("KEPT") and left as they are: renaming a key logs every user out and forgets their language.
-// Before renaming them, the app must read the old key once, copy the value to the new key and delete the
-// old one (SecureStore and AsyncStorage). Do that in a separate PR.
+// Only the name of the app, the texts, the docs, the skills and the demo emails are renamed. Lines that
+// are reported ("KEPT") and left as they are, until after the demo:
+//   - the storage keys of the phone (`proxiservice.token`, `proxiservice.language`...): renaming a key
+//     logs every user out and forgets their language. Before renaming them, the app must read the old
+//     key once, copy the value to the new key and delete the old one (SecureStore and AsyncStorage).
+//     Do that in a separate PR;
+//   - the names of the databases (`proxiservice`, `proxiservice_test`, `proxiservice_review`...): every
+//     `.env` and every local database uses them;
+//   - the Expo `slug` and `scheme` of mobile/app.json (links and the Expo project), and the `name` of a
+//     package.json.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
@@ -53,6 +59,26 @@ export function isStorageKeyLine(line) {
   return /['"`]proxiservice\.[A-Za-z]+['"`]/.test(line);
 }
 
+// A line that holds the name of a database: `proxiservice`, `proxiservice_test`, `proxiservice_review`.
+export function isDatabaseNameLine(line) {
+  return (
+    /\bproxiservice_(test|review\w*)\b|\btest_proxiservice\b/i.test(line) ||
+    /mysql:\/\/\S*\/proxiservice\b/i.test(line) ||
+    /\b(CREATE|ALTER|DROP|USE)\s+DATABASE\s+(IF (NOT )?EXISTS\s+)?`?proxiservice\b/i.test(line) ||
+    /\bMARIADB_DATABASE\b/.test(line) ||
+    /`proxiservice` database|database `?"?proxiservice\b/i.test(line)
+  );
+}
+
+// Why a line is left as it is, or null when it is renamed.
+export function keptReason(path, line) {
+  if (isStorageKeyLine(line)) return 'storage key';
+  if (isDatabaseNameLine(line)) return 'database name';
+  if (path === 'mobile/app.json' && /"(slug|scheme)"\s*:/.test(line)) return 'expo slug or scheme';
+  if (/(^|\/)package\.json$/.test(path) && /"name"\s*:/.test(line)) return 'package name';
+  return null;
+}
+
 // The text with the new name. Protected names are kept.
 export function renameText(text) {
   const kept = [];
@@ -85,8 +111,9 @@ export function planFile(path, content) {
   const lines = content.split('\n');
   lines.forEach((line, index) => {
     if (!/proxi/i.test(line)) return;
-    if (isStorageKeyLine(line)) {
-      kept.push({ line: index + 1, text: line.trim() });
+    const reason = keptReason(path, line);
+    if (reason) {
+      kept.push({ line: index + 1, text: line.trim(), reason });
       return;
     }
     const next = renameText(line);
@@ -95,11 +122,11 @@ export function planFile(path, content) {
   return { path, skipped: null, changes, kept, newPath: renamePath(path) };
 }
 
-// The content of a file with every line renamed except the storage-key lines.
-export function rewrite(content) {
+// The content of a file with every line renamed except the lines that are kept (see keptReason).
+export function rewrite(content, path = '') {
   return content
     .split('\n')
-    .map((line) => (isStorageKeyLine(line) ? line : renameText(line)))
+    .map((line) => (keptReason(path, line) ? line : renameText(line)))
     .join('\n');
 }
 
@@ -147,18 +174,18 @@ function main(args) {
     for (const entry of touched) {
       const move = entry.newPath !== entry.path ? `  ->  ${entry.newPath}` : '';
       console.log(`${entry.path}: ${entry.changes.length} line(s)${move}`);
-      for (const kept of entry.kept) console.log(`    KEPT (storage key) line ${kept.line}: ${kept.text}`);
+      for (const kept of entry.kept) console.log(`    KEPT (${kept.reason}) line ${kept.line}: ${kept.text}`);
     }
     const s = summary(entries);
     console.log(
-      `\nDry run: ${s.files} file(s), ${s.lines} line(s), ${s.renamedPaths} path(s) to rename, ${s.keptKeys} storage key line(s) left alone. Nothing was changed. Use --apply to do it.`,
+      `\nDry run: ${s.files} file(s), ${s.lines} line(s), ${s.renamedPaths} path(s) to rename, ${s.keptKeys} line(s) kept (storage keys, database names, Expo slug and scheme, package names). Nothing was changed. Use --apply to do it.`,
     );
     return 0;
   }
 
   for (const entry of touched) {
     if (entry.changes.length > 0) {
-      writeFileSync(entry.path, rewrite(readFileSync(entry.path, 'utf8')));
+      writeFileSync(entry.path, rewrite(readFileSync(entry.path, 'utf8'), entry.path));
     }
   }
   // Deepest paths first, so a renamed folder does not hide its files.
@@ -168,7 +195,7 @@ function main(args) {
     const target = join(dirname(entry.path), basename(entry.newPath));
     execFileSync('git', ['mv', entry.path, target]);
   }
-  console.log('Done. Now run `npm install` in server/ and mobile/ to refresh the lock files, and write the migration of the storage keys that were left alone (see the KEPT lines of the dry run).');
+  console.log('Done. Now run `npm install` in server/ and mobile/ to refresh the lock files, and, after the demo, write the migration of the storage keys that were left alone (see the KEPT lines of the dry run).');
   return 0;
 }
 
