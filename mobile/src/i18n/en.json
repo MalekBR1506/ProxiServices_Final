@@ -114,6 +114,7 @@
     "summary": "Summary",
     "history": {
       "title": "Action history",
+      "hint": "Opens the list of what the administrators did",
       "emptyTitle": "No actions yet",
       "emptyText": "Administrator actions will appear here.",
       "loading": "Loading the history",

@@ -12,6 +12,8 @@ import {
   EmptyState,
   ErrorState,
   LoadingState,
+  ListRow,
+  PressableCard,
   Screen,
   SegmentedControl,
   Select,
@@ -322,14 +324,23 @@ function UiKit() {
           <Card size="md">
             <Text style={[typography.body, { color: colors.text }]}>Carte md</Text>
           </Card>
-          <Card
+          <PressableCard
             size="lg"
             onPress={() => setTaps((count) => count + 1)}
             accessibilityLabel="Carte appuyable"
+            accessibilityHint="Ajoute un appui au compteur"
           >
             <Text style={[typography.bodyStrong, { color: colors.text }]}>
               Carte lg appuyable : {taps} appui(s)
             </Text>
+          </PressableCard>
+          <Card size="sm">
+            <ListRow
+              title="Langue"
+              value="Français"
+              onPress={() => setTaps((count) => count + 1)}
+            />
+            <ListRow title="Version" subtitle="Ligne sans action : pas de chevron" value="1.0" />
           </Card>
         </Section>
 
