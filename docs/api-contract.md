@@ -48,14 +48,17 @@ Every error has the same shape. `fields` is present only for validation errors.
 | 400  | `VALIDATION_ERROR`       | The body or a query parameter is missing, has the wrong type or breaks a rule              |
 | 400  | `INVALID_SLOT`           | A booking time that is not a bookable slot (see Create a booking)                          |
 | 400  | `OUT_OF_RANGE`           | A booking day in the past or more than 28 days ahead                                       |
-| 401  | `UNAUTHENTICATED`        | No token, or the token is invalid or expired                                               |
+| 401  | `UNAUTHENTICATED`        | No token, or the token is invalid, expired, or from before the last password change        |
 | 401  | `INVALID_CREDENTIALS`    | Login with a wrong email or a wrong password                                               |
+| 400  | `INVALID_CODE`           | The 6-digit code is wrong, expired, already used, or there is none                         |
 | 403  | `FORBIDDEN`              | The user's role is not allowed to do this                                                  |
 | 403  | `ACCOUNT_SUSPENDED`      | Login of a provider that an admin suspended (the password was right)                       |
+| 429  | `RATE_LIMITED`           | Too many requests to a route that limits them (see Forgot password); wait `Retry-After`    |
 | 404  | `NOT_FOUND`              | The resource does not exist, or it belongs to someone else                                 |
 | 409  | `EMAIL_TAKEN`            | Register with an email that already has an account                                         |
 | 409  | `SLOT_TAKEN`             | The provider already has an active booking at that time                                    |
 | 409  | `INVALID_TRANSITION`     | The booking (or the provider, for an admin) cannot go from its status to the requested one |
+| 409  | `EMAIL_NOT_VERIFIED`     | An admin tried to approve a provider whose email is not verified yet                       |
 | 409  | `BOOKING_TOO_EARLY`      | A job cannot be started before the day of the booking                                      |
 | 409  | `BOOKING_NOT_REPORTABLE` | A report was sent for a booking that was never accepted                                    |
 | 409  | `REPORT_ALREADY_EXISTS`  | The caller already has an open report about this booking                                   |
@@ -94,18 +97,23 @@ The answers that carry a token, a user or an authentication error are never cach
   "email": "client@proxiservice.tn",
   "phone": "+21622123456",
   "role": "CLIENT",
-  "createdAt": "2026-12-01T10:00:00.000Z"
+  "createdAt": "2026-12-01T10:00:00.000Z",
+  "emailVerified": true
 }
 ```
 
-| Field       | Type           | Notes                                                                                      |
-| ----------- | -------------- | ------------------------------------------------------------------------------------------ |
-| `id`        | string         | The ID of the user account (not of the provider profile)                                   |
-| `name`      | string         |                                                                                            |
-| `email`     | string         | Always lowercase                                                                           |
-| `phone`     | string or null | `+216` followed by 8 digits. `null` only for a deleted account, which can not log in (R17) |
-| `role`      | string         | `CLIENT`, `PROVIDER` or `ADMIN`                                                            |
-| `createdAt` | string         | ISO 8601 date                                                                              |
+| Field           | Type           | Notes                                                                                                    |
+| --------------- | -------------- | -------------------------------------------------------------------------------------------------------- |
+| `id`            | string         | The ID of the user account (not of the provider profile)                                                 |
+| `name`          | string         |                                                                                                          |
+| `email`         | string         | Always lowercase                                                                                         |
+| `phone`         | string or null | `+216` followed by 8 digits. `null` only for a deleted account, which can not log in (R17)               |
+| `role`          | string         | `CLIENT`, `PROVIDER` or `ADMIN`                                                                          |
+| `createdAt`     | string         | ISO 8601 date                                                                                            |
+| `emailVerified` | boolean        | `true` once the user typed the code that was sent to the email (see Verify email). The date is not shown |
+
+Every answer that has a user (register, login, reset password, verify email and `GET /api/auth/me`)
+has this same object. A user who is not verified can still use the app.
 
 ### Register
 
@@ -118,6 +126,7 @@ The answers that carry a token, a user or an authentication error are never cach
 | `phone`    | string | yes      | A Tunisian number: 8 digits starting with 2 to 9, with or without `+216`. Spaces, dots and dashes are allowed (`22 123 456`, `+216 22123456`). Stored as `+216XXXXXXXX` |
 | `password` | string | yes      | At least 8 characters, with at least one letter and one digit, and **at most 72 bytes** (a letter with an accent or an Arabic letter counts for 2 bytes)                |
 | `role`     | string | yes      | `CLIENT` or `PROVIDER` (nobody can register as `ADMIN`: admin accounts are made by the seed)                                                                            |
+| `language` | string | no       | `fr`, `ar` or `en`: the language of the verification email. `fr` if not given                                                                                           |
 
 ```json
 {
@@ -131,7 +140,10 @@ The answers that carry a token, a user or an authentication error are never cach
 
 Fields that are not listed are ignored.
 
-Success: `201` with `{ "token": "<jwt>", "user": <user object> }`. The new user is logged in.
+Success: `201` with `{ "token": "<jwt>", "user": <user object> }`. The new user is logged in, with
+`emailVerified` `false`. A 6-digit code is sent to the email (after the answer is sent, so it does not
+slow it down): the user types it in the app (see Verify email), or asks for a new one (see Resend the
+code). If the email can not be sent, the account is created anyway and the user can ask for a new code.
 
 A user who registers as `PROVIDER` also gets an empty provider profile (no bio, no delegation, no
 services yet). The provider is not listed by `GET /api/providers` until an admin approves it
@@ -174,6 +186,152 @@ A provider whose profile is `PENDING` (waiting for an admin) can log in, to comp
 `SUSPENDED` one can not: the 403 is only sent after the password was checked, so a wrong password is
 still the same 401 for everybody. The app shows its own text for `ACCOUNT_SUSPENDED`.
 
+### Forgot password
+
+`POST /api/auth/forgot-password` (anyone)
+
+The user asks for a 6-digit code, which is sent to their email. There is no link: the app asks for the
+code, then for the new password (see Reset password).
+
+| Field      | Type   | Required | Rule                                                             |
+| ---------- | ------ | -------- | ---------------------------------------------------------------- |
+| `email`    | string | yes      | A valid email (case is ignored)                                  |
+| `language` | string | no       | `fr`, `ar` or `en`: the language of the email. `fr` if not given |
+
+```json
+{ "email": "client@proxiservice.tn", "language": "fr" }
+```
+
+Success: `200` with `{ "ok": true }`. **The answer is always the same for a well-formed request**,
+whether the email has an account or not, so it does not tell who has an account. The email is sent
+after the answer, so the time of the answer does not tell either. Only an email that has an account
+receives a code (a suspended provider does not).
+
+The code is valid for 15 minutes. Asking again cancels the old code. Only a hash of the code is
+stored.
+
+| Error                  | When                                                                              |
+| ---------------------- | --------------------------------------------------------------------------------- |
+| 400 `VALIDATION_ERROR` | `email` is missing or malformed, or `language` is not one of the three            |
+| 429 `RATE_LIMITED`     | More than 5 requests in 15 minutes from the same IP address or for the same email |
+
+On `429`, the `Retry-After` header says in how many seconds to try again. The email is counted even
+when it has no account, so the `429` does not tell who has one. The counters are kept in the memory
+of the server: with several instances of the server, each one counts for itself.
+
+### Check reset code
+
+`POST /api/auth/check-reset-code` (anyone)
+
+The app calls it before it asks for the new password, so a wrong code is refused at once. The body is
+`email` and `code`, with the same rules as in Reset password.
+
+Success: `200` with `{ "valid": true }`. The code is **not** used up, and a right code does not count
+as one of its 5 tries. A wrong one does: the tries are shared with Reset password.
+
+| Error                  | When                                                          |
+| ---------------------- | ------------------------------------------------------------- |
+| 400 `VALIDATION_ERROR` | `email` or `code` is missing or malformed                     |
+| 400 `INVALID_CODE`     | The same cases as in Reset password, all with the same answer |
+| 429 `RATE_LIMITED`     | More than 5 requests in 15 minutes from the same IP address   |
+
+### Reset password
+
+`POST /api/auth/reset-password` (anyone)
+
+| Field         | Type   | Required | Rule                                                    |
+| ------------- | ------ | -------- | ------------------------------------------------------- |
+| `email`       | string | yes      | The email that received the code (case is ignored)      |
+| `code`        | string | yes      | The 6 digits of the code, as text (leading zeros count) |
+| `newPassword` | string | yes      | The same rules as `password` in Register                |
+
+```json
+{ "email": "client@proxiservice.tn", "code": "048213", "newPassword": "Nouveau1234" }
+```
+
+Success: `200` with `{ "token": "<jwt>", "user": <user object> }`, exactly like the login: the user is
+logged in with the new password. The code is used up. The password change is recorded, and
+`passwordChangedAt` is set; the email is marked as verified, because the code reached its inbox.
+
+A wrong code, an expired code, a code that was already used, an email that has no account and a
+suspended provider all give **the same** `400 INVALID_CODE`, so the answer does not tell what is
+wrong. A code can be tried **5 times**: after that it is dead, even if the next try is right, and the
+user must ask for a new one.
+
+| Error                  | When                                                                                   |
+| ---------------------- | -------------------------------------------------------------------------------------- |
+| 400 `VALIDATION_ERROR` | A field is missing or malformed (the code is not 6 digits, the password breaks a rule) |
+| 400 `VALIDATION_ERROR` | `fields.newPassword`: it is the current password (right code, not used up)             |
+| 400 `INVALID_CODE`     | The code is wrong, expired, already used, dead (5 tries), or there is none             |
+| 429 `RATE_LIMITED`     | More than 5 requests in 15 minutes from the same IP address                            |
+
+### Change password
+
+`POST /api/auth/change-password` (anyone logged in). Send `Authorization: Bearer <token>`.
+
+| Field             | Type   | Required | Rule                                     |
+| ----------------- | ------ | -------- | ---------------------------------------- |
+| `currentPassword` | string | yes      | The password in use                      |
+| `newPassword`     | string | yes      | The same rules as `password` in Register |
+
+Success: `200` with `{ "token": "<jwt>", "user": <user object> }`. `passwordChangedAt` is set, so every
+token issued before is refused: the app replaces its token with this one. A pending reset code is
+cancelled.
+
+| Error                  | When                                                                                                                    |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| 400 `VALIDATION_ERROR` | A field is missing or breaks a rule, `fields.currentPassword` (wrong) or `fields.newPassword` (same as the current one) |
+| 401 `UNAUTHENTICATED`  | Not logged in                                                                                                           |
+| 429 `RATE_LIMITED`     | More than 5 requests in 15 minutes for the same account                                                                 |
+
+### Verify email
+
+`POST /api/auth/verify-email` (anyone logged in). Send `Authorization: Bearer <token>`.
+
+| Field  | Type   | Required | Rule                                                    |
+| ------ | ------ | -------- | ------------------------------------------------------- |
+| `code` | string | yes      | The 6 digits of the code, as text (leading zeros count) |
+
+```json
+{ "code": "048213" }
+```
+
+Success: `200` with `{ "user": <user object> }`, with `emailVerified` `true`. The app replaces the user
+it keeps with this one. If the email was verified already, the answer is the same `200` and the code is
+not checked.
+
+A wrong code, an expired code and a code that was already used all give **the same**
+`400 INVALID_CODE`. A code can be tried **5 times**: after that it is dead, even if the next try is
+right, and the user must ask for a new one (see Resend the code). The code is valid for 15 minutes.
+
+| Error                  | When                                                                             |
+| ---------------------- | -------------------------------------------------------------------------------- |
+| 400 `VALIDATION_ERROR` | `code` is missing or is not 6 digits                                             |
+| 400 `INVALID_CODE`     | The code is wrong, expired, already used, dead (5 tries), or there is none       |
+| 401 `UNAUTHENTICATED`  | Not logged in                                                                    |
+| 429 `RATE_LIMITED`     | More than 5 requests in 15 minutes from the same IP address or for the same user |
+
+A provider must have a verified email before an admin can approve them (see Admin, "Providers").
+Resetting a password with the code that was sent by email (see Reset password) also verifies the email.
+
+### Resend the code
+
+`POST /api/auth/resend-code` (anyone logged in). Send `Authorization: Bearer <token>`.
+
+The body is optional: `{ "language": "fr" }` (`fr`, `ar` or `en`, `fr` if not given).
+
+Success: `200` with `{ "ok": true }`. A new code is sent to the email, after the answer is sent. The old
+code is cancelled. If the email is verified already, the answer is the same `200` and nothing is sent.
+
+| Error                  | When                                                                             |
+| ---------------------- | -------------------------------------------------------------------------------- |
+| 400 `VALIDATION_ERROR` | `language` is not one of the three, or the body is not valid JSON                |
+| 401 `UNAUTHENTICATED`  | Not logged in                                                                    |
+| 429 `RATE_LIMITED`     | More than 5 requests in 15 minutes from the same IP address or for the same user |
+
+On `429`, the `Retry-After` header says in how many seconds to try again. The counters are kept in the
+memory of the server: with several instances of the server, each one counts for itself.
+
 ### Current user
 
 `GET /api/auth/me` (anyone logged in). Send `Authorization: Bearer <token>`.
@@ -181,9 +339,9 @@ still the same 401 for everybody. The app shows its own text for `ACCOUNT_SUSPEN
 No body. Success: `200` with `{ "user": <user object> }`. The user is read from the database, so
 `role` is the current one. The response is `Cache-Control: no-store`.
 
-| Error                 | When                                                           |
-| --------------------- | -------------------------------------------------------------- |
-| 401 `UNAUTHENTICATED` | No token, an invalid or expired token, or the user was deleted |
+| Error                 | When                                                                                                         |
+| --------------------- | ------------------------------------------------------------------------------------------------------------ |
+| 401 `UNAUTHENTICATED` | No token, an invalid or expired token, a token from before the last password change, or the user was deleted |
 
 A user who deleted their account (see [Delete my account](#delete-my-account)) gets this 401 too,
 with the token they already hold. A provider that an admin suspended also gets this 401 on every route: the app then signs them out, and the login answers 403 `ACCOUNT_SUSPENDED`.
@@ -232,6 +390,16 @@ The 403 is `{ "error": { "code": "FORBIDDEN", "message": "You don't have access 
 with `Cache-Control: no-store`. A user who is not logged in always gets the 401, never the 403. The
 role is read from the database at each request, so a role that was changed applies at once, even to
 a token that was signed before.
+
+**A password change ends the other sessions.** When a password is reset (see Reset password) or
+changed, the server records the moment (`passwordChangedAt`). From then on, a token that was issued
+**before** that moment gets the usual `401 UNAUTHENTICATED` on every protected route, whatever its
+expiry date: someone who took a phone, or knew the old password, is logged out everywhere. The token
+that the reset or the change returns is issued after it and keeps working, and so does a new login.
+The app already handles it: on a `401` it deletes the token and opens the login. The dates are compared
+in whole seconds (a token has the precision of a second), so a token that was issued in the very same
+second as the change, before it, is not refused: a window of one second. A user who never changed their
+password is not concerned.
 
 ### Delete my account
 
@@ -503,7 +671,11 @@ same object as an item of the list, with its new `status`.
 | `approve` | `PENDING`, `SUSPENDED` | `APPROVED`  |
 | `suspend` | `PENDING`, `APPROVED`  | `SUSPENDED` |
 
-Approving a `SUSPENDED` provider reinstates it, and suspending a `PENDING` one rejects it. The change is
+A provider can only be approved once their email is verified: otherwise the answer is
+`409 EMAIL_NOT_VERIFIED` and nothing changes. Suspending does not need it. Until the provider types the
+code that was sent to them (see Verify email), they stay `PENDING`, and an admin can not approve them.
+Approving a `SUSPENDED` provider reinstates it (the email must be verified too), and suspending a
+`PENDING` one rejects it. The change is
 made in one step, so two admins who click at the same moment can not both win.
 
 **Every approve and suspend is logged.** In the same database transaction as the change of status, the
@@ -520,6 +692,7 @@ The other admin routes (the reports of I18, the chat flags of M20) call the same
 | 400 `VALIDATION_ERROR`   | `action` is missing or is not `approve` or `suspend`; or the body is not a JSON object |
 | 404 `NOT_FOUND`          | There is no provider profile with this id                                              |
 | 409 `INVALID_TRANSITION` | The status does not allow the action (for example approving an `APPROVED` provider)    |
+| 409 `EMAIL_NOT_VERIFIED` | `approve` for a provider whose email is not verified yet (see Verify email)            |
 | 500 `INTERNAL_ERROR`     | The change or its log row failed: nothing was changed                                  |
 
 What a status means for the provider:

@@ -10,7 +10,8 @@ import { createUser, disconnectDb, resetDb } from '../../helpers/db';
 // tests of tests/auth/register-route.test.ts cover the logic with a fake database; these cover what
 // only a real one can show: what is stored, the unique index, a real rollback.
 
-const SAFE_USER_FIELDS = ['createdAt', 'email', 'id', 'name', 'phone', 'role'];
+// The safe fields of the user, and emailVerified (a boolean: the date of the verification never leaves).
+const SAFE_USER_FIELDS = ['createdAt', 'email', 'emailVerified', 'id', 'name', 'phone', 'role'];
 
 const clientBody = {
   name: 'Imen Test',

@@ -109,6 +109,48 @@ describe('saveSession and loadStoredSession', () => {
   });
 });
 
+describe('emailVerified of the user', () => {
+  it('is kept on the phone when the server sent it, and the safe fields only', async () => {
+    await saveSession('token-123', {
+      ...user,
+      emailVerified: false,
+      passwordHash: 'must-not-be-stored',
+    } as unknown as User);
+
+    expect(JSON.parse(mockStore.get(USER_KEY) as string)).toEqual({
+      ...user,
+      emailVerified: false,
+    });
+  });
+
+  it('is not invented for a user that comes without it (saved before the field existed)', async () => {
+    await saveSession('token-123', user);
+
+    expect(JSON.parse(mockStore.get(USER_KEY) as string)).not.toHaveProperty('emailVerified');
+    expect((await loadStoredSession())?.user).toEqual(user);
+  });
+
+  it('is accepted as true, as false or missing, and refused as anything else', () => {
+    expect(isUser({ ...user, emailVerified: true })).toBe(true);
+    expect(isUser({ ...user, emailVerified: false })).toBe(true);
+    expect(isUser(user)).toBe(true);
+    for (const bad of ['true', 1, null, {}]) {
+      expect(isUser({ ...user, emailVerified: bad })).toBe(false);
+    }
+  });
+
+  it('is replaced by the one of the server at the refresh', async () => {
+    mockStore.set(TOKEN_KEY, 'token-123');
+    mockStore.set(USER_KEY, JSON.stringify(user)); // an old cache: no emailVerified
+    answer(200, { user: { ...user, emailVerified: false } });
+
+    const fresh = await refreshSession({ token: 'token-123', user });
+
+    expect(fresh?.user?.emailVerified).toBe(false);
+    expect(JSON.parse(mockStore.get(USER_KEY) as string).emailVerified).toBe(false);
+  });
+});
+
 describe('clearSession', () => {
   it('deletes the token and the user', async () => {
     await saveSession('token-123', user);

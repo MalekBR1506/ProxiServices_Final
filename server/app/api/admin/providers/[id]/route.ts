@@ -1,13 +1,19 @@
 import { validationError } from '@/lib/api-error';
 import { changeProviderStatus } from '@/lib/admin/providers';
-import { invalidTransition, providerNotFound, withNoStore } from '@/lib/admin/responses';
+import {
+  emailNotVerified,
+  invalidTransition,
+  providerNotFound,
+  withNoStore,
+} from '@/lib/admin/responses';
 import { requireRole } from '@/lib/auth';
 import { readJsonObject } from '@/lib/auth/request';
 import { authJson } from '@/lib/auth/responses';
 import { providerActionSchema, providerIdSchema } from '@/lib/validation/admin';
 
 // Admin route: approve or suspend a provider. Body { "action": "approve" | "suspend" }; `id` is the id
-// of the provider profile. Answers 200 { provider }, 404, 409 INVALID_TRANSITION, 400 or 500 (the change
+// of the provider profile. Answers 200 { provider }, 404, 409 INVALID_TRANSITION, 409 EMAIL_NOT_VERIFIED
+// (approving a provider whose email is not verified), 400 or 500 (the change
 // and its row of the admin log are one transaction: if one fails, nothing changed). See
 // docs/api-contract.md, "Admin".
 export async function PATCH(request: Request, context: { params: Promise<{ id: string }> }) {
@@ -46,5 +52,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
       return providerNotFound();
     case 'conflict':
       return invalidTransition(parsed.data.action, result.status);
+    case 'email_not_verified':
+      return emailNotVerified();
   }
 }
