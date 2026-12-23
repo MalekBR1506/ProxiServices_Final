@@ -7,7 +7,7 @@ import type { ChatLanguage } from './types';
 // The place the chatbot searches in. The app sends the saved position of the client (`lat`, `lng`) or,
 // when the client changes the place, a governorate (one of the 24): its capital is then the position.
 // The bot says the place in one line, in the language and letters of the client, and the app shows a
-// chip to change it. The derja texts are not validated by a native speaker yet.
+// chip to change it.
 
 export type PlaceVariant = 'fr' | 'en' | 'ar' | 'derjaLatin' | 'derjaArabic';
 
