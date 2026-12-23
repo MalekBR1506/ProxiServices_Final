@@ -115,6 +115,21 @@ the provider profile. Deleting an account does **not** delete the user row (it i
 deletion code), so the cascade does not fire then: the code that deletes an account must delete the
 favourites of that user itself.
 
+## Availability and time off
+
+Two tables hold when a provider can work (migration `20261222110000_add_availability`):
+
+- `weekly_availabilities` (`WeeklyAvailability`): the opening hours of the week. One row is one interval:
+  `weekday` (0 to 6), `startMinute` and `endMinute`, in **minutes since midnight** (for example 9:00 is
+  540 and 17:30 is 1050; `endMinute` can be 1440, the end of the day). The routes write at most one
+  interval per weekday, but the database does not enforce it (no unique constraint). One interval per
+  weekday means no lunch break for now.
+- `time_offs` (`TimeOff`): a period when the provider is not available, from `from` to `to` (both
+  `DATETIME(3)`), with an optional `reason` (text). A time off is a date range, not a weekday.
+
+Both have a `providerId` (the `ProviderProfile.id`) with an index and a foreign key `ON DELETE CASCADE`,
+like the services. The minutes are in the time zone of Tunis (`Africa/Tunis`), not in UTC, and `weekday` 0 is Sunday. The free slots route (`GET /api/providers/{id}/slots`) uses them; `POST /api/bookings` does not check them yet.
+
 ## Reset the database
 
 To delete everything and start again from the migrations (all data is lost):
