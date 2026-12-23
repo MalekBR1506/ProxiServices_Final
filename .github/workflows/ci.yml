@@ -71,6 +71,13 @@ jobs:
           cache: npm
           cache-dependency-path: server/package-lock.json
       - run: npm ci
+      # The Next.js build cache: the second build of a branch only compiles what changed.
+      - uses: actions/cache@v4
+        with:
+          path: server/.next/cache
+          key: next-${{ runner.os }}-${{ hashFiles('server/package-lock.json') }}-${{ hashFiles('server/app/**', 'server/lib/**') }}
+          restore-keys: |
+            next-${{ runner.os }}-${{ hashFiles('server/package-lock.json') }}-
       # Explicit, so the typed client is always there even if a postinstall script is skipped.
       - run: npx prisma generate
       - run: npm run lint
