@@ -637,6 +637,82 @@ in the same transaction as the action they record.
 | 401 `UNAUTHENTICATED`  | No token, or an invalid or expired token |
 | 403 `FORBIDDEN`        | The caller is not an admin               |
 
+## Portfolio posts
+
+The social side of the provider profile (M24): a provider publishes "Réalisations" (a text and 1 to 6
+photos, optionally linked to one of their finished jobs); logged-in users like and comment them. The
+photos use the same storage as the profile and job photos (`lib/storage.ts`, folder `portfolio`).
+Every answer is `Cache-Control: no-store`. A post is public when its provider is `APPROVED` (the owner
+always sees their own); for any other provider the answer is 404.
+
+| Method   | Path                                             | Who can call it                      |
+| -------- | ------------------------------------------------ | ------------------------------------ |
+| `POST`   | `/api/portfolio/posts`                           | Provider (`APPROVED`)                |
+| `GET`    | `/api/portfolio/posts?providerId=`               | Any logged-in user                   |
+| `GET`    | `/api/portfolio/posts/{id}`                      | Any logged-in user                   |
+| `DELETE` | `/api/portfolio/posts/{id}`                      | The provider who wrote it            |
+| `POST`   | `/api/portfolio/posts/{id}/like`                 | Any logged-in user                   |
+| `DELETE` | `/api/portfolio/posts/{id}/like`                 | Any logged-in user                   |
+| `GET`    | `/api/portfolio/posts/{id}/comments`             | Any logged-in user                   |
+| `POST`   | `/api/portfolio/posts/{id}/comments`             | Any logged-in user                   |
+| `DELETE` | `/api/portfolio/posts/{id}/comments/{commentId}` | The author, or the owner of the post |
+
+### The post object
+
+```json
+{
+  "post": {
+    "id": "cm4post01",
+    "text": "Chauffe-eau remplacé à La Marsa.",
+    "bookingId": "cm4book01",
+    "createdAt": "2026-12-23T10:00:00.000Z",
+    "provider": { "id": "cm4pp0001", "name": "Sami Trabelsi", "avatarUrl": null },
+    "photos": [{ "id": "cm4ph001", "url": "https://.../portfolio/ab12.jpg" }],
+    "likeCount": 3,
+    "commentCount": 1,
+    "likedByMe": false
+  }
+}
+```
+
+### Publish: `POST /api/portfolio/posts`
+
+`multipart/form-data`: text field `text` (1 to 500 characters, trimmed), 1 to 6 file fields `photo`
+(JPEG, PNG or WebP read from the content, 2 MB each; the order sent is the order shown, the first is the
+cover) and an optional text field `bookingId`, which must be one of the provider's `COMPLETED` bookings.
+Answers 201 `{ post }`.
+
+| Status                      | When                                                                                      |
+| --------------------------- | ----------------------------------------------------------------------------------------- |
+| 400 `VALIDATION_ERROR`      | `fields.text`, `fields.photo` (0 or more than 6 photos, an empty one), `fields.bookingId` |
+| 401 / 403                   | Not logged in / not a provider, or a provider who is not `APPROVED`                       |
+| 404 `NOT_FOUND`             | The provider has no profile                                                               |
+| 413 `FILE_TOO_LARGE`        | A photo is over 2 MB                                                                      |
+| 415 `UNSUPPORTED_FILE_TYPE` | A photo is not a JPEG, PNG or WebP                                                        |
+
+### List and read
+
+`GET /api/portfolio/posts?providerId=&page=&limit=`: the posts of one provider, newest first, with the
+standard pagination (20 by default, 50 at most). Answers 200 `{ items, page, limit, total }`. 404 when
+the provider does not exist or is not public. `GET /api/portfolio/posts/{id}` answers 200 `{ post }` or 404. `DELETE /api/portfolio/posts/{id}` answers 200 `{ "deleted": true }` and removes the photos (files
+too), likes and comments; 403 for anyone but the provider who wrote it.
+
+### Likes
+
+`POST` and `DELETE /api/portfolio/posts/{id}/like` like and unlike. A user has one like per post, and
+both calls are idempotent. Answer 200 `{ "liked": true, "likeCount": 3 }`.
+
+### Comments
+
+`GET .../comments?page=&limit=`: the comments that were not removed, newest first, paged. Each item is
+`{ id, text, createdAt, author: { id, name, avatarUrl }, canDelete }` (`canDelete` is true for the author
+and for the owner of the post). `POST .../comments` takes `{ "text": "..." }` (1 to 300 characters,
+trimmed), answers 201 `{ comment }`, and replaces every phone number and email in the text by `***`
+before saving. Comments are rate limited per user: 5 a minute and 30 an hour, then 429 `RATE_LIMITED`
+with `Retry-After: 60`. `DELETE .../comments/{commentId}` is a soft delete (`deletedAt`): the author
+removes their own comment, the owner of the post hides any comment on it. Answers 200
+`{ "removed": true }`, 403 for anyone else, 404 when the comment is gone.
+
 ## Provider profile
 
 | Method | Path                    | Who can call it |

@@ -354,3 +354,49 @@ describe('the migration add_job_photos', () => {
     expect(sql.match(/ALTER TABLE `(\w+)`/g)).toEqual(['ALTER TABLE `job_photos`']);
   });
 });
+
+describe('the migration add_portfolio_social', () => {
+  const folder = readdirSync(new URL('../../prisma/migrations/', import.meta.url)).find((name) =>
+    name.endsWith('_add_portfolio_social'),
+  );
+  const sql = folder
+    ? readFileSync(
+        new URL(`../../prisma/migrations/${folder}/migration.sql`, import.meta.url),
+        'utf8',
+      )
+    : '';
+
+  it('exists and creates the four tables', () => {
+    expect(folder).toBeDefined();
+    for (const table of ['portfolio_posts', 'post_photos', 'post_likes', 'post_comments']) {
+      expect(sql).toContain(`CREATE TABLE \`${table}\``);
+    }
+  });
+
+  it('limits the text, allows one like per user per post, and soft deletes comments', () => {
+    expect(sql).toContain('`text` VARCHAR(500) NOT NULL');
+    expect(sql).toContain('`text` VARCHAR(300) NOT NULL');
+    expect(sql).toContain('UNIQUE INDEX `post_likes_postId_userId_key`(`postId`, `userId`)');
+    expect(sql).toContain('UNIQUE INDEX `post_photos_postId_position_key`(`postId`, `position`)');
+    expect(sql).toMatch(/`post_comments`[\s\S]*`deletedAt` DATETIME\(3\) NULL/);
+  });
+
+  it('deletes the photos, likes and comments with their post, and keeps the post if the booking goes', () => {
+    expect(sql).toMatch(/`post_photos_postId_fkey`[^;]*ON DELETE CASCADE/);
+    expect(sql).toMatch(/`post_likes_postId_fkey`[^;]*ON DELETE CASCADE/);
+    expect(sql).toMatch(/`post_comments_postId_fkey`[^;]*ON DELETE CASCADE/);
+    expect(sql).toMatch(/`portfolio_posts_bookingId_fkey`[^;]*ON DELETE SET NULL/);
+  });
+
+  it('only adds: no DROP, no DELETE, no UPDATE and no change to an old table', () => {
+    const statements = sql.replace(/ON (DELETE|UPDATE) (RESTRICT|CASCADE|SET NULL)/g, '');
+    expect(statements).not.toMatch(/\b(DROP|DELETE|UPDATE|TRUNCATE)\b/);
+    const altered = new Set(sql.match(/ALTER TABLE `(\w+)`/g));
+    expect([...altered].sort()).toEqual([
+      'ALTER TABLE `portfolio_posts`',
+      'ALTER TABLE `post_comments`',
+      'ALTER TABLE `post_likes`',
+      'ALTER TABLE `post_photos`',
+    ]);
+  });
+});
