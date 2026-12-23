@@ -64,6 +64,12 @@ export const registerSchema = z.object({
   role: z.enum(ROLES, {
     error: (issue) => (issue.input === undefined ? 'Required' : 'Must be CLIENT or PROVIDER'),
   }),
+  // The user accepts the terms of use and the privacy policy (docs/legal). Only `true` is accepted: a
+  // missing field, `false` or any other value is a 400. The date is saved on the user (termsAcceptedAt).
+  acceptTerms: z.literal(true, {
+    error: (issue) =>
+      issue.input === undefined ? 'Required' : 'You must accept the terms and the privacy policy',
+  }),
 });
 
 // Login only checks that something was sent: it must not tell what the register rules are. The size

@@ -27,6 +27,12 @@
   "states": {
     "loading": "Chargement"
   },
+  "legal": {
+    "title": "Confidentialité et conditions",
+    "privacyTab": "Confidentialité",
+    "termsTab": "Conditions",
+    "tabs": "Choisir le document"
+  },
   "errors": {
     "network": "Impossible de joindre le serveur. Vérifiez votre connexion.",
     "rateLimited": "Trop de demandes, réessayez dans un instant.",

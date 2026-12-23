@@ -27,6 +27,12 @@
   "states": {
     "loading": "Loading"
   },
+  "legal": {
+    "title": "Privacy and terms",
+    "privacyTab": "Privacy",
+    "termsTab": "Terms",
+    "tabs": "Choose the document"
+  },
   "errors": {
     "network": "Could not reach the server. Check your connection.",
     "rateLimited": "Too many requests, try again in a moment.",
