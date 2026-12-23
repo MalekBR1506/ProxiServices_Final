@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { I18nManager, Pressable, Text, View } from 'react-native';
 
 import { chatPalette } from '@/components/chatbot/chat-palette';
@@ -10,6 +11,7 @@ export function QuickReplies({
   replies,
   onPick,
 }: Readonly<{ replies: readonly string[]; onPick: (text: string) => void }>) {
+  const { t } = useTranslation();
   const { colors, isDark, typography, spacing, radius } = useTheme();
   const palette = chatPalette(colors, isDark);
   if (replies.length === 0) return null;
@@ -19,7 +21,7 @@ export function QuickReplies({
 
   return (
     <View
-      accessibilityLabel="Réponses rapides"
+      accessibilityLabel={t('chat.quickReplies')}
       testID="chat-quick-replies"
       style={{
         flexDirection: reversed ? 'row-reverse' : 'row',

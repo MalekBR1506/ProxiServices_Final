@@ -42,7 +42,11 @@ const baseKey = (key: string) => key.replace(PLURAL_FORM, '');
 const baseKeysOf = (dictionary: unknown) => [...new Set(keysOf(dictionary).map(baseKey))].sort();
 
 // Texts that are the same in every language (an example e-mail, a phone number): no Arabic letters.
-const SAME_IN_EVERY_LANGUAGE = ['auth.emailPlaceholder', 'auth.phonePlaceholder'];
+const SAME_IN_EVERY_LANGUAGE = [
+  'auth.emailPlaceholder',
+  'auth.phonePlaceholder',
+  'chat.bubble.said',
+];
 
 const ARABIC_FORMS = ['zero', 'one', 'two', 'few', 'many', 'other'];
 
@@ -97,6 +101,7 @@ describe('the dictionaries', () => {
       'auth.errors.maxBytes',
       'auth.errors.maxChars',
       'auth.errors.minChars',
+      'chat.card.reviews',
       'time.hoursAgo',
       'time.minutesAgo',
     ]);

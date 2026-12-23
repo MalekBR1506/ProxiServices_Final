@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import Animated, {
   useAnimatedStyle,
@@ -54,6 +55,7 @@ function Dot({ index, color, still }: Readonly<{ index: number; color: string; s
 
 // "The assistant is writing": three dots in an assistant bubble, shown while a message is on its way.
 export function TypingIndicator() {
+  const { t } = useTranslation();
   const { colors, isDark, spacing, radius } = useTheme();
   const palette = chatPalette(colors, isDark);
   const reduceMotion = useReduceMotion();
@@ -61,7 +63,7 @@ export function TypingIndicator() {
   return (
     <View
       accessible
-      accessibilityLabel="L'assistant écrit"
+      accessibilityLabel={t('chat.typing')}
       accessibilityLiveRegion="polite"
       testID="chat-typing"
       style={{

@@ -1,24 +1,13 @@
+import type { TFunction } from 'i18next';
+
 import type { ChatMessage, ChatProvider } from '@/lib/chatbot';
 
 // What the provider cards of the assistant say (docs/design/screens/09-assistant.png), as plain text so it
-// is tested alone (__tests__/chat-format.test.ts). French for now, like the rest of the chat screen; the
-// words are kept together in CHAT_PROVIDER_STRINGS so they can move to the i18n files in one step.
+// is tested alone (__tests__/chat-format.test.ts). The words come from the dictionaries (`chat.card.*`,
+// `units.currency`): every function that writes a word takes `t` first. The numbers keep Latin digits and
+// a comma for decimals, in every language.
 
-export const CHAT_PROVIDER_STRINGS = {
-  from: 'dès',
-  currency: 'DT',
-  km: 'km',
-  reviewOne: 'avis',
-  reviewMany: 'avis',
-  noReviews: "Pas encore d'avis",
-  ratingOutOf: 'sur 5',
-  rating: 'note',
-  at: 'à',
-  fromPrice: 'à partir de',
-} as const;
-
-const NBSP = ' ';
-const strings = CHAT_PROVIDER_STRINGS;
+const NBSP = '\u00a0';
 
 // The cards under an answer are at most these (the server sends up to 3).
 export const MAX_CARDS = 3;
@@ -33,55 +22,57 @@ export function formatRating(average: number): string {
 }
 
 // "35 DT", and three decimals when there are some: "12,500 DT". The no-break space keeps them together.
-export function formatPrice(value: number): string {
-  return `${decimal(value, Number.isInteger(value) ? 0 : 3)}${NBSP}${strings.currency}`;
+export function formatPrice(t: TFunction, value: number): string {
+  return `${decimal(value, Number.isInteger(value) ? 0 : 3)}${NBSP}${t('units.currency')}`;
 }
 
 // "1,9 km" under 10 km, then whole kilometres: "12 km".
-export function formatDistance(km: number): string {
-  return `${decimal(km, km < 10 ? 1 : 0)}${NBSP}${strings.km}`;
+export function formatDistance(t: TFunction, km: number): string {
+  return t('chat.card.km', { value: decimal(km, km < 10 ? 1 : 0) }).replaceAll(' ', NBSP);
 }
 
-export function formatReviews(count: number): string {
-  return `${count}${NBSP}${count === 1 ? strings.reviewOne : strings.reviewMany}`;
+export function formatReviews(t: TFunction, count: number): string {
+  return t('chat.card.reviews', { count }).replaceAll(' ', NBSP);
 }
 
 // The parts of the second line of the card, left to right: "★ 4,9", "12 avis", "1,9 km". A provider
 // with no review has no rating to show, only "Pas encore d'avis". Nothing is shown for a distance that
 // is not there.
-export function metaParts(provider: ChatProvider): string[] {
+export function metaParts(t: TFunction, provider: ChatProvider): string[] {
   const parts: string[] = [];
   if (provider.reviewCount > 0) {
-    parts.push(`★${NBSP}${formatRating(provider.rating)}`, formatReviews(provider.reviewCount));
+    parts.push(`★${NBSP}${formatRating(provider.rating)}`, formatReviews(t, provider.reviewCount));
   } else {
-    parts.push(strings.noReviews);
+    parts.push(t('chat.card.noReviews'));
   }
-  if (provider.distanceKm !== null) parts.push(formatDistance(provider.distanceKm));
+  if (provider.distanceKm !== null) parts.push(formatDistance(t, provider.distanceKm));
   return parts;
 }
 
 // The price on the right of the card: "dès 40 DT", or null when no service has a price.
-export function priceLabel(provider: ChatProvider): string | null {
+export function priceLabel(t: TFunction, provider: ChatProvider): string | null {
   return provider.priceMin === null
     ? null
-    : `${strings.from}${NBSP}${formatPrice(provider.priceMin)}`;
+    : t('chat.card.fromPrice', { price: formatPrice(t, provider.priceMin) }).replaceAll(' ', NBSP);
 }
 
-// One sentence for screen readers: "Nour Haddad, note 4,9 sur 5, 12 avis, à 1,9 km, à partir de 40 DT".
-export function providerAccessibilityLabel(provider: ChatProvider): string {
+// One sentence for screen readers (in French): "Nour Haddad, note 4,9 sur 5, 12 avis, à 1,9 km, à partir de 40 DT".
+export function providerAccessibilityLabel(t: TFunction, provider: ChatProvider): string {
   const parts = [provider.name];
   if (provider.reviewCount > 0) {
     parts.push(
-      `${strings.rating} ${formatRating(provider.rating)} ${strings.ratingOutOf}`,
-      formatReviews(provider.reviewCount),
+      t('chat.card.a11y.rating', { rating: formatRating(provider.rating) }),
+      formatReviews(t, provider.reviewCount),
     );
   } else {
-    parts.push(strings.noReviews);
+    parts.push(t('chat.card.noReviews'));
   }
-  if (provider.distanceKm !== null)
-    parts.push(`${strings.at} ${formatDistance(provider.distanceKm)}`);
-  if (provider.priceMin !== null)
-    parts.push(`${strings.fromPrice} ${formatPrice(provider.priceMin)}`);
+  if (provider.distanceKm !== null) {
+    parts.push(t('chat.card.a11y.distance', { distance: formatDistance(t, provider.distanceKm) }));
+  }
+  if (provider.priceMin !== null) {
+    parts.push(t('chat.card.a11y.fromPrice', { price: formatPrice(t, provider.priceMin) }));
+  }
   return parts.join(', ');
 }
 

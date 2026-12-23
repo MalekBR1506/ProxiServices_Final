@@ -197,6 +197,38 @@
     "booking": {
       "open": "احجز الآن",
       "cardHint": "يفتح الحجز مع هذا الحرفي"
+    },
+    "title": "أخبرنا ما المشكلة.",
+    "subtitle": "بالفرنسية أو العربية أو الدارجة.",
+    "languages": "فرنسية · عربية · دارجة",
+    "assistant": "المساعد",
+    "input": {
+      "placeholder": "صف مشكلتك…",
+      "label": "رسالتك",
+      "send": "إرسال"
+    },
+    "quickReplies": "ردود سريعة",
+    "typing": "المساعد يكتب",
+    "bubble": {
+      "you": "أنت",
+      "assistant": "المساعد",
+      "said": "{{who}}: {{text}}"
+    },
+    "card": {
+      "fromPrice": "ابتداءً من {{price}}",
+      "km": "{{value}} كم",
+      "noReviews": "لا توجد تقييمات بعد",
+      "reviews_zero": "لا توجد تقييمات",
+      "reviews_one": "تقييم واحد",
+      "reviews_two": "تقييمان",
+      "reviews_few": "{{count}} تقييمات",
+      "reviews_many": "{{count}} تقييمًا",
+      "reviews_other": "{{count}} تقييم",
+      "a11y": {
+        "rating": "التقييم {{rating}} من 5",
+        "distance": "على بعد {{distance}}",
+        "fromPrice": "ابتداءً من {{price}}"
+      }
     }
   }
 }

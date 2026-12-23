@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { Pressable, Text, View } from 'react-native';
 
 import { chatPalette } from '@/components/chatbot/chat-palette';
@@ -17,6 +18,7 @@ export function MessageBubble({
   onLongPress?: () => void;
   longPressLabel?: string;
 }>) {
+  const { t } = useTranslation();
   const { colors, isDark, typography, spacing, radius } = useTheme();
   const palette = chatPalette(colors, isDark);
   const mine = message.role === 'user';
@@ -36,7 +38,10 @@ export function MessageBubble({
   return (
     <Root
       accessible
-      accessibilityLabel={`${mine ? 'Vous' : 'Assistant'} : ${message.text}`}
+      accessibilityLabel={t('chat.bubble.said', {
+        who: t(mine ? 'chat.bubble.you' : 'chat.bubble.assistant'),
+        text: message.text,
+      })}
       testID={`chat-bubble-${message.id}`}
       {...flaggable}
       style={[

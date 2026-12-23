@@ -1,5 +1,6 @@
 import Feather from '@expo/vector-icons/Feather';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Pressable, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -15,6 +16,7 @@ export function ChatInput({
   onSend,
   sending,
 }: Readonly<{ onSend: (text: string) => boolean; sending: boolean }>) {
+  const { t } = useTranslation();
   const { colors, isDark, typography, spacing, radius } = useTheme();
   const palette = chatPalette(colors, isDark);
   const insets = useSafeAreaInsets();
@@ -56,13 +58,13 @@ export function ChatInput({
           onChangeText={setText}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
-          placeholder="Décrivez votre problème…"
+          placeholder={t('chat.input.placeholder')}
           placeholderTextColor={palette.inputPlaceholder}
           selectionColor={palette.inputSelection}
           multiline
           maxLength={MAX_MESSAGE_LENGTH}
           returnKeyType="default"
-          accessibilityLabel="Votre message"
+          accessibilityLabel={t('chat.input.label')}
           testID="chat-input"
           style={[
             typography.body,
@@ -79,7 +81,7 @@ export function ChatInput({
 
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Envoyer"
+        accessibilityLabel={t('chat.input.send')}
         accessibilityState={{ disabled: !canSend, busy: sending }}
         disabled={!canSend}
         onPress={submit}

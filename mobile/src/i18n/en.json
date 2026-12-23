@@ -177,6 +177,34 @@
     "booking": {
       "open": "Book now",
       "cardHint": "Opens the booking with this provider"
+    },
+    "title": "Tell us what's wrong.",
+    "subtitle": "In French, Arabic or Tunisian dialect.",
+    "languages": "FR · AR · Derja",
+    "assistant": "Assistant",
+    "input": {
+      "placeholder": "Describe your problem…",
+      "label": "Your message",
+      "send": "Send"
+    },
+    "quickReplies": "Quick replies",
+    "typing": "The assistant is typing",
+    "bubble": {
+      "you": "You",
+      "assistant": "Assistant",
+      "said": "{{who}}: {{text}}"
+    },
+    "card": {
+      "fromPrice": "from {{price}}",
+      "km": "{{value}} km",
+      "noReviews": "No reviews yet",
+      "reviews_one": "{{count}} review",
+      "reviews_other": "{{count}} reviews",
+      "a11y": {
+        "rating": "rated {{rating}} out of 5",
+        "distance": "{{distance}} away",
+        "fromPrice": "from {{price}}"
+      }
     }
   }
 }

@@ -1,3 +1,4 @@
+import { createI18n } from '@/i18n';
 import { assistantMessage, userMessage, type ChatAnswer, type ChatProvider } from '@/lib/chatbot';
 import {
   MAX_CARDS,
@@ -12,6 +13,9 @@ import {
 } from '@/lib/chat-format';
 
 const NBSP = ' ';
+
+// The French dictionary: these tests check what the cards say in French.
+const t = createI18n().getFixedT('fr');
 
 const PROVIDER: ChatProvider = {
   id: 'p1',
@@ -42,33 +46,36 @@ describe('the numbers on a card', () => {
   });
 
   it('writes a price without decimals, or with three', () => {
-    expect(formatPrice(40)).toBe(`40${NBSP}DT`);
-    expect(formatPrice(12.5)).toBe(`12,500${NBSP}DT`);
+    expect(formatPrice(t, 40)).toBe(`40${NBSP}DT`);
+    expect(formatPrice(t, 12.5)).toBe(`12,500${NBSP}DT`);
   });
 
   it('writes a distance with one decimal under 10 km, then in whole kilometres', () => {
-    expect(formatDistance(1.9)).toBe(`1,9${NBSP}km`);
-    expect(formatDistance(0.4)).toBe(`0,4${NBSP}km`);
-    expect(formatDistance(12.4)).toBe(`12${NBSP}km`);
+    expect(formatDistance(t, 1.9)).toBe(`1,9${NBSP}km`);
+    expect(formatDistance(t, 0.4)).toBe(`0,4${NBSP}km`);
+    expect(formatDistance(t, 12.4)).toBe(`12${NBSP}km`);
   });
 
   it('counts the reviews', () => {
-    expect(formatReviews(1)).toBe(`1${NBSP}avis`);
-    expect(formatReviews(12)).toBe(`12${NBSP}avis`);
+    expect(formatReviews(t, 1)).toBe(`1${NBSP}avis`);
+    expect(formatReviews(t, 12)).toBe(`12${NBSP}avis`);
   });
 });
 
 describe('metaParts', () => {
   it('has the rating, the reviews and the distance', () => {
-    expect(metaParts(PROVIDER)).toEqual([`★${NBSP}4,9`, `12${NBSP}avis`, `1,9${NBSP}km`]);
+    expect(metaParts(t, PROVIDER)).toEqual([`★${NBSP}4,9`, `12${NBSP}avis`, `1,9${NBSP}km`]);
   });
 
   it('leaves the distance out when the client sent no position', () => {
-    expect(metaParts({ ...PROVIDER, distanceKm: null })).toEqual([`★${NBSP}4,9`, `12${NBSP}avis`]);
+    expect(metaParts(t, { ...PROVIDER, distanceKm: null })).toEqual([
+      `★${NBSP}4,9`,
+      `12${NBSP}avis`,
+    ]);
   });
 
   it('shows no rating for a provider without reviews', () => {
-    expect(metaParts({ ...PROVIDER, rating: 0, reviewCount: 0, distanceKm: null })).toEqual([
+    expect(metaParts(t, { ...PROVIDER, rating: 0, reviewCount: 0, distanceKm: null })).toEqual([
       "Pas encore d'avis",
     ]);
   });
@@ -76,24 +83,24 @@ describe('metaParts', () => {
 
 describe('priceLabel', () => {
   it('starts with "dès"', () => {
-    expect(priceLabel(PROVIDER)).toBe(`dès${NBSP}40${NBSP}DT`);
+    expect(priceLabel(t, PROVIDER)).toBe(`dès${NBSP}40${NBSP}DT`);
   });
 
   it('is null when no service has a price', () => {
-    expect(priceLabel({ ...PROVIDER, priceMin: null })).toBeNull();
+    expect(priceLabel(t, { ...PROVIDER, priceMin: null })).toBeNull();
   });
 });
 
 describe('providerAccessibilityLabel', () => {
   it('says everything the card shows in one sentence', () => {
-    expect(providerAccessibilityLabel(PROVIDER)).toBe(
+    expect(providerAccessibilityLabel(t, PROVIDER)).toBe(
       `Nour Haddad, note 4,9 sur 5, 12${NBSP}avis, à 1,9${NBSP}km, à partir de 40${NBSP}DT`,
     );
   });
 
   it('leaves out what is missing', () => {
     expect(
-      providerAccessibilityLabel({
+      providerAccessibilityLabel(t, {
         ...PROVIDER,
         reviewCount: 0,
         distanceKm: null,

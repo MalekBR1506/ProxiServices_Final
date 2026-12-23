@@ -177,6 +177,34 @@
     "booking": {
       "open": "Réserver maintenant",
       "cardHint": "Ouvre la réservation avec cet artisan"
+    },
+    "title": "Dites-nous ce qui ne va pas.",
+    "subtitle": "En français, en arabe ou en derja.",
+    "languages": "FR · AR · derja",
+    "assistant": "Assistant",
+    "input": {
+      "placeholder": "Décrivez votre problème…",
+      "label": "Votre message",
+      "send": "Envoyer"
+    },
+    "quickReplies": "Réponses rapides",
+    "typing": "L'assistant écrit",
+    "bubble": {
+      "you": "Vous",
+      "assistant": "Assistant",
+      "said": "{{who}} : {{text}}"
+    },
+    "card": {
+      "fromPrice": "dès {{price}}",
+      "km": "{{value}} km",
+      "noReviews": "Pas encore d'avis",
+      "reviews_one": "{{count}} avis",
+      "reviews_other": "{{count}} avis",
+      "a11y": {
+        "rating": "note {{rating}} sur 5",
+        "distance": "à {{distance}}",
+        "fromPrice": "à partir de {{price}}"
+      }
     }
   }
 }

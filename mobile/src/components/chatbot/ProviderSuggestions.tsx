@@ -30,7 +30,7 @@ function ProviderCard({
   const { colors, isDark, typography, spacing, radius } = useTheme();
   const palette = chatPalette(colors, isDark);
   const reduceMotion = useReduceMotion();
-  const price = priceLabel(provider);
+  const price = priceLabel(t, provider);
 
   return (
     <Animated.View
@@ -45,7 +45,7 @@ function ProviderCard({
       <Pressable
         accessible
         accessibilityRole={onPress ? 'button' : undefined}
-        accessibilityLabel={providerAccessibilityLabel(provider)}
+        accessibilityLabel={providerAccessibilityLabel(t, provider)}
         accessibilityHint={onPress ? t('chat.booking.cardHint') : undefined}
         disabled={!onPress}
         onPress={() => onPress?.(provider)}
@@ -70,7 +70,7 @@ function ProviderCard({
             {provider.name}
           </Text>
           <Text style={[typography.small, { color: palette.cardMuted }]}>
-            {metaParts(provider).join(' · ')}
+            {metaParts(t, provider).join(' · ')}
           </Text>
         </View>
         {price ? (

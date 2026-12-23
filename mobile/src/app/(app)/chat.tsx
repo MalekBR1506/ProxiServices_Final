@@ -2,6 +2,7 @@ import Feather from '@expo/vector-icons/Feather';
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   FlatList,
   I18nManager,
@@ -44,6 +45,7 @@ const OWN_SCROLL_MS = 500;
 // theme (chat-palette.ts): light in light mode, the deep olive of docs/design/screens/09-assistant.png in
 // dark mode. A route of the (app) group: any logged-in user can open it.
 export default function ChatScreen() {
+  const { t } = useTranslation();
   const router = useRouter();
   const { colors, isDark, typography, spacing, radius } = useTheme();
   const palette = chatPalette(colors, isDark);
@@ -164,11 +166,9 @@ export default function ChatScreen() {
       style={[{ gap: spacing.sm, paddingBottom: spacing.lg }, largeTitleStyle]}
     >
       <Text accessibilityRole="header" style={[typography.title, { color: palette.title }]}>
-        Dites-nous ce qui ne va pas.
+        {t('chat.title')}
       </Text>
-      <Text style={[typography.body, { color: palette.subtitle }]}>
-        En français, en arabe ou en derja.
-      </Text>
+      <Text style={[typography.body, { color: palette.subtitle }]}>{t('chat.subtitle')}</Text>
     </Animated.View>
   );
 
@@ -206,7 +206,7 @@ export default function ChatScreen() {
       >
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Retour"
+          accessibilityLabel={t('buttons.back')}
           hitSlop={spacing.sm}
           onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
           style={{
@@ -236,10 +236,10 @@ export default function ChatScreen() {
             style={smallTitleStyle}
           >
             <Text numberOfLines={1} style={[typography.bodyStrong, { color: palette.title }]}>
-              Dites-nous ce qui ne va pas.
+              {t('chat.title')}
             </Text>
             <Text numberOfLines={1} style={[typography.small, { color: palette.subtitle }]}>
-              FR · AR · derja
+              {t('chat.languages')}
             </Text>
           </Animated.View>
           <Animated.View
@@ -263,7 +263,9 @@ export default function ChatScreen() {
                 backgroundColor: palette.labelDot,
               }}
             />
-            <Text style={[typography.bodyStrong, { color: palette.label }]}>Assistant</Text>
+            <Text style={[typography.bodyStrong, { color: palette.label }]}>
+              {t('chat.assistant')}
+            </Text>
           </Animated.View>
         </View>
         <Animated.View
