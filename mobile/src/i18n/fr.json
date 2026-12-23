@@ -191,6 +191,64 @@
       "invalid": "Prix invalide. Écrivez un nombre, par exemple 85,500.",
       "zero": "Le prix doit être supérieur à 0.",
       "tooBig": "Le prix ne peut pas dépasser 100 000 DT."
-    }
+    },
+    "estimateLine": "Estimation : {{range}}",
+    "reasonLabel": "Raison de l’écart",
+    "reasonPlaceholder": "Ex. Il a fallu changer une pièce",
+    "reasonHint": "Le prix final dépasse l’estimation de plus de 20 %. Expliquez pourquoi au client.",
+    "reasonError": "Écrivez une courte raison pour le client."
+  },
+  "estimate": {
+    "sheet": {
+      "title": "Estimation du prix",
+      "close": "Fermer",
+      "intro": "Donnez au client un prix estimé avant de commencer. Il devra le confirmer.",
+      "mode": "Type d’estimation",
+      "single": "Un prix",
+      "range": "Fourchette",
+      "singleLabel": "Prix estimé (DT)",
+      "minLabel": "Prix minimum (DT)",
+      "maxLabel": "Prix maximum (DT)",
+      "placeholder": "Ex. 85,500",
+      "hint": "Montant en dinars, jusqu’à 3 décimales",
+      "noteLabel": "Note pour le client (facultatif)",
+      "notePlaceholder": "Ex. Pièces en plus",
+      "noteCount": "{{count}} / {{max}} caractères",
+      "confirm": "Accepter avec cette estimation",
+      "cancel": "Annuler",
+      "errors": {
+        "empty": "Entrez un prix en dinars.",
+        "invalid": "Prix invalide. Écrivez un nombre, par exemple 85,500.",
+        "zero": "Le prix doit être supérieur à 0.",
+        "tooBig": "Le prix ne peut pas dépasser 100 000 DT.",
+        "rangeOrder": "Le prix maximum doit être égal ou supérieur au minimum."
+      }
+    },
+    "card": {
+      "title": "Estimation du prix",
+      "pending": "{{name}} propose cette estimation. Confirmez-la pour que le travail puisse commencer.",
+      "pendingProvider": "En attente de la réponse du client.",
+      "confirmed": "Estimation confirmée",
+      "confirmedProvider": "Le client a confirmé l’estimation.",
+      "refused": "Estimation refusée",
+      "refusedProvider": "Le client a refusé l’estimation. La réservation est annulée.",
+      "note": "Note de l’artisan",
+      "confirm": "Confirmer l’estimation",
+      "refuse": "Refuser",
+      "failed": "Votre réponse n’a pas été enregistrée. Réessayez.",
+      "refuseSheet": {
+        "title": "Refuser l’estimation ?",
+        "message": "La réservation sera annulée et l’artisan sera prévenu.",
+        "confirm": "Refuser et annuler",
+        "cancel": "Garder l’estimation",
+        "close": "Fermer"
+      }
+    },
+    "compare": {
+      "estimate": "Estimation",
+      "final": "Prix final",
+      "reason": "Raison de l’écart"
+    },
+    "cancelled": "Annulée : estimation refusée"
   }
 }
