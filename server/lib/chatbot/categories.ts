@@ -128,6 +128,8 @@ export const CATEGORY_KEYWORDS: Record<CategorySlug, Record<KeywordGroup, string
       'wire',
       'power outage',
       'light bulb',
+      'lights',
+      'lighting',
       'short circuit',
     ],
     ar: ['كهرباء', 'كهربائي', 'كهربجي', 'تيار', 'سلك', 'اسلاك', 'قاطع', 'مأخذ'],
@@ -165,7 +167,17 @@ export const CATEGORY_KEYWORDS: Record<CategorySlug, Record<KeywordGroup, string
   },
   carpentry: {
     fr: ['menuiserie', 'menuisier', 'placard', 'parquet', 'etagere', 'meuble', 'charpente'],
-    en: ['carpenter', 'carpentry', 'woodwork', 'wardrobe', 'cupboard', 'shelf', 'furniture'],
+    en: [
+      'carpenter',
+      'carpentry',
+      'woodwork',
+      'wooden',
+      'wood',
+      'wardrobe',
+      'cupboard',
+      'shelf',
+      'furniture',
+    ],
     ar: ['نجارة', 'نجار', 'خشب', 'خزانة', 'أثاث', 'باركي'],
     derjaAr: ['نجار', 'خشب', 'دولاب', 'بيبان'],
     derjaLatin: [
@@ -189,7 +201,7 @@ export const CATEGORY_KEYWORDS: Record<CategorySlug, Record<KeywordGroup, string
     fr: ['peinture', 'peintre', 'peindre', 'repeindre', 'enduit', 'ravalement'],
     en: ['paint', 'painter', 'painting', 'repaint'],
     ar: ['دهان', 'دهن', 'طلاء', 'صباغة', 'صباغ'],
-    derjaAr: ['صباغ', 'صباغة', 'دهن', 'تدهن', 'ندهن', 'نصبغو'],
+    derjaAr: ['صباغ', 'صباغة', 'دهن', 'تدهن', 'ندهن', 'نصبغو', 'نصبغ', 'تصبغ'],
     derjaLatin: [
       'sabagh',
       'sabbagh',
@@ -204,20 +216,44 @@ export const CATEGORY_KEYWORDS: Record<CategorySlug, Record<KeywordGroup, string
       'nedhen',
       'dahhen',
       'dahhena',
+      'nsabbagh',
+      'nsabagh',
+      'nsebbagh',
     ],
   },
   cleaning: {
     fr: ['nettoyage', 'nettoyer', 'menage', 'femme de menage', 'vitres', 'desinfection'],
     en: ['cleaning', 'cleaner', 'clean', 'housekeeping', 'maid', 'disinfection'],
     ar: ['تنظيف', 'نظافة', 'منظف', 'تعقيم'],
-    derjaAr: ['تنظيف', 'نضافة', 'ميناج', 'منيج'],
-    derjaLatin: ['tandhif', 'tnadhif', 'nadhafa', 'nadhfa', 'nedhafa', 'tnadhef', 'menage'],
+    derjaAr: ['تنظيف', 'نضافة', 'ميناج', 'منيج', 'تنظف', 'تنظفلي', 'ننظف'],
+    derjaLatin: [
+      'tandhif',
+      'tnadhif',
+      'nadhafa',
+      'nadhfa',
+      'nedhafa',
+      'tnadhef',
+      'tnadhfli',
+      'nnadhef',
+      'menage',
+    ],
   },
   locksmith: {
     fr: ['serrurerie', 'serrurier', 'serrure', 'cle', 'cles', 'cadenas', 'verrou'],
     en: ['locksmith', 'lock', 'locked', 'key', 'keys', 'padlock', 'deadbolt'],
     ar: ['حدادة', 'حداد', 'قفل', 'اقفال', 'مفتاح', 'مفاتيح'],
-    derjaAr: ['قفل', 'مفتاح', 'مفاتيح', 'حداد', 'سرورة', 'سرورات', 'الكوب', 'كوبة'],
+    derjaAr: [
+      'قفل',
+      'مفتاح',
+      'مفاتيح',
+      'حداد',
+      'سرورة',
+      'سرورات',
+      'الكوب',
+      'كوبة',
+      'ساروت',
+      'سيرور',
+    ],
     derjaLatin: [
       'serrure',
       'serrourou',
@@ -355,7 +391,32 @@ function arabicWordMatches(word: string, keyword: string): boolean {
 // A Latin keyword matches a whole word, with an optional plural: "prise" matches "prises" but not
 // "surprise".
 function latinWordMatches(word: string, keyword: string): boolean {
-  return word === keyword || word === `${keyword}s` || word === `${keyword}x`;
+  if (word === keyword || word === `${keyword}s` || word === `${keyword}x`) {
+    return true;
+  }
+  // One typo in a long word ("plombié", "peintrure"). Short words must be exact: "tap" and "tab" are
+  // two words.
+  return keyword.length >= 7 && word.length >= 6 && oneEditApart(word, keyword);
+}
+
+// True when the two words differ by one inserted, removed, replaced letter or two swapped letters.
+function oneEditApart(a: string, b: string): boolean {
+  if (Math.abs(a.length - b.length) > 1) {
+    return false;
+  }
+  let i = 0;
+  while (i < a.length && i < b.length && a[i] === b[i]) {
+    i += 1;
+  }
+  if (i === a.length || i === b.length) {
+    return true;
+  }
+  if (a.length === b.length) {
+    const restEqual = a.slice(i + 1) === b.slice(i + 1);
+    const swapped = a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2);
+    return restEqual || swapped;
+  }
+  return a.length > b.length ? a.slice(i + 1) === b.slice(i) : a.slice(i) === b.slice(i + 1);
 }
 
 type PreparedKeyword = { slug: CategorySlug; keyword: string; arabic: boolean; phrase: boolean };
