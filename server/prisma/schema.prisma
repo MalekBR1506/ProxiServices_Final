@@ -48,6 +48,8 @@ model User {
   reports         Report[]
   bookingMessages BookingMessage[]
   favourites      Favourite[]
+  postLikes       PostLike[]
+  postComments    PostComment[]
 
   @@map("users")
 }
@@ -64,9 +66,10 @@ model ProviderProfile {
   ratingCount Int            @default(0)
   status      ProviderStatus @default(PENDING)
 
-  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user       User            @relation(fields: [userId], references: [id], onDelete: Cascade)
   categories Category[]
   services   Service[]
+  posts      PortfolioPost[]
   bookings   Booking[]
   reviews    Review[]
   favourites Favourite[]
@@ -139,6 +142,7 @@ model Booking {
   reports  Report[]
   messages BookingMessage[]
   photos   JobPhoto[]
+  posts    PortfolioPost[]
 
   @@index([clientId])
   @@index([providerId])
@@ -343,4 +347,75 @@ model JobPhoto {
 
   @@index([bookingId])
   @@map("job_photos")
+}
+
+// ---------- Social portfolio (M24, docs/api-contract.md, "Portfolio posts") ----------
+
+// A "Réalisation" posted by a provider: a short text and 1 to 6 photos, optionally linked to one of
+// his finished bookings. The photos go through lib/storage.ts (folder "portfolio"), like the job photos.
+// Deleting a post removes its photos, likes and comments with it.
+model PortfolioPost {
+  id         String   @id @default(cuid())
+  providerId String
+  text       String   @db.VarChar(500)
+  // The finished job this post is about, if the provider chose one. Kept as null when the booking goes.
+  bookingId  String?
+  createdAt  DateTime @default(now())
+
+  provider ProviderProfile @relation(fields: [providerId], references: [id], onDelete: Cascade)
+  booking  Booking?        @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+  photos   PostPhoto[]
+  likes    PostLike[]
+  comments PostComment[]
+
+  @@index([providerId, createdAt])
+  @@index([bookingId])
+  @@map("portfolio_posts")
+}
+
+// One photo of a post, in the order the provider chose (position 0 = the cover).
+model PostPhoto {
+  id        String   @id @default(cuid())
+  postId    String
+  url       String   @db.VarChar(500)
+  position  Int
+  createdAt DateTime @default(now())
+
+  post PortfolioPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@unique([postId, position])
+  @@map("post_photos")
+}
+
+// One like per user per post.
+model PostLike {
+  id        String   @id @default(cuid())
+  postId    String
+  userId    String
+  createdAt DateTime @default(now())
+
+  post PortfolioPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([postId, userId])
+  @@index([userId])
+  @@map("post_likes")
+}
+
+// A comment on a post. Removing one is a soft delete (deletedAt): its author or the owner of the post
+// can do it, and it is no longer listed or counted.
+model PostComment {
+  id        String    @id @default(cuid())
+  postId    String
+  authorId  String
+  text      String    @db.VarChar(300)
+  createdAt DateTime  @default(now())
+  deletedAt DateTime?
+
+  post   PortfolioPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  author User          @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([postId, createdAt])
+  @@index([authorId, createdAt])
+  @@map("post_comments")
 }

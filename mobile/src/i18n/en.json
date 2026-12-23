@@ -209,5 +209,77 @@
     "emptyTitle": "No photo yet",
     "emptyText": "Add before / after photos when you finish a job.",
     "emptyAction": "See my requests"
+  },
+  "portfolio": {
+    "profileTitle": "Portfolio",
+    "profileLoading": "Loading the portfolio",
+    "errorTitle": "Portfolio unavailable",
+    "stats": {
+      "posts": "Posts",
+      "likes": "Likes",
+      "rating": "Rating"
+    },
+    "emptyTitle": "No posts yet",
+    "emptyOwn": "Show your best jobs: add your first photos.",
+    "emptyOther": "This provider has not posted anything yet.",
+    "emptyAction": "Post a job",
+    "photoOf": "Photo {{n}} of {{total}}",
+    "tile": "Open post {{n}}, {{likes}} likes",
+    "post": {
+      "title": "Post",
+      "loading": "Loading the post",
+      "errorTitle": "Post not found",
+      "like": "Like",
+      "unlike": "Remove my like",
+      "likesLabel": "{{n}} likes",
+      "commentsTitle": "Comments ({{n}})",
+      "noComments": "Be the first to comment.",
+      "commentsError": "The comments could not be loaded.",
+      "delete": "Delete this post",
+      "deleteTitle": "Delete this post?",
+      "deleteText": "The photos, likes and comments will be deleted.",
+      "deleted": "Post deleted.",
+      "deleteFailed": "Could not delete it. Try again.",
+      "linkedJob": "Linked to a finished job"
+    },
+    "comment": {
+      "placeholder": "Add a comment…",
+      "label": "Your comment",
+      "send": "Post",
+      "remove": "Delete this comment",
+      "hide": "Hide this comment",
+      "removed": "Comment removed.",
+      "failed": "The comment could not be posted. Try again.",
+      "tooMany": "Too many comments, try again in a minute.",
+      "tooLong": "{{n}} characters at most.",
+      "masked": "Phone numbers and emails are hidden."
+    },
+    "new": {
+      "title": "New post",
+      "photos": "Photos ({{n}} of {{max}})",
+      "addPhotos": "Add photos",
+      "removePhoto": "Remove photo {{n}}",
+      "cover": "Cover",
+      "text": "Describe the job",
+      "textHint": "{{n}} of {{max}} characters",
+      "job": "Finished job (optional)",
+      "jobNone": "None",
+      "publish": "Publish",
+      "published": "Post published.",
+      "needPhoto": "Add at least one photo.",
+      "needText": "Write a short description.",
+      "failed": "Publishing failed. Try again.",
+      "denied": "Allow access to your photos in the phone settings.",
+      "tooMany": "6 photos at most.",
+      "back": "Back"
+    },
+    "share": {
+      "post": "Share",
+      "profile": "Share profile",
+      "postMessage": "Look at this job by {{name}} on {{app}}: {{text}}",
+      "profileMessage": "See the work of {{name}} on {{app}}.",
+      "failed": "The share sheet could not open."
+    },
+    "seeAll": "See their work"
   }
 }
