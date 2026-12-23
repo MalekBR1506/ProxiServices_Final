@@ -1485,12 +1485,15 @@ and saves the conversation, with a limit of 20 messages per 10 minutes for each 
 
 `POST /api/chat` (any logged in user)
 
-| Field            | Type   | Required | Rule                                                                                                     |
-| ---------------- | ------ | -------- | -------------------------------------------------------------------------------------------------------- |
-| `message`        | string | yes      | 1 to 1000 characters, after the spaces around it are removed                                             |
-| `conversationId` | string | no       | The `id` of one of the caller's conversations, 1 to 64 characters. Without it, a new conversation starts |
-| `lat`            | number | no       | Latitude of the user, from -90 to 90. Sent together with `lng`, or not at all                            |
-| `lng`            | number | no       | Longitude of the user, from -180 to 180. Sent together with `lat`, or not at all                         |
+| Field            | Type   | Required | Rule                                                                                                        |
+| ---------------- | ------ | -------- | ----------------------------------------------------------------------------------------------------------- |
+| `message`        | string | yes      | 1 to 1000 characters, after the spaces around it are removed                                                |
+| `conversationId` | string | no       | The `id` of one of the caller's conversations, 1 to 64 characters. Without it, a new conversation starts    |
+| `lat`            | number | no       | Latitude of the user, from -90 to 90. Sent together with `lng`, or not at all                               |
+| `lng`            | number | no       | Longitude of the user, from -180 to 180. Sent together with `lat`, or not at all                            |
+| `when`           | string | no       | `now`, `today`, `tomorrow` or `flexible`: a tap on a "Waktech ?" chip. Needs `category`. No model is called |
+| `category`       | string | no       | The category of the last answer (a slug). Only with `when`                                                  |
+| `language`       | string | no       | `fr`, `ar`, `derja` or `en`: the language of the last answer, for the reply of a chip. French by default    |
 
 ```json
 { "message": "3andi fuite fel robinet", "lat": 36.8065, "lng": 10.1815 }
@@ -1547,10 +1550,11 @@ model is never trusted):
 | `need`           | string or null | The client's own words for what they look for, as written (100 characters at most). Not `null` only with `offer_save_need`: the app offers "Enregistrer ma demande" and sends it to `POST /api/needs`                                                                                                                                      |     |
 | `providerId`     | string or null | The best provider of `category` (the first result of the search, near the client when `lat` and `lng` were sent). Not `null` only with `open_booking`: the app opens the booking screen for this provider, with the `category` and the `summary`. When the search finds nobody the server sends a plain `answer` instead of `open_booking` |
 
+**"Waktech ?" (when).** A `suggest_providers` answer comes with `whenChips`: `{ "question": "Waktech ?", "options": [{ "id": "now", "label": "Tawa" }, { "id": "today", "label": "Lyoum" }, { "id": "tomorrow", "label": "Ghodwa" }, { "id": "flexible", "label": "Nkhayar nhar" }] }`, written in the language and letters of the reply (`null` for the other actions). When the client taps one, the app sends `message` (the label), `conversationId`, `category`, `language`, the position and `when`. The server calls no model: it searches the providers like below and keeps only those who are free (weekly hours, time off and bookings, `availableProviderIds` / `getFreeSlots`): `now` is the next 30-minute slot, `today` and `tomorrow` mean at least one free slot that day (Tunisia time), `flexible` filters nothing. Each provider then has `freeAt`, its first free time. When nobody is free the answer is a plain `answer` with a fixed text that says so and gives the nearest free time of the best providers in the next 7 days, or says there is nothing this week. The two messages of the chip are saved in the conversation.
+
 **`providers`.** With `action: "suggest_providers"` the server calls the search of providers
 (`searchProviders` in `server/lib/search/query.ts`, the one behind `GET /api/providers`) with the `category` and, when
-the request has `lat` and `lng`, the position, and keeps the first 3 results. The usual ranking applies:
-nearest first with a position, best rated first without. The server adds no filter of its own: which
+the request has `lat` and `lng`, the position, and keeps the first 3 results. The smart ranking applies (`sort=best`: distance, rating and the other signals), and each provider has `reasons` (`near`, `top_rated`, `available_today`). The server adds no filter of its own: which
 providers are listed at all is the rule of the search. Each provider has only these fields:
 
 | Field         | Type           | Meaning                                                                           |
@@ -1561,6 +1565,8 @@ providers are listed at all is the rule of the search. Each provider has only th
 | `reviewCount` | number         | The number of reviews (`ratingCount` of the search)                               |
 | `distanceKm`  | number or null | Kilometres from `lat`/`lng`, one decimal; `null` when the request has no position |
 | `priceMin`    | number or null | The lowest `priceMin` of the provider's services; `null` when no service has one  |
+| `reasons`     | string[]       | Why it is in the list: `near`, `top_rated`, `available_today` (may be empty)      |
+| `freeAt`      | string or null | Its first free time (ISO 8601, UTC) when the client said when; `null` otherwise   |
 
 No e-mail, phone or password hash. If the search fails or finds nothing the answer is still `200` with
 the reply and `providers: []`: the bot never answers an error because of the search. The position is

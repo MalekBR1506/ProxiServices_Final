@@ -1,5 +1,9 @@
 import { z } from 'zod';
 
+import { LANGUAGES } from '@/lib/chatbot/types';
+import { CATEGORY_SLUGS } from '@/lib/chatbot/types';
+import { WHEN_VALUES } from '@/lib/chatbot/when';
+
 // Input rules of POST /api/chat. Errors are turned into the contract shape
 // ({ error: { code: 'VALIDATION_ERROR', message, fields } }) by validationError in lib/api-error.ts.
 
@@ -46,6 +50,16 @@ export const chatRequestSchema = z
     message,
     lat: lat.optional(),
     lng: lng.optional(),
+    // A tap on a "Waktech ?" chip: the client says when, for the category of the last answer. The
+    // server then does not call a model: it searches the providers who are free (docs/chatbot.md).
+    when: z.enum(WHEN_VALUES, { error: 'Must be now, today, tomorrow or flexible' }).optional(),
+    category: z.enum(CATEGORY_SLUGS, { error: 'Unknown category' }).optional(),
+    // The language of the last answer (the reply of a chip is in it); French when missing.
+    language: z.enum(LANGUAGES, { error: 'Must be fr, ar, derja or en' }).optional(),
+  })
+  .refine((value) => value.when === undefined || value.category !== undefined, {
+    path: ['category'],
+    error: 'Required when "when" is sent',
   })
   .refine((value) => value.lat === undefined || value.lng !== undefined, {
     path: ['lng'],
