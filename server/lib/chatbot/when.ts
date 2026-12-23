@@ -3,7 +3,6 @@ import type { ChatLanguage } from './types';
 
 // "Waktech ?" (When?): the question the chatbot asks after it shows providers, and the four answers
 // the client can tap. The texts are fixed (no model), in the language and the letters of the client.
-// The derja texts are not validated by a native speaker yet.
 
 export const WHEN_VALUES = ['now', 'today', 'tomorrow', 'flexible'] as const;
 export type When = (typeof WHEN_VALUES)[number];
@@ -87,11 +86,11 @@ export function foundReply(variant: WhenVariant, when: When): string {
         : `هؤلاء مقدمو الخدمة المتاحون (${label}).`;
     case 'derjaArabic':
       return when === 'flexible'
-        ? 'هاو أحسن الناس. تختار النهار في الصفحة متاعهم.'
+        ? 'هاو أحسن الصنايعية. تختار النهار في الصفحة متاعهم.'
         : `هاو اللي فاضيين (${label}).`;
     case 'derjaLatin':
       return when === 'flexible'
-        ? 'Hawka a7sen el nes. Takhtar en-nhar fel page mteehom.'
+        ? 'Hawka a7sen el sna3iya. Takhtar en-nhar fel page mte3hom.'
         : `Hawka elli fadhyin (${label}).`;
   }
 }
