@@ -3,6 +3,7 @@ import { requireRole } from '@/lib/auth';
 import { readJsonObject } from '@/lib/auth/request';
 import { authJson } from '@/lib/auth/responses';
 import { createBooking } from '@/lib/booking/create';
+import { isInTunisia, outsideTunisiaResponse } from '@/lib/geo';
 import { listBookings } from '@/lib/booking/list';
 import {
   bookingCreated,
@@ -17,7 +18,8 @@ import { checkSlot } from '@/lib/booking/slot';
 import { createBookingSchema, listBookingsQuerySchema } from '@/lib/validation/booking';
 
 // Client route: send a booking request to a provider. Answers 201 { booking } with the status
-// PENDING. The client of the booking is the logged-in user, never a value of the body.
+// PENDING. The client of the booking is the logged-in user, never a value of the body. The position
+// of the job (latitude + longitude) is optional; outside Tunisia it is refused (400 OUTSIDE_TUNISIA).
 // See docs/api-contract.md, "Create a booking".
 export async function POST(request: Request) {
   const auth = await requireRole(request, 'CLIENT');
@@ -28,6 +30,11 @@ export async function POST(request: Request) {
 
   const parsed = createBookingSchema.safeParse(read.body);
   if (!parsed.success) return withNoStore(validationError(parsed.error));
+
+  const { latitude, longitude } = parsed.data;
+  if (latitude !== undefined && longitude !== undefined && !isInTunisia({ latitude, longitude })) {
+    return withNoStore(outsideTunisiaResponse());
+  }
 
   const refusal = checkSlot(parsed.data.scheduledAt, new Date());
   if (refusal === 'out-of-range') return outOfRange();

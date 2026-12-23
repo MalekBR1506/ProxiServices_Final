@@ -1,4 +1,5 @@
 import type { BookingStatus } from '@/app/generated/prisma/client';
+import { placeOf } from '@/lib/geo';
 import { prisma } from '@/lib/prisma';
 import type { CreateBookingInput } from '@/lib/validation/booking';
 
@@ -15,6 +16,19 @@ export const BLOCKING_STATUSES = [
   'ACCEPTED',
   'IN_PROGRESS',
 ] as const satisfies readonly BookingStatus[];
+
+// The position of the job and the governorate and area derived from it (lib/geo, approximate near a
+// border). Nothing when the client sent no position. The route already refused a point outside Tunisia.
+function positionFields({ latitude, longitude }: CreateBookingInput) {
+  if (latitude === undefined || longitude === undefined) return {};
+  const place = placeOf({ latitude, longitude });
+  return {
+    latitude,
+    longitude,
+    governorate: place?.governorate ?? null,
+    area: place?.area ?? null,
+  };
+}
 
 export type CreateBookingResult =
   | { kind: 'created'; booking: BookingObject }
@@ -69,6 +83,7 @@ export function createBooking(
         serviceId: input.serviceId ?? null,
         scheduledAt: input.scheduledAt,
         address: input.address,
+        ...positionFields(input),
         description: input.description,
         status: 'PENDING',
       },
