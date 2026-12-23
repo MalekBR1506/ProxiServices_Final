@@ -327,3 +327,18 @@ model Report {
   @@index([bookingId])
   @@map("reports")
 }
+
+// One call counted by the shared rate limiter (lib/rate-limit.ts): who and what (`key`, for example
+// `chat:<userId>`) and when. The counters are in the database so that the limit holds across the
+// instances of the server (Vercel). Rows older than their window are deleted as the limiter goes, and
+// the ones older than a day by a sweep, so the table stays small. No foreign key: a key is free text.
+model RateLimitHit {
+  id  BigInt   @id @default(autoincrement())
+  key String   @db.VarChar(191)
+  at  DateTime @db.DateTime(3)
+
+  // The count of one key inside its window, and the sweep of the old rows.
+  @@index([key, at])
+  @@index([at])
+  @@map("rate_limit_hits")
+}

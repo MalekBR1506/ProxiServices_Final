@@ -349,3 +349,36 @@ describe('the migration make_chat_message_flag_enum', () => {
     );
   });
 });
+
+describe('the migration add_rate_limit_hits', () => {
+  const folder = readdirSync(new URL('../../prisma/migrations/', import.meta.url)).find((name) =>
+    name.endsWith('_add_rate_limit_hits'),
+  );
+  const sql = folder
+    ? readFileSync(
+        new URL(`../../prisma/migrations/${folder}/migration.sql`, import.meta.url),
+        'utf8',
+      )
+    : '';
+
+  it('exists', () => {
+    expect(folder).toBeDefined();
+  });
+
+  it('creates the table rate_limit_hits with its fields', () => {
+    expect(sql).toMatch(/CREATE TABLE `rate_limit_hits`/);
+    for (const column of ['id', 'key', 'at']) {
+      expect(sql, column).toContain('`' + column + '`');
+    }
+  });
+
+  it('has an index on key and time (the count of a window) and one on time (the sweep)', () => {
+    expect(sql).toMatch(/INDEX `rate_limit_hits_key_at_idx`\(`key`, `at`\)/);
+    expect(sql).toMatch(/INDEX `rate_limit_hits_at_idx`\(`at`\)/);
+  });
+
+  it('changes nothing else: no other table, no foreign key', () => {
+    expect(sql.match(/CREATE TABLE/g)).toHaveLength(1);
+    expect(sql).not.toMatch(/ALTER TABLE|FOREIGN KEY|DROP/);
+  });
+});
