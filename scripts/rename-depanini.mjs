@@ -36,6 +36,61 @@ export const RULES = [
   [/proxiservice/g, 'depanini'],
 ];
 
+// The new look of the app in mobile/app.json (docs/design/logo/README.md): the name, the icon, the Android
+// adaptive icon (with the themed icon and a terracotta background), the splash screen and the icon of the
+// notifications. The image files are already in mobile/assets/images/ with the prefix `depanini-`; they
+// are used only when the script runs with --apply. The slug and the scheme are not touched.
+export const APP_JSON_PATH = 'mobile/app.json';
+const BRAND = '#B5562F';
+const IMAGES = './assets/images';
+
+function pluginName(entry) {
+  return Array.isArray(entry) ? entry[0] : entry;
+}
+
+// Replaces the plugin of this name (or adds it at the end), keeping the order of the others.
+function withPlugin(plugins, name, entry) {
+  const list = Array.isArray(plugins) ? [...plugins] : [];
+  const index = list.findIndex((item) => pluginName(item) === name);
+  if (index === -1) list.push(entry);
+  else list[index] = entry;
+  return list;
+}
+
+// The content of app.json with the new look. A pure function: the text in, the text out.
+export function applyAppJson(text) {
+  const json = JSON.parse(text);
+  const expo = json.expo ?? {};
+  expo.name = 'Depanini';
+  expo.icon = `${IMAGES}/depanini-icon.png`;
+  expo.android = {
+    ...expo.android,
+    adaptiveIcon: {
+      foregroundImage: `${IMAGES}/depanini-adaptive-icon.png`,
+      monochromeImage: `${IMAGES}/depanini-adaptive-icon-monochrome.png`,
+      backgroundColor: BRAND,
+    },
+  };
+  expo.web = { ...expo.web, favicon: `${IMAGES}/depanini-favicon.png` };
+  let plugins = withPlugin(expo.plugins, 'expo-splash-screen', [
+    'expo-splash-screen',
+    {
+      image: `${IMAGES}/depanini-splash-icon.png`,
+      imageWidth: 220,
+      resizeMode: 'contain',
+      backgroundColor: BRAND,
+      dark: { image: `${IMAGES}/depanini-splash-icon.png`, backgroundColor: BRAND },
+    },
+  ]);
+  plugins = withPlugin(plugins, 'expo-notifications', [
+    'expo-notifications',
+    { icon: `${IMAGES}/depanini-notification-icon.png`, color: BRAND },
+  ]);
+  expo.plugins = plugins;
+  json.expo = expo;
+  return `${JSON.stringify(json, null, 2)}\n`;
+}
+
 // Text that looks like the old name but must stay (the GitHub repository).
 const PROTECTED = [/ProxiServices_Final/g, /Proxi_Services_Final/g];
 
@@ -178,7 +233,7 @@ function main(args) {
     }
     const s = summary(entries);
     console.log(
-      `\nDry run: ${s.files} file(s), ${s.lines} line(s), ${s.renamedPaths} path(s) to rename, ${s.keptKeys} line(s) kept (storage keys, database names, Expo slug and scheme, package names). Nothing was changed. Use --apply to do it.`,
+      `\n${APP_JSON_PATH}: with --apply the name, the icon, the adaptive icon, the splash screen and the notification icon change too.\nDry run: ${s.files} file(s), ${s.lines} line(s), ${s.renamedPaths} path(s) to rename, ${s.keptKeys} line(s) kept (storage keys, database names, Expo slug and scheme, package names). Nothing was changed. Use --apply to do it.`,
     );
     return 0;
   }
@@ -188,6 +243,10 @@ function main(args) {
       writeFileSync(entry.path, rewrite(readFileSync(entry.path, 'utf8'), entry.path));
     }
   }
+  // The new icon, splash and notification icon (only here, never in a dry run).
+  if (existsSync(APP_JSON_PATH)) {
+    writeFileSync(APP_JSON_PATH, applyAppJson(readFileSync(APP_JSON_PATH, 'utf8')));
+  }
   // Deepest paths first, so a renamed folder does not hide its files.
   const moves = touched.filter((e) => e.newPath !== e.path).sort((a, b) => b.path.length - a.path.length);
   for (const entry of moves) {
@@ -195,7 +254,7 @@ function main(args) {
     const target = join(dirname(entry.path), basename(entry.newPath));
     execFileSync('git', ['mv', entry.path, target]);
   }
-  console.log('Done. Now run `npm install` in server/ and mobile/ to refresh the lock files, and, after the demo, write the migration of the storage keys that were left alone (see the KEPT lines of the dry run).');
+  console.log('Done. Now run `npm install` in server/ and mobile/ to refresh the lock files, `npm run format` in mobile/ (app.json), and, after the demo, write the migration of the storage keys that were left alone (see the KEPT lines of the dry run).');
   return 0;
 }
 

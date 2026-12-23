@@ -2,7 +2,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { existsSync, readFileSync } from 'node:fs';
 import {
+  APP_JSON_PATH,
+  applyAppJson,
   isSkippedFile,
   isDatabaseNameLine,
   isStorageKeyLine,
@@ -141,4 +144,96 @@ test('rewrite keeps the kept lines of a path and renames the rest', () => {
     rewrite(app, 'mobile/app.json'),
     '{\n  "name": "Depanini",\n  "slug": "proxiservice",\n  "scheme": "proxiservice"\n}',
   );
+});
+
+// ---- The new look in app.json (docs/design/logo/README.md) ----
+
+const OLD_APP_JSON = JSON.stringify({
+  expo: {
+    name: 'ProxiService',
+    slug: 'proxiservice',
+    icon: './assets/images/icon.png',
+    scheme: 'proxiservice',
+    android: {
+      adaptiveIcon: {
+        backgroundColor: '#E6F4FE',
+        foregroundImage: './assets/images/android-icon-foreground.png',
+        backgroundImage: './assets/images/android-icon-background.png',
+        monochromeImage: './assets/images/android-icon-monochrome.png',
+      },
+      predictiveBackGestureEnabled: false,
+    },
+    plugins: [
+      'expo-router',
+      ['expo-splash-screen', { backgroundColor: '#208AEF', image: './assets/images/splash-icon.png', imageWidth: 76 }],
+      'expo-video',
+    ],
+  },
+});
+
+test('app.json: name, icon, adaptive icon with the themed icon and the terracotta background', () => {
+  const { expo } = JSON.parse(applyAppJson(OLD_APP_JSON));
+  assert.equal(expo.name, 'Depanini');
+  assert.equal(expo.icon, './assets/images/depanini-icon.png');
+  assert.deepEqual(expo.android.adaptiveIcon, {
+    foregroundImage: './assets/images/depanini-adaptive-icon.png',
+    monochromeImage: './assets/images/depanini-adaptive-icon-monochrome.png',
+    backgroundColor: '#B5562F',
+  });
+  assert.equal(expo.android.predictiveBackGestureEnabled, false);
+  assert.equal(expo.web.favicon, './assets/images/depanini-favicon.png');
+});
+
+test('app.json: the splash plugin is replaced in place, the notification plugin is added', () => {
+  const { expo } = JSON.parse(applyAppJson(OLD_APP_JSON));
+  assert.deepEqual(
+    expo.plugins.map((plugin) => (Array.isArray(plugin) ? plugin[0] : plugin)),
+    ['expo-router', 'expo-splash-screen', 'expo-video', 'expo-notifications'],
+  );
+  const splash = expo.plugins[1][1];
+  assert.equal(splash.image, './assets/images/depanini-splash-icon.png');
+  assert.equal(splash.imageWidth, 220);
+  assert.equal(splash.resizeMode, 'contain');
+  assert.equal(splash.backgroundColor, '#B5562F');
+  assert.deepEqual(splash.dark, { image: './assets/images/depanini-splash-icon.png', backgroundColor: '#B5562F' });
+  assert.deepEqual(expo.plugins[3], [
+    'expo-notifications',
+    { icon: './assets/images/depanini-notification-icon.png', color: '#B5562F' },
+  ]);
+});
+
+test('app.json: the slug and the scheme stay, and applying twice gives the same file', () => {
+  const once = applyAppJson(OLD_APP_JSON);
+  const { expo } = JSON.parse(once);
+  assert.equal(expo.slug, 'proxiservice');
+  assert.equal(expo.scheme, 'proxiservice');
+  assert.equal(applyAppJson(once), once);
+});
+
+test('app.json: an existing notification plugin is replaced, not doubled', () => {
+  const text = JSON.stringify({ expo: { plugins: [['expo-notifications', { color: '#000000' }]] } });
+  const { expo } = JSON.parse(applyAppJson(text));
+  assert.equal(expo.plugins.filter((p) => p[0] === 'expo-notifications').length, 1);
+  assert.equal(expo.plugins.find((p) => p[0] === 'expo-notifications')[1].color, '#B5562F');
+});
+
+test('every image that app.json will use is in mobile/assets/images/ already', () => {
+  const root = fileURLToPath(new URL('..', import.meta.url));
+  const { expo } = JSON.parse(applyAppJson(OLD_APP_JSON));
+  const paths = [
+    expo.icon,
+    expo.android.adaptiveIcon.foregroundImage,
+    expo.android.adaptiveIcon.monochromeImage,
+    expo.web.favicon,
+    expo.plugins[1][1].image,
+    expo.plugins[3][1].icon,
+  ];
+  for (const path of paths) assert.ok(existsSync(`${root}mobile/${path.slice(2)}`), path);
+});
+
+test('--dry-run does not touch mobile/app.json', () => {
+  const root = fileURLToPath(new URL('..', import.meta.url));
+  const before = readFileSync(`${root}${APP_JSON_PATH}`, 'utf8');
+  execFileSync('node', [script, '--dry-run'], { cwd: root, encoding: 'utf8' });
+  assert.equal(readFileSync(`${root}${APP_JSON_PATH}`, 'utf8'), before);
 });
