@@ -19,7 +19,7 @@ import { useLanguageReady } from '@/i18n/useLanguageReady';
 import { useFavouritesSync } from '@/components/favourites/useFavourite';
 import { OfflineBanner, ToastProvider } from '@/components/ui';
 import { AuthProvider, useAuth } from '@/lib/auth';
-import { canOpenGroup, homeHref } from '@/lib/auth-routes';
+import { canOpenGroup, homeHref, needsVerification } from '@/lib/auth-routes';
 import { applyDevRtl } from '@/lib/locale';
 import { initSentry } from '@/lib/sentry';
 import { fontFamilies, useTheme } from '@/lib/theme';
@@ -76,7 +76,7 @@ function RootNavigator() {
   // The favourites of a client are loaded once after the login, and forgotten at the logout.
   useFavouritesSync();
   const router = useRouter();
-  const userKey = user === null ? 'none' : `${user.id}:${user.role}`;
+  const userKey = user === null ? 'none' : `${user.id}:${user.role}:${needsVerification(user)}`;
   const lastUserKey = useRef<string | null>(null);
 
   useEffect(() => {
@@ -106,6 +106,9 @@ function RootNavigator() {
     >
       <Stack.Protected guard={canOpenGroup(user, 'auth')} redirectTo="index">
         <Stack.Screen name="(auth)" />
+      </Stack.Protected>
+      <Stack.Protected guard={canOpenGroup(user, 'verify')} redirectTo="index">
+        <Stack.Screen name="(verify)" />
       </Stack.Protected>
       <Stack.Protected guard={canOpenGroup(user, 'client')} redirectTo="index">
         <Stack.Screen name="(client)" />
