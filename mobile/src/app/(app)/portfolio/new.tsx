@@ -22,6 +22,11 @@ import {
 import { minTouchTarget, useTheme } from '@/lib/theme';
 import { useApiGet } from '@/lib/useApi';
 
+// The size of a photo in the strip, and of its round remove button (the hit area is widened by hitSlop to
+// reach the 44 pt minimum).
+const THUMB_SIZE = 96;
+const REMOVE_SIZE = 32;
+
 type FinishedJob = { id: string; description: string; scheduledAt: string };
 
 // "Nouvelle réalisation": 1 to 6 photos from the gallery (expo-image-picker), a text, an optional finished
@@ -139,14 +144,14 @@ function NewPostForm() {
       </Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
         {photos.map((uri, index) => (
-          <View key={uri} style={{ width: 96, height: 96 }}>
+          <View key={uri} style={{ width: THUMB_SIZE, height: THUMB_SIZE }}>
             <Image
               source={{ uri }}
               contentFit="cover"
               accessibilityLabel={t('portfolio.photoOf', { n: index + 1, total: photos.length })}
               style={{
-                width: 96,
-                height: 96,
+                width: THUMB_SIZE,
+                height: THUMB_SIZE,
                 borderRadius: radius.thumbnail,
                 backgroundColor: colors.surfaceAlt,
               }}
@@ -179,8 +184,8 @@ function NewPostForm() {
                 position: 'absolute',
                 top: -spacing.xs,
                 end: -spacing.xs,
-                width: 32,
-                height: 32,
+                width: REMOVE_SIZE,
+                height: REMOVE_SIZE,
                 borderRadius: radius.full,
                 alignItems: 'center',
                 justifyContent: 'center',
