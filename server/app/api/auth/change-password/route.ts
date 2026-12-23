@@ -1,5 +1,8 @@
+import { after } from 'next/server';
+
 import { validationError, validationErrorResponse } from '@/lib/api-error';
 import { requireUser, signToken } from '@/lib/auth';
+import { sendPasswordChanged } from '@/lib/mail';
 import { changePassword, changePasswordLimiter } from '@/lib/auth/change-password';
 import { toUserObject } from '@/lib/auth/current-user';
 import { readJsonObject } from '@/lib/auth/request';
@@ -33,6 +36,21 @@ export async function POST(request: Request) {
   if (result.kind === 'same-password') {
     return validationErrorResponse({ newPassword: SAME_PASSWORD });
   }
+
+  // The alert is sent after the answer (like the codes of the other routes), and a failure never
+  // cancels the change: the password is already changed. It is only logged, without the address.
+  const { email } = auth.user;
+  const { language } = parsed.data;
+  after(async () => {
+    try {
+      await sendPasswordChanged(email, language);
+    } catch (error) {
+      console.error(
+        '[mail] the password changed alert was not sent',
+        error instanceof Error ? error.message : error,
+      );
+    }
+  });
 
   // Signed after the change, so it is not one of the sessions that just ended.
   const token = await signToken({ userId: auth.user.id, role: auth.user.role });

@@ -269,14 +269,16 @@ user must ask for a new one.
 
 `POST /api/auth/change-password` (anyone logged in). Send `Authorization: Bearer <token>`.
 
-| Field             | Type   | Required | Rule                                     |
-| ----------------- | ------ | -------- | ---------------------------------------- |
-| `currentPassword` | string | yes      | The password in use                      |
-| `newPassword`     | string | yes      | The same rules as `password` in Register |
+| Field             | Type   | Required | Rule                                                           |
+| ----------------- | ------ | -------- | -------------------------------------------------------------- |
+| `currentPassword` | string | yes      | The password in use                                            |
+| `newPassword`     | string | yes      | The same rules as `password` in Register                       |
+| `language`        | string | no       | `fr` (default), `ar` or `en`: the language of the alert e-mail |
 
 Success: `200` with `{ "token": "<jwt>", "user": <user object> }`. `passwordChangedAt` is set, so every
 token issued before is refused: the app replaces its token with this one. A pending reset code is
-cancelled.
+cancelled. An e-mail "your password was changed" (date and time in Tunisia, "if this was not you, reset your
+password") is sent to the address of the account; if it can not be sent, the change still succeeds.
 
 | Error                  | When                                                                                                                    |
 | ---------------------- | ----------------------------------------------------------------------------------------------------------------------- |

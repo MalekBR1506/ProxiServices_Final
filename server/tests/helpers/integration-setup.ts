@@ -16,6 +16,7 @@ vi.mock('next/server', async (importOriginal) => ({
 vi.mock('@/lib/mail', () => ({
   CODE_VALID_MINUTES: 15,
   sendCode: vi.fn().mockResolvedValue(undefined),
+  sendPasswordChanged: vi.fn().mockResolvedValue(undefined),
 }));
 
 // Runs before every integration test file. Locally the settings come from server/.env.test (never
