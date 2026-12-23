@@ -1,6 +1,6 @@
 import {
   acceptBody,
-  canStartJob,
+  estimateAllowsStart,
   completeBody,
   decisionBody,
   estimateAmounts,
@@ -127,11 +127,11 @@ describe('the final price against the estimate', () => {
   });
 });
 
-describe('canStartJob', () => {
+describe('estimateAllowsStart', () => {
   it('waits for the client, but not for a booking without an estimate', () => {
-    expect(canStartJob(null)).toBe(true);
-    expect(canStartJob({ status: 'CONFIRMED' })).toBe(true);
-    expect(canStartJob({ status: 'PENDING' })).toBe(false);
-    expect(canStartJob({ status: 'REFUSED' })).toBe(false);
+    expect(estimateAllowsStart(null)).toBe(true);
+    expect(estimateAllowsStart({ status: 'CONFIRMED' })).toBe(true);
+    expect(estimateAllowsStart({ status: 'PENDING' })).toBe(false);
+    expect(estimateAllowsStart({ status: 'REFUSED' })).toBe(false);
   });
 });

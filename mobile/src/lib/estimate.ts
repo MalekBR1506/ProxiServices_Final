@@ -108,7 +108,9 @@ export function estimateAmounts(estimate: Pick<Estimate, 'minMillimes' | 'maxMil
 }
 
 // Can the provider start the job? A booking without an estimate (accepted before M35) can.
-export function canStartJob(estimate: Pick<Estimate, 'status'> | null | undefined): boolean {
+export function estimateAllowsStart(
+  estimate: Pick<Estimate, 'status'> | null | undefined,
+): boolean {
   return !estimate || estimate.status === 'CONFIRMED';
 }
 

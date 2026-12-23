@@ -242,7 +242,8 @@
         "confirm": "Refuser et annuler",
         "cancel": "Garder l’estimation",
         "close": "Fermer"
-      }
+      },
+      "startWaits": "Vous pourrez démarrer quand le client aura confirmé l’estimation."
     },
     "compare": {
       "estimate": "Estimation",
