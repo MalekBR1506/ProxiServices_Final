@@ -279,5 +279,31 @@
       "reason": "سبب الفرق"
     },
     "cancelled": "ملغى: تم رفض التقدير"
+  },
+  "receipt": {
+    "title": "الوصل",
+    "back": "رجوع",
+    "tabs": "نسخة الوصل",
+    "copyClient": "نسخة الحريف",
+    "copyProvider": "نسخة الحرفي",
+    "number": "وصل رقم {{number}}",
+    "issuedOn": "صدر في {{date}}",
+    "reason": "سبب الفرق: {{reason}}",
+    "loading": "جارٍ تحميل الوصل",
+    "errorTitle": "تعذّر التحميل",
+    "errorMessage": "تعذّر تحميل الوصل.",
+    "retry": "إعادة المحاولة",
+    "open": "عرض الوصل",
+    "openLabel": "عرض وصل هذا العمل",
+    "rows": {
+      "client": "الحريف",
+      "provider": "الحرفي",
+      "trade": "المهنة",
+      "area": "المنطقة",
+      "services": "الخدمة",
+      "visit": "تاريخ الموعد",
+      "estimate": "التقدير",
+      "final": "السعر النهائي"
+    }
   }
 }

@@ -251,5 +251,31 @@
       "reason": "Reason for the difference"
     },
     "cancelled": "Cancelled: estimate refused"
+  },
+  "receipt": {
+    "title": "Receipt",
+    "back": "Back",
+    "tabs": "Receipt copy",
+    "copyClient": "Client copy",
+    "copyProvider": "Provider copy",
+    "number": "Receipt no. {{number}}",
+    "issuedOn": "Issued on {{date}}",
+    "reason": "Reason for the difference: {{reason}}",
+    "loading": "Loading the receipt",
+    "errorTitle": "Could not load",
+    "errorMessage": "The receipt could not be loaded.",
+    "retry": "Try again",
+    "open": "View the receipt",
+    "openLabel": "View the receipt of this job",
+    "rows": {
+      "client": "Client",
+      "provider": "Provider",
+      "trade": "Trade",
+      "area": "Area",
+      "services": "Service",
+      "visit": "Visit date",
+      "estimate": "Estimate",
+      "final": "Final price"
+    }
   }
 }
