@@ -92,22 +92,22 @@ describe('the provider cards in each language', () => {
 
   it('English', () => {
     const t = i18n.getFixedT('en');
-    expect(metaParts(t, provider)).toEqual(['★\u00a04,9', '12\u00a0reviews', '1,9\u00a0km']);
-    expect(metaParts(t, { ...provider, reviewCount: 1, distanceKm: null })[1]).toBe(
+    expect(metaParts(t, provider, 'en')).toEqual(['★\u00a04.9', '12\u00a0reviews', '1.9\u00a0km']);
+    expect(metaParts(t, { ...provider, reviewCount: 1, distanceKm: null }, 'en')[1]).toBe(
       '1\u00a0review',
     );
-    expect(priceLabel(t, provider)).toBe('from\u00a040\u00a0DT');
-    expect(providerAccessibilityLabel(t, provider)).toBe(
-      'Nour Haddad, rated 4,9 out of 5, 12\u00a0reviews, 1,9\u00a0km away, from 40\u00a0DT',
+    expect(priceLabel(t, provider, 'en')).toBe('from\u00a040\u00a0DT');
+    expect(providerAccessibilityLabel(t, provider, 'en')).toBe(
+      'Nour Haddad, rated 4.9 out of 5, 12\u00a0reviews, 1.9\u00a0km away, from 40\u00a0DT',
     );
   });
 
   it('Arabic uses the Arabic forms, with Latin digits', () => {
     const t = i18n.getFixedT('ar');
-    expect(metaParts(t, { ...provider, reviewCount: 2 })[1]).toBe('تقييمان');
-    expect(metaParts(t, provider)[1]).toBe('12\u00a0تقييمًا');
-    expect(formatDistance(t, 1.9)).toBe('1,9\u00a0كم');
-    expect(priceLabel(t, provider)).toContain('40');
+    expect(metaParts(t, { ...provider, reviewCount: 2 }, 'ar')[1]).toBe('تقييمان');
+    expect(metaParts(t, provider, 'ar')[1]).toBe('12\u00a0تقييمًا');
+    expect(formatDistance(t, 1.9, 'ar')).toBe('1,9\u00a0كم');
+    expect(priceLabel(t, provider, 'ar')).toContain('40');
     expect(metaParts(t, { ...provider, reviewCount: 0, distanceKm: null })).toEqual([
       'لا توجد تقييمات بعد',
     ]);

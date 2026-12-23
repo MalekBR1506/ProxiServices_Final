@@ -40,9 +40,9 @@ const ANSWER: ChatAnswer = {
 
 describe('the numbers on a card', () => {
   it('writes the rating with one decimal and a comma', () => {
-    expect(formatRating(4.9)).toBe('4,9');
-    expect(formatRating(5)).toBe('5,0');
-    expect(formatRating(4.25)).toBe('4,3');
+    expect(formatRating(4.9, 'fr')).toBe('4,9');
+    expect(formatRating(5, 'fr')).toBe('5,0');
+    expect(formatRating(4.25, 'fr')).toBe('4,3');
   });
 
   it('writes a price without decimals, or with three', () => {
@@ -59,6 +59,39 @@ describe('the numbers on a card', () => {
   it('counts the reviews', () => {
     expect(formatReviews(t, 1)).toBe(`1${NBSP}avis`);
     expect(formatReviews(t, 12)).toBe(`12${NBSP}avis`);
+  });
+});
+
+describe('the numbers follow the language', () => {
+  const en = createI18n().getFixedT('en');
+  const ar = createI18n().getFixedT('ar');
+
+  it('rating: a comma in French and Arabic, a dot in English, Latin digits everywhere', () => {
+    expect(formatRating(4.5, 'fr')).toBe('4,5');
+    expect(formatRating(4.5, 'en')).toBe('4.5');
+    expect(formatRating(4.5, 'ar')).toBe('4,5');
+    expect(formatRating(5, 'en')).toBe('5.0');
+  });
+
+  it('prices and distances: the same separator, no thousands separator', () => {
+    expect(formatPrice(t, 12.5, 'fr')).toBe(`12,500${NBSP}DT`);
+    expect(formatPrice(en, 12.5, 'en')).toBe(`12.500${NBSP}DT`);
+    expect(formatPrice(ar, 12.5, 'ar')).toBe(`12,500${NBSP}د.ت`);
+    expect(formatPrice(en, 1500, 'en')).toBe(`1500${NBSP}DT`);
+    expect(formatDistance(en, 1.9, 'en')).toBe(`1.9${NBSP}km`);
+    expect(formatDistance(ar, 1.9, 'ar')).toBe(`1,9${NBSP}كم`);
+  });
+
+  it('the cards use the same language for the words and the numbers', () => {
+    expect(metaParts(en, PROVIDER, 'en')).toEqual([
+      `★${NBSP}4.9`,
+      `12${NBSP}reviews`,
+      `1.9${NBSP}km`,
+    ]);
+    expect(priceLabel(en, PROVIDER, 'en')).toBe(`from${NBSP}40${NBSP}DT`);
+    expect(providerAccessibilityLabel(en, { ...PROVIDER, rating: 4.5 }, 'en')).toContain(
+      'rated 4.5 out of 5',
+    );
   });
 });
 
