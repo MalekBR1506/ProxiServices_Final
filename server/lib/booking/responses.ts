@@ -141,3 +141,16 @@ export function estimateNotPending(): Response {
     409,
   );
 }
+
+// 409: there is no receipt before the job is completed.
+export function receiptNotReady(): Response {
+  return authJson(
+    {
+      error: {
+        code: 'RECEIPT_NOT_READY',
+        message: 'The receipt exists once the job is completed.',
+      },
+    },
+    409,
+  );
+}

@@ -1008,6 +1008,43 @@ answer does not reveal that the booking exists.
 | 404 `NOT_FOUND`            | The booking does not exist or is not the client's                                     |
 | 409 `ESTIMATE_NOT_PENDING` | The estimate was already answered, or there is none, or the booking is not `ACCEPTED` |
 
+### Receipt of a finished job
+
+`GET /api/bookings/{id}/receipt` (the booking's client or provider)
+
+The receipt is built when it is asked, from the booking; nothing is stored. Success: `200`.
+
+```json
+{
+  "receipt": {
+    "number": "DPN-2026-000123",
+    "issuedAt": "2026-12-08T11:05:00.000Z",
+    "visitAt": "2026-12-08T09:30:00.000Z",
+    "client": { "name": "Leila Karoui" },
+    "provider": { "name": "Sami Trabelsi" },
+    "trade": { "fr": "Plomberie", "ar": "سباكة", "en": "Plumbing" },
+    "area": { "delegation": "Ben Arous" },
+    "services": [{ "title": "Réparation chauffe-eau" }],
+    "estimate": { "minMillimes": 80000, "maxMillimes": 100000 },
+    "finalPriceMillimes": 95000,
+    "finalPriceReason": null
+  }
+}
+```
+
+- `number` is `DPN-<year>-<rank>`: the year is the year of `issuedAt` in Tunisia time, the rank is the
+  number of jobs completed before this one that year, plus one, on six digits. It never changes.
+- `area` is the delegation of the provider, never the address of the client.
+- `estimate` is `null` when the booking has no confirmed estimate. `trade` and `services` can be empty.
+- Prices are in millimes (1 DT = 1000).
+
+| Error                   | When                                              |
+| ----------------------- | ------------------------------------------------- |
+| 401 `UNAUTHENTICATED`   | Not logged in                                     |
+| 403 `FORBIDDEN`         | An admin                                          |
+| 404 `NOT_FOUND`         | The booking does not exist or is not the caller's |
+| 409 `RECEIPT_NOT_READY` | The booking is not `COMPLETED`                    |
+
 ## Booking messages
 
 The chat between the client and the provider of a booking. Only those two can use it; anybody else
