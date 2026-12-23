@@ -117,4 +117,35 @@ describe('/api/provider/setup (real database)', () => {
 
     expect(await prisma.providerSetup.count()).toBe(0);
   });
+
+  it('answers 404 for a provider account that has no profile', async () => {
+    const { user } = await createUser({ role: 'PROVIDER' });
+    const token = await signToken({ userId: user.id, role: 'PROVIDER' });
+
+    for (const response of [await get(token), await patch(token, { steps: { trades: 'DONE' } })]) {
+      expect(response.status).toBe(404);
+      expect((await response.json()).error.code).toBe('NOT_FOUND');
+    }
+    expect(await prisma.providerSetup.count()).toBe(0);
+  });
+
+  it('refuses a body that is not a JSON object and a wrong type', async () => {
+    const { token } = await provider();
+
+    for (const body of [[], 'x', null, { steps: 'DONE' }, { currentStep: 3 }]) {
+      expect((await patch(token, body)).status).toBe(400);
+    }
+    expect(await prisma.providerSetup.count()).toBe(0);
+  });
+
+  it('two PATCH at the same moment keep one row', async () => {
+    const { token, profile } = await provider();
+
+    await Promise.all([
+      patch(token, { steps: { trades: 'DONE' } }),
+      patch(token, { steps: { zone: 'DONE' } }),
+    ]);
+
+    expect(await prisma.providerSetup.count({ where: { providerId: profile.id } })).toBe(1);
+  });
 });
