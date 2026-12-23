@@ -43,6 +43,9 @@ model User {
   emailVerifiedAt   DateTime?
   // When the password was last changed or reset. A login token issued before this date is refused.
   passwordChangedAt DateTime?
+  // The language of the app of this user (fr, ar or en): the emails the server sends them are written in it
+  // (lib/notify). The app tells it (PATCH /api/me/language); French until then.
+  language          String    @default("fr") @db.VarChar(2)
   deletedAt         DateTime?
   createdAt         DateTime  @default(now())
   updatedAt         DateTime  @updatedAt
