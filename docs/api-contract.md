@@ -1339,12 +1339,13 @@ and saves the conversation, with a limit of 20 messages per 10 minutes for each 
 
 `POST /api/chat` (any logged in user)
 
-| Field            | Type   | Required | Rule                                                                                                     |
-| ---------------- | ------ | -------- | -------------------------------------------------------------------------------------------------------- |
-| `message`        | string | yes      | 1 to 1000 characters, after the spaces around it are removed                                             |
-| `conversationId` | string | no       | The `id` of one of the caller's conversations, 1 to 64 characters. Without it, a new conversation starts |
-| `lat`            | number | no       | Latitude of the user, from -90 to 90. Sent together with `lng`, or not at all                            |
-| `lng`            | number | no       | Longitude of the user, from -180 to 180. Sent together with `lat`, or not at all                         |
+| Field            | Type   | Required | Rule                                                                                                                                                                   |
+| ---------------- | ------ | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `message`        | string | yes      | 1 to 1000 characters, after the spaces around it are removed                                                                                                           |
+| `conversationId` | string | no       | The `id` of one of the caller's conversations, 1 to 64 characters. Without it, a new conversation starts                                                               |
+| `lat`            | number | no       | Latitude of the user, from -90 to 90. Sent together with `lng`, or not at all                                                                                          |
+| `lng`            | number | no       | Longitude of the user, from -180 to 180. Sent together with `lat`, or not at all                                                                                       |
+| `governorate`    | string | no       | One of the 24 governorate codes (`TUNIS`, `BEN_AROUS`, `SFAX`...): the client changed the place. Its capital is then the position, unless `lat` and `lng` are sent too |
 
 ```json
 { "message": "3andi fuite fel robinet", "lat": 36.8065, "lng": 10.1815 }
@@ -1400,6 +1401,8 @@ model is never trusted):
 | `providers`      | object[]       | 0 to 3 providers of `category`, best first. Not empty only when `action` is `suggest_providers` (see below)                                                                                                                                                                                                                                |
 | `need`           | string or null | The client's own words for what they look for, as written (100 characters at most). Not `null` only with `offer_save_need`: the app offers "Enregistrer ma demande" and sends it to `POST /api/needs`                                                                                                                                      |     |
 | `providerId`     | string or null | The best provider of `category` (the first result of the search, near the client when `lat` and `lng` were sent). Not `null` only with `open_booking`: the app opens the booking screen for this provider, with the `category` and the `summary`. When the search finds nobody the server sends a plain `answer` instead of `open_booking` |
+
+**`place`.** With a list of providers and a position (`lat` and `lng`, or a `governorate`) in Tunisia, the answer has `place`: `{ "governorate": "BEN_AROUS", "name": "Ben Arous", "text": "Fi Ben Arous, sa7 ?", "changeLabel": "Beddel" }`, the place of the search in one line in the language and letters of the reply (fr, en, ar, derja Latin or Arabic letters) and the label of the chip that changes it. The governorate is the one of the nearest reference point (approximate, see `docs/database.md`). `null` otherwise. To change the place the app lets the client pick a governorate (or a point on the map) and sends the same message again with `governorate` (or the new `lat` and `lng`).
 
 **`providers`.** With `action: "suggest_providers"` the server calls the search of providers
 (`searchProviders` in `server/lib/search/query.ts`, the one behind `GET /api/providers`) with the `category` and, when
