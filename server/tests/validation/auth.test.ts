@@ -297,3 +297,18 @@ describe('validationError with these schemas (contract shape)', () => {
     });
   });
 });
+
+describe('registerSchema: acceptTerms', () => {
+  it('is required', async () => {
+    const { acceptTerms, ...withoutTerms } = valid;
+    expect(acceptTerms).toBe(true);
+
+    expect(await fieldsOf(registerSchema, withoutTerms)).toEqual({ acceptTerms: 'Required' });
+  });
+
+  it.each([false, 'true', 1, null])('refuses %j: only true is accepted', async (value) => {
+    expect(await fieldsOf(registerSchema, { ...valid, acceptTerms: value })).toEqual({
+      acceptTerms: 'You must accept the terms and the privacy policy',
+    });
+  });
+});
