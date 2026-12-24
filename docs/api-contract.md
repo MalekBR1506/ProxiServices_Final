@@ -232,7 +232,8 @@ transaction. If one step fails, nothing is changed.
    notified yet: the notification routes are not written. Past bookings, `IN_PROGRESS` and finished ones
    are kept as they are.
 3. The chat messages and conversations of the user are deleted, and so are the user's own
-   notifications.
+   notifications. The text of the unmet needs of the user is erased (an empty text): the rows stay, so
+   the admin list of needs keeps its anonymous count per keyword.
 4. A provider profile is hidden: `status` becomes `SUSPENDED` (the search only lists `APPROVED`), and
    `bio` and `phone` of the profile become an empty text, and `latitude` and `longitude` become `null`.
    An admin can not approve it again.

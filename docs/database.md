@@ -91,7 +91,7 @@ active account. This keeps the bookings and the reviews that other people rely o
   the latitude and longitude of its profile (where it works);
 - the chat messages and conversations of the user, the notifications of the user and the favourites of the user.
 
-**Unmet needs:** `unmet_needs.text` holds the client's own words. The account deletion does not touch this table (`lib/account/delete.ts`): the user row is kept, so the `ON DELETE CASCADE` of `unmet_needs.clientId` never fires, and the text stays until an admin handles it.
+**Unmet needs:** `unmet_needs.text` holds the client's own words. When the account is deleted, `lib/account/delete.ts` replaces the text of every need of the user by an empty text. The row stays (keyword, governorate, status, date) so the admin list keeps its anonymous count per keyword; an empty text is never shown as a sample.
 
 **Kept:**
 

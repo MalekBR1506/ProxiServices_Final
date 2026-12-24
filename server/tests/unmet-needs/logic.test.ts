@@ -98,6 +98,14 @@ describe('groupNeeds', () => {
     createdAt: new Date(Date.UTC(2026, 11, day)),
   });
 
+  it('counts a need whose text was erased, but never shows an empty sample', () => {
+    const erased = { ...row('Maçon', 'OPEN', 3), text: '' };
+    const [group] = groupNeeds([row('Maçon', 'OPEN', 1), row('macon', 'OPEN', 2), erased]);
+    expect(group.count).toBe(3);
+    expect(group.samples).not.toContain('');
+    expect(group.samples.length).toBeGreaterThan(0);
+  });
+
   it('groups the same need written in different ways and counts it', () => {
     const groups = groupNeeds([
       row('Maçon', 'OPEN', 1),

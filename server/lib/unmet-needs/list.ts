@@ -27,7 +27,8 @@ function sampleTexts(rows: readonly Row[]): string[] {
   const newest = [...rows].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
   const samples: string[] = [];
   for (const row of newest) {
-    if (!samples.includes(row.text)) samples.push(row.text);
+    // The text of a deleted account is empty: it counts, but it is not shown.
+    if (row.text !== '' && !samples.includes(row.text)) samples.push(row.text);
     if (samples.length === 2) break;
   }
   return samples;

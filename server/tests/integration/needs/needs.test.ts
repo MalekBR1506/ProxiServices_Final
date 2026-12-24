@@ -6,6 +6,7 @@ import { NEEDS_LIMIT, POST as postNeed } from '@/app/api/needs/route';
 import { signToken } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { resetRateLimits } from '@/lib/rate-limit';
+import { deleteAccount } from '@/lib/account/delete';
 import { needKeyword } from '@/lib/unmet-needs/normalize';
 
 import { createUser, disconnectDb, resetDb } from '../../helpers/db';
@@ -154,6 +155,38 @@ describe('GET /api/admin/needs', () => {
     expect(body.items[0].samples).toHaveLength(2);
     expect(body.items[2]).toMatchObject({ count: 1, openCount: 0, status: 'COVERED' });
     expect(JSON.stringify(body)).not.toContain(user.id);
+  });
+});
+
+describe('deleting the account of a client', () => {
+  it('erases the text of their needs and keeps the anonymous count per keyword', async () => {
+    const { user, password } = await createUser({ role: 'CLIENT' });
+    const other = await createUser({ role: 'CLIENT' });
+    const admin = await tokenOf('ADMIN');
+    for (const text of ['Maçon', 'macon']) {
+      await prisma.unmetNeed.create({
+        data: { clientId: user.id, text, keyword: needKeyword(text), governorate: 'Ariana' },
+      });
+    }
+    await prisma.unmetNeed.create({
+      data: { clientId: other.user.id, text: 'Maçon pro', keyword: 'macon' },
+    });
+
+    const result = await deleteAccount({ id: user.id, role: 'CLIENT' }, password);
+
+    expect(result).toEqual({ kind: 'deleted' });
+    const mine = await prisma.unmetNeed.findMany({ where: { clientId: user.id } });
+    expect(mine).toHaveLength(2);
+    expect(mine.every((need) => need.text === '')).toBe(true);
+    expect(mine.every((need) => need.keyword === 'macon')).toBe(true);
+    const theirs = await prisma.unmetNeed.findMany({ where: { clientId: other.user.id } });
+    expect(theirs[0].text).toBe('Maçon pro');
+
+    const body = await (await listAsAdmin(admin.token)).json();
+    expect(body.items).toHaveLength(1);
+    expect(body.items[0]).toMatchObject({ keyword: 'macon', count: 3 });
+    expect(body.items[0].samples).toEqual(['Maçon pro']);
+    expect(JSON.stringify(body)).not.toContain('Maçon"');
   });
 });
 
