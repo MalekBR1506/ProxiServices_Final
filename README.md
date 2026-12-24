@@ -110,6 +110,33 @@ warns that `expo-notifications` is not fully supported: that is about remote pus
 **Remote push** (a notification while the app is closed) needs a development build. It is out of
 scope.
 
+## Ouvrir l'app avec Expo Go
+
+For teammates and testers who do not run the project on their own laptop: the app is published as an
+**EAS Update** on the channel `preview`, and the API runs on Vercel. Nothing is published yet: the steps
+that need an account of the owner (Malek) are marked **TODO**. The details are in
+[docs/deployment.md](docs/deployment.md).
+
+1. Install **Expo Go** on your phone (Android: Play Store, iPhone: App Store). Any network works.
+2. Create an Expo account (https://expo.dev). **TODO (Malek):** invite each teammate to the Expo
+   organization of the project.
+3. Open the update link, or scan its QR code, with Expo Go (Android) or the Camera app (iPhone).
+   **TODO (Malek):** the link and the QR code do not exist until the first update is published (see below).
+4. Log in with an account of the online database (the demo seed is never run online).
+
+Publishing (owner only, once the accounts exist):
+
+- **TODO (Malek):** create the Expo project (`npx eas-cli@latest init` and `update:configure` in `mobile/`),
+  decide about `expo-updates` (ask first, see docs/deployment.md step 5), add the secret `EXPO_TOKEN` to the
+  repository, then run the workflow **Publish app update (manual)** (GitHub, Actions). It prints the link and
+  the QR code.
+- **TODO (Malek):** create the Vercel project and the production database, add the secrets `VERCEL_TOKEN`,
+  `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID`, then run **Deploy server (manual)**. The live API is `https://depanini-api.vercel.app`: it is already in `mobile/eas.json` for builds. Set
+  `EXPO_PUBLIC_API_URL` of the `preview` environment on expo.dev to the same address for updates.
+
+Both workflows only run when started by hand, and end with a warning (not an error) when a secret is
+missing. For a local run on your own Wi-Fi, use the section above.
+
 ## Error reporting (Sentry)
 
 Sentry reports **errors only** (no tracing): the errors of the API routes (`server/`) and the
