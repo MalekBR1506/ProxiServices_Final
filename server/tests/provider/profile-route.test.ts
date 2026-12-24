@@ -13,7 +13,8 @@ type Profile = {
   userId: string;
   bio: string;
   phone: string;
-  delegation: string;
+  area: string | null;
+  governorate: string | null;
   latitude: number | null;
   longitude: number | null;
   ratingAvg: number;
@@ -60,7 +61,16 @@ function shape(profile: Profile, select: Record<string, unknown>): Row {
 }
 
 // The fields of the profile that the route may write: anything else makes the fake throw.
-const WRITABLE = ['bio', 'delegation', 'latitude', 'longitude', 'phone', 'user', 'categories'];
+const WRITABLE = [
+  'bio',
+  'area',
+  'governorate',
+  'latitude',
+  'longitude',
+  'phone',
+  'user',
+  'categories',
+];
 
 const prismaMock = vi.hoisted(() => ({
   user: { findUnique: vi.fn() },
@@ -77,7 +87,8 @@ function makeProfile(over: Partial<Profile> = {}): Profile {
     userId: 'provider-1',
     bio: 'Plombier depuis 10 ans.',
     phone: '+21698765432',
-    delegation: 'Ben Arous',
+    area: 'Ben Arous',
+    governorate: 'BEN_AROUS',
     latitude: 36.7517,
     longitude: 10.2245,
     ratingAvg: 4.8,
@@ -126,7 +137,8 @@ beforeEach(() => {
       userId: 'provider-2',
       bio: 'Électricienne.',
       phone: '+21620000004',
-      delegation: 'La Marsa',
+      area: 'La Marsa',
+      governorate: 'TUNIS',
       categoryIds: ['cat-electricity'],
     }),
   ];
@@ -194,7 +206,7 @@ beforeEach(() => {
     const forbidden = Object.keys(data).filter((key) => !WRITABLE.includes(key));
     if (forbidden.length > 0) throw new Error(`a forbidden field was written: ${forbidden}`);
     const profile = profiles().find((candidate) => candidate.id === where.id) as Profile;
-    for (const key of ['bio', 'delegation', 'latitude', 'longitude', 'phone'] as const) {
+    for (const key of ['bio', 'area', 'governorate', 'latitude', 'longitude', 'phone'] as const) {
       if (key in data) (profile as unknown as Row)[key] = data[key];
     }
     if (data.user) {
@@ -253,6 +265,8 @@ describe('GET /api/provider/profile', () => {
         name: 'Sami Trabelsi',
         email: 'provider@proxiservice.tn',
         phone: '+21698765432',
+        governorate: 'BEN_AROUS',
+        area: 'Ben Arous',
         delegation: 'Ben Arous',
         bio: 'Plombier depuis 10 ans.',
         latitude: 36.7517,
@@ -355,6 +369,8 @@ describe('PUT /api/provider/profile: partial update', () => {
       latitude: 36.8791,
       longitude: 10.3277,
     });
+    // The old delegation field is stored as the area and its governorate.
+    expect(profileOf('profile-1')).toMatchObject({ area: 'La Marsa', governorate: 'TUNIS' });
     // Replaced, not added to, and sorted by French name.
     expect(profile.categories.map((category: Row) => category.id)).toEqual([
       'cat-heating',
@@ -380,7 +396,7 @@ describe('PUT /api/provider/profile: partial update', () => {
     await put({ bio: 'Nouvelle bio', delegation: 'Radès' });
 
     expect(profileOf('profile-2').bio).toBe('Électricienne.');
-    expect(profileOf('profile-2').delegation).toBe('La Marsa');
+    expect(profileOf('profile-2').area).toBe('La Marsa');
   });
 
   it('ignores status, ratingAvg, ratingCount, userId and id: they can never be changed', async () => {
@@ -500,5 +516,66 @@ describe('PUT /api/provider/profile: errors', () => {
     expect(response.status).toBe(403);
     expect((await response.json()).error.code).toBe('FORBIDDEN');
     expect(prismaMock.providerProfile.update).not.toHaveBeenCalled();
+  });
+});
+
+describe('PUT /api/provider/profile: the position, the governorate and the area', () => {
+  it('derives the governorate and the area from the position', async () => {
+    const response = await put({ latitude: 34.745, longitude: 10.755 });
+
+    expect(response.status).toBe(200);
+    expect(profileOf('profile-1')).toMatchObject({
+      latitude: 34.745,
+      longitude: 10.755,
+      governorate: 'SFAX',
+      area: 'Sfax',
+    });
+    const { profile } = await response.json();
+    expect(profile).toMatchObject({ governorate: 'SFAX', area: 'Sfax', delegation: 'Sfax' });
+  });
+
+  it('gives the delegation as the area in Greater Tunis', async () => {
+    await put({ latitude: 36.8791, longitude: 10.3277 });
+
+    expect(profileOf('profile-1')).toMatchObject({ governorate: 'TUNIS', area: 'La Marsa' });
+  });
+
+  it('uses the position, not the old delegation, when both are sent', async () => {
+    await put({ delegation: 'La Marsa', latitude: 33.885, longitude: 10.095 });
+
+    expect(profileOf('profile-1')).toMatchObject({ governorate: 'GABES', area: 'Gabès' });
+  });
+
+  it('never takes a governorate or an area from the body', async () => {
+    await put({ bio: 'ok', governorate: 'SFAX', area: 'Sfax' });
+
+    expect(profileOf('profile-1')).toMatchObject({ governorate: 'BEN_AROUS', area: 'Ben Arous' });
+    expect(Object.keys(prismaMock.providerProfile.update.mock.calls[0][0].data)).toEqual(['bio']);
+  });
+
+  it.each([
+    ['Paris', 48.8566, 2.3522],
+    ['Lampedusa', 35.5, 12.6],
+    ['the point 0, 0', 0, 0],
+  ])(
+    'answers 400 OUTSIDE_TUNISIA for %s, and changes nothing',
+    async (_name, latitude, longitude) => {
+      const response = await put({ bio: 'Nouvelle bio', latitude, longitude });
+
+      expect(response.status).toBe(400);
+      expect(response.headers.get('Cache-Control')).toBe('no-store');
+      expect(await response.json()).toEqual({
+        error: { code: 'OUTSIDE_TUNISIA', message: 'This position is outside Tunisia.' },
+      });
+      expect(prismaMock.providerProfile.update).not.toHaveBeenCalled();
+      expect(profileOf('profile-1').bio).toBe('Plombier depuis 10 ans.');
+    },
+  );
+
+  it('checks the coordinates first: a latitude of 95 is a VALIDATION_ERROR, not OUTSIDE_TUNISIA', async () => {
+    const response = await put({ latitude: 95, longitude: 10 });
+
+    expect(response.status).toBe(400);
+    expect((await response.json()).error.code).toBe('VALIDATION_ERROR');
   });
 });

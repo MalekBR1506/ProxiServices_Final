@@ -48,6 +48,7 @@ Every error has the same shape. `fields` is present only for validation errors.
 | 400  | `VALIDATION_ERROR`       | The body or a query parameter is missing, has the wrong type or breaks a rule              |
 | 400  | `INVALID_SLOT`           | A booking time that is not a bookable slot (see Create a booking)                          |
 | 400  | `OUT_OF_RANGE`           | A booking day in the past or more than 28 days ahead                                       |
+| 400  | `OUTSIDE_TUNISIA`        | A position (search, booking, provider base) is not in Tunisia (see Positions)              |
 | 401  | `UNAUTHENTICATED`        | No token, or the token is invalid or expired                                               |
 | 401  | `INVALID_CREDENTIALS`    | Login with a wrong email or a wrong password                                               |
 | 403  | `FORBIDDEN`              | The user's role is not allowed to do this                                                  |
@@ -66,6 +67,50 @@ Every error has the same shape. `fields` is present only for validation errors.
 
 The `message` is in English and meant for developers. The app shows its own translated text, chosen
 from `code`.
+
+### Positions and governorates
+
+ProxiService works in **all of Tunisia**, not only in Greater Tunis. A place is an exact position
+(`latitude`, `longitude`, in degrees, as the phone gives it). The server derives two more fields from
+it; the app never sends them (they are ignored if it does):
+
+| Field         | Type           | Meaning                                                                                        |
+| ------------- | -------------- | ---------------------------------------------------------------------------------------------- |
+| `governorate` | string or null | One of the 24 governorate codes below. `null` while there is no position                       |
+| `area`        | string or null | A name to show: the delegation in Greater Tunis ("La Marsa"), the main town elsewhere ("Sfax") |
+| `delegation`  | string         | **Old field**, kept until the apps read `area`: the same value as `area`, `""` when unknown    |
+
+The 24 codes: `TUNIS`, `ARIANA`, `BEN_AROUS`, `MANOUBA`, `NABEUL`, `ZAGHOUAN`, `BIZERTE`, `BEJA`,
+`JENDOUBA`, `KEF`, `SILIANA`, `SOUSSE`, `MONASTIR`, `MAHDIA`, `SFAX`, `KAIROUAN`, `KASSERINE`,
+`SIDI_BOUZID`, `GABES`, `MEDENINE`, `TATAOUINE`, `GAFSA`, `TOZEUR`, `KEBILI`.
+
+- **Approximate.** The repository has no border data. The governorate is the one of the **nearest
+  reference point** (the 27 delegation centres of Greater Tunis and the main town of the 20 other
+  governorates): near the border between two governorates it can be wrong. "In Tunisia" is a
+  **rectangle** around the country (latitude 30.2 to 37.6, longitude 7.5 to 11.65): it refuses
+  Europe, Lampedusa, Algiers or Tripoli, but still accepts a strip of Algeria and Libya inside the
+  rectangle. Both are in `server/lib/geo/`; the reference points are listed in
+  [database.md](database.md#positions-and-governorates).
+- A position outside Tunisia is refused with `400 OUTSIDE_TUNISIA` (no `fields`). A latitude or a
+  longitude that is not a number, or out of range (-90 to 90, -180 to 180), is a `VALIDATION_ERROR`
+  first.
+- Routes with a position: the search (`lat`, `lng`), [Update the profile](#update-the-profile)
+  (the provider's base) and [Create a booking](#create-a-booking) (the place of the job).
+- The names of the governorates in French, Arabic and English are in `GOVERNORATES` of
+  `server/lib/geo/governorates.ts`.
+
+**Search** (`GET /api/providers`, no login). Parameters about places:
+
+| Parameter     | Type   | Rule                                                                                    |
+| ------------- | ------ | --------------------------------------------------------------------------------------- |
+| `governorate` | string | One of the 24 codes above (capitals). Another value is a `400 VALIDATION_ERROR`         |
+| `area`        | string | Exact name of the area (1 to 100 characters)                                            |
+| `delegation`  | string | **Old name** of `area`, kept until the apps send `area`. `area` wins when both are sent |
+| `lat`, `lng`  | number | Together. Must be in Tunisia, otherwise `400 OUTSIDE_TUNISIA`                           |
+| `radius`      | number | km, from 0.1 to 100, needs `lat` and `lng`                                              |
+
+Each item of the search has `governorate`, `area` and `delegation` (see
+[Public provider](#public-provider)).
 
 ## Authentication
 
@@ -132,7 +177,7 @@ Fields that are not listed are ignored.
 
 Success: `201` with `{ "token": "<jwt>", "user": <user object> }`. The new user is logged in.
 
-A user who registers as `PROVIDER` also gets an empty provider profile (no bio, no delegation, no
+A user who registers as `PROVIDER` also gets an empty provider profile (no bio, no position, no
 services yet). The provider is not listed by `GET /api/providers` until an admin approves it
 (`status` `APPROVED`) and the profile has at least one service.
 
@@ -284,6 +329,8 @@ same object as an item of `GET /api/providers`, with the `description` of each s
   "id": "cm4pp0001",
   "name": "Sami Trabelsi",
   "bio": "Plombier depuis 10 ans.",
+  "governorate": "BEN_AROUS",
+  "area": "Ben Arous",
   "delegation": "Ben Arous",
   "latitude": 36.7517,
   "longitude": 10.2245,
@@ -336,8 +383,9 @@ same object as an item of `GET /api/providers`, with the `description` of each s
   [List a provider's reviews](#list-a-providers-reviews) (`GET /api/providers/{id}/reviews`).
 - Each service of this page has a `description` (`""` when empty). The items of `GET /api/providers`
   do not have it.
-- `latitude` and `longitude` can be `null`. `priceMin`, `priceMax` (in DT) and `durationMin` (in
-  minutes) can be `null`. `services` are sorted by title and `categories` by French name.
+- `latitude`, `longitude`, `governorate` and `area` can be `null` (`delegation` is then `""`), see
+  [Positions and governorates](#positions-and-governorates). `priceMin`, `priceMax` (in DT) and
+  `durationMin` (in minutes) can be `null`. `services` are sorted by title and `categories` by French name.
 - The phone, the email and the password hash are **never** in the answer.
 
 | Error           | When                                                                                      |
@@ -402,6 +450,11 @@ Everything is counted by the database. Every key is always present: a value with
       { "weekStart": "2026-11-23", "count": 1 },
       { "weekStart": "2026-11-30", "count": 5 },
       { "weekStart": "2026-12-07", "count": 3 }
+    ],
+    "providersByGovernorate": [
+      { "governorate": "TUNIS", "count": 9 },
+      { "governorate": "SFAX", "count": 3 },
+      { "governorate": null, "count": 1 }
     ]
   }
 }
@@ -418,6 +471,7 @@ Everything is counted by the database. Every key is always present: a value with
 | `reports.avgResolutionDays`   | Average days from the creation of a closed report to its closing, 1 decimal (`null` if none) |
 | `bookingsPerWeek`             | The last 8 weeks, **oldest first**, with `0` for a week without a booking                    |
 | `bookingsPerWeek[].weekStart` | The Monday of the week, `YYYY-MM-DD`                                                         |
+| `providersByGovernorate`      | Provider profiles (every status) per governorate, most first; none = left out; `null` last   |
 
 A week starts on **Monday at 00:00 in Tunis time (Africa/Tunis)**, not in UTC: a booking made on
 Sunday at 23:59 in Tunis is in the old week, one made on Monday at 00:00 is in the new one.
@@ -451,6 +505,8 @@ error. A bad parameter is a `400 VALIDATION_ERROR` with the problem under its na
       "name": "Sami Trabelsi",
       "email": "provider@proxiservice.tn",
       "phone": "+21698765432",
+      "governorate": "BEN_AROUS",
+      "area": "Ben Arous",
       "delegation": "Ben Arous",
       "bio": "Plombier et électricien avec 10 ans d’expérience.",
       "categories": [
@@ -588,6 +644,8 @@ public search.) Every answer is `Cache-Control: no-store`.
     "name": "Sami Trabelsi",
     "email": "provider@proxiservice.tn",
     "phone": "+21698765432",
+    "governorate": "BEN_AROUS",
+    "area": "Ben Arous",
     "delegation": "Ben Arous",
     "bio": "Plombier depuis 10 ans.",
     "latitude": 36.7517,
@@ -610,7 +668,9 @@ public search.) Every answer is `Cache-Control: no-store`.
 ```
 
 - `id` is the id of the provider **profile** (the `providerId` of the other routes).
-- `latitude` and `longitude` are `null` until the provider sets them.
+- `latitude` and `longitude` are `null` until the provider sets them. `governorate` and `area` are
+  derived from them by the server (see [Positions and governorates](#positions-and-governorates));
+  `delegation` is the old name of `area`.
 - `status` is `PENDING`, `APPROVED` or `SUSPENDED`. Only an admin changes it (see Admin).
 - `categories` are sorted by French name. The password hash is never in the answer.
 
@@ -630,23 +690,28 @@ public search.) Every answer is `Cache-Control: no-store`.
 others keep their value. At least one field must be sent. Success: `200` with the profile object
 after the update.
 
-| Field         | Type             | Rule                                                                                          |
-| ------------- | ---------------- | --------------------------------------------------------------------------------------------- |
-| `bio`         | string           | At most 500 characters (trimmed). An empty bio is allowed                                     |
-| `phone`       | string           | A Tunisian number, like at register: 8 digits starting with 2 to 9, with or without `+216`    |
-| `delegation`  | string           | One of the delegations of Greater Tunis (`server/prisma/data/delegations.ts`), exact spelling |
-| `latitude`    | number           | From -90 to 90. Must be sent together with `longitude`                                        |
-| `longitude`   | number           | From -180 to 180. Must be sent together with `latitude`                                       |
-| `categoryIds` | array of strings | At least one id, no duplicates, every id an existing category. **Replaces** the whole list    |
+| Field         | Type             | Rule                                                                                       |
+| ------------- | ---------------- | ------------------------------------------------------------------------------------------ |
+| `bio`         | string           | At most 500 characters (trimmed). An empty bio is allowed                                  |
+| `phone`       | string           | A Tunisian number, like at register: 8 digits starting with 2 to 9, with or without `+216` |
+| `delegation`  | string           | **Old field.** One of the 27 delegations of Greater Tunis (`prisma/data/delegations.ts`)   |
+| `latitude`    | number           | From -90 to 90, in Tunisia. Must be sent together with `longitude`                         |
+| `longitude`   | number           | From -180 to 180. Must be sent together with `latitude`                                    |
+| `categoryIds` | array of strings | At least one id, no duplicates, every id an existing category. **Replaces** the whole list |
 
 - The phone is saved as `+216` and the 8 digits, on the account and on the profile (they never
   disagree).
-- A provider can **never** change `status`, `ratingAvg`, `ratingCount` or `userId` here: they are not
+- The position is the provider's base. The server sets `governorate` and `area` from it. Without a
+  position, the old `delegation` still sets them (that delegation and its governorate). When both are
+  sent, the position wins.
+- A provider can **never** change `status`, `ratingAvg`, `ratingCount`, `userId`, `governorate` or
+  `area` here: they are not
   part of the route, so they are ignored if they are sent.
 
 | Error                  | When                                                                                                                                        |
 | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | 400 `VALIDATION_ERROR` | A field breaks a rule, no field is sent (`fields.body`), the body is not a JSON object, or a category does not exist (`fields.categoryIds`) |
+| 400 `OUTSIDE_TUNISIA`  | The position is not in Tunisia: nothing is changed                                                                                          |
 | 401 `UNAUTHENTICATED`  | No token, or an invalid or expired token                                                                                                    |
 | 403 `FORBIDDEN`        | The caller is not a provider                                                                                                                |
 | 404 `NOT_FOUND`        | The provider has no profile (an account made by hand)                                                                                       |
@@ -753,6 +818,10 @@ Every booking route returns this object.
   "status": "PENDING",
   "scheduledAt": "2026-12-08T09:30:00.000Z",
   "address": "Rue de la République, Ben Arous",
+  "latitude": 36.7531,
+  "longitude": 10.2189,
+  "governorate": "BEN_AROUS",
+  "area": "Ben Arous",
   "description": "Fuite chauffe-eau. Vanne déjà fermée.",
   "createdAt": "2026-12-01T08:43:00.000Z",
   "updatedAt": "2026-12-01T08:43:00.000Z",
@@ -784,6 +853,9 @@ Every booking route returns this object.
 - `service` is `null` when the booking has no service. Prices are in Tunisian dinars, sent as strings
   so that no precision is lost, and can be `null`.
 - `review` is `null` or a [review object](#the-review-object).
+- `latitude` and `longitude` are the place of the job, sent by the client; `governorate` and `area`
+  are derived from it (see [Positions and governorates](#positions-and-governorates)). All four are
+  `null` for a booking made without a position.
 - Phone numbers are visible only to the two parties of the booking. The `client.phone` is `null` when the client deleted their account (R17).
 
 - Phone numbers are visible only to the two parties of the booking. The client's phone number is
@@ -801,6 +873,8 @@ Every booking route returns this object.
 | `scheduledAt` | string | yes      | ISO 8601 date, a bookable slot     |
 | `address`     | string | yes      | 5 to 191 characters                |
 | `description` | string | yes      | The problem, 10 to 1000 characters |
+| `latitude`    | number | no       | The place of the job, in Tunisia   |
+| `longitude`   | number | no       | Sent together with `latitude`      |
 
 ```json
 {
@@ -831,6 +905,7 @@ clients cannot take one slot at the same moment.
 | 400 `INVALID_SLOT`     | Not a slot: outside 07:00 to 20:00, off the half hour, or too soon   |
 | 400 `OUT_OF_RANGE`     | The day is in the past or more than 28 days ahead                    |
 | 409 `SLOT_TAKEN`       | The slot is taken                                                    |
+| 400 `OUTSIDE_TUNISIA`  | The position of the job is not in Tunisia: nothing is created        |
 
 ### List my bookings
 
@@ -1264,12 +1339,13 @@ and saves the conversation, with a limit of 20 messages per 10 minutes for each 
 
 `POST /api/chat` (any logged in user)
 
-| Field            | Type   | Required | Rule                                                                                                     |
-| ---------------- | ------ | -------- | -------------------------------------------------------------------------------------------------------- |
-| `message`        | string | yes      | 1 to 1000 characters, after the spaces around it are removed                                             |
-| `conversationId` | string | no       | The `id` of one of the caller's conversations, 1 to 64 characters. Without it, a new conversation starts |
-| `lat`            | number | no       | Latitude of the user, from -90 to 90. Sent together with `lng`, or not at all                            |
-| `lng`            | number | no       | Longitude of the user, from -180 to 180. Sent together with `lat`, or not at all                         |
+| Field            | Type   | Required | Rule                                                                                                                                                                   |
+| ---------------- | ------ | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `message`        | string | yes      | 1 to 1000 characters, after the spaces around it are removed                                                                                                           |
+| `conversationId` | string | no       | The `id` of one of the caller's conversations, 1 to 64 characters. Without it, a new conversation starts                                                               |
+| `lat`            | number | no       | Latitude of the user, from -90 to 90. Sent together with `lng`, or not at all                                                                                          |
+| `lng`            | number | no       | Longitude of the user, from -180 to 180. Sent together with `lat`, or not at all                                                                                       |
+| `governorate`    | string | no       | One of the 24 governorate codes (`TUNIS`, `BEN_AROUS`, `SFAX`...): the client changed the place. Its capital is then the position, unless `lat` and `lng` are sent too |
 
 ```json
 { "message": "3andi fuite fel robinet", "lat": 36.8065, "lng": 10.1815 }
@@ -1325,6 +1401,8 @@ model is never trusted):
 | `providers`      | object[]       | 0 to 3 providers of `category`, best first. Not empty only when `action` is `suggest_providers` (see below)                                                                                                                                                                                                                                |
 | `need`           | string or null | The client's own words for what they look for, as written (100 characters at most). Not `null` only with `offer_save_need`: the app offers "Enregistrer ma demande" and sends it to `POST /api/needs`                                                                                                                                      |     |
 | `providerId`     | string or null | The best provider of `category` (the first result of the search, near the client when `lat` and `lng` were sent). Not `null` only with `open_booking`: the app opens the booking screen for this provider, with the `category` and the `summary`. When the search finds nobody the server sends a plain `answer` instead of `open_booking` |
+
+**`place`.** With a list of providers and a position (`lat` and `lng`, or a `governorate`) in Tunisia, the answer has `place`: `{ "governorate": "BEN_AROUS", "name": "Ben Arous", "text": "Fi Ben Arous, sa7 ?", "changeLabel": "Beddel" }`, the place of the search in one line in the language and letters of the reply (fr, en, ar, derja Latin or Arabic letters) and the label of the chip that changes it. The governorate is the one of the nearest reference point (approximate, see `docs/database.md`). `null` otherwise. To change the place the app lets the client pick a governorate (or a point on the map) and sends the same message again with `governorate` (or the new `lat` and `lng`).
 
 **`providers`.** With `action: "suggest_providers"` the server calls the search of providers
 (`searchProviders` in `server/lib/search/query.ts`, the one behind `GET /api/providers`) with the `category` and, when
@@ -1562,7 +1640,8 @@ of the provider **profile** (the same id as `GET /api/providers/{id}`). Every an
 `GET /api/favourites?page=1&limit=20`. `page` and `limit` follow [Pagination](#pagination). Newest
 favourite first. Success: `200` with `{ "items": [...], "page": 1, "limit": 20, "total": 2 }`. Each item is
 **the same object as an item of `GET /api/providers`** (see [Public provider](#public-provider)): the
-name, bio, delegation, position, rating, categories and services, never the phone or the email.
+name, bio, governorate, area (and the old delegation), position, rating, categories and services,
+never the phone or the email.
 
 Only providers that are **listed** appear (an `APPROVED` provider with at least one service): a favourite
 whose provider was suspended or has no service any more is kept but not shown, and `total` does not count

@@ -24,6 +24,35 @@ enum ProviderStatus {
   SUSPENDED
 }
 
+// The 24 governorates of Tunisia. A provider and a booking get theirs from their position on the map
+// (server/lib/geo): the app covers all of Tunisia, and a point outside Tunisia is refused.
+enum Governorate {
+  TUNIS
+  ARIANA
+  BEN_AROUS
+  MANOUBA
+  NABEUL
+  ZAGHOUAN
+  BIZERTE
+  BEJA
+  JENDOUBA
+  KEF
+  SILIANA
+  SOUSSE
+  MONASTIR
+  MAHDIA
+  SFAX
+  KAIROUAN
+  KASSERINE
+  SIDI_BOUZID
+  GABES
+  MEDENINE
+  TATAOUINE
+  GAFSA
+  TOZEUR
+  KEBILI
+}
+
 // An account that deletes itself is not removed: its personal data is erased and `deletedAt` is set
 // (see docs/database.md, "Deleting an account"). `phone` is null once it is erased.
 model User {
@@ -55,9 +84,13 @@ model ProviderProfile {
   userId      String         @unique
   bio         String         @db.Text
   phone       String
-  delegation  String
+  // The base position of the provider (where it works from), picked on the map. Null until the
+  // provider sets it. `governorate` and `area` (the name shown, e.g. "La Marsa" or "Sfax") are derived
+  // from it by the server (server/lib/geo); they are null while there is no position.
   latitude    Float?
   longitude   Float?
+  governorate Governorate?
+  area        String?
   ratingAvg   Float          @default(0)
   ratingCount Int            @default(0)
   status      ProviderStatus @default(PENDING)
@@ -70,7 +103,7 @@ model ProviderProfile {
   favourites Favourite[]
 
   @@index([latitude, longitude])
-  @@index([delegation])
+  @@index([governorate])
   @@index([status])
   @@map("provider_profiles")
 }
@@ -122,6 +155,12 @@ model Booking {
   serviceId   String?
   scheduledAt DateTime
   address     String
+  // The position of the job, picked on the map by the client, with the governorate and area derived
+  // from it (like a provider). Null for the bookings made before positions existed.
+  latitude    Float?
+  longitude   Float?
+  governorate Governorate?
+  area        String?
   description String        @db.Text
   status      BookingStatus @default(PENDING)
   acceptedAt  DateTime?
@@ -140,6 +179,7 @@ model Booking {
   @@index([clientId])
   @@index([providerId])
   @@index([status])
+  @@index([governorate])
   @@map("bookings")
 }
 

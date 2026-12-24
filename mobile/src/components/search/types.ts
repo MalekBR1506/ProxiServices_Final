@@ -21,6 +21,10 @@ export type ProviderListItem = Readonly<{
   id: string;
   name: string;
   bio: string;
+  // The governorate (TUNIS, SFAX...) and the area name, derived by the server from the position.
+  // The old `delegation` holds the same value as `area` ('' when unknown).
+  governorate?: string | null;
+  area?: string | null;
   delegation: string;
   latitude: number | null;
   longitude: number | null;

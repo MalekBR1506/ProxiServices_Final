@@ -15,8 +15,8 @@ export function firstName(fullName: string): string {
   return fullName.trim().split(/\s+/)[0] ?? '';
 }
 
-// The public page of one provider. Same object as an item of the search (name, bio, delegation,
-// position, rating, categories, services), plus the `description` of each service: the search list
+// The public page of one provider. Same object as an item of the search (name, bio, area,
+// governorate, position, rating, categories, services), plus the `description` of each service: the search list
 // does not need it, the page of one provider shows it. Only the fields of `providerSelect` and the
 // service description are read (and, for the reviews, the rating, comment, date and the client's name,
 // of which only the first name is sent), so no email, phone or password hash can leave. Returns null when the

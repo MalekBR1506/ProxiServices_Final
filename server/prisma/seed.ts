@@ -5,9 +5,15 @@ import { PrismaMariaDb } from '@prisma/adapter-mariadb';
 import bcrypt from 'bcryptjs';
 
 import { PrismaClient, ProviderStatus, Role } from '../app/generated/prisma/client';
-import { delegations } from './data/delegations';
+import { delegations, findDelegation, GOVERNORATE_CODES } from './data/delegations';
 import { createSampleBookings } from './data/sample-bookings';
+import { placeOf } from '../lib/geo/governorates';
 import { createSampleProviders, serviceTemplates } from './data/sample-providers';
+import {
+  createRegionalBookings,
+  createRegionalProviders,
+  regionalClients,
+} from './data/sample-regional';
 
 const url = process.env.DATABASE_URL;
 if (!url) {
@@ -77,7 +83,9 @@ async function main() {
 
   await seedDemoAccounts(passwordHash, categoryIds);
   await seedSampleProviders(passwordHash, categoryIds);
+  await seedRegional(passwordHash, categoryIds);
   await seedBookingsAndReviews();
+  await seedRegionalBookings();
   await updateProviderRatings();
 }
 
@@ -139,7 +147,8 @@ async function seedDemoAccounts(passwordHash: string, categoryIds: Map<string, s
   const profile = {
     bio: 'Plombier et électricien avec 10 ans d’expérience à Ben Arous et dans le Grand Tunis.',
     phone: '+21698765432',
-    delegation: benArous.name,
+    area: benArous.name,
+    governorate: GOVERNORATE_CODES[benArous.governorate],
     latitude: benArous.latitude,
     longitude: benArous.longitude,
     // The demo data is already validated: a new provider would start PENDING and not be listed.
@@ -180,6 +189,13 @@ async function seedDemoAccounts(passwordHash: string, categoryIds: Map<string, s
   );
 }
 
+// The area and the governorate of a sample provider, from its delegation (one of the list).
+function areaOf(name: string) {
+  const delegation = findDelegation(name);
+  if (!delegation) throw new Error(`Unknown delegation "${name}" in sample providers`);
+  return { area: delegation.name, governorate: GOVERNORATE_CODES[delegation.governorate] };
+}
+
 async function seedSampleProviders(passwordHash: string, categoryIds: Map<string, string>) {
   const providers = createSampleProviders();
   let serviceCount = 0;
@@ -201,7 +217,7 @@ async function seedSampleProviders(passwordHash: string, categoryIds: Map<string
     const profile = {
       bio: sample.bio,
       phone: sample.phone,
-      delegation: sample.delegation,
+      ...areaOf(sample.delegation),
       latitude: sample.latitude,
       longitude: sample.longitude,
       status: ProviderStatus.APPROVED,
@@ -232,6 +248,150 @@ async function seedSampleProviders(passwordHash: string, categoryIds: Map<string
   }
 
   console.log(`Seeded ${providers.length} sample providers with ${serviceCount} services`);
+}
+
+// The governorate and the area of a position, as the API derives them (lib/geo). Stops the seed when
+// the position is not in the governorate the demo data expects.
+function placeFor(point: { latitude: number; longitude: number }, expected: string, who: string) {
+  const place = placeOf(point);
+  if (place === null || place.governorate !== expected) {
+    throw new Error(
+      `${who}: the position is not in ${expected} (found ${place?.governorate ?? 'abroad'})`,
+    );
+  }
+  return place;
+}
+
+// Providers and clients outside Greater Tunis (prisma/data/sample-regional.ts).
+async function seedRegional(passwordHash: string, categoryIds: Map<string, string>) {
+  const providers = createRegionalProviders();
+  let serviceCount = 0;
+
+  for (const sample of providers) {
+    const user = await prisma.user.upsert({
+      where: { email: sample.email },
+      update: { name: sample.name, phone: sample.phone, role: Role.PROVIDER },
+      create: {
+        id: sample.id,
+        name: sample.name,
+        email: sample.email,
+        phone: sample.phone,
+        passwordHash,
+        role: Role.PROVIDER,
+      },
+    });
+
+    const { area, governorate } = placeFor(sample, sample.governorate, sample.email);
+    const profile = {
+      bio: sample.bio,
+      phone: sample.phone,
+      area,
+      governorate,
+      latitude: sample.latitude,
+      longitude: sample.longitude,
+      status: ProviderStatus.APPROVED,
+    };
+    const sampleCategoryIds = sample.categorySlugs.map((slug) => ({
+      id: categoryId(categoryIds, slug),
+    }));
+    const providerProfile = await prisma.providerProfile.upsert({
+      where: { userId: user.id },
+      update: { ...profile, categories: { set: sampleCategoryIds } },
+      create: {
+        id: sample.profileId,
+        userId: user.id,
+        ...profile,
+        categories: { connect: sampleCategoryIds },
+      },
+    });
+
+    for (const { id, categorySlug, ...service } of sample.services) {
+      const data = {
+        providerId: providerProfile.id,
+        categoryId: categoryId(categoryIds, categorySlug),
+        ...service,
+      };
+      await prisma.service.upsert({ where: { id }, update: data, create: { id, ...data } });
+      serviceCount += 1;
+    }
+  }
+
+  for (const client of regionalClients) {
+    await prisma.user.upsert({
+      where: { email: client.email },
+      update: { name: client.name, phone: client.phone, role: Role.CLIENT },
+      create: {
+        id: client.id,
+        name: client.name,
+        email: client.email,
+        phone: client.phone,
+        passwordHash,
+        role: Role.CLIENT,
+      },
+    });
+  }
+
+  console.log(
+    `Seeded ${providers.length} providers with ${serviceCount} services and ${regionalClients.length} clients outside Greater Tunis`,
+  );
+}
+
+// Bookings between the clients and the providers outside Greater Tunis, with the position of the job.
+async function seedRegionalBookings() {
+  const plans = createRegionalBookings();
+  for (const plan of plans) {
+    const client = await prisma.user.findUniqueOrThrow({ where: { id: plan.clientId } });
+    const { area, governorate } = placeFor(plan, governorateOfClient(plan.clientId), plan.id);
+    const fields = {
+      clientId: client.id,
+      providerId: plan.providerProfileId,
+      serviceId: plan.serviceId,
+      status: plan.status,
+      address: plan.address,
+      latitude: plan.latitude,
+      longitude: plan.longitude,
+      governorate,
+      area,
+      description: plan.description,
+    };
+    await prisma.booking.upsert({
+      where: { id: plan.id },
+      update: fields,
+      create: {
+        id: plan.id,
+        ...fields,
+        scheduledAt: plan.scheduledAt,
+        createdAt: plan.createdAt,
+        acceptedAt: plan.acceptedAt,
+        startedAt: plan.startedAt,
+        completedAt: plan.completedAt,
+      },
+    });
+
+    if (plan.review) {
+      const review = {
+        bookingId: plan.id,
+        clientId: client.id,
+        providerId: plan.providerProfileId,
+        rating: plan.review.rating,
+        comment: plan.review.comment,
+      };
+      await prisma.review.upsert({
+        where: { id: plan.review.id },
+        update: review,
+        create: { id: plan.review.id, ...review, createdAt: plan.review.createdAt },
+      });
+    }
+  }
+
+  const reviewCount = plans.filter((plan) => plan.review).length;
+  console.log(`Seeded ${plans.length} bookings and ${reviewCount} reviews outside Greater Tunis`);
+}
+
+function governorateOfClient(id: string): string {
+  const client = regionalClients.find((candidate) => candidate.id === id);
+  if (!client) throw new Error(`Unknown client ${id}`);
+  return client.governorate;
 }
 
 async function seedBookingsAndReviews() {

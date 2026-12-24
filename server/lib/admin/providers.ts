@@ -1,4 +1,9 @@
-import type { AdminActionType, Prisma, ProviderStatus } from '@/app/generated/prisma/client';
+import type {
+  AdminActionType,
+  Governorate,
+  Prisma,
+  ProviderStatus,
+} from '@/app/generated/prisma/client';
 import { logAdminAction } from '@/lib/admin/log';
 import { prisma } from '@/lib/prisma';
 import {
@@ -30,7 +35,8 @@ const LOG_ACTIONS = {
 const providerSelect = {
   id: true,
   bio: true,
-  delegation: true,
+  area: true,
+  governorate: true,
   ratingAvg: true,
   ratingCount: true,
   status: true,
@@ -49,6 +55,10 @@ export type AdminProvider = {
   name: string;
   email: string;
   phone: string | null;
+  // Derived from the position (lib/geo, approximate near a border); null before a position is set.
+  governorate: Governorate | null;
+  area: string | null;
+  // The old field: the same value as `area`, '' when unknown. Kept until the apps read `area`.
   delegation: string;
   bio: string;
   categories: { slug: string; nameFr: string; nameAr: string; nameEn: string }[];
@@ -66,7 +76,9 @@ function toAdminProvider(row: ProviderRow): AdminProvider {
     name: row.user.name,
     email: row.user.email,
     phone: row.user.phone,
-    delegation: row.delegation,
+    governorate: row.governorate,
+    area: row.area,
+    delegation: row.area ?? '',
     bio: row.bio,
     categories: row.categories,
     servicesCount: row._count.services,

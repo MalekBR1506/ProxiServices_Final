@@ -1,5 +1,6 @@
 import { authJson } from '@/lib/auth/responses';
 
+import type { PlaceLine } from './place';
 import type { SuggestedProvider } from './suggestions';
 import type { ChatReply } from './types';
 
@@ -24,6 +25,7 @@ export function chatAnswer(
   answer: ChatReply,
   providers: readonly SuggestedProvider[] = [],
   messageId: string | null = null,
+  place: PlaceLine | null = null,
 ): Response {
   const { reply, category, urgency, action, language } = answer;
   const asksMore = action === 'ask_more';
@@ -41,6 +43,8 @@ export function chatAnswer(
       summary: hasProblem ? (answer.summary ?? null) : null,
       providers: action === 'suggest_providers' ? providers : [],
       need: action === 'offer_save_need' ? (answer.need ?? null) : null,
+      // The place of the search, in one line, with the label of the chip that changes it (null without a list).
+      place: action === 'suggest_providers' ? place : null,
       providerId: action === 'open_booking' ? (providers[0]?.id ?? null) : null,
     },
     200,

@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { GOVERNORATE_CODES } from '@/lib/chatbot/place';
+
 // Input rules of POST /api/chat. Errors are turned into the contract shape
 // ({ error: { code: 'VALIDATION_ERROR', message, fields } }) by validationError in lib/api-error.ts.
 
@@ -46,6 +48,11 @@ export const chatRequestSchema = z
     message,
     lat: lat.optional(),
     lng: lng.optional(),
+    // The client changed the place: one of the 24 governorates. Its capital is then the position of
+    // the search, unless lat and lng are also sent (they win).
+    governorate: z
+      .enum(GOVERNORATE_CODES, { error: 'Must be one of the 24 governorates' })
+      .optional(),
   })
   .refine((value) => value.lat === undefined || value.lng !== undefined, {
     path: ['lng'],
