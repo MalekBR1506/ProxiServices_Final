@@ -53,6 +53,7 @@ Every error has the same shape. `fields` is present only for validation errors.
 | 403  | `FORBIDDEN`              | The user's role is not allowed to do this                                                                         |
 | 403  | `ACCOUNT_SUSPENDED`      | Login of a provider that an admin suspended, or of a user suspended by the warning steps (the password was right) |
 | 404  | `NOT_FOUND`              | The resource does not exist, or it belongs to someone else                                                        |
+| 409  | `CONFIRMATION_REQUIRED`  | A client who must confirm each booking sent one without `confirmed: true`                                         |
 | 409  | `EMAIL_TAKEN`            | Register with an email that already has an account                                                                |
 | 409  | `SLOT_TAKEN`             | The provider already has an active booking at that time                                                           |
 | 409  | `INVALID_TRANSITION`     | The booking (or the provider, for an admin) cannot go from its status to the requested one                        |
@@ -1441,6 +1442,112 @@ an unknown user.
 `DELETE /api/admin/users/{id}/suspension`, optional body `{ "note": "..." }` (500 characters at most).
 Answers `200 { "lifted": true }`, 404, or 409 `NOT_SUSPENDED` when there is nothing to lift. Written in the
 admin log (`USER_SUSPENSION_LIFTED`). It does not remove the warnings.
+
+### Booking evidence
+
+`GET /api/admin/bookings/{id}/evidence` (admin only). Everything an admin needs to decide a report about a
+booking, in one answer. An admin is not a participant of the booking, so this is the only route that
+shows the chat and the dates. `no-store`. Answers `200 { evidence }`, 401, 403, or 404 when the booking
+does not exist.
+
+```json
+{
+  "evidence": {
+    "booking": {
+      "id": "cm4bk0001",
+      "status": "ACCEPTED",
+      "scheduledAt": "2027-01-05T09:00:00.000Z",
+      "address": "Rue de la République, Ben Arous",
+      "description": "Fuite chauffe-eau.",
+      "createdAt": "2027-01-01T10:00:00.000Z",
+      "service": { "id": "cm4sv0001", "title": "Dépannage plomberie" }
+    },
+    "client": { "userId": "cm4us0001", "name": "Leila" },
+    "provider": { "userId": "cm4us0002", "profileId": "cm4pp0001", "name": "Sami" },
+    "timeline": [
+      { "status": "PENDING", "at": "2027-01-01T10:00:00.000Z", "by": "CLIENT" },
+      { "status": "ACCEPTED", "at": "2027-01-02T10:00:00.000Z", "by": "PROVIDER" }
+    ],
+    "messages": [
+      {
+        "id": "cm4ms0001",
+        "sender": "CLIENT",
+        "text": "Vous êtes où ?",
+        "createdAt": "2027-01-05T09:10:00.000Z",
+        "readAt": null
+      }
+    ],
+    "messagesTruncated": false,
+    "reports": [
+      {
+        "id": "cm4rp0001",
+        "reason": "NO_SHOW",
+        "status": "OPEN",
+        "filedBy": "CLIENT",
+        "createdAt": "2027-01-05T10:00:00.000Z"
+      }
+    ],
+    "estimate": null,
+    "finalPrice": null,
+    "enRouteAt": null,
+    "arrivedAt": null,
+    "photos": null,
+    "history": {
+      "client": {
+        "userId": "cm4us0001",
+        "name": "Leila",
+        "reportsAgainst": 0,
+        "cancelledBookings": 1,
+        "completedBookings": 3,
+        "warnings": { "total": 0, "inLast3Months": 0, "noShow": 0, "latest": [] },
+        "rating": null
+      },
+      "provider": {
+        "userId": "cm4us0002",
+        "name": "Sami",
+        "reportsAgainst": 1,
+        "cancelledBookings": 1,
+        "completedBookings": 12,
+        "warnings": {
+          "total": 1,
+          "inLast3Months": 1,
+          "noShow": 1,
+          "latest": [
+            {
+              "id": "cm4wn0001",
+              "reason": "NO_SHOW",
+              "severity": "NORMAL",
+              "createdAt": "2027-01-06T09:00:00.000Z"
+            }
+          ]
+        },
+        "rating": { "average": 4.5, "count": 8 }
+      }
+    }
+  }
+}
+```
+
+- `timeline`: each status with its date and who made the change (`CLIENT`, `PROVIDER`, or `null` when the
+  data does not say: a cancellation can come from either side, and is dated by the last update of the
+  booking). Oldest first.
+- `messages`: the chat, oldest first, 500 at most (`messagesTruncated` is `true` beyond). `sender` is the
+  role in this booking.
+- `reports`: all the reports of this booking, with who filed them.
+- `history`: for each person, the reports filed against them on any booking, their cancelled and
+  completed bookings, their warnings (`inLast3Months` is the window of the warning steps; `latest` is the
+  5 newest) and the rating of a provider (`null` for a client).
+- **Fields that come from pull requests that are not merged are `null`** and will be filled by those
+  pull requests without a change of the route: `estimate` and `finalPrice` (#153, #135), `enRouteAt` and
+  `arrivedAt` (the "En route" button, not built), `photos` (before / after, branch `feature/job-photos`).
+
+### Confirming each booking
+
+A client with 3 no-show warnings has `confirmEachBooking` set (see "Warnings"). For that client,
+`POST /api/bookings` without `"confirmed": true` in the body answers `409 CONFIRMATION_REQUIRED` and
+creates nothing; the app asks "Confirmez-vous ce rendez-vous ?" and sends the same request again with
+`"confirmed": true`. Other clients are not affected and may omit the field. The check is in
+`lib/admin/booking-confirmation.ts`; the route that calls it is part of the patch for Imen.
 
 ## Categories
 
