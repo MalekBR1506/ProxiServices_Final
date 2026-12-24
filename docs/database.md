@@ -91,6 +91,8 @@ active account. This keeps the bookings and the reviews that other people rely o
   the latitude and longitude of its profile (where it works);
 - the chat messages and conversations of the user, the notifications of the user and the favourites of the user.
 
+**Unmet needs:** `unmet_needs.text` holds the client's own words. The account deletion does not touch this table (`lib/account/delete.ts`): the user row is kept, so the `ON DELETE CASCADE` of `unmet_needs.clientId` never fires, and the text stays until an admin handles it.
+
 **Kept:**
 
 - the bookings and the reviews. They are shown with the name "Utilisateur supprimé" in the app, in
