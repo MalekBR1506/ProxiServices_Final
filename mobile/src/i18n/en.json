@@ -143,6 +143,20 @@
         "generic": "The history could not be loaded."
       },
       "by": "by {{name}}"
+    },
+    "needs": {
+      "title": "Unmet needs",
+      "summary": "To handle: {{n}}",
+      "loading": "Loading needs",
+      "emptyTitle": "No unmet needs",
+      "emptyText": "What clients look for and do not find will appear here.",
+      "count": "Requests: {{n}}",
+      "quote": "Example: “{{text}}”",
+      "noPlace": "Governorate not given",
+      "status": {
+        "open": "To handle",
+        "covered": "Covered"
+      }
     }
   },
   "units": {

@@ -232,7 +232,8 @@ transaction. If one step fails, nothing is changed.
    notified yet: the notification routes are not written. Past bookings, `IN_PROGRESS` and finished ones
    are kept as they are.
 3. The chat messages and conversations of the user are deleted, and so are the user's own
-   notifications.
+   notifications. The text of the unmet needs of the user is erased (an empty text): the rows stay, so
+   the admin list of needs keeps its anonymous count per keyword.
 4. A provider profile is hidden: `status` becomes `SUSPENDED` (the search only lists `APPROVED`), and
    `bio` and `phone` of the profile become an empty text, and `latitude` and `longitude` become `null`.
    An admin can not approve it again.
@@ -268,6 +269,80 @@ or `IN_PROGRESS` booking. The answer never says who booked.
 | ---------------------- | ------------------------------------------------ |
 | 400 `VALIDATION_ERROR` | `day` is missing or is not a date                |
 | 404 `NOT_FOUND`        | The provider does not exist or is not `APPROVED` |
+
+## Unmet needs
+
+| Method | Path               | Who can call it |
+| ------ | ------------------ | --------------- |
+| `POST` | `/api/needs`       | Client          |
+| `GET`  | `/api/admin/needs` | Admin           |
+
+### Save a need
+
+`POST /api/needs` saves what a client looked for and did not find ("Enregistrer ma demande").
+
+```json
+{ "text": "je cherche un maçon", "keyword": "maçon", "governorate": "Ariana" }
+```
+
+`text` is required, 1 to 200 characters, kept as written. `keyword` is optional (1 to 100 characters): the word
+the chatbot found. Without it the server takes the normalized text (no case, no accents) **without the stop
+words** of French, derja and English ("je", "un", "cherche", "besoin", "n7eb", "i want", "a"...), and keeps the
+spelling of the client. If only stop words are left, the whole normalized text is the keyword. `governorate` is
+optional (`null` allowed): one of the 24 governorates, written in French ("Tunis",
+"Ariana", "Ben Arous", "Manouba", "Nabeul", "Zaghouan", "Bizerte", "Béja", "Jendouba", "Le Kef", "Siliana",
+"Sousse", "Monastir", "Mahdia", "Sfax", "Kairouan", "Kasserine", "Sidi Bouzid", "Gabès", "Médenine",
+"Tataouine", "Gafsa", "Tozeur", "Kébili"). Any other field is refused. A text with no letter or digit is
+refused. Success: `201`.
+
+```json
+{
+  "need": {
+    "id": "cm4nd0001",
+    "text": "je cherche un maçon",
+    "keyword": "maçon",
+    "governorate": "Ariana",
+    "status": "OPEN",
+    "createdAt": "2026-12-23T09:00:00.000Z"
+  }
+}
+```
+
+The client id is never in the answer. A client can save 10 needs per hour.
+
+| Error                  | When                                                                                             |
+| ---------------------- | ------------------------------------------------------------------------------------------------ |
+| 400 `VALIDATION_ERROR` | Bad body (empty, over 200 characters, unknown field, no text, a place that is not a governorate) |
+| 401 `UNAUTHENTICATED`  | No token, or an invalid or expired token                                                         |
+| 403 `FORBIDDEN`        | The caller is not a client                                                                       |
+| 429 `RATE_LIMITED`     | More than 10 needs in an hour (`Retry-After` in seconds)                                         |
+
+### Admin needs
+
+`GET /api/admin/needs` (admin) gives the needs grouped by `keyword`, the groups
+that are still `OPEN` first (the most asked first), then the `COVERED` ones. Every answer is
+`Cache-Control: no-store`. Success: `200`.
+
+```json
+{
+  "items": [
+    {
+      "keyword": "macon",
+      "samples": ["je cherche un maçon", "Maçon"],
+      "count": 3,
+      "openCount": 3,
+      "status": "OPEN",
+      "governorates": [{ "name": "Ariana", "count": 2 }],
+      "lastAskedAt": "2026-12-23T09:00:00.000Z"
+    }
+  ]
+}
+```
+
+`samples` are up to 2 different texts of the clients, as written, the newest first. A group is `OPEN` while one of its needs is `OPEN`.
+The admin never sees who asked. When an admin accepts a trade request that **creates** a trade, the `OPEN`
+needs that match it become `COVERED` (the trade name in French, Arabic or English, its slug, or a keyword
+of the chatbot) in the same transaction. Errors: `401` and `403` as above.
 
 ## Public provider
 
@@ -369,6 +444,7 @@ Every route under `/api/admin/` is for admins only. The rules are the same for a
 | `PATCH` | `/api/admin/reports/[id]`        | Handle a report (change its status) |
 | `GET`   | `/api/admin/trade-requests`      | The trade requests of providers     |
 | `PATCH` | `/api/admin/trade-requests/[id]` | Accept or refuse a trade request    |
+| `GET`   | `/api/admin/needs`               | The unmet needs of the clients      |
 
 ### Stats
 

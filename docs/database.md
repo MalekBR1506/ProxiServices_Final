@@ -91,6 +91,8 @@ active account. This keeps the bookings and the reviews that other people rely o
   the latitude and longitude of its profile (where it works);
 - the chat messages and conversations of the user, the notifications of the user and the favourites of the user.
 
+**Unmet needs:** `unmet_needs.text` holds the client's own words. When the account is deleted, `lib/account/delete.ts` replaces the text of every need of the user by an empty text. The row stays (keyword, governorate, status, date) so the admin list keeps its anonymous count per keyword; an empty text is never shown as a sample.
+
 **Kept:**
 
 - the bookings and the reviews. They are shown with the name "Utilisateur supprimé" in the app, in
@@ -137,6 +139,26 @@ category when a request is accepted.
 
 Account deletion (R17, PR #91, not merged yet) anonymises the user and keeps the row, so the cascade
 does not fire and the `TradeRequest` rows of a deleted provider stay in the table.
+
+## Unmet needs
+
+An unmet need is something a client looked for and the app could not give (M31). It is the table
+`unmet_needs` (migration `20261223100100_add_unmet_needs`, model `UnmetNeed`, enum `UnmetNeedStatus`):
+
+| Field         | Meaning                                                                                                                                    |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `id`          | cuid                                                                                                                                       |
+| `clientId`    | the `User.id` of the client who asked                                                                                                      |
+| `text`        | what the client wrote, as written (200 characters at most)                                                                                 |
+| `keyword`     | what the need is about, it groups the same need: the chatbot's keyword, or the normalized text without stop words (100 characters at most) |
+| `governorate` | optional, one of the 24 governorates in French (checked by the API)                                                                        |
+| `status`      | `OPEN` (default) or `COVERED`                                                                                                              |
+| `createdAt`   | set by the database                                                                                                                        |
+
+There is an index on `(status, keyword)` and one on `clientId`. The foreign key to `users` is
+`ON DELETE CASCADE`. A need becomes `COVERED` when an admin accepts a trade request that creates a
+trade matching it (`lib/unmet-needs/cover.ts`): the trade name in French, Arabic or English, its slug, or a
+keyword of the chatbot for that trade.
 
 ## Reset the database
 

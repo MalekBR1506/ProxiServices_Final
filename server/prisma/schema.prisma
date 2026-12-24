@@ -46,6 +46,7 @@ model User {
   reports         Report[]
   bookingMessages BookingMessage[]
   favourites      Favourite[]
+  unmetNeeds      UnmetNeed[]
 
   @@map("users")
 }
@@ -130,6 +131,30 @@ model TradeRequest {
   @@index([status])
   @@index([providerId])
   @@map("trade_requests")
+}
+
+enum UnmetNeedStatus {
+  OPEN
+  COVERED
+}
+
+// What a client looked for and the app could not give (M31): the client's own words, kept as written, and
+// the same text normalized (no case, no accents) to group the same need. COVERED when an admin created a
+// trade that matches it (lib/unmet-needs/cover.ts).
+model UnmetNeed {
+  id             String          @id @default(cuid())
+  clientId       String
+  text           String          @db.VarChar(200)
+  keyword        String          @db.VarChar(100)
+  governorate    String?         @db.VarChar(20)
+  status         UnmetNeedStatus @default(OPEN)
+  createdAt      DateTime        @default(now())
+
+  client User @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@index([status, keyword])
+  @@index([clientId])
+  @@map("unmet_needs")
 }
 
 enum BookingStatus {

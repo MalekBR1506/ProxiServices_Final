@@ -32,7 +32,9 @@ export type DeleteAccountResult =
 //     (The other person is not notified: there is no notification route yet.)
 //  2. the chat messages, then the chat conversations of the user are deleted, and so are the
 //     notifications of the user (their text can name a person or a place), and so are the favourites
-//     of the user (the user row stays, so the cascade of the foreign key does not fire);
+//     of the user (the user row stays, so the cascade of the foreign key does not fire), and the text
+//     of the unmet needs of the user is erased (the row stays, with an empty text, so the admin list
+//     keeps its anonymous count per keyword);
 //  3. a provider profile is hidden: status SUSPENDED (the search only lists APPROVED), bio and phone
 //     emptied (both columns are required, so they become an empty text), latitude and longitude
 //     cleared (where the provider works is personal data);
@@ -69,6 +71,9 @@ export function deleteAccount(
     await tx.notification.deleteMany({ where: { userId: user.id } });
     // The favourites of the user: the cascade does not fire, the user row stays.
     await tx.favourite.deleteMany({ where: { userId: user.id } });
+    // The words of the client are personal data; the keyword, the governorate and the date are not, and
+    // they keep the count of the admin list.
+    await tx.unmetNeed.updateMany({ where: { clientId: user.id }, data: { text: '' } });
 
     await tx.providerProfile.updateMany({
       where: { userId: user.id },
