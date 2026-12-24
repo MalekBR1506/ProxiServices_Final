@@ -182,5 +182,87 @@
       "ASK_REVIEWS": "Ask your clients for a review after each finished job.",
       "IMPROVE_QUALITY": "Your ratings are low. Read your reviews to improve your service."
     }
+  },
+  "photo": {
+    "change": "Change photo",
+    "sheetTitle": "Profile photo",
+    "takePhoto": "Take a photo",
+    "pickGallery": "Choose from gallery",
+    "remove": "Remove photo",
+    "frameHint": "Place your face in the frame",
+    "shutter": "Take the photo",
+    "switchCamera": "Switch camera",
+    "cameraTitle": "Camera",
+    "cameraDenied": "Camera access is denied. You can allow it in the settings.",
+    "galleryDenied": "Photo access is denied. You can allow it in the settings.",
+    "openSettings": "Open settings",
+    "sending": "Sending the photo",
+    "saved": "Photo saved",
+    "removed": "Photo removed",
+    "tooLarge": "The photo is too large (2 MB at most).",
+    "badType": "This photo format is not accepted.",
+    "failed": "The photo could not be saved. Try again.",
+    "adminRemove": "Remove the photo",
+    "adminConfirmTitle": "Remove the photo of {{name}}?",
+    "adminConfirmText": "Their initials will be shown instead. They can send a new photo.",
+    "adminRemoved": "Photo removed"
+  },
+  "providerSetup": {
+    "stepOf": "Step {{current}} of {{total}}",
+    "optional": "Optional.",
+    "loading": "Loading",
+    "close": "Close",
+    "saveError": "Could not save. Check your connection and try again.",
+    "errorTitle": "Set-up unavailable",
+    "errorMessage": "We could not load your set-up. Try again.",
+    "continue": "Continue",
+    "finish": "Finish",
+    "skip": "Skip",
+    "back": "Back",
+    "ready": "Your profile is ready",
+    "trades": {
+      "title": "Your trade",
+      "lead": "Choose one or more trades to show up in searches.",
+      "errorTitle": "Trades unavailable",
+      "emptyTitle": "No trade yet",
+      "emptyMessage": "The list of trades is empty. Try again in a moment."
+    },
+    "zone": {
+      "title": "Your service area",
+      "lead": "Say where you travel to work. You can place it on the map later.",
+      "label": "Service area",
+      "placeholder": "Choose an area",
+      "sheetTitle": "Choose your service area",
+      "empty": "Choose an area to continue."
+    },
+    "availability": {
+      "title": "Your hours",
+      "lead": "Choose the days and hours when you can work.",
+      "needOne": "Save at least one day to continue."
+    },
+    "photoBio": {
+      "title": "Photo and presentation",
+      "lead": "A photo and a few words reassure clients.",
+      "emptyBio": "No presentation yet. A few words about your experience are enough."
+    },
+    "services": {
+      "title": "Services and prices",
+      "lead": "Add what you offer, with a price range.",
+      "emptyLater": "No service yet. You can skip this step and add some later."
+    },
+    "save": "Save",
+    "cancel": "Cancel",
+    "saved": "Changes saved",
+    "checklist": {
+      "title": "Your profile",
+      "count": "{{filled}} of {{total}} steps filled",
+      "done": "Done",
+      "skipped": "Skipped",
+      "missing": "To fill",
+      "required": "Required",
+      "open": "Opens this step so you can edit it",
+      "requiredMissing": "Some required information is missing"
+    },
+    "retry": "Try again"
   }
 }

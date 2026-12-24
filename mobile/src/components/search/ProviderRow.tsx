@@ -1,4 +1,3 @@
-import { Image } from 'expo-image';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { FavouriteButton } from '@/components/favourites/FavouriteButton';
@@ -9,14 +8,16 @@ import { useTheme } from '@/lib/theme';
 
 import { providerAccessibilityLabel, summarizeProvider } from './format';
 import { PressableScale } from './PressableScale';
+import { ProviderFace } from './ProviderFace';
 import { searchStrings } from './strings';
 import type { ProviderListItem } from './types';
 import { useOpenProvider } from './useOpenProvider';
 
-// One result of the search (docs/design/screens/12-search-results.png): photo 96 x 112, name, rating,
-// reviews and distance, a one-line description and the lowest price in accentText. The whole row
-// opens provider/[id]. Not in the API, so not shown: the provider's own photo (the trade photo is
-// used), "Libre aujourd'hui" (no availability) and the "/h" of the price (prices are per service).
+// One result of the search (docs/design/screens/12-search-results.png): photo 96 x 112 (the face of
+// the provider; without one, the initials on the trade photo), name, the trade as a small badge,
+// rating, reviews and distance, a one-line description and the lowest price in accentText. The whole
+// row opens provider/[id]. Not in the API, so not shown: "Libre aujourd'hui" (no availability) and the
+// "/h" of the price (prices are per service).
 export function ProviderRow({
   provider,
   locale,
@@ -62,16 +63,13 @@ export function ProviderRow({
             backgroundColor: colors.primaryDeep,
           }}
         >
-          {photo ? (
-            <Image
-              source={photo}
-              contentFit="cover"
-              transition={row.imageFade}
-              cachePolicy="memory-disk"
-              accessible={false}
-              style={StyleSheet.absoluteFill}
-            />
-          ) : null}
+          <ProviderFace
+            key={provider.avatarUrl ?? 'initials'}
+            name={summary.name}
+            avatarUrl={provider.avatarUrl}
+            tradePhoto={photo}
+            initialsSize="lg"
+          />
         </View>
         <View style={{ flex: 1, gap: row.textGap }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: row.metaGap }}>
@@ -99,6 +97,7 @@ export function ProviderRow({
               columnGap: row.metaGap,
             }}
           >
+            {summary.categoryName ? <Badge variant="trade" label={summary.categoryName} /> : null}
             {summary.rating ? (
               <Text
                 style={[

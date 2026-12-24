@@ -61,6 +61,8 @@ Every error has the same shape. `fields` is present only for validation errors.
 | 409  | `REPORT_ALREADY_EXISTS`  | The caller already has an open report about this booking                                   |
 | 409  | `BOOKING_NOT_COMPLETED`  | A review was sent for a booking that is not `COMPLETED`                                    |
 | 409  | `REVIEW_ALREADY_EXISTS`  | The booking already has a review                                                           |
+| 413  | `FILE_TOO_LARGE`         | An uploaded file is bigger than allowed (a profile photo: 2 MB)                            |
+| 415  | `UNSUPPORTED_FILE_TYPE`  | An uploaded file is not of an accepted type (a profile photo: JPEG, PNG or WebP)           |
 | 500  | `INTERNAL_ERROR`         | A change and its log could not be saved: nothing was changed (see Admin)                   |
 
 The `message` is in English and meant for developers. The app shows its own translated text, chosen
@@ -92,6 +94,7 @@ The answers that carry a token, a user or an authentication error are never cach
   "email": "client@proxiservice.tn",
   "phone": "+21622123456",
   "role": "CLIENT",
+  "avatarUrl": null,
   "createdAt": "2026-12-01T10:00:00.000Z"
 }
 ```
@@ -103,6 +106,7 @@ The answers that carry a token, a user or an authentication error are never cach
 | `email`     | string         | Always lowercase                                                                           |
 | `phone`     | string or null | `+216` followed by 8 digits. `null` only for a deleted account, which can not log in (R17) |
 | `role`      | string         | `CLIENT`, `PROVIDER` or `ADMIN`                                                            |
+| `avatarUrl` | string or null | The URL of the profile photo (see Profile photo). `null`: no photo, the app shows initials |
 | `createdAt` | string         | ISO 8601 date                                                                              |
 
 ### Register
@@ -237,7 +241,7 @@ transaction. If one step fails, nothing is changed.
    `bio` and `phone` of the profile become an empty text, and `latitude` and `longitude` become `null`.
    An admin can not approve it again.
 5. The account is anonymised: `name` is `Utilisateur supprimé`, `email` is
-   `deleted-<id>@deleted.invalid`, `phone` is `null`, the password hash is a random value, and
+   `deleted-<id>@deleted.invalid`, `phone` and `avatarUrl` are `null` (the photo file is deleted too), the password hash is a random value, and
    `deletedAt` is the time of the deletion. The row stays, so the bookings and the reviews that point
    to it stay too.
 
@@ -249,6 +253,43 @@ transaction. If one step fails, nothing is changed.
 
 After the deletion, the old token gets 401 on every route, and `POST /api/auth/login` answers 401
 `INVALID_CREDENTIALS` for the old email: a deleted account can not log in again.
+
+### Profile photo
+
+Any logged-in user (`CLIENT`, `PROVIDER` or `ADMIN`) changes or removes their **own** photo. Send
+`Authorization: Bearer <token>`. The answers are `Cache-Control: no-store`.
+
+`PUT /api/account/avatar` with a `multipart/form-data` body and one file field `photo`:
+
+| Field   | Type | Required | Rule                                              |
+| ------- | ---- | -------- | ------------------------------------------------- |
+| `photo` | file | yes      | JPEG, PNG or WebP, 2 MB (2 097 152 bytes) at most |
+
+The type is read from the first bytes of the file, never from its name or from the type sent by the
+phone. The app sends a square JPEG of 512 px, compressed, well below the limit.
+
+Success: `200` with `{ "avatarUrl": "https://..." }`. The file is stored by `server/lib/storage.ts`
+(Vercel Blob in production, the git-ignored folder `server/.uploads` in development, served by
+`GET /api/uploads/avatars/<file>`), `avatarUrl` of the user points to it, then the old photo file is
+deleted. If the database can not be updated, the new file is deleted and the old photo stays.
+
+`DELETE /api/account/avatar`: removes the photo. Success: `200` with `{ "avatarUrl": null }`, also
+when there was no photo.
+
+| Error                       | When                                                                      |
+| --------------------------- | ------------------------------------------------------------------------- |
+| 400 `VALIDATION_ERROR`      | No `photo` file in the body, or the body is not `multipart/form-data`     |
+| 401 `UNAUTHENTICATED`       | No token, an invalid token, or the account is deleted                     |
+| 413 `FILE_TOO_LARGE`        | The photo is bigger than 2 MB (refused before reading the body if needed) |
+| 415 `UNSUPPORTED_FILE_TYPE` | The content is not a JPEG, a PNG or a WebP (a GIF, a HEIC, a PDF, a text) |
+
+Test with curl (development):
+
+```bash
+curl -X PUT http://localhost:3000/api/account/avatar \
+  -H "Authorization: Bearer <token>" -F "photo=@face.jpg"
+# {"avatarUrl":"http://localhost:3000/api/uploads/avatars/<32 hex>.jpg"}
+```
 
 ## Taken slots
 
@@ -282,6 +323,7 @@ same object as an item of `GET /api/providers`, with the `description` of each s
 {
   "id": "cm4pp0001",
   "name": "Sami Trabelsi",
+  "avatarUrl": "https://example.public.blob.vercel-storage.com/avatars/3f2a.jpg",
   "bio": "Plombier depuis 10 ans.",
   "delegation": "Ben Arous",
   "latitude": 36.7517,
@@ -335,6 +377,9 @@ same object as an item of `GET /api/providers`, with the `description` of each s
   [List a provider's reviews](#list-a-providers-reviews) (`GET /api/providers/{id}/reviews`).
 - Each service of this page has a `description` (`""` when empty). The items of `GET /api/providers`
   do not have it.
+- `avatarUrl` is the profile photo of the provider's account (see [Profile photo](#profile-photo)), or
+  `null` without one: the app shows the initials. The items of `GET /api/providers` and of the
+  favourites have it too.
 - `latitude` and `longitude` can be `null`. `priceMin`, `priceMax` (in DT) and `durationMin` (in
   minutes) can be `null`. `services` are sorted by title and `categories` by French name.
 - The phone, the email and the password hash are **never** in the answer.
@@ -342,6 +387,50 @@ same object as an item of `GET /api/providers`, with the `description` of each s
 | Error           | When                                                                                      |
 | --------------- | ----------------------------------------------------------------------------------------- |
 | 404 `NOT_FOUND` | The id does not exist, or the provider is not listed (`PENDING`, `SUSPENDED`, no service) |
+
+## Slots of a provider
+
+| Method | Path                        | Who can call it   |
+| ------ | --------------------------- | ----------------- |
+| `GET`  | `/api/providers/{id}/slots` | Anyone (no login) |
+
+**All** the 30-minute slots of one provider on one day, each **free** or **busy** (`id` is the id of the provider **profile**, like
+for `GET /api/providers/{id}`). The query is `?date=YYYY-MM-DD`, required: a date that exists in the
+calendar, the day **in Tunis**. Success: `200`, `Cache-Control: no-store`:
+
+```json
+{
+  "providerId": "cm4pp0001",
+  "date": "2026-12-21",
+  "timeZone": "Africa/Tunis",
+  "slots": [
+    { "start": "2026-12-21T08:00:00.000Z", "end": "2026-12-21T08:30:00.000Z", "status": "busy" },
+    { "start": "2026-12-21T08:30:00.000Z", "end": "2026-12-21T09:00:00.000Z", "status": "free" }
+  ]
+}
+```
+
+`start` and `end` are ISO 8601 strings in UTC (9:00 in Tunis is `08:00:00.000Z`). Every slot of the day is
+listed, sorted by `start`, with a `status`: `"free"` (it can be booked) or `"busy"` (it can not). How they are
+made:
+
+- The weekly hours of the weekday of `date` (`weekday` 0 is Sunday, 1 is Monday...), read as minutes in
+  the **time zone of Tunis** (`Africa/Tunis`, through `Intl`: no fixed offset), cut into 30-minute slots
+  from the start of each interval (the same 30-minute step as the booking form and `POST /api/bookings`).
+  A last part shorter than 30 minutes is dropped.
+- A slot is `busy` when a **time off** overlaps it, when a booking in status `PENDING`, `ACCEPTED` or
+  `IN_PROGRESS` has its `scheduledAt` inside it (a booking has no duration; `DECLINED`, `CANCELLED` and
+  `COMPLETED` bookings do not count), or when it has already started (so a day in the past is all `busy`).
+  Any other slot is `free`.
+- No weekly hours for that weekday means `"slots": []`. A provider who never set their hours has no slot.
+
+| Error                  | When                                                                                                                       |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| 400 `VALIDATION_ERROR` | `date` is missing or is not a real date like `2026-12-21` (`fields.date`)                                                  |
+| 404 `NOT_FOUND`        | The provider does not exist or is not listed (not `APPROVED`, or no service): the same answer as `GET /api/providers/{id}` |
+
+The route only reads. `POST /api/bookings` does not check these slots yet: it only refuses a second
+active booking at exactly the same `scheduledAt`.
 
 ## Admin
 
@@ -450,6 +539,7 @@ error. A bad parameter is a `400 VALIDATION_ERROR` with the problem under its na
       "name": "Sami Trabelsi",
       "email": "provider@proxiservice.tn",
       "phone": "+21698765432",
+      "avatarUrl": null,
       "delegation": "Ben Arous",
       "bio": "Plombier et électricien avec 10 ans d’expérience.",
       "categories": [
@@ -470,7 +560,7 @@ error. A bad parameter is a `400 VALIDATION_ERROR` with the problem under its na
 
 `id` is the id of the provider **profile** (the one the `PATCH` below takes), and `registeredAt` is when
 the account was created. The email and the phone are shown because the route is for admins only. `phone` is `null` for an account
-that was deleted (R17). Nothing secret is in the answer.
+that was deleted (R17). `avatarUrl` is the profile photo of the account, or `null` (see "Profile photo"). Nothing secret is in the answer.
 
 **Approve or suspend:** `PATCH /api/admin/providers/{id}` (admin only), with the body
 `{ "action": "approve" }` or `{ "action": "suspend" }`. Success: `200` with `{ "provider": { ... } }`, the
@@ -509,6 +599,19 @@ What a status means for the provider:
 
 No notification is sent to the provider when the status changes. Imen's I11 can add
 `PROVIDER_APPROVED` and `PROVIDER_SUSPENDED` notifications later.
+
+**Remove a provider's photo:** `DELETE /api/admin/providers/{id}/avatar` (admin only; `id` is the id of
+the provider profile). For a photo that must not be shown (offensive, not a face, someone else). The
+`avatarUrl` of the provider's account becomes `null` and the file is deleted; the app shows the
+initials. Success: `200` with `{ "avatarUrl": null }`, also when there was no photo. The provider can
+send a new photo later. This removal is **not** written to the admin log yet: `AdminActionType` has no
+value for it, and adding one is a schema change with its own migration.
+
+| Error                 | When                                      |
+| --------------------- | ----------------------------------------- |
+| 401 `UNAUTHENTICATED` | No token or an invalid token              |
+| 403 `FORBIDDEN`       | The caller is a `CLIENT` or a `PROVIDER`  |
+| 404 `NOT_FOUND`       | There is no provider profile with this id |
 
 ### Admin log
 
@@ -599,6 +702,7 @@ is `Cache-Control: no-store`.
 ```
 
 `setupComplete` is computed, never stored: it is `true` when the three required steps are `DONE`.
+A required step that is still `PENDING` counts as `DONE` when its data exists: at least one trade (category), a zone (a delegation that is not empty) and at least one weekly availability interval. So a provider who already has all three is set up (`setupComplete` `true`, no wizard, even with no row), and a provider who has some of them only gets the others to do; without a row the `currentStep` is then the first required step that is missing. Nothing is written for this: it is computed at each `GET` and `PATCH`. A step saved `DONE` or `SKIPPED` is never changed.
 The row is created by the first `PATCH`. A provider with no row (the wizard was never started, for
 example a seeded provider) gets all steps `PENDING` and `currentStep` `TRADES`. `GET` never creates it.
 
@@ -789,7 +893,7 @@ Up to 3 tips and the welcome checklist of the **logged-in** provider, worked out
 (the provider is found from the token). The server only sends **codes**: the app writes the sentences in
 the language of the user. Every answer is `Cache-Control: no-store`. Success: `200`.
 
-```json
+````json
 {
   "tips": ["COMPLETE_BIO", "ADD_PRICES"],
   "checklist": {
@@ -798,6 +902,70 @@ the language of the user. Every answer is `Cache-Control: no-store`. Success: `2
       { "code": "BIO", "done": false },
       { "code": "CATEGORY", "done": true }
     ]
+## Provider availability
+
+| Method | Path                         | Who can call it |
+| ------ | ---------------------------- | --------------- |
+| `GET`  | `/api/provider/availability` | Provider        |
+| `PUT`  | `/api/provider/availability` | Provider        |
+
+The weekly opening hours of the **logged-in** provider. The owner is found from the token. Every
+answer is `Cache-Control: no-store`. One interval is a weekday and two times in **minutes since
+midnight** (9:00 is `540`, 17:30 is `1050`, the end of the day is `1440`):
+
+```json
+{
+  "availability": [
+    { "weekday": 1, "startMinute": 540, "endMinute": 1020 },
+    { "weekday": 2, "startMinute": 540, "endMinute": 1020 }
+  ]
+}
+````
+
+`GET` answers `200` with `{ "availability": [ ... ] }`, sorted by `weekday`. A provider that never set
+their week gets `{ "availability": [] }`.
+
+`PUT` **replaces the whole week** in one transaction (the old intervals are deleted and the new ones
+created, or nothing changes) and answers `200` with the new `{ "availability": [ ... ] }`. An empty
+list clears the week. The body is `{ "availability": [ ...intervals ] }`:
+
+| Field         | Type    | Rule                                                                                                    |
+| ------------- | ------- | ------------------------------------------------------------------------------------------------------- |
+| `weekday`     | integer | Required, 0 to 6. Each weekday can appear only once                                                     |
+| `startMinute` | integer | Required, 0 to 1439                                                                                     |
+| `endMinute`   | integer | Required, 1 to 1440, and greater than `startMinute`                                                     |
+| (the list)    | array   | Required, at most 7 intervals. A field of the list is named like `availability.2.endMinute` in `fields` |
+
+| Error                  | When                                                                |
+| ---------------------- | ------------------------------------------------------------------- |
+| 400 `VALIDATION_ERROR` | `PUT` only: a field breaks a rule, or the body is not a JSON object |
+| 401 `UNAUTHENTICATED`  | No token, or an invalid or expired token                            |
+| 403 `FORBIDDEN`        | The caller is not a provider                                        |
+| 404 `NOT_FOUND`        | The provider has no profile (an account made by hand)               |
+
+- One interval per weekday means **no lunch break** for now: a day is one block, from `startMinute` to
+  `endMinute`.
+- `POST /api/bookings` does **not** check the weekly hours or the time off yet: a follow-up. When it
+  does, **urgent** requests must skip the weekly hours check (they have their own 07:00 to 20:00 limit).
+
+## Provider time off
+
+| Method   | Path                          | Who can call it      |
+| -------- | ----------------------------- | -------------------- |
+| `GET`    | `/api/provider/time-off`      | Provider             |
+| `POST`   | `/api/provider/time-off`      | Provider             |
+| `DELETE` | `/api/provider/time-off/{id}` | Provider (the owner) |
+
+The periods when the **logged-in** provider is not available (holiday, sickness...). Every answer is
+`Cache-Control: no-store`.
+
+```json
+{
+  "timeOff": {
+    "id": "cm4to0001",
+    "from": "2026-12-24T08:00:00.000Z",
+    "to": "2026-12-27T20:00:00.000Z",
+    "reason": "Vacances"
   }
 }
 ```
@@ -821,11 +989,98 @@ over the 6 steps), `items` the 6 steps in this order, each with `done`: `BIO` (b
 more), `CATEGORY`, `SERVICE`, `PRICE` (a service with a price), `LOCATION`, `APPROVED` (an admin approved
 the account).
 
-| Error                 | When                                                  |
-| --------------------- | ----------------------------------------------------- |
-| 401 `UNAUTHENTICATED` | No token, or an invalid or expired token              |
-| 403 `FORBIDDEN`       | The caller is not a provider                          |
-| 404 `NOT_FOUND`       | The provider has no profile (an account made by hand) |
+| Error                                                                             | When                                                  |
+| --------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| 401 `UNAUTHENTICATED`                                                             | No token, or an invalid or expired token              |
+| 403 `FORBIDDEN`                                                                   | The caller is not a provider                          |
+| 404 `NOT_FOUND`                                                                   | The provider has no profile (an account made by hand) |
+| `from` and `to` are ISO 8601 dates in UTC. `reason` is `null` when there is none. |
+
+- `GET /api/provider/time-off`: `200` with `{ "timeOffs": [ ... ] }`, the first to start first. An empty
+  list is `{ "timeOffs": [] }`.
+- `POST /api/provider/time-off`: `201` with `{ "timeOff": { ... } }`, the one that was created.
+
+  | Field    | Type   | Rule                                                                            |
+  | -------- | ------ | ------------------------------------------------------------------------------- |
+  | `from`   | string | Required. An ISO 8601 date and time with `Z` or an offset                       |
+  | `to`     | string | Required. Same format, and after `from`                                         |
+  | `reason` | string | Optional, at most 200 characters (trimmed). An empty reason is stored as `null` |
+
+- `DELETE /api/provider/time-off/{id}`: no body. `200` with `{ "timeOff": { ... } }`, the one that was
+  deleted. A time off that belongs to another provider answers **`404 NOT_FOUND`**, exactly like an id
+  that does not exist.
+
+| Error                  | When                                                                                                  |
+| ---------------------- | ----------------------------------------------------------------------------------------------------- |
+| 400 `VALIDATION_ERROR` | `POST` only: a field breaks a rule, or the body is not a JSON object                                  |
+| 401 `UNAUTHENTICATED`  | No token, or an invalid or expired token                                                              |
+| 403 `FORBIDDEN`        | The caller is not a provider                                                                          |
+| 404 `NOT_FOUND`        | `DELETE`: the time off does not exist or is not the caller's. All routes: the provider has no profile |
+
+Nothing checks the bookings against the availability or the time off yet.
+
+## Provider agenda
+
+| Method | Path                   | Who can call it |
+| ------ | ---------------------- | --------------- |
+| `GET`  | `/api/provider/agenda` | Provider        |
+
+The bookings of the **logged-in** provider for one calendar month, grouped by day, to draw a month
+view and the list of a day. It only reads. `Cache-Control: no-store`. The query is `?month=YYYY-MM`,
+required, a month between `2000-01` and `2100-12`. The month is the calendar month **in Tunis**
+(`Africa/Tunis`, through `Intl`: no fixed offset): from midnight on the 1st to midnight on the 1st of
+the next month. Success: `200`.
+
+```json
+{
+  "month": "2026-12",
+  "timeZone": "Africa/Tunis",
+  "days": [
+    {
+      "date": "2026-12-21",
+      "count": 2,
+      "bookings": [
+        {
+          "id": "cm4bk0001",
+          "scheduledAt": "2026-12-21T08:00:00.000Z",
+          "status": "PENDING",
+          "clientName": "Leila Karoui",
+          "clientPhone": null,
+          "serviceTitle": "Réparation de fuite"
+        },
+        {
+          "id": "cm4bk0002",
+          "scheduledAt": "2026-12-21T13:00:00.000Z",
+          "status": "ACCEPTED",
+          "clientName": "Karim Ben Salah",
+          "clientPhone": "+21698123456",
+          "serviceTitle": null
+        }
+      ]
+    }
+  ]
+}
+```
+
+- `days` has only the days that have at least one booking, sorted by `date` (`YYYY-MM-DD`, the day in
+  Tunis). A month without booking is `"days": []`.
+- `bookings` are sorted by `scheduledAt`, then by `id`. `count` is the number of bookings of the day.
+- `clientPhone` is the phone of the client **only** when the booking is `ACCEPTED`, `IN_PROGRESS` or
+  `COMPLETED` (the provider has accepted it, same rule as the booking object). For `PENDING`, `DECLINED`
+  and `CANCELLED` it is `null`: the server never sends it.
+- Every status is included (the six values of `BookingStatus`): nothing is hidden, the app shows the
+  status.
+- `scheduledAt` is an ISO 8601 string in UTC (9:00 in Tunis is `08:00:00.000Z`). A booking at
+  23:30 UTC on the 20th is on the **21st** in Tunis.
+- `serviceTitle` is `null` when the booking has no service (a service that was deleted).
+- Only the bookings sent to the caller's profile. A booking of another provider never appears. The
+  answer holds only the name of the client: no email, phone or address.
+
+| Error                  | When                                                                 |
+| ---------------------- | -------------------------------------------------------------------- |
+| 400 `VALIDATION_ERROR` | `month` is missing or is not a month like `2026-12` (`fields.month`) |
+| 401 `UNAUTHENTICATED`  | No token, or an invalid or expired token                             |
+| 403 `FORBIDDEN`        | The caller is not a provider                                         |
 
 ## Bookings
 

@@ -15,7 +15,7 @@ export function firstName(fullName: string): string {
   return fullName.trim().split(/\s+/)[0] ?? '';
 }
 
-// The public page of one provider. Same object as an item of the search (name, bio, delegation,
+// The public page of one provider. Same object as an item of the search (name, photo, bio, delegation,
 // position, rating, categories, services), plus the `description` of each service: the search list
 // does not need it, the page of one provider shows it. Only the fields of `providerSelect` and the
 // service description are read (and, for the reviews, the rating, comment, date and the client's name,

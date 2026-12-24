@@ -3,6 +3,7 @@ import { deleteAccount } from '@/lib/account/delete';
 import { requireRole } from '@/lib/auth';
 import { readJsonObject } from '@/lib/auth/request';
 import { authJson, unauthenticated } from '@/lib/auth/responses';
+import { deleteFile } from '@/lib/storage';
 import { deleteAccountSchema } from '@/lib/validation/account';
 
 // Private route: the logged-in user deletes their own account (docs/api-contract.md, "Delete my
@@ -32,6 +33,8 @@ export async function DELETE(request: Request) {
       // Deleted by another request a moment ago: the user is not logged in any more.
       return unauthenticated();
     case 'deleted':
+      // The profile photo goes too, once the account is erased.
+      await deleteFile(result.avatarUrl);
       return authJson({ deleted: true }, 200);
   }
 }

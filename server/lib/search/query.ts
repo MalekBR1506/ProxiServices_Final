@@ -21,7 +21,8 @@ export const providerSelect = {
   longitude: true,
   ratingAvg: true,
   ratingCount: true,
-  user: { select: { name: true } },
+  // The profile photo is on the user account (null: the app shows the initials).
+  user: { select: { name: true, avatarUrl: true } },
   categories: {
     select: { slug: true, nameFr: true, nameAr: true, nameEn: true, icon: true },
     orderBy: { nameFr: 'asc' },
@@ -39,6 +40,7 @@ export function toItem({ user, services, ...provider }: ProviderRow) {
   return {
     id: provider.id,
     name: user.name,
+    avatarUrl: user.avatarUrl,
     bio: provider.bio,
     delegation: provider.delegation,
     latitude: provider.latitude,
