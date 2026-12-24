@@ -92,7 +92,7 @@ Add them when the PR is merged; the names come from the `.env.example` of each b
 
 | Name                     | Fake value                           | Real value                                                |
 | ------------------------ | ------------------------------------ | --------------------------------------------------------- |
-| `EXPO_PUBLIC_API_URL`    | `https://fake-api.vercel.app`        | `https://<your-project>.vercel.app` (no slash at the end) |
+| `EXPO_PUBLIC_API_URL`    | `https://fake-api.vercel.app`        | `https://depanini-api.vercel.app` (no slash at the end) |
 | `EXPO_PUBLIC_SENTRY_DSN` | `https://fake@o0.ingest.sentry.io/1` | DSN of the app project (ask Rania). Empty = off           |
 | `EXPO_PUBLIC_DEV_LOCALE` | `ar`                                 | Dev only: do not set it online                            |
 
@@ -119,11 +119,13 @@ package": that is **your decision**. It works in Expo Go (it is part of it), so 
 `npx expo install expo-updates` if you accept, then commit `app.json`, `package.json` and the lock file in a
 PR (never on `develop` directly).
 
-The API address (public, not a secret) goes in the `preview` environment of the project on expo.dev
+The API address is public (not a secret). For **builds** (`eas build`, profiles `preview` and `production`) it is
+already in `mobile/eas.json` (`env`). `eas update` does **not** read that field: it only uses the variables stored
+on expo.dev. So for **updates**, put the address in the `preview` environment of the project on expo.dev
 (Project, Environment variables) or with the CLI:
 
 ```bash
-npx eas-cli@latest env:create --name EXPO_PUBLIC_API_URL --value https://<your-project>.vercel.app --environment preview --visibility plaintext
+npx eas-cli@latest env:create --name EXPO_PUBLIC_API_URL --value https://depanini-api.vercel.app --environment preview --visibility plaintext
 ```
 
 Publish an update:

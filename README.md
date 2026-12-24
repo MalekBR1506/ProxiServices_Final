@@ -131,8 +131,8 @@ Publishing (owner only, once the accounts exist):
   repository, then run the workflow **Publish app update (manual)** (GitHub, Actions). It prints the link and
   the QR code.
 - **TODO (Malek):** create the Vercel project and the production database, add the secrets `VERCEL_TOKEN`,
-  `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID`, then run **Deploy server (manual)**. Set `EXPO_PUBLIC_API_URL` of the
-  `preview` environment on expo.dev to the Vercel address.
+  `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID`, then run **Deploy server (manual)**. The live API is `https://depanini-api.vercel.app`: it is already in `mobile/eas.json` for builds. Set
+  `EXPO_PUBLIC_API_URL` of the `preview` environment on expo.dev to the same address for updates.
 
 Both workflows only run when started by hand, and end with a warning (not an error) when a secret is
 missing. For a local run on your own Wi-Fi, use the section above.
