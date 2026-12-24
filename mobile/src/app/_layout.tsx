@@ -17,6 +17,7 @@ import { useEffect, useRef } from 'react';
 
 import { useLanguageReady } from '@/i18n/useLanguageReady';
 import { useFavouritesSync } from '@/components/favourites/useFavourite';
+import { useSetupGate } from '@/components/provider-setup/useSetupGate';
 import { OfflineBanner, ToastProvider } from '@/components/ui';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { canOpenGroup, homeHref } from '@/lib/auth-routes';
@@ -75,6 +76,8 @@ function RootNavigator() {
   const { user, loading } = useAuth();
   // The favourites of a client are loaded once after the login, and forgotten at the logout.
   useFavouritesSync();
+  // A provider whose set-up is not finished goes to the wizard (M23).
+  useSetupGate(user);
   const router = useRouter();
   const userKey = user === null ? 'none' : `${user.id}:${user.role}`;
   const lastUserKey = useRef<string | null>(null);

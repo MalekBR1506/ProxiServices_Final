@@ -206,5 +206,44 @@
     "adminConfirmTitle": "Remove the photo of {{name}}?",
     "adminConfirmText": "Their initials will be shown instead. They can send a new photo.",
     "adminRemoved": "Photo removed"
+  },
+  "providerSetup": {
+    "stepOf": "Step {{current}} of {{total}}",
+    "optional": "Optional.",
+    "loading": "Loading",
+    "close": "Close",
+    "saveError": "Could not save. Check your connection and try again.",
+    "errorTitle": "Set-up unavailable",
+    "errorMessage": "We could not load your set-up. Try again.",
+    "continue": "Continue",
+    "finish": "Finish",
+    "skip": "Skip",
+    "back": "Back",
+    "ready": "Your profile is ready",
+    "trades": {
+      "title": "Your trade",
+      "lead": "Choose one or more trades to show up in searches.",
+      "errorTitle": "Trades unavailable"
+    },
+    "zone": {
+      "title": "Your service area",
+      "lead": "Say where you travel to work. You can place it on the map later.",
+      "label": "Service area",
+      "placeholder": "Choose an area",
+      "sheetTitle": "Choose your service area"
+    },
+    "availability": {
+      "title": "Your hours",
+      "lead": "Choose the days and hours when you can work.",
+      "needOne": "Save at least one day to continue."
+    },
+    "photoBio": {
+      "title": "Photo and presentation",
+      "lead": "A photo and a few words reassure clients."
+    },
+    "services": {
+      "title": "Services and prices",
+      "lead": "Add what you offer, with a price range."
+    }
   }
 }
