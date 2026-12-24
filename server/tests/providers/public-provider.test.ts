@@ -30,7 +30,12 @@ function makeProvider(over: Row = {}): Row {
     longitude: 10.2245,
     ratingAvg: 4.67,
     ratingCount: 3,
-    user: { name: 'Sami Trabelsi', email: 'provider@proxiservice.tn', passwordHash: 'secret' },
+    user: {
+      name: 'Sami Trabelsi',
+      avatarUrl: 'https://cdn.test/avatars/sami.jpg',
+      email: 'provider@proxiservice.tn',
+      passwordHash: 'secret',
+    },
     categories: [
       {
         slug: 'plumbing',
@@ -147,6 +152,7 @@ describe('GET /api/providers/{id} (public)', () => {
     expect(await response.json()).toEqual({
       id: 'profile-1',
       name: 'Sami Trabelsi',
+      avatarUrl: 'https://cdn.test/avatars/sami.jpg',
       bio: 'Plombier depuis 10 ans.',
       delegation: 'Ben Arous',
       latitude: 36.7517,
@@ -203,6 +209,17 @@ describe('GET /api/providers/{id} (public)', () => {
         },
       ],
     });
+  });
+
+  it('reads the photo with the name of the account, and sends null without a photo', async () => {
+    expect(prismaMock.providerProfile.findFirst.mock.calls).toHaveLength(0);
+    await call('profile-1');
+    expect(prismaMock.providerProfile.findFirst.mock.calls[0][0].select.user).toEqual({
+      select: { name: true, avatarUrl: true },
+    });
+
+    db.providers[0] = makeProvider({ user: { name: 'Sami Trabelsi', avatarUrl: null } });
+    expect((await (await call('profile-1')).json()).avatarUrl).toBeNull();
   });
 
   it('never returns the phone, the email or the password hash', async () => {

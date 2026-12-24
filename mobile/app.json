@@ -44,7 +44,23 @@
         }
       ],
       "expo-secure-store",
-      "expo-localization"
+      "expo-localization",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "ProxiService utilise la caméra pour prendre votre photo de profil.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "ProxiService accède à vos photos pour choisir votre photo de profil.",
+          "cameraPermission": "ProxiService utilise la caméra pour prendre votre photo de profil.",
+          "microphonePermission": false
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

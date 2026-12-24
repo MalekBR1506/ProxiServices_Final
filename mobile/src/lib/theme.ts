@@ -328,6 +328,28 @@ export const avatar = {
   archBottomRadius: 12,
 } as const;
 
+// The camera of the profile photo (components/account/FaceCamera.tsx). The preview is always dark, in
+// both modes, so the text and the controls on it are light.
+export const camera = {
+  background: '#000000',
+  // Dims the picture around the face frame.
+  mask: 'rgba(0,0,0,0.55)',
+  onCamera: lightColors.onPrimary,
+  // The face frame: an upright oval, this share of the screen width, taller than wide.
+  frameWidthRatio: 0.7,
+  frameMaxWidth: 320,
+  frameAspect: 1.32,
+  frameBorder: 3,
+  // Round shutter in the middle of the bottom bar, with a ring around it.
+  shutterSize: 72,
+  shutterRing: 4,
+  shutterGap: 6,
+  // Round buttons on the sides of the shutter (close, switch camera).
+  controlSize: 48,
+  controlIconSize: 24,
+  controlBackground: 'rgba(0,0,0,0.4)',
+} as const;
+
 export const statRow = {
   paddingVertical: 18,
   compactPaddingVertical: 14,
@@ -643,6 +665,7 @@ export type Theme = {
   card: typeof card;
   badge: typeof badge;
   avatar: typeof avatar;
+  camera: typeof camera;
   statRow: typeof statRow;
   statTile: typeof statTile;
   sheet: typeof sheet;
@@ -672,6 +695,7 @@ const lightTheme: Theme = {
   card,
   badge,
   avatar,
+  camera,
   statRow,
   statTile,
   sheet,

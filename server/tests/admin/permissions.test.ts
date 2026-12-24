@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { GET as logGET } from '@/app/api/admin/log/route';
 import { GET as providersGET } from '@/app/api/admin/providers/route';
+import { DELETE as providerAvatarDELETE } from '@/app/api/admin/providers/[id]/avatar/route';
 import { PATCH as providerPATCH } from '@/app/api/admin/providers/[id]/route';
 import { GET as reportsGET } from '@/app/api/admin/reports/route';
 import { PATCH as reportPATCH } from '@/app/api/admin/reports/[id]/route';
@@ -43,6 +44,8 @@ const db = vi.hoisted(() => ({ users: [] as Record<string, unknown>[] }));
 // A provider profile that the routes can read and change (the id used by the PATCH case).
 const PROFILE = {
   id: 'profile-001',
+  // The account of the provider (the photo route reads it); it has no photo.
+  userId: 'provider-approved',
   bio: 'Bio',
   delegation: 'Ben Arous',
   ratingAvg: 4.5,
@@ -201,6 +204,17 @@ const ROUTES: Record<string, Route> = {
             ...(token ? { Authorization: `Bearer ${token}` } : {}),
           },
           body: JSON.stringify({ action: 'approve' }),
+        }),
+        { params: Promise.resolve({ id: 'profile-001' }) },
+      ),
+    admin: 200,
+  },
+  'DELETE /api/admin/providers/[id]/avatar': {
+    call: (token) =>
+      providerAvatarDELETE(
+        new Request('http://localhost/api/admin/providers/profile-001/avatar', {
+          method: 'DELETE',
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
         }),
         { params: Promise.resolve({ id: 'profile-001' }) },
       ),
