@@ -1,6 +1,7 @@
 {
   "name": "proxiservice-root",
   "private": true,
+  "license": "UNLICENSED",
   "engines": {
     "node": ">=22.13 <23 || >=24.3 <25"
   },

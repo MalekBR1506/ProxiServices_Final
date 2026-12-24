@@ -59,6 +59,7 @@
     "format:check": "prettier --check . --ignore-path ../.prettierignore"
   },
   "private": true,
+  "license": "UNLICENSED",
   "engines": {
     "node": ">=24.3 <25"
   },
