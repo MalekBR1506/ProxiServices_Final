@@ -11,6 +11,11 @@ import { PATCH as providerPATCH } from '@/app/api/admin/providers/[id]/route';
 import { GET as reportsGET } from '@/app/api/admin/reports/route';
 import { PATCH as reportPATCH } from '@/app/api/admin/reports/[id]/route';
 import { GET as statsGET } from '@/app/api/admin/stats/route';
+import { DELETE as suspensionDELETE } from '@/app/api/admin/users/[id]/suspension/route';
+import {
+  GET as warningsGET,
+  POST as warningsPOST,
+} from '@/app/api/admin/users/[id]/warnings/route';
 import { signToken } from '@/lib/auth/session';
 
 // The permissions of the admin API in one table: for EVERY admin route and method, what each kind of
@@ -101,6 +106,7 @@ const prismaMock = vi.hoisted(() => ({
     updateMany: vi.fn(async () => ({ count: 1 })),
   },
   notification: { create: vi.fn(async () => ({})) },
+  userWarning: { findMany: vi.fn(async () => []), count: vi.fn(async () => 0) },
   // The average time to close a report: no report is closed.
   $queryRaw: vi.fn(async () => [{ seconds: null }]),
   // The change of a provider and its log row are one transaction: the fake just runs it.
@@ -127,6 +133,8 @@ const dataMocks = [
   prismaMock.report.findUnique,
   prismaMock.report.updateMany,
   prismaMock.notification.create,
+  prismaMock.userWarning.findMany,
+  prismaMock.userWarning.count,
   prismaMock.$transaction,
   prismaMock.booking.groupBy,
   prismaMock.booking.count,
@@ -221,6 +229,44 @@ const ROUTES: Record<string, Route> = {
         { params: Promise.resolve({ id: 'report-001' }) },
       ),
     admin: 200,
+  },
+  // The admin reads the warnings of a client (none). For the two others, the user of the path does not
+  // exist in the fake database: 404 and nothing is written.
+  'GET /api/admin/users/[id]/warnings': {
+    call: (token) =>
+      warningsGET(
+        new Request('http://localhost/api/admin/users/client-1/warnings', {
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+        }),
+        { params: Promise.resolve({ id: 'client-1' }) },
+      ),
+    admin: 200,
+  },
+  'POST /api/admin/users/[id]/warnings': {
+    call: (token) =>
+      warningsPOST(
+        new Request('http://localhost/api/admin/users/user-001/warnings', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
+          body: JSON.stringify({ reportId: 'report-001', reason: 'NO_SHOW' }),
+        }),
+        { params: Promise.resolve({ id: 'user-001' }) },
+      ),
+    admin: 404,
+  },
+  'DELETE /api/admin/users/[id]/suspension': {
+    call: (token) =>
+      suspensionDELETE(
+        new Request('http://localhost/api/admin/users/user-001/suspension', {
+          method: 'DELETE',
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+        }),
+        { params: Promise.resolve({ id: 'user-001' }) },
+      ),
+    admin: 404,
   },
 };
 
