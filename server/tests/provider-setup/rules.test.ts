@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { EMPTY_SETUP, buildSetupView, type SetupRow } from '@/lib/provider-setup/rules';
+import {
+  EMPTY_SETUP,
+  buildSetupView,
+  withExistingData,
+  type SetupRow,
+} from '@/lib/provider-setup/rules';
 import { setupUpdateSchema } from '@/lib/validation/provider-setup';
 
 const done: SetupRow = {
@@ -74,5 +79,40 @@ describe('setupUpdateSchema', () => {
     expect(setupUpdateSchema.safeParse({ steps: { nope: 'DONE' } }).success).toBe(false);
     expect(setupUpdateSchema.safeParse({ steps: { trades: 'FINISHED' } }).success).toBe(false);
     expect(setupUpdateSchema.safeParse({ currentStep: 'NOPE' }).success).toBe(false);
+  });
+});
+
+describe('withExistingData', () => {
+  const nothing = { categoryCount: 0, delegation: '', availabilityCount: 0 };
+  const everything = { categoryCount: 2, delegation: 'Ariana', availabilityCount: 5 };
+
+  it('does not change a provider that has nothing', () => {
+    expect(withExistingData(null, nothing)).toEqual(EMPTY_SETUP);
+    expect(buildSetupView(withExistingData(null, nothing)).setupComplete).toBe(false);
+  });
+
+  it('sets up a provider that has a trade, a zone and hours, with or without a row', () => {
+    expect(buildSetupView(withExistingData(null, everything)).setupComplete).toBe(true);
+    expect(buildSetupView(withExistingData(EMPTY_SETUP, everything)).setupComplete).toBe(true);
+  });
+
+  it('needs the three: one missing keeps the wizard, and it opens at the first one missing', () => {
+    for (const missing of ['categoryCount', 'delegation', 'availabilityCount'] as const) {
+      const data = { ...everything, [missing]: missing === 'delegation' ? '  ' : 0 };
+      expect(buildSetupView(withExistingData(null, data)).setupComplete).toBe(false);
+    }
+    expect(withExistingData(null, { ...everything, availabilityCount: 0 }).currentStep).toBe(
+      'AVAILABILITY',
+    );
+    expect(withExistingData(null, { ...everything, categoryCount: 0 }).currentStep).toBe('TRADES');
+  });
+
+  it('keeps the saved step of a row, and never changes a DONE or SKIPPED step', () => {
+    const row: SetupRow = { ...EMPTY_SETUP, currentStep: 'ZONE', photoBioStatus: 'SKIPPED' };
+    const merged = withExistingData(row, { ...everything, availabilityCount: 0 });
+    expect(merged.currentStep).toBe('ZONE');
+    expect(merged.photoBioStatus).toBe('SKIPPED');
+    expect(merged.tradesStatus).toBe('DONE');
+    expect(merged.availabilityStatus).toBe('PENDING');
   });
 });

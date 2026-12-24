@@ -702,6 +702,7 @@ is `Cache-Control: no-store`.
 ```
 
 `setupComplete` is computed, never stored: it is `true` when the three required steps are `DONE`.
+A required step that is still `PENDING` counts as `DONE` when its data exists: at least one trade (category), a zone (a delegation that is not empty) and at least one weekly availability interval. So a provider who already has all three is set up (`setupComplete` `true`, no wizard, even with no row), and a provider who has some of them only gets the others to do; without a row the `currentStep` is then the first required step that is missing. Nothing is written for this: it is computed at each `GET` and `PATCH`. A step saved `DONE` or `SKIPPED` is never changed.
 The row is created by the first `PATCH`. A provider with no row (the wizard was never started, for
 example a seeded provider) gets all steps `PENDING` and `currentStep` `TRADES`. `GET` never creates it.
 
@@ -892,7 +893,7 @@ Up to 3 tips and the welcome checklist of the **logged-in** provider, worked out
 (the provider is found from the token). The server only sends **codes**: the app writes the sentences in
 the language of the user. Every answer is `Cache-Control: no-store`. Success: `200`.
 
-```json
+````json
 {
   "tips": ["COMPLETE_BIO", "ADD_PRICES"],
   "checklist": {
@@ -919,7 +920,7 @@ midnight** (9:00 is `540`, 17:30 is `1050`, the end of the day is `1440`):
     { "weekday": 2, "startMinute": 540, "endMinute": 1020 }
   ]
 }
-```
+````
 
 `GET` answers `200` with `{ "availability": [ ... ] }`, sorted by `weekday`. A provider that never set
 their week gets `{ "availability": [] }`.
@@ -988,12 +989,12 @@ over the 6 steps), `items` the 6 steps in this order, each with `done`: `BIO` (b
 more), `CATEGORY`, `SERVICE`, `PRICE` (a service with a price), `LOCATION`, `APPROVED` (an admin approved
 the account).
 
-| Error                 | When                                                  |
-| --------------------- | ----------------------------------------------------- |
-| 401 `UNAUTHENTICATED` | No token, or an invalid or expired token              |
-| 403 `FORBIDDEN`       | The caller is not a provider                          |
-| 404 `NOT_FOUND`       | The provider has no profile (an account made by hand) |
-`from` and `to` are ISO 8601 dates in UTC. `reason` is `null` when there is none.
+| Error                                                                             | When                                                  |
+| --------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| 401 `UNAUTHENTICATED`                                                             | No token, or an invalid or expired token              |
+| 403 `FORBIDDEN`                                                                   | The caller is not a provider                          |
+| 404 `NOT_FOUND`                                                                   | The provider has no profile (an account made by hand) |
+| `from` and `to` are ISO 8601 dates in UTC. `reason` is `null` when there is none. |
 
 - `GET /api/provider/time-off`: `200` with `{ "timeOffs": [ ... ] }`, the first to start first. An empty
   list is `{ "timeOffs": [] }`.
