@@ -43,25 +43,25 @@ Every error has the same shape. `fields` is present only for validation errors.
 }
 ```
 
-| HTTP | `code`                   | When                                                                                       |
-| ---- | ------------------------ | ------------------------------------------------------------------------------------------ |
-| 400  | `VALIDATION_ERROR`       | The body or a query parameter is missing, has the wrong type or breaks a rule              |
-| 400  | `INVALID_SLOT`           | A booking time that is not a bookable slot (see Create a booking)                          |
-| 400  | `OUT_OF_RANGE`           | A booking day in the past or more than 28 days ahead                                       |
-| 401  | `UNAUTHENTICATED`        | No token, or the token is invalid or expired                                               |
-| 401  | `INVALID_CREDENTIALS`    | Login with a wrong email or a wrong password                                               |
-| 403  | `FORBIDDEN`              | The user's role is not allowed to do this                                                  |
-| 403  | `ACCOUNT_SUSPENDED`      | Login of a provider that an admin suspended (the password was right)                       |
-| 404  | `NOT_FOUND`              | The resource does not exist, or it belongs to someone else                                 |
-| 409  | `EMAIL_TAKEN`            | Register with an email that already has an account                                         |
-| 409  | `SLOT_TAKEN`             | The provider already has an active booking at that time                                    |
-| 409  | `INVALID_TRANSITION`     | The booking (or the provider, for an admin) cannot go from its status to the requested one |
-| 409  | `BOOKING_TOO_EARLY`      | A job cannot be started before the day of the booking                                      |
-| 409  | `BOOKING_NOT_REPORTABLE` | A report was sent for a booking that was never accepted                                    |
-| 409  | `REPORT_ALREADY_EXISTS`  | The caller already has an open report about this booking                                   |
-| 409  | `BOOKING_NOT_COMPLETED`  | A review was sent for a booking that is not `COMPLETED`                                    |
-| 409  | `REVIEW_ALREADY_EXISTS`  | The booking already has a review                                                           |
-| 500  | `INTERNAL_ERROR`         | A change and its log could not be saved: nothing was changed (see Admin)                   |
+| HTTP | `code`                   | When                                                                                                              |
+| ---- | ------------------------ | ----------------------------------------------------------------------------------------------------------------- |
+| 400  | `VALIDATION_ERROR`       | The body or a query parameter is missing, has the wrong type or breaks a rule                                     |
+| 400  | `INVALID_SLOT`           | A booking time that is not a bookable slot (see Create a booking)                                                 |
+| 400  | `OUT_OF_RANGE`           | A booking day in the past or more than 28 days ahead                                                              |
+| 401  | `UNAUTHENTICATED`        | No token, or the token is invalid or expired                                                                      |
+| 401  | `INVALID_CREDENTIALS`    | Login with a wrong email or a wrong password                                                                      |
+| 403  | `FORBIDDEN`              | The user's role is not allowed to do this                                                                         |
+| 403  | `ACCOUNT_SUSPENDED`      | Login of a provider that an admin suspended, or of a user suspended by the warning steps (the password was right) |
+| 404  | `NOT_FOUND`              | The resource does not exist, or it belongs to someone else                                                        |
+| 409  | `EMAIL_TAKEN`            | Register with an email that already has an account                                                                |
+| 409  | `SLOT_TAKEN`             | The provider already has an active booking at that time                                                           |
+| 409  | `INVALID_TRANSITION`     | The booking (or the provider, for an admin) cannot go from its status to the requested one                        |
+| 409  | `BOOKING_TOO_EARLY`      | A job cannot be started before the day of the booking                                                             |
+| 409  | `BOOKING_NOT_REPORTABLE` | A report was sent for a booking that was never accepted                                                           |
+| 409  | `REPORT_ALREADY_EXISTS`  | The caller already has an open report about this booking                                                          |
+| 409  | `BOOKING_NOT_COMPLETED`  | A review was sent for a booking that is not `COMPLETED`                                                           |
+| 409  | `REVIEW_ALREADY_EXISTS`  | The booking already has a review                                                                                  |
+| 500  | `INTERNAL_ERROR`         | A change and its log could not be saved: nothing was changed (see Admin)                                          |
 
 The `message` is in English and meant for developers. The app shows its own translated text, chosen
 from `code`.
@@ -521,7 +521,7 @@ date, so a page never repeats or skips a row). It is **read only**.
 | ------------ | ------- | ------- | ----------------------------------------------------------------------------------------------------------------- |
 | `page`       | integer | `1`     | 1 or more                                                                                                         |
 | `limit`      | integer | `20`    | from 1 to 50                                                                                                      |
-| `targetType` | string  | all     | `PROVIDER`, `REPORT` or `CHAT_MESSAGE` (capitals); no value lists them all                                        |
+| `targetType` | string  | all     | `PROVIDER`, `REPORT`, `CHAT_MESSAGE` or `USER` (capitals); no value lists them all                                |
 | `targetId`   | string  | all     | 1 to 64 characters: only the rows about this one target (a provider profile id, a report id or a chat message id) |
 
 The page, the filters and the `total` are done by the database. Success: `200` with
@@ -549,7 +549,7 @@ not an error. A bad parameter (a page below 1, a `limit` over 50, an unknown `ta
 }
 ```
 
-- `action`: `PROVIDER_APPROVED`, `PROVIDER_SUSPENDED`, `REPORT_STATUS_CHANGED` or `CHAT_FLAG_REVIEWED`.
+- `action`: `PROVIDER_APPROVED`, `PROVIDER_SUSPENDED`, `REPORT_STATUS_CHANGED`, `CHAT_FLAG_REVIEWED`, `USER_WARNED`, `USER_SUSPENDED` or `USER_SUSPENSION_LIFTED` (the last three: `targetType` `USER`, `targetId` the id of the **user**).
 - `targetId` is the id of the provider **profile**, the report or the chat message. It has no foreign
   key: the row stays readable when its target is deleted.
 - `note` is the free text the admin left, or `null`.
@@ -1373,6 +1373,75 @@ conditional update, so two admins who click at the same moment can not both win.
 | 409 `INVALID_TRANSITION` | The report's status does not allow it (a closed report, or `IN_REVIEW` again)                 |
 | 500 `INTERNAL_ERROR`     | The change or its log row failed: nothing was changed                                         |
 
+## Warnings
+
+Task M37. An admin gives a warning to a user after a report; the server applies the steps by itself
+(see [admin.md](admin.md), "Dispute resolution guide"). All routes are for an `ADMIN` (401 without a login,
+403 for anybody else) and are never cached. Errors have the usual shape `{ error: { code, message } }`.
+
+### Give a warning
+
+`POST /api/admin/users/{id}/warnings`, `{id}` is the id of the **user** (not of the provider profile).
+
+| Field      | Type   | Rule                                                                                                    |
+| ---------- | ------ | ------------------------------------------------------------------------------------------------------- |
+| `reportId` | string | Required. The report the warning comes from; the user must be the client or the provider of its booking |
+| `reason`   | string | Required: `NO_SHOW`, `QUALITY`, `PRICE`, `BEHAVIOUR` or `OTHER`                                         |
+| `severity` | string | `NORMAL` (default) or `SERIOUS`                                                                         |
+| `note`     | string | Optional, 500 characters at most; copied in the admin log                                               |
+
+Answers `201 { warning, effects }`:
+
+```json
+{
+  "warning": {
+    "id": "cm...",
+    "userId": "cm...",
+    "reportId": "cm...",
+    "reason": "NO_SHOW",
+    "severity": "NORMAL",
+    "note": null,
+    "createdAt": "2027-03-15T10:00:00.000Z",
+    "admin": { "id": "cm...", "name": "Admin ProxiService" }
+  },
+  "effects": {
+    "warningsInLast3Months": 2,
+    "suspendedUntil": null,
+    "suspendedIndefinitely": false,
+    "rankingPenaltyUntil": "2027-06-15T10:00:00.000Z",
+    "confirmEachBooking": false
+  }
+}
+```
+
+The steps, counted over the last 3 months (the new warning included): 2nd warning, a **provider** gets
+`rankingPenaltyUntil` (3 months; the ranking reads `providerProfile.rankingPenaltyUntil > now`); 3rd
+warning, `suspendedUntil` is 7 days ahead; a `SERIOUS` warning, `suspendedIndefinitely` is `true`
+until an admin lifts it. A **client** with 3 `NO_SHOW` warnings (all time) gets
+`confirmEachBooking: true`. A suspended user cannot log in (403 `ACCOUNT_SUSPENDED`) and the token they
+hold stops working at once (the usual 401). The suspension of 7 days ends by itself. A step never
+shortens a penalty that is already longer. The warning, its steps and the rows of the admin log
+(`USER_WARNED`, and `USER_SUSPENDED` when a suspension starts) are one transaction.
+
+| Status | Code                 | When                                                                                    |
+| ------ | -------------------- | --------------------------------------------------------------------------------------- |
+| 400    | `VALIDATION_ERROR`   | Missing report or reason, bad severity, note too long                                   |
+| 404    | `NOT_FOUND`          | The user (an admin or a deleted account counts as unknown) or the report does not exist |
+| 409    | `USER_NOT_IN_REPORT` | The user is neither the client nor the provider of the booking of the report            |
+
+### List the warnings of a user
+
+`GET /api/admin/users/{id}/warnings` answers `200 { warnings, summary }`: the warnings newest first (100 at
+most, same fields as above) and `summary`: `total`, `warningsInLast3Months`, `suspendedUntil` (null
+when over), `suspendedIndefinitely`, `rankingPenaltyUntil` (null when over), `confirmEachBooking`. 404 for
+an unknown user.
+
+### Lift a suspension
+
+`DELETE /api/admin/users/{id}/suspension`, optional body `{ "note": "..." }` (500 characters at most).
+Answers `200 { "lifted": true }`, 404, or 409 `NOT_SUSPENDED` when there is nothing to lift. Written in the
+admin log (`USER_SUSPENSION_LIFTED`). It does not remove the warnings.
+
 ## Categories
 
 | Method | Path              | Who can call it   |
@@ -1459,9 +1528,15 @@ contract needs and that commit does not have yet:
 - `Notification` does not change. `type` is a string, so new values need no migration.
 - `AdminAction` (task M21, migration `add_admin_action_log`, reviewed by Rania) is the log of what the admins do:
   `id`, `adminId` (relation to the admin `User`, `onDelete: Restrict`), `action` (`PROVIDER_APPROVED`,
-  `PROVIDER_SUSPENDED`, `REPORT_STATUS_CHANGED`, `CHAT_FLAG_REVIEWED`), `targetType` (`PROVIDER`, `REPORT`,
-  `CHAT_MESSAGE`), `targetId` (no foreign key), `note?`, `createdAt`; indexes on `createdAt` and on
+  `PROVIDER_SUSPENDED`, `REPORT_STATUS_CHANGED`, `CHAT_FLAG_REVIEWED`, `USER_WARNED`, `USER_SUSPENDED`,
+  `USER_SUSPENSION_LIFTED`), `targetType` (`PROVIDER`, `REPORT`, `CHAT_MESSAGE`, `USER`), `targetId` (no foreign key), `note?`, `createdAt`; indexes on `createdAt` and on
   (`targetType`, `targetId`). It only adds a table. The routes come in the next steps of M21.
+- `UserWarning` (task M37, migration `add_user_warnings`, to be reviewed by Rania) is a warning an admin gives to a user after a report:
+  `id`, `userId` and `adminId` (relations to `User`, `onDelete: Restrict`), `reportId` (relation to `Report`, `onDelete: Restrict`),
+  `reason` (the `ReportReason` values), `severity` (`NORMAL` or `SERIOUS`), `note?` (500 characters), `createdAt`; index on
+  (`userId`, `createdAt`). The same migration adds to `users`: `suspendedUntil?`, `suspendedIndefinitely` (default false),
+  `confirmEachBooking` (default false); to `provider_profiles`: `rankingPenaltyUntil?`; and the values `USER_WARNED`,
+  `USER_SUSPENDED`, `USER_SUSPENSION_LIFTED` (`AdminActionType`) and `USER` (`AdminTargetType`).
 - `Report` (task I18, migration `add_reports`, to be reviewed by Rania) is a problem that the client or the provider of a
   booking reports about it: `id`, `reporterId` (relation to their `User`, `onDelete: Restrict`), `bookingId`
   (relation to `Booking`, `onDelete: Restrict`), `reason` (`NO_SHOW`, `QUALITY`, `PRICE`, `BEHAVIOUR`, `OTHER`),

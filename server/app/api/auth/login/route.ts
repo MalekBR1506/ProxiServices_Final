@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
+import { isSuspended } from '@/lib/admin/warning-rules';
 import { validationError } from '@/lib/api-error';
 import { hashPassword, signToken, verifyPassword } from '@/lib/auth';
 import { currentUserSelect } from '@/lib/auth/current-user';
@@ -37,6 +38,8 @@ export async function POST(request: Request) {
       ...currentUserSelect,
       passwordHash: true,
       deletedAt: true,
+      suspendedUntil: true,
+      suspendedIndefinitely: true,
       providerProfile: { select: { status: true } },
     },
   });
@@ -51,7 +54,8 @@ export async function POST(request: Request) {
   // A suspended provider can not log in (403). Only someone who knows the password learns it: a wrong
   // password is still the same 401 as for an unknown email. A PENDING provider can log in, to complete
   // their profile while waiting for the admin.
-  if (found.providerProfile?.status === 'SUSPENDED') {
+  // The same for anybody an admin suspended with the warning steps (7 days, or until it is lifted).
+  if (found.providerProfile?.status === 'SUSPENDED' || isSuspended(found)) {
     return accountSuspended();
   }
 
