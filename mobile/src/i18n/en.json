@@ -155,5 +155,56 @@
     "minutesAgo_other": "{{count}} min ago",
     "hoursAgo_one": "{{count}} h ago",
     "hoursAgo_other": "{{count}} h ago"
+  },
+  "chat": {
+    "saveNeed": {
+      "button": "Save my request",
+      "saved": "Request saved, the team will see it.",
+      "error": "The request could not be saved. Try again."
+    },
+    "flag": {
+      "title": "Report this answer",
+      "close": "Close",
+      "thanks": "Thank you, the team will check.",
+      "error": "The report could not be sent. Long press the answer to try again.",
+      "reasons": {
+        "wrongTrade": "Wrong trade",
+        "wrongLanguage": "Wrong language",
+        "rude": "Inappropriate tone",
+        "other": "Other problem"
+      }
+    },
+    "booking": {
+      "open": "Book now",
+      "cardHint": "Opens the booking with this provider"
+    },
+    "title": "Tell us what's wrong.",
+    "subtitle": "In French, Arabic or Tunisian dialect.",
+    "languages": "FR · AR · Derja",
+    "assistant": "Assistant",
+    "input": {
+      "placeholder": "Describe your problem…",
+      "label": "Your message",
+      "send": "Send"
+    },
+    "quickReplies": "Quick replies",
+    "typing": "The assistant is typing",
+    "bubble": {
+      "you": "You",
+      "assistant": "Assistant",
+      "said": "{{who}}: {{text}}"
+    },
+    "card": {
+      "fromPrice": "from {{price}}",
+      "km": "{{value}} km",
+      "noReviews": "No reviews yet",
+      "reviews_one": "{{count}} review",
+      "reviews_other": "{{count}} reviews",
+      "a11y": {
+        "rating": "rated {{rating}} out of 5",
+        "distance": "{{distance}} away",
+        "fromPrice": "from {{price}}"
+      }
+    }
   }
 }

@@ -122,6 +122,7 @@ Text must keep working at font scale 1.3 without being clipped.
 - **SegmentedControl:** track `surfaceAlt`, 4 padding, radius 16, items 44 high. The selected pill slides with `spring` and is `surface` (cream) in light mode and `line` (`#3A3F2C`, lighter than the track) in dark mode.
 - **Status-bar band:** `Screen` puts a band in the `background` (sand) colour at 85% over a light blur (opaque on Android) over the top safe-area inset, always above the scrolling content, so content never runs under the clock. With a hero, the hero stays under the status bar and the band appears only after the hero has scrolled away.
 - **Sticky bottom action:** price on the left ("À partir de" + big number), primary button on the right, on a sand gradient.
+- **Assistant screen:** it follows the app theme (a light sand screen in light mode, deep olive `primaryDeep` in dark mode), a change from `09-assistant.png`, which shows it deep olive in both modes.
 
 ## 5. Icons
 
