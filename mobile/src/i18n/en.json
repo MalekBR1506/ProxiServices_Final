@@ -244,6 +244,19 @@
     "services": {
       "title": "Services and prices",
       "lead": "Add what you offer, with a price range."
+    },
+    "save": "Save",
+    "cancel": "Cancel",
+    "saved": "Changes saved",
+    "checklist": {
+      "title": "Your profile",
+      "count": "{{filled}} of {{total}} steps filled",
+      "done": "Done",
+      "skipped": "Skipped",
+      "missing": "To fill",
+      "required": "Required",
+      "open": "Opens this step so you can edit it",
+      "requiredMissing": "Some required information is missing"
     }
   }
 }

@@ -158,3 +158,53 @@ export function firstMissingRequired(view: SetupView): SetupStep | null {
   const missing = view.steps.find((item) => item.required && item.status !== 'DONE');
   return missing?.step ?? null;
 }
+
+// The text key of a step in the i18n files: providerSetup.<key>.title, .lead...
+export const STEP_TEXT_KEY: Record<SetupStep, string> = {
+  TRADES: 'trades',
+  ZONE: 'zone',
+  AVAILABILITY: 'availability',
+  PHOTO_BIO: 'photoBio',
+  SERVICES_PRICES: 'services',
+};
+
+// The profile checklist: one line per step, "done" (filled), "skipped" (the provider chose "Passer") or
+// "missing". A bio already written counts for the photo and bio step even if it was skipped, because
+// the information is there.
+export type ChecklistState = 'done' | 'skipped' | 'missing';
+export type ChecklistItem = Readonly<{ step: SetupStep; required: boolean; state: ChecklistState }>;
+
+export function checklistItems(view: SetupView, facts: { bio?: string } = {}): ChecklistItem[] {
+  return view.steps.map(({ step, required, status }) => {
+    let state: ChecklistState = 'missing';
+    if (status === 'DONE') state = 'done';
+    else if (status === 'SKIPPED') state = 'skipped';
+    if (step === 'PHOTO_BIO' && state !== 'done' && (facts.bio ?? '').trim() !== '') state = 'done';
+    return { step, required, state };
+  });
+}
+
+export type ChecklistSummary = Readonly<{
+  filled: number;
+  total: number;
+  percent: number;
+  // Required steps still missing: they hide the provider from the searches until they are done.
+  requiredMissing: number;
+}>;
+
+export function checklistSummary(items: readonly ChecklistItem[]): ChecklistSummary {
+  const filled = items.filter((item) => item.state === 'done').length;
+  const total = items.length;
+  return {
+    filled,
+    total,
+    percent: total === 0 ? 0 : Math.round((filled / total) * 100),
+    requiredMissing: items.filter((item) => item.required && item.state !== 'done').length,
+  };
+}
+
+// The ?step= of the route: a step to edit on its own. Anything else (missing, unknown, a list) is null.
+export function stepFromParam(raw: string | string[] | undefined): SetupStep | null {
+  const value = Array.isArray(raw) ? raw[0] : raw;
+  return isSetupStep(value) ? value : null;
+}

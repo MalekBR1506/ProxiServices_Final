@@ -32,6 +32,7 @@ import {
   openingStep,
   previousStep,
   progressBody,
+  STEP_TEXT_KEY,
   stepOnlyBody,
   type SetupFacts,
   type SetupStep,
@@ -43,27 +44,30 @@ import { SetupProgress } from './SetupProgress';
 
 type Props = Readonly<{
   initial: SetupView;
+  // Edit one step on its own (opened from the profile checklist): "Enregistrer" saves it and closes.
+  startAt?: SetupStep | null;
+  onCancel?: () => void;
   profile: ProviderProfile;
   save: (body: object) => Promise<SetupView>;
   onFinished: () => void;
 }>;
 
-const STEP_KEY: Record<SetupStep, string> = {
-  TRADES: 'trades',
-  ZONE: 'zone',
-  AVAILABILITY: 'availability',
-  PHOTO_BIO: 'photoBio',
-  SERVICES_PRICES: 'services',
-};
-
 // The five steps of the set-up of a new provider: trades, zone, hours (required), photo and
 // presentation, services and prices (optional, "Passer"). Every "Continuer" saves the data of the step
 // (PUT /api/provider/profile when something changed) and the progress (PATCH /api/provider/setup), so
 // closing the app and coming back opens at the same step.
-export function SetupWizard({ initial, profile, save, onFinished }: Props) {
+export function SetupWizard({
+  initial,
+  startAt = null,
+  onCancel,
+  profile,
+  save,
+  onFinished,
+}: Props) {
+  const single = startAt !== null;
   const { t, i18n } = useTranslation();
   const { colors, typography, spacing } = useTheme();
-  const [step, setStep] = useState<SetupStep>(() => openingStep(initial));
+  const [step, setStep] = useState<SetupStep>(() => startAt ?? openingStep(initial));
   const [base, setBase] = useState<EditValues>(() => valuesFromProfile(profile));
   const [values, setValues] = useState<EditValues>(base);
   const [busy, setBusy] = useState(false);
@@ -81,7 +85,7 @@ export function SetupWizard({ initial, profile, save, onFinished }: Props) {
     bioTooLong: validateEdit(base, values).bio !== undefined,
   };
   const allowed = canContinue(step, facts) && !busy;
-  const previous = previousStep(step);
+  const previous = single ? null : previousStep(step);
 
   const goTo = (target: SetupStep) => {
     setError(null);
@@ -90,6 +94,10 @@ export function SetupWizard({ initial, profile, save, onFinished }: Props) {
   };
 
   const afterSave = (view: SetupView) => {
+    if (single) {
+      onFinished();
+      return;
+    }
     const following = nextStep(step);
     if (following !== null) {
       goTo(following);
@@ -146,6 +154,10 @@ export function SetupWizard({ initial, profile, save, onFinished }: Props) {
     goTo(previous);
   };
 
+  let continueLabel = t('providerSetup.continue');
+  if (single) continueLabel = t('providerSetup.save');
+  else if (isLastStep(step)) continueLabel = t('providerSetup.finish');
+
   const language = i18n.language.slice(0, 2);
   const categoryName = (item: { nameFr: string; nameAr: string; nameEn: string }) => {
     if (language === 'ar') return item.nameAr;
@@ -155,14 +167,14 @@ export function SetupWizard({ initial, profile, save, onFinished }: Props) {
 
   return (
     <View style={{ gap: spacing.xl }}>
-      <SetupProgress step={step} />
+      {single ? null : <SetupProgress step={step} />}
 
       <View style={{ gap: spacing.sm }}>
         <Text accessibilityRole="header" style={[typography.title, { color: colors.text }]}>
-          {t(`providerSetup.${STEP_KEY[step]}.title`)}
+          {t(`providerSetup.${STEP_TEXT_KEY[step]}.title`)}
         </Text>
         <Text style={[typography.body, { color: colors.textMuted }]}>
-          {t(`providerSetup.${STEP_KEY[step]}.lead`)}
+          {t(`providerSetup.${STEP_TEXT_KEY[step]}.lead`)}
           {canSkip(step) ? ` ${t('providerSetup.optional')}` : ''}
         </Text>
       </View>
@@ -247,7 +259,7 @@ export function SetupWizard({ initial, profile, save, onFinished }: Props) {
       <View style={{ gap: spacing.md }}>
         <Button
           variant="action"
-          label={isLastStep(step) ? t('providerSetup.finish') : t('providerSetup.continue')}
+          label={continueLabel}
           loading={busy}
           disabled={!allowed}
           onPress={onContinue}
@@ -258,6 +270,14 @@ export function SetupWizard({ initial, profile, save, onFinished }: Props) {
             label={t('providerSetup.skip')}
             disabled={busy}
             onPress={onSkip}
+          />
+        ) : null}
+        {single && onCancel ? (
+          <Button
+            variant="ghost"
+            label={t('providerSetup.cancel')}
+            disabled={busy}
+            onPress={onCancel}
           />
         ) : null}
         {previous !== null ? (

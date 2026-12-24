@@ -32,6 +32,9 @@ export function useProviderSetup(enabled = true) {
     setAttempt((count) => count + 1);
   }, []);
 
+  // Loads again without showing the loading state: the screen on show stays as it is meanwhile.
+  const refresh = useCallback(() => setAttempt((count) => count + 1), []);
+
   const save = useCallback(async (body: object): Promise<SetupView> => {
     const answer = await api.patch<unknown>(SETUP_PATH, body);
     const setup = parseSetup(answer);
@@ -40,5 +43,5 @@ export function useProviderSetup(enabled = true) {
     return setup;
   }, []);
 
-  return { state, retry, save };
+  return { state, retry, refresh, save };
 }

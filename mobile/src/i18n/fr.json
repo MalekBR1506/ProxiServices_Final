@@ -244,6 +244,19 @@
     "services": {
       "title": "Services et prix",
       "lead": "Ajoutez ce que vous proposez, avec une fourchette de prix."
+    },
+    "save": "Enregistrer",
+    "cancel": "Annuler",
+    "saved": "Modifications enregistrées",
+    "checklist": {
+      "title": "Votre profil",
+      "count": "{{filled}} étapes sur {{total}} remplies",
+      "done": "Fait",
+      "skipped": "Passé",
+      "missing": "À remplir",
+      "required": "Obligatoire",
+      "open": "Ouvre cette étape pour la modifier",
+      "requiredMissing": "Il manque des informations obligatoires"
     }
   }
 }

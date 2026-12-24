@@ -1,14 +1,16 @@
-import { Redirect, useRouter } from 'expo-router';
+import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
+import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
+import { ProfileChecklist } from '@/components/provider-setup/ProfileChecklist';
 import { SetupWizard } from '@/components/provider-setup/SetupWizard';
 import { useProviderSetup } from '@/components/provider-setup/useProviderSetup';
 import { useProviderProfile } from '@/components/provider/useProviderProfile';
-import { ErrorState, LoadingState, Screen, useToast } from '@/components/ui';
+import { Button, ErrorState, LoadingState, Screen, useToast } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { homeHref } from '@/lib/auth-routes';
-import { needsWizard, type SetupView } from '@/lib/provider-setup';
+import { needsWizard, stepFromParam, type SetupView } from '@/lib/provider-setup';
 import { useTheme } from '@/lib/theme';
 
 // The set-up wizard of a provider (M23). It lives in (app)/ like every screen that is not a tab, so
@@ -23,6 +25,8 @@ export default function ProviderSetupScreen() {
 function ProviderSetup() {
   const { t } = useTranslation();
   const { spacing } = useTheme();
+  const { step } = useLocalSearchParams<{ step?: string }>();
+  const startAt = stepFromParam(step);
   const setup = useProviderSetup();
   const profile = useProviderProfile();
 
@@ -45,7 +49,12 @@ function ProviderSetup() {
         <LoadingState variant="skeleton" rows={3} label={t('providerSetup.loading')} />
       ) : null}
       {setup.state.status === 'ready' && profile.state.status === 'ready' ? (
-        <Loaded setupView={setup.state.setup} profile={profile.state.profile} save={setup.save} />
+        <Loaded
+          setupView={setup.state.setup}
+          startAt={startAt}
+          profile={profile.state.profile}
+          save={setup.save}
+        />
       ) : null}
     </Screen>
   );
@@ -55,10 +64,12 @@ function ProviderSetup() {
 // kept in state so the wizard does not close itself when the last required step is saved.
 function Loaded({
   setupView,
+  startAt,
   profile,
   save,
 }: Readonly<{
   setupView: SetupView;
+  startAt: ReturnType<typeof stepFromParam>;
   profile: Parameters<typeof SetupWizard>[0]['profile'];
   save: (body: object) => Promise<SetupView>;
 }>) {
@@ -67,11 +78,43 @@ function Loaded({
   const toast = useToast();
   const [initial] = useState(setupView);
 
-  if (!needsWizard(initial)) return <Redirect href="/requests" />;
+  // A provider who is set up sees the checklist (what is filled, what is missing). Tapping a line comes
+  // back here with ?step=..., which opens that one step.
+  if (startAt === null && !needsWizard(initial)) return <ChecklistScreen />;
 
   const onFinished = () => {
+    if (startAt !== null) {
+      toast.show(t('providerSetup.saved'), 'success');
+      router.back();
+      return;
+    }
     toast.show(t('providerSetup.ready'), 'success');
     router.replace('/requests');
   };
-  return <SetupWizard initial={initial} profile={profile} save={save} onFinished={onFinished} />;
+  return (
+    <SetupWizard
+      initial={initial}
+      startAt={startAt}
+      onCancel={() => router.back()}
+      profile={profile}
+      save={save}
+      onFinished={onFinished}
+    />
+  );
+}
+
+function ChecklistScreen() {
+  const { t } = useTranslation();
+  const { spacing } = useTheme();
+  const router = useRouter();
+  return (
+    <View style={{ gap: spacing.xl }}>
+      <ProfileChecklist />
+      <Button
+        variant="secondary"
+        label={t('providerSetup.close')}
+        onPress={() => (router.canGoBack() ? router.back() : router.replace('/requests'))}
+      />
+    </View>
+  );
 }
