@@ -43,7 +43,13 @@ describe('chatReplySchema: accepted answers', () => {
 
   it('accepts every value of urgency, action and language that the doc lists', () => {
     expect([...URGENCIES]).toEqual(['low', 'normal', 'urgent']);
-    expect([...ACTIONS]).toEqual(['ask_more', 'suggest_providers', 'open_booking', 'answer']);
+    expect([...ACTIONS]).toEqual([
+      'ask_more',
+      'suggest_providers',
+      'open_booking',
+      'offer_save_need',
+      'answer',
+    ]);
     expect([...LANGUAGES]).toEqual(['fr', 'ar', 'derja', 'en']);
     expect([...SAFETIES]).toEqual(['ok', 'off_topic', 'abusive', 'harmful']);
 
@@ -149,6 +155,7 @@ describe('chatReplyJsonSchema (sent to Gemini)', () => {
         'category',
         'diagnosis',
         'language',
+        'need',
         'quickReplies',
         'reply',
         'safety',

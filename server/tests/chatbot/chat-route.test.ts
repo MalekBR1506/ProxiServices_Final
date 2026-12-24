@@ -174,6 +174,9 @@ const forTheApp = (reply: Record<string, unknown>) => ({
   // The providers of the search: the search is mocked and finds ONE provider (SUGGESTED_BY_DEFAULT) unless a
   // test says otherwise, so a suggest_providers answer keeps its reply.
   providers: [SUGGESTED_BY_DEFAULT],
+  need: null,
+  providerId: null,
+  messageId: expect.any(String),
 });
 const ANSWER = { ...forTheApp(GOOD), conversationId: expect.any(String) };
 
@@ -388,7 +391,7 @@ describe('POST /api/chat: the providers of the category', () => {
     expect(body.reply).toBe(NO_PROVIDER_REPLY.derjaLatin);
   });
 
-  it.each(['ask_more', 'open_booking', 'answer'] as const)(
+  it.each(['ask_more', 'answer'] as const)(
     'action %s: no providers, and no search',
     async (action) => {
       const reply =
@@ -426,6 +429,73 @@ describe('POST /api/chat: the providers of the category', () => {
     expect(JSON.stringify(sdk.generateContent.mock.calls)).not.toContain('36.75');
     expect(JSON.stringify(db.messages)).not.toContain('36.75');
   });
+});
+
+describe('POST /api/chat: open_booking', () => {
+  const FOUR = [found('p1', 4.9, { distanceKm: 1.2 }), found('p2', 4.7, { distanceKm: 2.5 })];
+  const books = (extra: Record<string, unknown> = {}) =>
+    sdk.generateContent.mockResolvedValue({
+      text: JSON.stringify({
+        ...GOOD,
+        action: 'open_booking',
+        summary: "Fuite sous l'évier",
+        ...extra,
+      }),
+    });
+
+  it('gives the id of the best provider of the category, and the category and the summary', async () => {
+    books();
+    search.searchProviders.mockResolvedValue({ items: FOUR });
+
+    const body = await (await send({ message: 'je veux réserver un plombier' })).json();
+
+    expect(body.action).toBe('open_booking');
+    expect(body.providerId).toBe(FOUR[0].id);
+    expect(body.category).toBe(GOOD.category);
+    expect(body.summary).toBe("Fuite sous l'évier");
+    // The cards are only for suggest_providers.
+    expect(body.providers).toEqual([]);
+  });
+
+  it('searches the category of the reply, with the position when the client sent one', async () => {
+    books();
+    await send({ message: 'réserver', lat: 36.75, lng: 10.2 });
+
+    expect(search.searchProviders).toHaveBeenCalledWith({
+      category: GOOD.category,
+      lat: 36.75,
+      lng: 10.2,
+    });
+  });
+
+  it('becomes a plain answer with the no-provider text when nobody is found', async () => {
+    books();
+    search.searchProviders.mockResolvedValue({ items: [] });
+
+    const body = await (await send({ message: 'je veux réserver un plombier' })).json();
+
+    expect(body.action).toBe('answer');
+    expect(body.providerId).toBeNull();
+    expect(body.summary).toBeNull();
+  });
+
+  it.each(['suggest_providers', 'ask_more', 'answer', 'offer_save_need'] as const)(
+    'has no providerId with the action %s',
+    async (action) => {
+      const reply =
+        action === 'suggest_providers'
+          ? { ...GOOD, action }
+          : action === 'offer_save_need'
+            ? { ...GOOD, action, category: null, need: 'jardinier' }
+            : { ...GOOD, action, category: null };
+      sdk.generateContent.mockResolvedValue({ text: JSON.stringify(reply) });
+      search.searchProviders.mockResolvedValue({ items: FOUR });
+
+      const body = await (await send({ message: 'jardinier' })).json();
+
+      expect(body.providerId).toBeNull();
+    },
+  );
 });
 
 describe('POST /api/chat: no provider found', () => {
@@ -524,7 +594,7 @@ describe('POST /api/chat: the answer', () => {
     expect(await response.json()).toEqual(ANSWER);
   });
 
-  it('gives exactly these nine fields, nothing of the model that is not in the contract', async () => {
+  it('gives exactly these twelve fields, nothing of the model that is not in the contract', async () => {
     sdk.generateContent.mockResolvedValue({ text: JSON.stringify({ ...GOOD, secret: 'x' }) });
 
     const body = await (await send({ message: 'bonjour' })).json();
@@ -534,6 +604,9 @@ describe('POST /api/chat: the answer', () => {
       'category',
       'conversationId',
       'language',
+      'messageId',
+      'need',
+      'providerId',
       'providers',
       'quickReplies',
       'reply',
@@ -1001,6 +1074,9 @@ describe('POST /api/chat: when no model can answer, the keyword fallback does', 
       quickReplies: ['Plomberie', 'Électricité', 'Climatisation', 'Serrurerie'],
       summary: null,
       providers: [],
+      need: null,
+      providerId: null,
+      messageId: expect.any(String),
     });
   });
 
@@ -1215,6 +1291,9 @@ describe('POST /api/chat: Gemini first, Groq as the backup', () => {
       quickReplies: [],
       summary: null,
       providers: [SUGGESTED_BY_DEFAULT],
+      need: null,
+      providerId: null,
+      messageId: expect.any(String),
     });
     expect(stored('conv-1')).toEqual([
       { role: 'USER', content: '3andi fuite fel robinet' },
@@ -1391,7 +1470,7 @@ describe('POST /api/chat: the safety of the message', () => {
     },
   );
 
-  it('does not give safety to the app: the answer keeps its nine fields', async () => {
+  it('does not give safety to the app: the answer keeps its twelve fields', async () => {
     sdk.generateContent.mockResolvedValue({ text: JSON.stringify(refusal('abusive')) });
 
     const body = await (await send({ message: 'un message' })).json();
@@ -1402,7 +1481,10 @@ describe('POST /api/chat: the safety of the message', () => {
         'category',
         'conversationId',
         'language',
+        'messageId',
         'providers',
+        'need',
+        'providerId',
         'quickReplies',
         'reply',
         'summary',
@@ -1649,6 +1731,9 @@ describe('POST /api/chat: questions with quick replies, then providers with a su
       quickReplies: ['Fl koujina', 'Fl salle de bain'],
       summary: null,
       providers: [],
+      need: null,
+      providerId: null,
+      messageId: expect.any(String),
     });
     expect(second).toMatchObject({
       conversationId: 'conv-1',
@@ -1656,6 +1741,9 @@ describe('POST /api/chat: questions with quick replies, then providers with a su
       quickReplies: ['Ycharcher barcha', 'Yetna9a9 bark', 'Ma n3rafch'],
       summary: null,
       providers: [],
+      need: null,
+      providerId: null,
+      messageId: expect.any(String),
     });
     expect(third).toEqual({
       conversationId: 'conv-1',
@@ -1667,6 +1755,9 @@ describe('POST /api/chat: questions with quick replies, then providers with a su
       quickReplies: [],
       summary: 'Sabbela fl koujina: l mee ycharcher barcha',
       providers: [SUGGESTED_BY_DEFAULT],
+      need: null,
+      providerId: null,
+      messageId: expect.any(String),
     });
     // The model reads the whole conversation: its own questions and the answers of the client.
     expect(sentTexts(2)).toEqual([
@@ -1692,6 +1783,9 @@ describe('POST /api/chat: questions with quick replies, then providers with a su
       quickReplies: [],
       summary: null,
       providers: [],
+      need: null,
+      providerId: null,
+      messageId: expect.any(String),
     };
     sdk.generateContent.mockResolvedValue(asModelAnswer(emergency));
 
@@ -1703,6 +1797,9 @@ describe('POST /api/chat: questions with quick replies, then providers with a su
       quickReplies: [],
       summary: null,
       providers: [],
+      need: null,
+      providerId: null,
+      messageId: expect.any(String),
     });
     expect(body.reply).not.toContain('?');
   });
@@ -1763,7 +1860,10 @@ describe('POST /api/chat: questions with quick replies, then providers with a su
         'category',
         'conversationId',
         'language',
+        'messageId',
         'providers',
+        'need',
+        'providerId',
         'quickReplies',
         'reply',
         'summary',

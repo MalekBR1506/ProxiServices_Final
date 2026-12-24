@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { GROQ_TIMEOUT_MS, callGroq } from '../../lib/chatbot/groq';
+import { GROQ_MAX_HISTORY, GROQ_TIMEOUT_MS, callGroq, retryAfterMs } from '../../lib/chatbot/groq';
 import { LLM_ATTEMPTS, LlmError } from '../../lib/chatbot/llm';
-import { buildContents, SYSTEM_PROMPT } from '../../lib/chatbot/prompt';
+import { buildGroqPrompt } from '../../lib/chatbot/groq-prompt';
+import { buildContents } from '../../lib/chatbot/prompt';
 import type { ChatReply } from '../../lib/chatbot/types';
 
 // `fetch` is replaced by a fake: no network, no key. The fake records every request.
@@ -91,7 +92,7 @@ describe('callGroq: the request to Groq', () => {
     const { body } = request();
     expect(body.model).toBe(MODEL);
     expect(body.messages).toEqual([
-      { role: 'system', content: SYSTEM_PROMPT },
+      { role: 'system', content: buildGroqPrompt('w9adech ychadd wa9t?') },
       { role: 'user', content: '3andi fuite fel robinet' },
       { role: 'assistant', content: 'Mafhoum.' },
       { role: 'user', content: 'w9adech ychadd wa9t?' },
@@ -269,7 +270,7 @@ describe('callGroq: failures', () => {
     expect(http.fetch).not.toHaveBeenCalled();
   });
 
-  it.each([400, 401, 429, 500, 503])(
+  it.each([400, 401, 500, 503])(
     'fails with request_failed and the status %i, without asking again',
     async (status) => {
       http.fetch.mockImplementation(async () => new Response('{"error":{}}', { status }));
@@ -350,5 +351,87 @@ describe('callGroq: failures', () => {
     expect(everything).not.toContain('fuite');
     expect(everything).not.toContain(MODEL);
     expect(error.cause).toBeUndefined();
+  });
+});
+
+describe('callGroq: the limit of tokens (429)', () => {
+  const tooMany = (retryAfter?: string) =>
+    new Response('{}', {
+      status: 429,
+      headers: retryAfter === undefined ? {} : { 'retry-after': retryAfter },
+    });
+
+  it('waits the time asked by Groq when it is short, then asks again once', async () => {
+    vi.useFakeTimers();
+    http.fetch.mockResolvedValueOnce(tooMany('1')).mockResolvedValueOnce(completion(GOOD));
+
+    const promise = callGroq(contents);
+    await vi.advanceTimersByTimeAsync(1_000);
+
+    await expect(promise).resolves.toEqual(GOOD);
+    expect(http.fetch).toHaveBeenCalledTimes(2);
+    vi.useRealTimers();
+  });
+
+  it('fails at once with rate_limited when the wait is too long', async () => {
+    http.fetch.mockResolvedValue(tooMany('30'));
+
+    const error = await failureOf(callGroq(contents));
+
+    expect(error.kind).toBe('rate_limited');
+    expect(error.status).toBe(429);
+    expect(http.fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('fails at once when Groq does not say how long to wait', async () => {
+    http.fetch.mockResolvedValue(tooMany());
+
+    expect((await failureOf(callGroq(contents))).kind).toBe('rate_limited');
+    expect(http.fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('gives up after one wait when the second answer is a 429 too', async () => {
+    vi.useFakeTimers();
+    http.fetch.mockResolvedValue(tooMany('1'));
+
+    const promise = failureOf(callGroq(contents));
+    await vi.advanceTimersByTimeAsync(1_000);
+
+    expect((await promise).kind).toBe('rate_limited');
+    expect(http.fetch).toHaveBeenCalledTimes(2);
+    vi.useRealTimers();
+  });
+
+  it('reads retry-after in seconds', () => {
+    expect(retryAfterMs(tooMany('1.5'))).toBe(1_500);
+    expect(retryAfterMs(tooMany('0'))).toBe(0);
+    expect(retryAfterMs(tooMany('soon'))).toBeNull();
+    expect(retryAfterMs(tooMany())).toBeNull();
+  });
+});
+
+describe('callGroq: a short prompt', () => {
+  it('sends at most the latest messages of the history', async () => {
+    http.fetch.mockResolvedValue(completion(GOOD));
+    const long = Array.from({ length: 10 }, (_, index) => ({
+      role: index % 2 === 0 ? ('USER' as const) : ('ASSISTANT' as const),
+      content: `message ${index}`,
+    }));
+
+    await callGroq(buildContents(long, 'la suite'));
+
+    const messages = request().body.messages as { role: string }[];
+    expect(messages).toHaveLength(1 + GROQ_MAX_HISTORY + 1);
+  });
+
+  it('chooses the prompt from the message of the client, not from the script correction', async () => {
+    http.fetch.mockResolvedValue(completion(GOOD));
+    const hint =
+      "\n\n[Correction: your last reply used Latin letters. The client's last message is in Arabic letters, so write ...]";
+
+    await callGroq(buildContents([], `عندي مشكل فل ماء${hint}`));
+
+    const [system] = request().body.messages as { content: string }[];
+    expect(system.content).toBe(buildGroqPrompt('عندي مشكل فل ماء'));
   });
 });

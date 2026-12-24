@@ -240,3 +240,14 @@ describe('matchCategories: how words are matched', () => {
     expect(findCategory('')).toBeNull();
   });
 });
+
+describe('one typo in a long word', () => {
+  it('finds the trade of a word with one wrong letter', () => {
+    expect(findCategory('plombié urgent')).toBe('plumbing');
+    expect(findCategory('peintrure du salon')).toBe('painting');
+  });
+
+  it('keeps short words exact', () => {
+    expect(findCategory('tab')).toBeNull();
+  });
+});

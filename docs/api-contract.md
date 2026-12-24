@@ -1290,6 +1290,7 @@ model is never trusted):
 ```json
 {
   "conversationId": "cmxa7cnlr0000moercod3ldxi",
+  "messageId": "cmxa7cnlr0001moercod3ldxi",
   "reply": "Fhemtek, 3andek mochkla fel robinet. Hethom el plombiers elli 9rab lik, akhtar we7ed w reservi.",
   "category": "plumbing",
   "urgency": "normal",
@@ -1310,17 +1311,20 @@ model is never trusted):
 }
 ```
 
-| Field            | Type           | Values                                                                                                                                                                   |
-| ---------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `conversationId` | string         | The conversation of this message: the one that was sent, or the new one                                                                                                  |
-| `reply`          | string         | The text to show, in the language and the script of the message (1 to 600 characters)                                                                                    |
-| `category`       | string or null | A category slug (`plumbing`, `electricity`, `ac-repair`, `carpentry`, `painting`, `cleaning`, `locksmith`, `appliances`), or `null` when no trade fits                   |
-| `urgency`        | string         | `low`, `normal` or `urgent`                                                                                                                                              |
-| `action`         | string         | `ask_more`, `suggest_providers`, `open_booking` or `answer` (what the app does next)                                                                                     |
-| `language`       | string         | `fr`, `ar`, `derja` (any script) or `en`                                                                                                                                 |
-| `quickReplies`   | string[]       | 0 to 4 short answers (30 characters at most each) to the question of `reply`, in the language and script of the client. Not empty only when `action` is `ask_more`       |
-| `summary`        | string or null | One short line (120 characters at most) that describes the problem, in the language and script of the client. Not `null` only with `suggest_providers` or `open_booking` |
-| `providers`      | object[]       | 0 to 3 providers of `category`, best first. Not empty only when `action` is `suggest_providers` (see below)                                                              |
+| Field            | Type           | Values                                                                                                                                                                                                                                                                                                                                     |
+| ---------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `conversationId` | string         | The conversation of this message: the one that was sent, or the new one                                                                                                                                                                                                                                                                    |
+| `messageId`      | string         | The id of the saved answer (the assistant message). The app sends it to flag the answer (`POST /api/chat/flags`)                                                                                                                                                                                                                           |
+| `reply`          | string         | The text to show, in the language and the script of the message (1 to 600 characters)                                                                                                                                                                                                                                                      |
+| `category`       | string or null | A category slug (`plumbing`, `electricity`, `ac-repair`, `carpentry`, `painting`, `cleaning`, `locksmith`, `appliances`), or `null` when no trade fits                                                                                                                                                                                     |
+| `urgency`        | string         | `low`, `normal` or `urgent`                                                                                                                                                                                                                                                                                                                |
+| `action`         | string         | `ask_more`, `suggest_providers`, `open_booking`, `offer_save_need` or `answer` (what the app does next)                                                                                                                                                                                                                                    |
+| `language`       | string         | `fr`, `ar`, `derja` (any script) or `en`                                                                                                                                                                                                                                                                                                   |
+| `quickReplies`   | string[]       | 0 to 4 short answers (30 characters at most each) to the question of `reply`, in the language and script of the client. Not empty only when `action` is `ask_more`                                                                                                                                                                         |
+| `summary`        | string or null | One short line (120 characters at most) that describes the problem, in the language and script of the client. Not `null` only with `suggest_providers` or `open_booking`                                                                                                                                                                   |
+| `providers`      | object[]       | 0 to 3 providers of `category`, best first. Not empty only when `action` is `suggest_providers` (see below)                                                                                                                                                                                                                                |
+| `need`           | string or null | The client's own words for what they look for, as written (100 characters at most). Not `null` only with `offer_save_need`: the app offers "Enregistrer ma demande" and sends it to `POST /api/needs`                                                                                                                                      |     |
+| `providerId`     | string or null | The best provider of `category` (the first result of the search, near the client when `lat` and `lng` were sent). Not `null` only with `open_booking`: the app opens the booking screen for this provider, with the `category` and the `summary`. When the search finds nobody the server sends a plain `answer` instead of `open_booking` |
 
 **`providers`.** With `action: "suggest_providers"` the server calls the search of providers
 (`searchProviders` in `server/lib/search/query.ts`, the one behind `GET /api/providers`) with the `category` and, when
@@ -1371,7 +1375,7 @@ one per message, that anyone can answer by looking or listening ("where is it?",
 question has `action: "ask_more"` and `category: null`, and its `quickReplies` are the answers the client can
 tap. The app (M10) shows them as chips under the reply; a tap sends the text of the chip as the next
 `message` of the same conversation. When the problem is clear the bot answers `suggest_providers` (or
-`open_booking`) with a `summary`, which the app uses to prefill the description of the booking. An
+`open_booking`) with a `summary`, which the app uses to prefill the description of the booking (with `open_booking` also the `providerId` and the `category`). An
 emergency is never a question: it has no chip and no summary. Both fields are always in the answer
 (`[]` and `null` when empty), so the app does not test for their presence. `safety` is still not in the
 answer.

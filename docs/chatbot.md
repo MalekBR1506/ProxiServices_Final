@@ -51,8 +51,9 @@ app  ──message──▶  server (POST /api/chat, planned)  ──▶  Gemini
   SDK; Groq speaks the OpenAI chat completions protocol). The server asks Gemini first and asks Groq
   only when Gemini fails for any reason (not set up, timeout, refused, quota, invalid answer); when
   both fail the keyword fallback answers (see "Fallback"). Key `GROQ_API_KEY`, model `GROQ_MODEL`, both in `server/.env`; an
-  empty one skips Groq. Groq gets the same cleaned text, the same history and the same system prompt
-  as Gemini, nothing more, with `response_format: json_object` (valid JSON, but no schema, so the
+  empty one skips Groq. Groq gets the same cleaned text as Gemini and the latest 8 messages of the
+  history, with a **short system prompt** built for the last message of the client
+  (`server/lib/chatbot/groq-prompt.ts`), with `response_format: json_object` (valid JSON, but no schema, so the
   fields are in the prompt) and the same zod check.
 - **Groq model: `qwen/qwen3.8-27b`**, chosen on 2026-12-06 by testing the same prompt on the three
   chat models the account can use. All three returned valid JSON in under 2 seconds. The two
@@ -65,8 +66,15 @@ app  ──message──▶  server (POST /api/chat, planned)  ──▶  Gemini
   messages per minute.
   **Measured on 2026-12-18 for `qwen/qwen3.8-27b`:** the limit is **7,000 input tokens per minute**
   and our system prompt alone is about **4.8k tokens**, so Groq serves about one request per minute
-  (the next one in the same minute gets HTTP 429 and the keyword fallback answers). To be handled
-  before the deployment: a shorter prompt for Groq, a model with a higher limit, or a paid plan.
+  (the next one in the same minute gets HTTP 429 and the keyword fallback answers).
+  **Handled on 2026-12-22:** Groq now gets `buildGroqPrompt(message)`: the format, the categories, the
+  safety values, the emergencies and the script rules, but only the derja style guide of the script of
+  the message (none for French or English) and 3 examples of its kind instead of 17. The prompt goes
+  from 20,096 characters (Gemini's, about 4.8k tokens) to about **4,200 to 5,500 characters** (about
+  1.2k to 1.6k tokens), so about 4 requests fit in one minute. Gemini's prompt is unchanged.
+  On **HTTP 429** `groq.ts` reads `retry-after`: up to 2 seconds it waits and asks once more (inside the
+  8 s deadline); longer, or a second 429, it throws `rate_limited` at once and the keyword fallback
+  answers. Gemini is never asked again after Groq: the order stays Gemini, Groq, keywords.
   Groq also answers **HTTP 400 `json_validate_failed`** when the model writes a plain text instead of
   a JSON object (it copies the style of the earlier answers of the history); `groq.ts` treats it as an
   invalid answer and asks once more, inside the same 8 s deadline.
@@ -84,11 +92,12 @@ app  ──message──▶  server (POST /api/chat, planned)  ──▶  Gemini
   "reply": "string", // what the client sees, in the language of the client
   "category": "plumbing", // one slug from the list below, or null
   "urgency": "normal", // "low" | "normal" | "urgent"
-  "action": "suggest_providers", // "ask_more" | "suggest_providers" | "open_booking" | "answer"
+  "action": "suggest_providers", // "ask_more" | "suggest_providers" | "open_booking" | "offer_save_need" | "answer"
   "language": "fr", // "fr" | "ar" | "derja" | "en"
   "safety": "ok", // "ok" | "off_topic" | "abusive" | "harmful"
   "quickReplies": [], // optional: 0 to 4 answers to the question, 30 characters at most each
   "summary": null, // optional: one line about the problem (suggest_providers / open_booking), else null
+  "need": null, // optional: the client's own words (offer_save_need), else null
 }
 ```
 
@@ -102,23 +111,27 @@ app  ──message──▶  server (POST /api/chat, planned)  ──▶  Gemini
 | `safety`       | What the model thinks of the client's message, see "Safety" below. Required: a reply without it is invalid.                                                                                         |
 | `quickReplies` | Optional, up to 4 strings of at most 30 characters, in the language and script of the client. A longer list or a longer string makes the whole reply invalid. Only an `ask_more` question has some. |
 | `summary`      | Optional, a string of at most 120 characters or `null`. Only `suggest_providers` and `open_booking` have one.                                                                                       |
+| `need`         | Optional, a string of at most 100 characters or `null`. Only `offer_save_need` has one: the client's own words, as written.                                                                         |
 
 **Actions**
 
-| `action`            | When                                                            | What the app does                                       |
-| ------------------- | --------------------------------------------------------------- | ------------------------------------------------------- |
-| `ask_more`          | The problem is too vague to choose a category                   | Shows the reply, waits for the next message             |
-| `suggest_providers` | The category is clear                                           | Shows the reply and the providers found by the search   |
-| `open_booking`      | The client clearly wants to book now                            | Shows a button that opens the booking screen, prefilled |
-| `answer`            | A question about the app or booking, an emergency, or off-topic | Shows the reply only                                    |
+| `action`            | When                                                            | What the app does                                                                                |
+| ------------------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `ask_more`          | The problem is too vague to choose a category                   | Shows the reply, waits for the next message                                                      |
+| `suggest_providers` | The category is clear                                           | Shows the reply and the providers found by the search                                            |
+| `open_booking`      | The client clearly wants to book now                            | Shows a button that opens the booking screen for `providerId`, with the category and the summary |
+| `offer_save_need`   | No trade fits (see "Offer to save a need")                      | Shows the reply and a button "Enregistrer ma demande"                                            |
+| `answer`            | A question about the app or booking, an emergency, or off-topic | Shows the reply only                                                                             |
 
 Consistency rules, checked by zod after the structure: `suggest_providers` and `open_booking` need a
-`category`; `ask_more` has `category: null`.
+`category`; `ask_more` has `category: null`; `offer_save_need` has `category: null` and a `need`.
 
 **Emergencies.** For a danger to people (gas smell, fire, electric shock) the bot does not look for
 a provider: `category: null`, `urgency: "urgent"`, `action: "answer"`, and the reply tells the client
 to get to safety first and to call the Protection Civile (198). For urgent damage a provider can fix
 (a water leak), the category is set and the providers are suggested.
+
+**`open_booking` and `providerId`.** The route runs the same search for `open_booking` and sends the id of the first result as `providerId` (the app has no list to choose from). `providers` stays empty. If the search finds nobody, the action becomes `answer` with the no-provider text, like `suggest_providers`.
 
 **Suggested providers** (`server/lib/chatbot/suggestions.ts`). With `action: "suggest_providers"` and a
 category, the route calls `searchProviders` (`server/lib/search/query.ts`, Rania's search) with the
@@ -268,6 +281,25 @@ If a category is added to the seed, it must be added to the zod enum and to the 
 change. The enum is built from one list in `server/lib/chatbot/` _(planned, step 2)_ and a test
 checks that it matches the categories of the database.
 
+## The words of the client
+
+Rule (2026-12-22, for Gemini and Groq, in `prompt.ts` and `groq-prompt.ts`): the answer **reuses the
+client's own word** for the object and the problem, with the same spelling and script. A client who writes
+"robinet" or "kouba" gets "robinet" or "kouba", never a synonym; the bot maps the word to the right trade
+only in its private diagnosis. This rule wins over the style guide of derja words, which is for when the
+client used no word of their own.
+
+- **A word the model does not know:** it reasons from the whole conversation. If it is still unsure of
+  the trade, it asks ONE short question that repeats the word between quotes and offers the trades in
+  doubt as quick replies, for example `Tqoul "X", y3ni fel mee wala fel dhaw ?` (in the language and script
+  of the client); category `null`, action `ask_more`. This question counts in the limit of 2 questions.
+- **Insults:** the bot never repeats an insult or a vulgar word, not even between quotes.
+- **Keyword fallback:** it can not reason, so with no trade found it asks for more details and, when it
+  can, repeats the word of the client between quotes (`clientWord` in `fallback.ts`): only a word right
+  after a marker such as `fl`, `fel`, `avec`, `with`, in a message of 8 words at most; never a general
+  word (`dar`, `maison`...), never when the message holds an insult. Otherwise it asks the generic question.
+  The quick replies of the main trades stay.
+
 ## Fallback
 
 The order is: **Gemini, then Groq, then the keyword fallback**. Gemini can be down, slow, out of quota
@@ -325,6 +357,29 @@ The schema already has what is needed (`server/prisma/schema.prisma`); no migrat
 
 A conversation belongs to its user: only that user can read or continue it. A conversation without
 a `userId` is only reachable with its id.
+
+## Offer to save a need
+
+When no trade of the app fits what the client looks for (a beekeeper, a magician, a pool technician...), the
+bot does not suggest unrelated providers. The reply says, in the language and script of the client, that
+there is no professional for this yet, and `action` is `offer_save_need` with `category: null` and `need`:
+the **client's own words** for what they look for, copied as written (never translated, corrected or
+completed, at most 100 characters). The app then shows "Enregistrer ma demande", and a tap sends the
+message and the `need` to `POST /api/needs` (`text` and `keyword`, task M31, server part).
+
+- **Gemini and Groq.** Both prompts explain it: first reason about the closest trade (slang, a part, a brand
+  of one of our trades); only when sure that no trade covers the request, or when the 2 questions are used,
+  answer with `offer_save_need`. A vague message or a word that may be one of our trades stays `ask_more`.
+- **The model is never trusted.** The server keeps `need` only if these words are really in the message of
+  the client (or in the previous one), as whole words, with no insult. Otherwise it takes the word of the
+  client itself (the same rule as "The words of the client"); if there is none, the offer is dropped and the
+  keyword fallback answers (it asks for details). Any other action has `need: null`.
+- **Keyword fallback.** It asks for details first (`ask_more`, with the word of the client). When the
+  previous message already had a word of the client that no trade matches, and this message has another
+  one or says it again, it does not ask a third time: `offer_save_need`, with a fixed sentence that repeats
+  the word between quotes, in the script of the client. A place after a vague message ("Fl koujina" after
+  "chnowa na3mel") is not this case: it asks again. An insult is never repeated or offered.
+- The derja sentences of the fixed offer are new: to be read by Malek, like the other fixed texts.
 
 ## Privacy and limits
 

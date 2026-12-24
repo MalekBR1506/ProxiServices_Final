@@ -22,6 +22,8 @@ export type LlmErrorKind =
   | 'timeout'
   // Gemini refused or could not be reached (bad key, quota, network, server error).
   | 'request_failed'
+  // Groq answered 429 (limit of tokens per minute) and the wait was too long, or it happened twice.
+  | 'rate_limited'
   // The model answered twice with something that is not a valid ChatReply.
   | 'invalid_reply';
 

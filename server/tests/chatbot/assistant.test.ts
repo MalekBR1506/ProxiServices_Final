@@ -112,6 +112,15 @@ describe('askAssistant', () => {
     expect(warn).not.toHaveBeenCalled();
   });
 
+  it('answers with the keywords when Gemini fails and Groq is out of tokens (429)', async () => {
+    providers.gemini.mockRejectedValue(new LlmError('timeout'));
+    providers.groq.mockRejectedValue(new LlmError('rate_limited', 429));
+
+    expect(await askAssistant(contents, 'fuite d’eau sous l’évier')).toMatchObject({
+      category: 'plumbing',
+    });
+  });
+
   it('asks more when the fallback finds no category', async () => {
     providers.gemini.mockRejectedValue(new LlmError('not_configured'));
     providers.groq.mockRejectedValue(new LlmError('not_configured'));
