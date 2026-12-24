@@ -40,6 +40,7 @@ export const LOG_TARGET_TYPES = [
   'PROVIDER',
   'REPORT',
   'CHAT_MESSAGE',
+  'USER',
 ] as const satisfies readonly AdminTargetType[];
 
 // GET /api/admin/log?page=&limit=&targetType=&targetId=
@@ -47,7 +48,7 @@ export const adminLogQuerySchema = z.object({
   page: wholeNumber.optional(),
   limit: wholeNumber.pipe(z.number().max(MAX_LIMIT, `Must be at most ${MAX_LIMIT}`)).optional(),
   targetType: z
-    .enum(LOG_TARGET_TYPES, { error: 'Must be PROVIDER, REPORT or CHAT_MESSAGE' })
+    .enum(LOG_TARGET_TYPES, { error: 'Must be PROVIDER, REPORT, CHAT_MESSAGE or USER' })
     .optional(),
   // The id of what the admin acted on; an id that is empty or absurdly long can not exist.
   targetId: z

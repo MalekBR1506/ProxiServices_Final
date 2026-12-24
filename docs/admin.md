@@ -72,3 +72,92 @@ So the admin must also tell the provider with the phone number or the email they
 Arabic, in one or two sentences: what was wrong and what to do to be approved again. [À compléter :
 notifications `PROVIDER_APPROVED` and `PROVIDER_SUSPENDED` and a short written reason shown in the app
 are not built yet; decide the team's contact address for appeals.]
+
+## Dispute resolution guide
+
+A client or a provider opens a report on a booking (reasons: no-show, quality, price, behaviour, other).
+The admin decides **from evidence, not from who writes best**. For each case: open the report, take
+the evidence below, ask the other side for its version (a short written answer, in the app chat or by
+phone), then decide and write the decision in the note of the report. Every decision is in the admin
+history.
+
+**Evidence the admin can use, and where it exists today**
+
+| Evidence                                                                                             | Where it is                                                                                                                                 | Status                                                                                                                                                                                                                                          |
+| ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The timeline of the booking with its dates: sent, accepted, started, completed, cancelled            | `createdAt`, `acceptedAt`, `startedAt`, `completedAt` of the booking (`GET /api/bookings/{id}`)                                             | in develop                                                                                                                                                                                                                                      |
+| The chat messages of the booking and their times                                                     | booking messages (`/api/bookings/{id}/messages`)                                                                                            | in develop. The admin reads them through the evidence panel of the Reports tab (task R33, Rania), which calls `GET /api/admin/bookings/{id}/evidence` (this pull request; the timeline, chat, reports and history of both people in one answer) |
+| The before / after photos of the job                                                                 | job photos of the provider                                                                                                                  | branch `feature/job-photos` (Rania, no PR yet; it is the base of #142)                                                                                                                                                                          |
+| The estimate and the final price, and the reason for a final price more than 20 % above the estimate | estimate (`estimateStatus`, min / max) and `finalPriceMillimes`, `finalPriceReason`                                                         | #135 (final price) and #153 (estimate)                                                                                                                                                                                                          |
+| "En route" and the arrival time                                                                      | **not built**: nothing records that the provider left or arrived. Today the only dates are accepted and started (`acceptedAt`, `startedAt`) | not in any open PR. [À compléter: an "En route" button with its time; until it exists, use `startedAt` as the arrival time and the chat messages as proof of contact.]                                                                          |
+| The history of both people: bookings, cancellations, reports about them, warnings                    | reports (Reports tab), `GET /api/admin/users/{id}/warnings`                                                                                 | reports in develop; warnings in this pull request (M37)                                                                                                                                                                                         |
+| The version of the other side                                                                        | the answer to the admin's question, written in the note of the report                                                                       | by hand                                                                                                                                                                                                                                         |
+
+### Provider did not come (reason: no-show, reported by the client)
+
+- **Evidence:** the timeline (accepted, never started), the chat (did the provider write or answer?),
+  "En route" when it exists, the history of the provider.
+- **Provider at fault** when the provider never tapped "En route" (today: the booking was accepted and
+  never started) and there is no message from the provider at all.
+- **Client at fault** when the provider was "En route" and the client did not answer a message sent at
+  the door (see the next case).
+- **Admin does:** provider at fault: resolve the report, give the provider a warning (see the steps
+  below), and tell the client. Not enough proof: see the last case.
+
+### Client absent (reason: no-show, reported by the provider)
+
+- **Evidence:** "En route" and its time, the arrival time, the messages the provider sent at the door
+  and whether the client answered, the history of the client.
+- **Client at fault** when the provider was "En route" and wrote to the client at the door and the
+  message stayed unanswered. **Provider at fault** when there is no "En route" and no message.
+- **Admin does:** client at fault: resolve the report, give the client a warning. Three client no-shows
+  make the app ask the client to confirm every new booking (flag on the user, see the steps below).
+
+### Price dispute (reason: price)
+
+- **Evidence:** the estimate (minimum and maximum) against the final price, the reason written for the
+  final price, the chat messages where a price was agreed.
+- **Provider right** when the final price is inside the estimate. **Provider at fault** when the final
+  price is more than 20 % above the top of the estimate and no reason was written (the server already
+  refuses such a price without a reason: a case here means the rule was bypassed or the estimate was
+  accepted under pressure).
+- **Admin does:** provider at fault: ask the provider to bring the price back to the estimate, resolve
+  the report with a warning if the provider refuses. Provider right: reject the report and explain it to
+  the client.
+
+### Bad work (reason: quality)
+
+- **Evidence:** the before / after photos decide. Then the review of the client and the history of the
+  provider for the same trade.
+- **Admin does:** first ask the provider for a **free return** to correct the work. If the provider
+  refuses or the second visit fails, the provider is at fault: warning, and the client may leave a
+  review. If the photos show correct work, reject the report.
+
+### Behaviour (reason: behaviour: insults, threats, harassment)
+
+- **Evidence:** the chat decides, with its times. Copy the offending messages in the note.
+- **Admin does:** the author of the insults or threats is at fault, whoever reported. A threat or
+  violence is a **serious warning** (the account is suspended until an admin lifts it). Ordinary
+  insults are a normal warning.
+
+### Not enough proof
+
+- No timeline gap, no photos, no messages, or two versions that nothing can separate.
+- **Nobody is at fault and nobody gets a penalty.** Resolve the report with the note "not enough proof"
+  and **keep the case**: it stays in the history of both people and counts if the same person is
+  reported again for the same kind of problem.
+
+### Warnings and what they do (M37)
+
+The admin gives a warning from a report (`POST /api/admin/users/{id}/warnings`, always linked to a
+report). The server then applies the steps by itself, counting the warnings of the last 3 months:
+
+| Warnings in 3 months                                       | What happens                                                                                                                                     |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1st                                                        | The user is warned (the warning is kept in the history).                                                                                         |
+| 2nd                                                        | A warning, and a provider goes down in the ranking for the following 3 months (`rankingPenaltyUntil` on the profile, that the ranking can read). |
+| 3rd                                                        | The user is suspended for 7 days (they cannot log in, their token stops working). The suspension ends by itself.                                 |
+| A **serious** warning at any time                          | The user is suspended until an admin lifts it (`DELETE /api/admin/users/{id}/suspension`).                                                       |
+| 3 client no-shows (warnings of reason no-show on a client) | `confirmEachBooking` is set on the client: the app must ask them to confirm each new booking.                                                    |
+
+Every warning, suspension and lifted suspension is written in the admin history.

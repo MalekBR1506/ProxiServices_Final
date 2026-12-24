@@ -79,7 +79,8 @@ describe('getCurrentUser', () => {
 
     expect(findUnique).toHaveBeenCalledTimes(1);
     const { where, select } = findUnique.mock.calls[0][0];
-    const { providerProfile, deletedAt, ...userFields } = select;
+    const { providerProfile, deletedAt, suspendedUntil, suspendedIndefinitely, ...userFields } =
+      select;
     expect(where).toEqual({ id: 'user-123' });
     expect(select).not.toHaveProperty('passwordHash');
     expect(Object.keys(userFields).sort()).toEqual([
@@ -94,6 +95,9 @@ describe('getCurrentUser', () => {
     // Besides the user, only the deletion date (to refuse a deleted account) and the status of the
     // provider profile (to refuse suspended providers) are read.
     expect(deletedAt).toBe(true);
+    // And the two suspension fields of a warning (lib/admin/warnings.ts), to refuse a suspended user.
+    expect(suspendedUntil).toBe(true);
+    expect(suspendedIndefinitely).toBe(true);
     expect(providerProfile).toEqual({ select: { status: true } });
   });
 
