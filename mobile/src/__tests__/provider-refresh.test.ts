@@ -1,4 +1,5 @@
 import {
+  afterBackgroundFailure,
   afterRefreshFailure,
   canRefresh,
   refreshNotice,
@@ -54,5 +55,22 @@ describe('refresh rules', () => {
   it('has the texts of the empty state of the services', () => {
     expect(refreshStrings.emptyServicesTitle).toBe('Aucun service pour le moment');
     expect(refreshStrings.emptyServicesAction).toBe('Ajouter un service');
+  });
+});
+
+describe('afterBackgroundFailure', () => {
+  it('keeps the data that is on screen when a reload by itself fails', () => {
+    const ready = { status: 'ready' as const, data: [1] };
+    expect(afterBackgroundFailure(ready, 'Hors ligne')).toBe(ready);
+  });
+
+  it('shows the error when nothing is on screen yet', () => {
+    expect(afterBackgroundFailure({ status: 'loading' as const }, 'Hors ligne')).toEqual({
+      status: 'error',
+      message: 'Hors ligne',
+    });
+    expect(
+      afterBackgroundFailure({ status: 'error' as const, message: 'Ancien' }, 'Nouveau'),
+    ).toEqual({ status: 'error', message: 'Nouveau' });
   });
 });
