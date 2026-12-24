@@ -34,6 +34,14 @@ for local services in Greater Tunis.
 - AI chatbot design: how the assistant understands the problem and finds the trade (#63).
 - CI for the app and the server, commit rules, pull request templates and the project skills (#3).
 - Tests: authentication, provider and search routes, bookings and reviews (#73, #103, #112).
+- 24 December: the API runs on Vercel at https://depanini-api.vercel.app, with the database hosted on Railway
+  (MariaDB 11.8). The deployment guide and the manual deploy workflows are in #139.
+- 24 December: dispute rules for the admin, warnings with automatic steps (a warning, a 3 month ranking penalty date,
+  a 7 day suspension, a suspension until lifted), and the booking evidence for a report (#155).
+- 24 December: a new provider is guided by a set-up wizard (trades, zone, weekly hours, photo and bio,
+  services and prices), with a profile checklist and an empty state for each step (#156).
+- 24 December: optional TLS and connection pool size for the hosted database (#158).
+- 24 December: proprietary license, all rights reserved (#157).
 
 ### Changed
 
@@ -41,6 +49,7 @@ for local services in Greater Tunis.
 - The client phone number is hidden until the provider accepts, and a job cannot be started early (#105).
 - CI: new Expo patch versions no longer fail the build, utf8mb4 and Prisma generate are set up in CI, and
   the project runs on Node 24 (#78, #80, #86, #92).
+- 24 December: the mobile preview and production builds use the live API https://depanini-api.vercel.app (#139).
 
 ### Fixed
 
