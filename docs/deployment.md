@@ -72,6 +72,15 @@ Values below are **fake**. Real values go only in Vercel (Settings, Environment 
 | `LLM_API_KEY`  | no       | `fake-gemini-key`                                                   | Gemini key. Empty = Gemini off (the chatbot then uses Groq or the keyword answers) |
 | `SENTRY_DSN`   | no       | `https://fake@o0.ingest.sentry.io/0`                                | DSN of the Sentry project (ask Rania). Empty = error reporting off                 |
 
+#### Optional: TLS and pool size of the database
+
+Added by M39 (`fix/db-production-settings`, not on `develop` until it merges). They only apply once it is merged; until then they are ignored.
+
+| Name                  | Required | Fake value  | Real value                                                                                                                                                                        |
+| --------------------- | -------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_POOL_LIMIT` | no       | `3`         | On Vercel use `3`: every instance opens its own pool. Empty = the driver default (10)                                                                                             |
+| `DATABASE_SSL`        | no       | `no-verify` | Leave empty until a connection has been tested. `true` = TLS with certificate check, `no-verify` = TLS without the check (self-signed certificate). Details in `docs/database.md` |
+
 Generate the secret: `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`.
 
 ### Added by open pull requests (not on `develop` yet)
@@ -90,11 +99,11 @@ Add them when the PR is merged; the names come from the `.env.example` of each b
 
 ### Mobile (`mobile/.env.example`)
 
-| Name                     | Fake value                           | Real value                                                |
-| ------------------------ | ------------------------------------ | --------------------------------------------------------- |
+| Name                     | Fake value                           | Real value                                              |
+| ------------------------ | ------------------------------------ | ------------------------------------------------------- |
 | `EXPO_PUBLIC_API_URL`    | `https://fake-api.vercel.app`        | `https://depanini-api.vercel.app` (no slash at the end) |
-| `EXPO_PUBLIC_SENTRY_DSN` | `https://fake@o0.ingest.sentry.io/1` | DSN of the app project (ask Rania). Empty = off           |
-| `EXPO_PUBLIC_DEV_LOCALE` | `ar`                                 | Dev only: do not set it online                            |
+| `EXPO_PUBLIC_SENTRY_DSN` | `https://fake@o0.ingest.sentry.io/1` | DSN of the app project (ask Rania). Empty = off         |
+| `EXPO_PUBLIC_DEV_LOCALE` | `ar`                                 | Dev only: do not set it online                          |
 
 `EXPO_PUBLIC_` values are written into the app when the update is built: they are **public**. Never put a
 secret in them. They are set on expo.dev (step 5), not in git.
