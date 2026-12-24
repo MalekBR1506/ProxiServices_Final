@@ -58,15 +58,23 @@ sent to.
 5. The provider cannot cancel a booking. Before accepting, they can decline it.
 6. Nobody can cancel a booking once it is `IN_PROGRESS`.
 7. A review is allowed only after the booking is `COMPLETED`.
-8. A time slot is taken only by the exact same `scheduledAt`: a booking has no duration. For one
-   provider, a booking at 09:30 and another at 09:45 are both allowed, even if the first job would
-   last longer than 15 minutes.
+8. A booking has no duration, so it is counted in two ways:
+   - `POST /api/bookings` refuses a booking only when the provider already has an active booking
+     (`PENDING`, `ACCEPTED` or `IN_PROGRESS`) at exactly the same `scheduledAt`: a booking at 09:30 and
+     another at 09:45 are both accepted.
+   - `GET /api/providers/{id}/slots` counts an active booking as taking the whole 30-minute slot that
+     contains its `scheduledAt`: the 09:30 slot is `busy` when a booking is at 09:45. The weekly hours and
+     the time off of the provider are not checked by `POST /api/bookings` yet.
 9. The provider can start a job (`IN_PROGRESS`) from 00:00 of the day of the booking, Tunisia time
    (UTC+1), not before. The API answers `409 BOOKING_TOO_EARLY`.
 10. The provider sees the client's phone number only after accepting the request.
-11. A booking can be made from today to 28 days ahead, from 07:00 to 20:00 (both included), every
-    30 minutes, at least 2 hours from now, in Tunisia time. This lasts until the availability
-    calendar of the provider replaces these fixed slots.
+11. `POST /api/bookings` accepts a time from today to 28 days ahead, from 07:00 to 20:00 (both
+    included), every 30 minutes, at least 2 hours from now, in Tunisia time. The free slots of the
+    calendar (`GET /api/providers/{id}/slots`) use the same 30-minute step, cut from the weekly hours
+    of the provider.
+12. `POST /api/bookings` does not check the weekly hours or the days off of the provider yet: a
+    follow-up. When it does, urgent requests must skip the weekly hours check. The weekly hours have
+    one interval per weekday, so there is no lunch break for now.
 
 ## Tracking screen
 

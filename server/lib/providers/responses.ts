@@ -34,3 +34,8 @@ export function unknownCategory(id: string): Response {
 export function serviceNotFound(): Response {
   return authJson({ error: { code: 'NOT_FOUND', message: 'Service not found.' } }, 404);
 }
+
+// 404: the time off does not exist OR belongs to another provider (the same answer for both).
+export function timeOffNotFound(): Response {
+  return authJson({ error: { code: 'NOT_FOUND', message: 'Time off not found.' } }, 404);
+}

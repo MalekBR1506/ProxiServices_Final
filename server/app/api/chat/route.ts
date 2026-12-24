@@ -14,7 +14,13 @@ import { noProviderReply } from '@/lib/chatbot/no-providers';
 import { maskPersonalData } from '@/lib/chatbot/privacy';
 import { buildContents, type ChatHistoryMessage } from '@/lib/chatbot/prompt';
 import { chatAnswer, conversationNotFound } from '@/lib/chatbot/responses';
-import { suggestProviders } from '@/lib/chatbot/suggestions';
+import {
+  suggestAvailableProviders,
+  suggestProviders,
+  type SuggestedProvider,
+} from '@/lib/chatbot/suggestions';
+import type { ChatReply } from '@/lib/chatbot/types';
+import { foundReply, noneFreeReply, whenChips, whenVariant } from '@/lib/chatbot/when';
 import { rateLimit, rateLimited } from '@/lib/rate-limit';
 import { chatRequestSchema } from '@/lib/validation/chat';
 
@@ -43,7 +49,8 @@ export async function POST(request: Request) {
   const limited = rateLimit(`chat:${auth.user.id}`, CHAT_RATE_LIMIT);
   if (!limited.allowed) return rateLimited(limited.retryAfter);
 
-  const { message, conversationId: requestedId, lat, lng } = parsed.data;
+  const { message, conversationId: requestedId, lat, lng, when, category } = parsed.data;
+  const chosenLanguage = parsed.data.language ?? 'fr';
 
   // Phone numbers and e-mails are removed BEFORE the text is stored and before it goes to the model:
   // the original text is not kept anywhere.
@@ -68,38 +75,63 @@ export async function POST(request: Request) {
   // answered or failed): there is always an answer, so this route never answers 503.
   // The keyword fallback also gets the previous message of the client, to keep the trade it named.
   const previousUserMessage = history.findLast(({ role }) => role === 'USER')?.content;
-  const answer = await askAssistant(buildContents(history, text), text, previousUserMessage);
+  // A tap on a "Waktech ?" chip (`when` and `category`) needs no model: the server searches the
+  // providers who are free and answers with a fixed text. Anything else goes to the assistant.
+  const refine = when !== undefined && category !== undefined;
+  const answer: ChatReply = refine
+    ? {
+        reply: '',
+        category,
+        urgency: 'normal',
+        action: 'suggest_providers',
+        language: chosenLanguage,
+        safety: 'ok',
+        summary: null,
+        quickReplies: [],
+      }
+    : await askAssistant(buildContents(history, text), text, previousUserMessage);
   const { safety } = answer;
-  // The providers of the category, near the client when a position was sent. The position is only used
-  // for this search: it is not stored and not sent to the model. A search that fails gives [].
+  const position = lat !== undefined && lng !== undefined ? { lat, lng } : undefined;
   const wantsProviders =
     (answer.action === 'suggest_providers' || answer.action === 'open_booking') &&
     answer.category !== null;
-  const providers =
-    wantsProviders && answer.category !== null
-      ? await suggestProviders(
-          answer.category,
-          lat !== undefined && lng !== undefined ? { lat, lng } : undefined,
-        )
-      : [];
-  // (open_booking uses the same search: the best provider of the category is the one the booking opens
-  // for, see `providerId` in responses.ts.) The model wrote "here are the providers" before the search
-  // ran. When the search finds nobody, that reply would be false: a fixed text says so instead (lib/chatbot/no-providers.ts), the action becomes
+  let providers: SuggestedProvider[] = [];
+  let reply = answer.reply;
+  let variant = whenVariant(answer.language, refine ? text : answer.reply);
+  if (refine) {
+    const found = await suggestAvailableProviders(category, when, position);
+    providers = found.providers;
+    reply =
+      providers.length > 0
+        ? foundReply(variant, when)
+        : noneFreeReply(variant, when, found.nextFreeAt);
+  } else if (wantsProviders && answer.category !== null) {
+    // The providers of the category, near the client when a position was sent, best ranked first. The
+    // position is only used for this search: it is not stored and not sent to the model. A search that
+    // fails gives []. (open_booking uses the same search: the best provider of the category is the one
+    // the booking opens for, see `providerId` in responses.ts.)
+    providers = await suggestProviders(answer.category, position);
+  }
+  // The model wrote "here are the providers" before the search ran. When the search finds nobody, that
+  // reply would be false: a fixed text says so instead (lib/chatbot/no-providers.ts), the action becomes
   // a plain answer, and that is the reply that is stored too.
   const finalAnswer =
     wantsProviders && providers.length === 0
       ? {
           ...answer,
           action: 'answer' as const,
-          reply: noProviderReply(answer.language, answer.reply),
+          reply: refine ? reply : noProviderReply(answer.language, answer.reply),
           summary: null,
           quickReplies: [],
         }
-      : answer;
+      : { ...answer, reply };
+  // The "Waktech ?" chips come with a list of providers, in the language and letters of the reply.
+  variant = whenVariant(finalAnswer.language, refine ? text : finalAnswer.reply);
+  const chips = finalAnswer.action === 'suggest_providers' ? whenChips(variant) : null;
   const answerId = await addMessage(conversationId, 'ASSISTANT', finalAnswer.reply);
   // A model judged the message of the client: anything but ok is flagged for the admin. The keyword
   // fallback judges nothing (its safety is always ok), so it never flags. The app does not get `safety`:
   // it is for the server and the admin, not for the screen of the client.
   if (safety !== 'ok') await flagMessage(messageId, safety);
-  return chatAnswer(conversationId, finalAnswer, providers, answerId);
+  return chatAnswer(conversationId, finalAnswer, providers, answerId, chips);
 }

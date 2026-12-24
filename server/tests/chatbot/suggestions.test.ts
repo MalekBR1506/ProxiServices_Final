@@ -5,6 +5,8 @@ import { MAX_SUGGESTIONS, suggestProviders } from '@/lib/chatbot/suggestions';
 // The search is replaced: these tests are about what the chatbot does with its answer.
 const search = vi.hoisted(() => ({ searchProviders: vi.fn() }));
 vi.mock('@/lib/search/query', () => search);
+// The availability helpers read the database: they are not used in these tests.
+vi.mock('@/lib/prisma', () => ({ prisma: {} }));
 
 function item(id: string, extra: Record<string, unknown> = {}) {
   return {
@@ -43,10 +45,12 @@ describe('suggestProviders', () => {
 
     expect(Object.keys(first).sort()).toEqual([
       'distanceKm',
+      'freeAt',
       'id',
       'name',
       'priceMin',
       'rating',
+      'reasons',
       'reviewCount',
     ]);
     expect(first).toEqual({
@@ -56,6 +60,8 @@ describe('suggestProviders', () => {
       reviewCount: 12,
       distanceKm: 1.9,
       priceMin: 35,
+      reasons: [],
+      freeAt: null,
     });
   });
 
@@ -65,9 +71,13 @@ describe('suggestProviders', () => {
     await suggestProviders('electricity');
     await suggestProviders('electricity', { lat: 36.8, lng: 10.18 });
 
-    expect(search.searchProviders).toHaveBeenNthCalledWith(1, { category: 'electricity' });
+    expect(search.searchProviders).toHaveBeenNthCalledWith(1, {
+      category: 'electricity',
+      sort: 'best',
+    });
     expect(search.searchProviders).toHaveBeenNthCalledWith(2, {
       category: 'electricity',
+      sort: 'best',
       lat: 36.8,
       lng: 10.18,
     });

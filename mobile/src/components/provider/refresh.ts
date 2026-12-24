@@ -39,3 +39,12 @@ export function canRefresh(status: Loadable['status'], refreshing: boolean): boo
 export function showsTopAddButton(status: Loadable['status'], count: number): boolean {
   return status === 'ready' && count > 0;
 }
+
+// What a load that ran by itself (the tab got focus again, the month changed) leaves on screen when it
+// fails: data that is already shown stays, anything else becomes the error with its message.
+export function afterBackgroundFailure<S extends Loadable>(
+  current: S,
+  message: string,
+): S | { status: 'error'; message: string } {
+  return current.status === 'ready' ? current : { status: 'error', message };
+}
