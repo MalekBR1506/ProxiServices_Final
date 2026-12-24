@@ -143,6 +143,36 @@
         "generic": "The history could not be loaded."
       },
       "by": "by {{name}}"
+    },
+    "flags": {
+      "title": "Flagged messages",
+      "loading": "Loading flags",
+      "loadingMore": "Loading more",
+      "filters": {
+        "open": "To review",
+        "reviewed": "Reviewed"
+      },
+      "emptyOpenTitle": "Nothing to review",
+      "emptyOpenText": "Chatbot answers flagged by users will appear here.",
+      "emptyReviewedTitle": "No reviewed messages",
+      "emptyReviewedText": "Messages you mark as reviewed will appear here.",
+      "reasons": {
+        "wrongTrade": "Wrong trade",
+        "wrongLanguage": "Wrong language",
+        "rude": "Inappropriate tone",
+        "other": "Other problem"
+      },
+      "by": "Flagged by {{name}}",
+      "unknownUser": "Flagged by a user",
+      "question": "Question: {{text}}",
+      "comment": "Comment: {{text}}",
+      "reviewed": "Reviewed",
+      "markReviewed": "Mark as reviewed",
+      "reviewErrors": {
+        "network": "No connection. Try again.",
+        "notFound": "This flag no longer exists.",
+        "generic": "Could not mark this message. Try again."
+      }
     }
   },
   "units": {

@@ -358,6 +358,23 @@ The schema already has what is needed (`server/prisma/schema.prisma`); no migrat
 A conversation belongs to its user: only that user can read or continue it. A conversation without
 a `userId` is only reachable with its id.
 
+## Flags of the users
+
+Two different things exist, with different names:
+
+- `ChatMessage.flag` (enum `ChatMessageFlag`): the **model** judges a message of the client (`off_topic`,
+  `abusive`, `harmful`). See "Safety".
+- `ChatFlag` (table `chat_flags`, M20): a **user** says that one answer of the bot is wrong, with a reason
+  `WRONG_TRADE`, `WRONG_LANGUAGE`, `RUDE` or `OTHER` and an optional comment of 300 characters at most. One
+  flag for each user and each answer. The admin lists them (newest first, filters on the reason and the
+  status) and marks them `REVIEWED` with an optional note; each review is written in the admin log
+  (`CHAT_FLAG_REVIEWED`). The routes are in [api-contract.md](api-contract.md#chat-flags).
+
+The flagged answer is found by its id (`messageId`, given by every answer of `POST /api/chat`), or, as a
+fallback, by its text. The admin sees the answer **and** the message of
+the client that came before it, so a wrong trade can be understood. The flags are the material to improve
+the keywords of `categories.ts` and the prompts: nothing changes by itself when a flag is reviewed.
+
 ## Offer to save a need
 
 When no trade of the app fits what the client looks for (a beekeeper, a magician, a pool technician...), the

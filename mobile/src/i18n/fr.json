@@ -143,6 +143,36 @@
         "generic": "L'historique n'a pas pu être chargé."
       },
       "by": "par {{name}}"
+    },
+    "flags": {
+      "title": "Messages signalés",
+      "loading": "Chargement des signalements",
+      "loadingMore": "Chargement de la suite",
+      "filters": {
+        "open": "À voir",
+        "reviewed": "Vus"
+      },
+      "emptyOpenTitle": "Rien à voir",
+      "emptyOpenText": "Les réponses du chatbot signalées par les utilisateurs apparaîtront ici.",
+      "emptyReviewedTitle": "Aucun message vu",
+      "emptyReviewedText": "Les messages que vous marquez comme vus apparaîtront ici.",
+      "reasons": {
+        "wrongTrade": "Mauvais métier",
+        "wrongLanguage": "Mauvaise langue",
+        "rude": "Ton inapproprié",
+        "other": "Autre problème"
+      },
+      "by": "Signalé par {{name}}",
+      "unknownUser": "Signalé par un utilisateur",
+      "question": "Question : {{text}}",
+      "comment": "Commentaire : {{text}}",
+      "reviewed": "Vu",
+      "markReviewed": "Marquer comme vu",
+      "reviewErrors": {
+        "network": "Pas de connexion. Réessayez.",
+        "notFound": "Ce signalement n’existe plus.",
+        "generic": "Impossible de marquer ce message. Réessayez."
+      }
     }
   },
   "units": {

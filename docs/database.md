@@ -115,6 +115,26 @@ the provider profile. Deleting an account does **not** delete the user row (it i
 deletion code), so the cascade does not fire then: the code that deletes an account must delete the
 favourites of that user itself.
 
+## Chat flags
+
+The table `chat_flags` (migration `20261223110000_add_chat_flags`, model `ChatFlag`) holds the answers of the
+chatbot that a user flagged (M20). It is not `ChatMessage.flag`, which the model sets by itself.
+
+| Field        | Meaning                                                                 |
+| ------------ | ----------------------------------------------------------------------- |
+| `id`         | cuid                                                                    |
+| `userId`     | the user who flagged (`ON DELETE CASCADE`)                              |
+| `messageId`  | the flagged answer, a `ChatMessage` (`ON DELETE CASCADE`)               |
+| `reason`     | enum `ChatFlagReason`: `WRONG_TRADE`, `WRONG_LANGUAGE`, `RUDE`, `OTHER` |
+| `comment`    | optional, 300 characters at most                                        |
+| `status`     | enum `ChatFlagStatus`: `OPEN` (default) or `REVIEWED`                   |
+| `adminNote`  | what the admin wrote when reviewing, optional                           |
+| `reviewedAt` | when it was reviewed, optional                                          |
+| `createdAt`  | set by the database                                                     |
+
+A unique index on `(userId, messageId)` gives one flag for each user and each answer. There is an index on
+`(status, createdAt)` for the admin list and one on `reason`.
+
 ## Reset the database
 
 To delete everything and start again from the migrations (all data is lost):
