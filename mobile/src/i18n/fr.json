@@ -223,14 +223,17 @@
     "trades": {
       "title": "Votre métier",
       "lead": "Choisissez un ou plusieurs métiers pour apparaître dans les recherches.",
-      "errorTitle": "Métiers indisponibles"
+      "errorTitle": "Métiers indisponibles",
+      "emptyTitle": "Aucun métier pour le moment",
+      "emptyMessage": "La liste des métiers est vide. Réessayez dans un instant."
     },
     "zone": {
       "title": "Votre zone d'intervention",
       "lead": "Indiquez la zone où vous vous déplacez. Vous pourrez la placer sur la carte plus tard.",
       "label": "Zone d'intervention",
       "placeholder": "Choisir une zone",
-      "sheetTitle": "Choisir votre zone d'intervention"
+      "sheetTitle": "Choisir votre zone d'intervention",
+      "empty": "Choisissez une zone pour continuer."
     },
     "availability": {
       "title": "Vos horaires",
@@ -239,11 +242,13 @@
     },
     "photoBio": {
       "title": "Photo et présentation",
-      "lead": "Une photo et quelques mots rassurent les clients."
+      "lead": "Une photo et quelques mots rassurent les clients.",
+      "emptyBio": "Pas encore de présentation. Quelques mots sur votre expérience suffisent."
     },
     "services": {
       "title": "Services et prix",
-      "lead": "Ajoutez ce que vous proposez, avec une fourchette de prix."
+      "lead": "Ajoutez ce que vous proposez, avec une fourchette de prix.",
+      "emptyLater": "Aucun service pour le moment. Vous pouvez passer cette étape et en ajouter plus tard."
     },
     "save": "Enregistrer",
     "cancel": "Annuler",
@@ -257,6 +262,7 @@
       "required": "Obligatoire",
       "open": "Ouvre cette étape pour la modifier",
       "requiredMissing": "Il manque des informations obligatoires"
-    }
+    },
+    "retry": "Réessayer"
   }
 }

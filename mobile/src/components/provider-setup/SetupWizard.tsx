@@ -22,10 +22,11 @@ import {
 import { useCategories } from '@/components/provider/useCategories';
 import { useRemote } from '@/components/provider/useRemote';
 import { useServices } from '@/components/provider/useServices';
-import { Button, Chip, ErrorState, LoadingState, Select } from '@/components/ui';
+import { Button, Chip, EmptyState, ErrorState, LoadingState, Select } from '@/components/ui';
 import {
   canContinue,
   canSkip,
+  emptyHintKey,
   firstMissingRequired,
   isLastStep,
   nextStep,
@@ -84,6 +85,14 @@ export function SetupWizard({
     intervalCount: intervals.length,
     bioTooLong: validateEdit(base, values).bio !== undefined,
   };
+  const hint = emptyHintKey(step, {
+    delegation: values.delegation,
+    availabilityReady: availability.state.status === 'ready',
+    intervalCount: intervals.length,
+    bio: values.bio,
+    servicesReady: services.state.status === 'ready',
+    serviceCount: services.state.status === 'ready' ? services.state.services.length : 0,
+  });
   const allowed = canContinue(step, facts) && !busy;
   const previous = single ? null : previousStep(step);
 
@@ -191,7 +200,16 @@ export function SetupWizard({
               onRetry={categories.retry}
             />
           ) : null}
-          {categories.state.status === 'ready' ? (
+          {categories.state.status === 'ready' && categories.state.categories.length === 0 ? (
+            <EmptyState
+              icon="tool"
+              title={t('providerSetup.trades.emptyTitle')}
+              message={t('providerSetup.trades.emptyMessage')}
+              actionLabel={t('providerSetup.retry')}
+              onAction={categories.retry}
+            />
+          ) : null}
+          {categories.state.status === 'ready' && categories.state.categories.length > 0 ? (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
               {categories.state.categories.map((category) => {
                 const selected = values.categoryIds.includes(category.id);
@@ -245,14 +263,12 @@ export function SetupWizard({
 
       {fieldError !== null ? <FormError message={fieldError} /> : null}
       {error !== null ? <FormError message={error} /> : null}
-      {step === 'AVAILABILITY' &&
-      intervals.length === 0 &&
-      availability.state.status === 'ready' ? (
+      {hint !== null ? (
         <Text
           accessibilityLiveRegion="polite"
           style={[typography.small, { color: colors.textMuted }]}
         >
-          {t('providerSetup.availability.needOne')}
+          {t(`providerSetup.${hint}`)}
         </Text>
       ) : null}
 

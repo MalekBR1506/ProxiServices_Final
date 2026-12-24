@@ -208,3 +208,29 @@ export function stepFromParam(raw: string | string[] | undefined): SetupStep | n
   const value = Array.isArray(raw) ? raw[0] : raw;
   return isSetupStep(value) ? value : null;
 }
+
+// The little text under a step that has nothing yet (an empty state), or null. Keys are under
+// providerSetup.*. The trades step has its own empty state (no trade to choose from), so it is not here.
+export type HintFacts = Readonly<{
+  delegation: string | null;
+  availabilityReady: boolean;
+  intervalCount: number;
+  bio: string;
+  servicesReady: boolean;
+  serviceCount: number;
+}>;
+
+export function emptyHintKey(step: SetupStep, facts: HintFacts): string | null {
+  switch (step) {
+    case 'TRADES':
+      return null;
+    case 'ZONE':
+      return facts.delegation === null || facts.delegation === '' ? 'zone.empty' : null;
+    case 'AVAILABILITY':
+      return facts.availabilityReady && facts.intervalCount === 0 ? 'availability.needOne' : null;
+    case 'PHOTO_BIO':
+      return facts.bio.trim() === '' ? 'photoBio.emptyBio' : null;
+    case 'SERVICES_PRICES':
+      return facts.servicesReady && facts.serviceCount === 0 ? 'services.emptyLater' : null;
+  }
+}

@@ -223,14 +223,17 @@
     "trades": {
       "title": "Your trade",
       "lead": "Choose one or more trades to show up in searches.",
-      "errorTitle": "Trades unavailable"
+      "errorTitle": "Trades unavailable",
+      "emptyTitle": "No trade yet",
+      "emptyMessage": "The list of trades is empty. Try again in a moment."
     },
     "zone": {
       "title": "Your service area",
       "lead": "Say where you travel to work. You can place it on the map later.",
       "label": "Service area",
       "placeholder": "Choose an area",
-      "sheetTitle": "Choose your service area"
+      "sheetTitle": "Choose your service area",
+      "empty": "Choose an area to continue."
     },
     "availability": {
       "title": "Your hours",
@@ -239,11 +242,13 @@
     },
     "photoBio": {
       "title": "Photo and presentation",
-      "lead": "A photo and a few words reassure clients."
+      "lead": "A photo and a few words reassure clients.",
+      "emptyBio": "No presentation yet. A few words about your experience are enough."
     },
     "services": {
       "title": "Services and prices",
-      "lead": "Add what you offer, with a price range."
+      "lead": "Add what you offer, with a price range.",
+      "emptyLater": "No service yet. You can skip this step and add some later."
     },
     "save": "Save",
     "cancel": "Cancel",
@@ -257,6 +262,7 @@
       "required": "Required",
       "open": "Opens this step so you can edit it",
       "requiredMissing": "Some required information is missing"
-    }
+    },
+    "retry": "Try again"
   }
 }
