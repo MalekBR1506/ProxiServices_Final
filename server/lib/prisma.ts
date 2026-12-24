@@ -1,6 +1,5 @@
-import { PrismaMariaDb } from '@prisma/adapter-mariadb';
-
 import { PrismaClient } from '@/app/generated/prisma/client';
+import { createDatabaseAdapter } from '@/lib/db-settings';
 
 const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
 
@@ -9,7 +8,7 @@ function createPrismaClient(): PrismaClient {
   if (!url) {
     throw new Error('DATABASE_URL is not set (see server/.env.example)');
   }
-  return new PrismaClient({ adapter: new PrismaMariaDb(url) });
+  return new PrismaClient({ adapter: createDatabaseAdapter(url) });
 }
 
 export const prisma = globalForPrisma.prisma ?? createPrismaClient();
