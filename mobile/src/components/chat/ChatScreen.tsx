@@ -14,11 +14,19 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { EmptyState, ErrorState, LoadingState, Screen, useToast } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
-import { isRtlText, MESSAGE_MAX, messageToSend, partnerName, readOnlyText } from '@/lib/chat';
+import {
+  isRtlText,
+  MESSAGE_MAX,
+  messageToSend,
+  partnerName,
+  quickReplies,
+  readOnlyText,
+} from '@/lib/chat';
 import { errorMessage } from '@/lib/error-messages';
 import { minTouchTarget, useTheme } from '@/lib/theme';
 
 import { MessageBubble } from './MessageBubble';
+import { QuickReplies } from './QuickReplies';
 import { useChat } from './useChat';
 
 const INPUT_MAX_HEIGHT = 120;
@@ -40,12 +48,17 @@ export function ChatScreen({ bookingId }: Readonly<{ bookingId: string }>) {
   const ready = messageToSend(draft) !== null && !chat.sending;
   const rtlDraft = isRtlText(draft);
 
-  const onSend = async () => {
-    const failed = await chat.send(draft);
-    if (failed === null) setDraft('');
-    else if (failed !== 'IGNORED' && failed !== 'CHAT_CLOSED') {
+  // True when it was sent. A failure is shown, except the closed chat: the banner says it.
+  const sendText = async (text: string) => {
+    const failed = await chat.send(text);
+    if (failed !== null && failed !== 'IGNORED' && failed !== 'CHAT_CLOSED') {
       toast.show(errorMessage(failed), 'error');
     }
+    return failed === null;
+  };
+
+  const onSend = async () => {
+    if (await sendText(draft)) setDraft('');
   };
 
   const header = (
@@ -129,64 +142,70 @@ export function ChatScreen({ bookingId }: Readonly<{ bookingId: string }>) {
   let footer = null;
   if (chat.status === 'ready' && chat.booking) {
     footer = chat.canSend ? (
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'flex-end',
-          gap: spacing.sm,
-          paddingHorizontal: spacing.page,
-          paddingTop: spacing.sm,
-          paddingBottom: insets.bottom + spacing.sm,
-        }}
-      >
-        <TextInput
-          accessibilityLabel="Votre message"
-          placeholder="Votre message"
-          placeholderTextColor={colors.textMuted}
-          value={draft}
-          onChangeText={setDraft}
-          multiline
-          maxLength={MESSAGE_MAX}
-          style={[
-            typography.body,
-            {
-              flex: 1,
-              minHeight: minTouchTarget,
-              // Android keeps a multiline input tall after its text is cleared: back to one line.
-              height: draft === '' ? minTouchTarget : undefined,
-              maxHeight: INPUT_MAX_HEIGHT,
-              paddingHorizontal: spacing.lg,
-              paddingVertical: spacing.md,
-              borderRadius: radius.dayChip,
-              backgroundColor: colors.surface,
-              color: colors.text,
-              writingDirection: rtlDraft ? 'rtl' : 'ltr',
-              textAlign: rtlDraft ? 'right' : 'left',
-            },
-          ]}
+      <View style={{ paddingBottom: insets.bottom + spacing.sm }}>
+        <QuickReplies
+          replies={quickReplies(user?.role ?? '')}
+          disabled={chat.sending}
+          onPick={(text) => void sendText(text)}
         />
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Envoyer"
-          accessibilityState={{ disabled: !ready, busy: chat.sending }}
-          disabled={!ready}
-          onPress={() => void onSend()}
+        <View
           style={{
-            width: minTouchTarget,
-            height: minTouchTarget,
-            borderRadius: radius.full,
-            alignItems: 'center',
-            justifyContent: 'center',
-            backgroundColor: ready ? colors.accent : colors.surfaceAlt,
+            flexDirection: 'row',
+            alignItems: 'flex-end',
+            gap: spacing.sm,
+            paddingHorizontal: spacing.page,
+            paddingTop: spacing.sm,
           }}
         >
-          <Feather
-            name="send"
-            size={22}
-            color={ready ? colors.onAccent : colors.textMuted}
-            style={I18nManager.isRTL ? { transform: [{ scaleX: -1 }] } : undefined}
+          <TextInput
+            accessibilityLabel="Votre message"
+            placeholder="Votre message"
+            placeholderTextColor={colors.textMuted}
+            value={draft}
+            onChangeText={setDraft}
+            multiline
+            maxLength={MESSAGE_MAX}
+            style={[
+              typography.body,
+              {
+                flex: 1,
+                minHeight: minTouchTarget,
+                // Android keeps a multiline input tall after its text is cleared: back to one line.
+                height: draft === '' ? minTouchTarget : undefined,
+                maxHeight: INPUT_MAX_HEIGHT,
+                paddingHorizontal: spacing.lg,
+                paddingVertical: spacing.md,
+                borderRadius: radius.dayChip,
+                backgroundColor: colors.surface,
+                color: colors.text,
+                writingDirection: rtlDraft ? 'rtl' : 'ltr',
+                textAlign: rtlDraft ? 'right' : 'left',
+              },
+            ]}
           />
-        </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Envoyer"
+            accessibilityState={{ disabled: !ready, busy: chat.sending }}
+            disabled={!ready}
+            onPress={() => void onSend()}
+            style={{
+              width: minTouchTarget,
+              height: minTouchTarget,
+              borderRadius: radius.full,
+              alignItems: 'center',
+              justifyContent: 'center',
+              backgroundColor: ready ? colors.accent : colors.surfaceAlt,
+            }}
+          >
+            <Feather
+              name="send"
+              size={22}
+              color={ready ? colors.onAccent : colors.textMuted}
+              style={I18nManager.isRTL ? { transform: [{ scaleX: -1 }] } : undefined}
+            />
+          </Pressable>
+        </View>
       </View>
     ) : (
       <View
