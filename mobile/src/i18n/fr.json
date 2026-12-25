@@ -166,7 +166,7 @@
     "searchFailed": "La recherche est indisponible pour le moment.",
     "map": "Carte pour choisir un lieu",
     "pin": "Lieu choisi",
-    "hint": "Recherchez un lieu, touchez la carte ou déplacez le repère.",
+    "hint": "Recherchez un lieu, touchez ou appuyez longuement sur la carte, ou déplacez le repère.",
     "chosen": "Lieu choisi : {{place}}",
     "myPosition": "Ma position",
     "locating": "Recherche de votre position…",
@@ -177,7 +177,8 @@
     "radiusLabel": "Rayon",
     "radiusValue": "{{km}} km",
     "radiusMore": "Augmenter le rayon",
-    "radiusLess": "Réduire le rayon"
+    "radiusLess": "Réduire le rayon",
+    "detecting": "recherche du lieu…"
   },
   "bookingAddress": {
     "button": "Choisir sur la carte",

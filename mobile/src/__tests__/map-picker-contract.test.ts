@@ -5,7 +5,9 @@ import {
   QUERY_MAX,
   QUERY_MIN,
   parsePlaces,
+  parseDetectedPlace,
   pickedFromResult,
+  placePath,
   placeText,
   searchPath,
 } from '@/components/map-picker/picker';
@@ -54,6 +56,33 @@ describe('the answer of GET /api/geo/search', () => {
   });
 });
 
+describe('the answer of GET /api/geo/place', () => {
+  const place = {
+    name: 'Ezzahra',
+    label: 'Ezzahra, Ben Arous',
+    latitude: 36.7468,
+    longitude: 10.3046,
+    kind: 'city',
+  };
+
+  it('gives the place found under a pin', () => {
+    expect(parseDetectedPlace({ place })).toEqual(place);
+  });
+
+  it('gives null when there is no place (the sea) or the answer is not the expected one', () => {
+    expect(parseDetectedPlace({ place: null })).toBeNull();
+    expect(parseDetectedPlace({})).toBeNull();
+    expect(parseDetectedPlace(null)).toBeNull();
+    expect(parseDetectedPlace({ place: { name: 'x' } })).toBeNull();
+  });
+
+  it('asks with the point rounded to 3 decimals and the language', () => {
+    const point = { latitude: 36.74681234, longitude: 10.30459 };
+    expect(placePath(point, 'fr')).toBe('/api/geo/place?lat=36.747&lng=10.305&language=fr');
+    expect(placePath(point, 'ar')).toContain('language=ar');
+  });
+});
+
 // The keys that MapPicker, RadiusSlider and the pick-address screen ask for. A key renamed in the code
 // but not in the dictionaries (or the other way round) fails here.
 const USED_KEYS = [
@@ -67,6 +96,7 @@ const USED_KEYS = [
   'mapPicker.chosen',
   'mapPicker.clear',
   'mapPicker.credit',
+  'mapPicker.detecting',
   'mapPicker.denied',
   'mapPicker.failed',
   'mapPicker.hint',

@@ -176,6 +176,7 @@ export function MapPicker({
           initialRegion={initialRegion}
           userInterfaceStyle={isDark ? 'dark' : 'light'}
           onPress={picker.onMapPress}
+          onLongPress={picker.onMapPress}
         >
           {value ? (
             <Marker
@@ -204,7 +205,11 @@ export function MapPicker({
         accessibilityLiveRegion="polite"
         style={[typography.small, { color: colors.textMuted }]}
       >
-        {value ? t('mapPicker.chosen', { place: placeText(value) }) : t('mapPicker.hint')}
+        {value
+          ? t('mapPicker.chosen', {
+              place: picker.detecting ? t('mapPicker.detecting') : placeText(value),
+            })
+          : t('mapPicker.hint')}
       </Text>
       <FormError message={picker.locateError ? t(LOCATE_KEYS[picker.locateError]) : undefined} />
       <Button

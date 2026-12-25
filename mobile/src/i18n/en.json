@@ -166,7 +166,7 @@
     "searchFailed": "The search is not available right now.",
     "map": "Map to choose a place",
     "pin": "Chosen place",
-    "hint": "Search for a place, tap the map or move the pin.",
+    "hint": "Search for a place, tap or press and hold on the map, or move the pin.",
     "chosen": "Chosen place: {{place}}",
     "myPosition": "My location",
     "locating": "Finding your location…",
@@ -177,7 +177,8 @@
     "radiusLabel": "Radius",
     "radiusValue": "{{km}} km",
     "radiusMore": "Increase the radius",
-    "radiusLess": "Decrease the radius"
+    "radiusLess": "Decrease the radius",
+    "detecting": "finding the place…"
   },
   "bookingAddress": {
     "button": "Choose on the map",

@@ -35,6 +35,14 @@ export function searchPath(query: string, language: string): string | null {
   return `/api/geo/search?${params}`;
 }
 
+// GET /api/geo/place: the name of the area of a pin placed by hand. The point is rounded like the
+// server's cache (about 110 m), so a pin moved a little asks the same thing.
+export function placePath(point: Coordinates, language: string): string {
+  const lat = point.latitude.toFixed(3);
+  const lng = point.longitude.toFixed(3);
+  return `/api/geo/place?lat=${lat}&lng=${lng}&language=${encodeURIComponent(language)}`;
+}
+
 function isPlaceResult(value: unknown): value is PlaceResult {
   if (typeof value !== 'object' || value === null) return false;
   const item = value as Record<string, unknown>;
@@ -54,6 +62,13 @@ export function parsePlaces(data: unknown): PlaceResult[] {
   if (typeof data !== 'object' || data === null) return [];
   const results = (data as { results?: unknown }).results;
   return Array.isArray(results) ? results.filter(isPlaceResult) : [];
+}
+
+// The answer { place: {...} | null } of GET /api/geo/place; null when there is no usable place.
+export function parseDetectedPlace(data: unknown): PlaceResult | null {
+  if (typeof data !== 'object' || data === null) return null;
+  const place = (data as { place?: unknown }).place;
+  return isPlaceResult(place) ? place : null;
 }
 
 export function pickedFromResult(result: PlaceResult): PickedPlace {

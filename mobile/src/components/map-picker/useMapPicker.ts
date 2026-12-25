@@ -1,8 +1,8 @@
 import * as Location from 'expo-location';
-import { useState, type RefObject } from 'react';
+import { useEffect, useState, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import type MapView from 'react-native-maps';
-import type { MapPressEvent } from 'react-native-maps';
+import type { LongPressEvent, MapPressEvent } from 'react-native-maps';
 
 import { pickLanguage } from '@/i18n';
 import { useApiGet } from '@/lib/useApi';
@@ -11,9 +11,11 @@ import { useDebouncedValue } from '../search/useDebouncedValue';
 import { locateMe, regionFor, type Coordinates } from '../provider/location';
 import {
   isQueryReady,
+  parseDetectedPlace,
   parsePlaces,
   pickedFromPoint,
   pickedFromResult,
+  placePath,
   regionForRadius,
   searchPath,
   type PickedPlace,
@@ -54,6 +56,25 @@ export function useMapPicker({
   const failed = path !== null && !search.loading && search.error;
   const empty = path !== null && !search.loading && !search.error && results.length === 0;
 
+  // A pin placed by hand has no name: its area is asked, and once it is known the place is given
+  // back to the parent with its name (so a booking gets "Ezzahra, Ben Arous", not coordinates).
+  // Nothing happens if the pin was moved again in the meantime: the path, and so the answer, changed.
+  const handPin = value !== null && value.label === null ? value : null;
+  const detection = useApiGet<unknown>(
+    handPin ? placePath(handPin, pickLanguage(i18n.language)) : null,
+  );
+  const detecting = handPin !== null && detection.loading;
+  const handLatitude = handPin?.latitude;
+  const handLongitude = handPin?.longitude;
+  const detectedLabel =
+    handPin !== null && !detection.loading && !detection.error
+      ? (parseDetectedPlace(detection.data)?.label ?? null)
+      : null;
+  useEffect(() => {
+    if (detectedLabel === null || handLatitude === undefined || handLongitude === undefined) return;
+    onChange({ latitude: handLatitude, longitude: handLongitude, label: detectedLabel });
+  }, [detectedLabel, handLatitude, handLongitude, onChange]);
+
   const moveMap = (centre: Coordinates, zoomed: boolean) => {
     const region =
       radiusKm === undefined ? regionFor({ centre, zoomed }) : regionForRadius(centre, radiusKm);
@@ -86,7 +107,8 @@ export function useMapPicker({
     onChange(pickedFromPoint(point));
   };
 
-  const onMapPress = (event: MapPressEvent) => place(event.nativeEvent.coordinate);
+  // A tap and a long press (holding a finger) both place the pin.
+  const onMapPress = (event: MapPressEvent | LongPressEvent) => place(event.nativeEvent.coordinate);
 
   const findMyPosition = async () => {
     if (locating) return;
@@ -109,6 +131,8 @@ export function useMapPicker({
     results,
     // The three states of the list under the field.
     searching: searching || waiting,
+    // The name of the pin placed by hand is being asked.
+    detecting,
     failed,
     empty,
     open,
