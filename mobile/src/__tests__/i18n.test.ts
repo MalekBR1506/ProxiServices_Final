@@ -94,9 +94,12 @@ describe('the dictionaries', () => {
     );
 
     expect(counted).toEqual([
+      'alerts.many',
       'auth.errors.maxBytes',
       'auth.errors.maxChars',
       'auth.errors.minChars',
+      'review.commentTooLong',
+      'review.starLabel',
       'time.hoursAgo',
       'time.minutesAgo',
     ]);

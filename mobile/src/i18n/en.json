@@ -155,5 +155,30 @@
     "minutesAgo_other": "{{count}} min ago",
     "hoursAgo_one": "{{count}} h ago",
     "hoursAgo_other": "{{count}} h ago"
+  },
+  "review": {
+    "title": "Leave a review",
+    "loading": "Loading the booking",
+    "ratingLabel": "Your rating",
+    "commentLabel": "Your comment",
+    "commentPlaceholder": "How did the job go?",
+    "submit": "Post my review",
+    "success": "Thank you for your review.",
+    "ratingRequired": "Choose a rating from 1 to 5 stars.",
+    "commentRequired": "Write a comment.",
+    "commentTooLong_one": "{{count}} character at most.",
+    "commentTooLong_other": "{{count}} characters at most.",
+    "unavailableTitle": "Review unavailable",
+    "alreadyReviewed": "You have already reviewed this booking.",
+    "notCompleted": "You can review once the job is done.",
+    "notFound": "Booking not found.",
+    "starLabel_one": "{{value}} star out of 5",
+    "starLabel_other": "{{value}} stars out of 5",
+    "ratingValue": "Rated {{value}} out of 5"
+  },
+  "alerts": {
+    "many_one": "You have {{count}} new notification.",
+    "many_other": "You have {{count}} new notifications.",
+    "channel": "Bookings and reviews"
   }
 }

@@ -1,3 +1,5 @@
+import i18n from '@/i18n';
+
 import { describeNotification, isUnread, type AppNotification } from './notifications';
 
 // Which notifications are new since the last check, and what to show for them. No React and no native
@@ -25,10 +27,11 @@ export function collectNew(
   return { fresh, seen: next };
 }
 
-// What to show for the new ones (given newest first, shown oldest first).
+// What to show for the new ones (given newest first, shown oldest first). The summary is in the
+// language of the app at the moment of the call.
 export function alertsFor(fresh: readonly AppNotification[]): LocalAlert[] {
   if (fresh.length > MAX_ALERTS) {
-    return [{ title: 'ProxiService', body: `Vous avez ${fresh.length} nouvelles notifications.` }];
+    return [{ title: 'ProxiService', body: i18n.t('alerts.many', { count: fresh.length }) }];
   }
   return [...fresh]
     .reverse()

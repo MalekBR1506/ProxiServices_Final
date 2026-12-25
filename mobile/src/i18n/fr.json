@@ -155,5 +155,30 @@
     "minutesAgo_other": "il y a {{count}} min",
     "hoursAgo_one": "il y a {{count}} h",
     "hoursAgo_other": "il y a {{count}} h"
+  },
+  "review": {
+    "title": "Laisser un avis",
+    "loading": "Chargement de la réservation",
+    "ratingLabel": "Votre note",
+    "commentLabel": "Votre commentaire",
+    "commentPlaceholder": "Comment s’est passée l’intervention ?",
+    "submit": "Publier mon avis",
+    "success": "Merci pour votre avis.",
+    "ratingRequired": "Choisissez une note de 1 à 5 étoiles.",
+    "commentRequired": "Écrivez un commentaire.",
+    "commentTooLong_one": "{{count}} caractère au maximum.",
+    "commentTooLong_other": "{{count}} caractères au maximum.",
+    "unavailableTitle": "Avis indisponible",
+    "alreadyReviewed": "Vous avez déjà donné votre avis sur cette réservation.",
+    "notCompleted": "Vous pourrez donner votre avis une fois l’intervention terminée.",
+    "notFound": "Réservation introuvable.",
+    "starLabel_one": "{{value}} étoile sur 5",
+    "starLabel_other": "{{value}} étoiles sur 5",
+    "ratingValue": "Note {{value}} sur 5"
+  },
+  "alerts": {
+    "many_one": "Vous avez {{count}} nouvelle notification.",
+    "many_other": "Vous avez {{count}} nouvelles notifications.",
+    "channel": "Réservations et avis"
   }
 }
