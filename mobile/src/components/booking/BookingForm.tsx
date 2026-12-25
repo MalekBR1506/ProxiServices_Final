@@ -1,3 +1,5 @@
+import { useRouter } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 
 import type { ProviderStrings } from '@/components/provider/strings';
@@ -30,6 +32,8 @@ export function BookingForm({
   askedDescription,
   askedCategorySlug,
   askedSlot,
+  pickedAddress,
+  pickedAt,
   locale,
   strings,
   providerStrings,
@@ -39,17 +43,23 @@ export function BookingForm({
   askedDescription: string;
   askedCategorySlug: string;
   askedSlot: string;
+  // The address chosen on the map, and when (the route params): see useBookingForm.
+  pickedAddress: string;
+  pickedAt: string;
   locale: AppLocale;
   strings: BookingStrings;
   providerStrings: ProviderStrings;
 }>) {
   const { colors, typography, spacing, auth } = useTheme();
+  const router = useRouter();
+  const { t } = useTranslation();
   const form = useBookingForm(
     provider.id,
     {
       serviceId: initialServiceId(askedServiceId, provider.services),
       description: initialDescription(askedDescription),
       slot: initialSlot(askedSlot, new Date()),
+      picked: { address: pickedAddress, at: pickedAt },
     },
     strings,
   );
@@ -156,6 +166,14 @@ export function BookingForm({
         value={form.address}
         onChangeText={form.setAddress}
         error={errorText(strings, 'address', form.errors.address, form.serverErrors.address)}
+      />
+      <Button
+        label={t('bookingAddress.button')}
+        variant="secondary"
+        icon="map"
+        onPress={() =>
+          router.push({ pathname: '/pick-address', params: { providerId: provider.id } })
+        }
       />
       <TextArea
         label={strings.description}

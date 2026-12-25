@@ -1403,6 +1403,104 @@ count can be up to an hour old. No request body. Success: `200`.
 }
 ```
 
+## Places
+
+| Method | Path              | Who can call it               |
+| ------ | ----------------- | ----------------------------- |
+| `GET`  | `/api/geo/search` | Any logged-in user (any role) |
+| `GET`  | `/api/geo/place`  | Any logged-in user (any role) |
+
+### Search places
+
+`GET /api/geo/search?q=la%20marsa&language=fr` (send `Authorization: Bearer <token>`)
+
+The search of the map picker (the address of a booking, the zone of a provider): it finds places **in
+Tunisia** by their name. The server asks [Photon](https://photon.komoot.io) (OpenStreetMap data, no key)
+for the text, limited to a rectangle around Tunisia, and keeps only the places whose country is Tunisia.
+The search service is written behind one file (`server/lib/geo/places.ts`), so it can be replaced (Google
+Places...) without changing this route. Only the typed text is sent to it: nothing about the user.
+
+| Query      | Required | Rule                                                                              |
+| ---------- | -------- | --------------------------------------------------------------------------------- |
+| `q`        | yes      | 2 to 100 characters, after trimming. French, English or Arabic words              |
+| `language` | no       | `fr` (default), `en` or `ar`: the language of the names in the answer (see below) |
+
+Success: `200` with the best places first, at most 8 (an empty `results` list when nothing matches).
+`Cache-Control: private, max-age=300`.
+
+```json
+{
+  "results": [
+    {
+      "name": "La Marsa",
+      "label": "La Marsa, Tunis",
+      "latitude": 36.8790882,
+      "longitude": 10.327678,
+      "kind": "district"
+    }
+  ]
+}
+```
+
+| Field                   | Type   | Notes                                                                         |
+| ----------------------- | ------ | ----------------------------------------------------------------------------- |
+| `name`                  | string | The short title of the place                                                  |
+| `label`                 | string | The full line under it: the place, its street, district, town and governorate |
+| `latitude`, `longitude` | number | The position, in degrees                                                      |
+| `kind`                  | string | What it is (`house`, `street`, `locality`, `district`, `city`...), or `other` |
+
+The names are translated for French and English. For Arabic the service has no translation,
+so the names come in their local spelling (often Arabic in Tunisia). An Arabic text can be searched
+in any language.
+
+The same words are kept for 10 minutes on the server, so a second search does not call the service
+again. A user can search 30 times a minute.
+
+| Error                          | When                                                                                                  |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------- |
+| 400 `VALIDATION_ERROR`         | `q` is missing, shorter than 2 or longer than 100 characters, or `language` is not `fr`, `en` or `ar` |
+| 401 `UNAUTHENTICATED`          | No login                                                                                              |
+| 429 `RATE_LIMITED`             | More than 30 searches in a minute: wait the `Retry-After` seconds                                     |
+| 502 `PLACE_SEARCH_UNAVAILABLE` | The search service does not answer (nothing about it is shown)                                        |
+
+Show "© OpenStreetMap contributors" under the results (the licence of the data).
+
+### Detect a place
+
+`GET /api/geo/place?lat=36.7468&lng=10.3046&language=fr` (send `Authorization: Bearer <token>`)
+
+The name under a pin that the user placed by hand on the map picker. It asks the same service as the
+search (reverse lookup) for the **area** of the point: a locality, a district or a town, not the nearest
+street. Only the point is sent to it.
+
+| Query      | Required | Rule                                                  |
+| ---------- | -------- | ----------------------------------------------------- |
+| `lat`      | yes      | A number from -90 to 90                               |
+| `lng`      | yes      | A number from -180 to 180                             |
+| `language` | no       | `fr` (default), `en` or `ar`, as for the search above |
+
+Success: `200` with `place`, or `null` when the point is not in Tunisia or has no named area (the sea,
+the desert). `Cache-Control: private, max-age=300`. `place` has the fields of a search result; its
+`label` is the area and its governorate, and its `latitude` and `longitude` are the middle of the area,
+not the point that was asked (the app keeps the pin where the user put it).
+
+```json
+{
+  "place": {
+    "name": "Ezzahra",
+    "label": "Ezzahra, Ben Arous",
+    "latitude": 36.7468,
+    "longitude": 10.3046,
+    "kind": "city"
+  }
+}
+```
+
+The answers are kept for 10 minutes for points rounded to about 110 m, and a user can ask 30 times a
+minute. The errors are the ones of the search: `400 VALIDATION_ERROR` (`lat`, `lng` or `language`),
+`401 UNAUTHENTICATED`, `429 RATE_LIMITED` (with `Retry-After`) and `502 PLACE_SEARCH_UNAVAILABLE`.
+When it fails, the app keeps showing the coordinates of the pin.
+
 ## Favourites
 
 | Method   | Path                           | Who can call it |

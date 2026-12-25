@@ -41,8 +41,13 @@ const PLURAL_FORM = /_(zero|one|two|few|many|other)$/;
 const baseKey = (key: string) => key.replace(PLURAL_FORM, '');
 const baseKeysOf = (dictionary: unknown) => [...new Set(keysOf(dictionary).map(baseKey))].sort();
 
-// Texts that are the same in every language (an example e-mail, a phone number): no Arabic letters.
-const SAME_IN_EVERY_LANGUAGE = ['auth.emailPlaceholder', 'auth.phonePlaceholder'];
+// Texts that are the same in every language (an example e-mail, a phone number, the OpenStreetMap
+// credit, which must be kept as it is): no Arabic letters.
+const SAME_IN_EVERY_LANGUAGE = [
+  'auth.emailPlaceholder',
+  'auth.phonePlaceholder',
+  'mapPicker.credit',
+];
 
 const ARABIC_FORMS = ['zero', 'one', 'two', 'few', 'many', 'other'];
 

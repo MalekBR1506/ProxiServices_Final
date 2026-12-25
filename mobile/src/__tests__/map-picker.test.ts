@@ -1,0 +1,139 @@
+import {
+  QUERY_MAX,
+  RADIUS_DEFAULT_KM,
+  RADIUS_MAX_KM,
+  RADIUS_MIN_KM,
+  clampRadius,
+  fractionFromRadius,
+  isQueryReady,
+  parsePlaces,
+  pickedFromPoint,
+  pickedFromResult,
+  placeText,
+  radiusFromFraction,
+  radiusMeters,
+  regionForRadius,
+  searchPath,
+  withAlpha,
+} from '@/components/map-picker/picker';
+
+const marsa = {
+  name: 'La Marsa',
+  label: 'La Marsa, Tunis',
+  latitude: 36.8782,
+  longitude: 10.3247,
+  kind: 'city',
+};
+
+describe('the search request', () => {
+  it('needs 2 to 100 characters once trimmed', () => {
+    expect(isQueryReady('a')).toBe(false);
+    expect(isQueryReady('  a ')).toBe(false);
+    expect(isQueryReady('La')).toBe(true);
+    expect(isQueryReady('x'.repeat(QUERY_MAX))).toBe(true);
+    expect(isQueryReady('x'.repeat(QUERY_MAX + 1))).toBe(false);
+  });
+
+  it('builds the path of GET /api/geo/search with the language', () => {
+    expect(searchPath(' La Marsa ', 'fr')).toBe('/api/geo/search?q=La%20Marsa&language=fr');
+    expect(searchPath('المرسى', 'ar')).toBe(
+      `/api/geo/search?q=${encodeURIComponent('المرسى')}&language=ar`,
+    );
+  });
+
+  it('has no path while the text is too short', () => {
+    expect(searchPath('a', 'fr')).toBeNull();
+    expect(searchPath('', 'en')).toBeNull();
+  });
+});
+
+describe('parsePlaces', () => {
+  it('reads the results of the answer', () => {
+    expect(parsePlaces({ results: [marsa] })).toEqual([marsa]);
+  });
+
+  it('drops anything that is not a place', () => {
+    const bad = { name: 'x', label: 'x', latitude: 'a', longitude: 1, kind: 'city' };
+    const infinite = { ...marsa, latitude: Infinity };
+    expect(parsePlaces({ results: [bad, null, 3, infinite, marsa] })).toEqual([marsa]);
+  });
+
+  it('gives an empty list for any other answer', () => {
+    expect(parsePlaces(null)).toEqual([]);
+    expect(parsePlaces('x')).toEqual([]);
+    expect(parsePlaces({})).toEqual([]);
+    expect(parsePlaces({ results: 'x' })).toEqual([]);
+  });
+});
+
+describe('the chosen place', () => {
+  it('keeps the label of a suggestion and rounds the coordinates', () => {
+    const place = pickedFromResult({ ...marsa, latitude: 36.87820049, longitude: 10.32469951 });
+    expect(place).toEqual({ latitude: 36.8782, longitude: 10.3247, label: 'La Marsa, Tunis' });
+    expect(placeText(place)).toBe('La Marsa, Tunis');
+  });
+
+  it('has no label for a pin placed by hand, so the text is the coordinates', () => {
+    const place = pickedFromPoint({ latitude: 36.8, longitude: 10.18 });
+    expect(place.label).toBeNull();
+    expect(placeText(place)).toBe('36.80000, 10.18000');
+  });
+});
+
+describe('the radius', () => {
+  it('stays between 1 and 50 km, in whole km', () => {
+    expect(clampRadius(0)).toBe(RADIUS_MIN_KM);
+    expect(clampRadius(-5)).toBe(RADIUS_MIN_KM);
+    expect(clampRadius(51)).toBe(RADIUS_MAX_KM);
+    expect(clampRadius(12.6)).toBe(13);
+    expect(clampRadius(Number.NaN)).toBe(RADIUS_DEFAULT_KM);
+  });
+
+  it('turns a position on the track into a radius', () => {
+    expect(radiusFromFraction(0, false)).toBe(1);
+    expect(radiusFromFraction(1, false)).toBe(50);
+    expect(radiusFromFraction(0.5, false)).toBe(26);
+    expect(radiusFromFraction(-1, false)).toBe(1);
+    expect(radiusFromFraction(2, false)).toBe(50);
+    expect(radiusFromFraction(Number.NaN, false)).toBe(1);
+  });
+
+  it('mirrors the track in Arabic: the smallest radius is at the right edge', () => {
+    expect(radiusFromFraction(1, true)).toBe(1);
+    expect(radiusFromFraction(0, true)).toBe(50);
+  });
+
+  it('puts the thumb back where the radius is', () => {
+    expect(fractionFromRadius(1)).toBe(0);
+    expect(fractionFromRadius(50)).toBe(1);
+    for (const km of [1, 7, 26, 50]) {
+      expect(radiusFromFraction(fractionFromRadius(km), false)).toBe(km);
+    }
+  });
+
+  it('gives the circle in metres', () => {
+    expect(radiusMeters(10)).toBe(10_000);
+    expect(radiusMeters(99)).toBe(50_000);
+  });
+
+  it('zooms the map to show the whole circle', () => {
+    const near = regionForRadius({ latitude: 36.8, longitude: 10.18 }, 1);
+    const far = regionForRadius({ latitude: 36.8, longitude: 10.18 }, 50);
+    expect(near.latitude).toBe(36.8);
+    expect(far.latitudeDelta).toBeGreaterThan(near.latitudeDelta);
+    // 50 km each side is a bit less than one degree of latitude each side.
+    expect(far.latitudeDelta).toBeGreaterThan((50 * 2) / 111);
+  });
+});
+
+describe('withAlpha', () => {
+  it('adds the opacity to a #RRGGBB colour', () => {
+    expect(withAlpha('#5F6B3A', 1)).toBe('#5F6B3Aff');
+    expect(withAlpha('#5F6B3A', 0)).toBe('#5F6B3A00');
+    expect(withAlpha('#5F6B3A', 0.18)).toBe('#5F6B3A2e');
+  });
+
+  it('leaves any other colour as it is', () => {
+    expect(withAlpha('rgba(0,0,0,1)', 0.5)).toBe('rgba(0,0,0,1)');
+  });
+});

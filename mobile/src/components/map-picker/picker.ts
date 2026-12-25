@@ -1,0 +1,127 @@
+import { formatCoordinates, roundCoordinates, type Coordinates } from '../provider/location';
+
+// The logic of the MapPicker without React, so it is tested in __tests__/map-picker.test.ts:
+// the search request, the answer of GET /api/geo/search, the radius and the circle on the map.
+
+export const RADIUS_MIN_KM = 1;
+export const RADIUS_MAX_KM = 50;
+export const RADIUS_DEFAULT_KM = 10;
+
+// The same limits as the server (lib/validation/geo.ts): q has 2 to 100 characters.
+export const QUERY_MIN = 2;
+export const QUERY_MAX = 100;
+
+// One suggestion of GET /api/geo/search (docs/api-contract.md "Places").
+export type PlaceResult = Readonly<{
+  name: string;
+  label: string;
+  latitude: number;
+  longitude: number;
+  kind: string;
+}>;
+
+// The place the user picked: its coordinates and, when it comes from a suggestion, its name
+// ("La Marsa, Tunis"). A pin placed by hand has no label.
+export type PickedPlace = Coordinates & Readonly<{ label: string | null }>;
+
+export function isQueryReady(query: string): boolean {
+  const length = query.trim().length;
+  return length >= QUERY_MIN && length <= QUERY_MAX;
+}
+
+export function searchPath(query: string, language: string): string | null {
+  if (!isQueryReady(query)) return null;
+  const params = `q=${encodeURIComponent(query.trim())}&language=${encodeURIComponent(language)}`;
+  return `/api/geo/search?${params}`;
+}
+
+// GET /api/geo/place: the name of the area of a pin placed by hand. The point is rounded like the
+// server's cache (about 110 m), so a pin moved a little asks the same thing.
+export function placePath(point: Coordinates, language: string): string {
+  const lat = point.latitude.toFixed(3);
+  const lng = point.longitude.toFixed(3);
+  return `/api/geo/place?lat=${lat}&lng=${lng}&language=${encodeURIComponent(language)}`;
+}
+
+function isPlaceResult(value: unknown): value is PlaceResult {
+  if (typeof value !== 'object' || value === null) return false;
+  const item = value as Record<string, unknown>;
+  return (
+    typeof item.name === 'string' &&
+    typeof item.label === 'string' &&
+    typeof item.kind === 'string' &&
+    typeof item.latitude === 'number' &&
+    typeof item.longitude === 'number' &&
+    Number.isFinite(item.latitude) &&
+    Number.isFinite(item.longitude)
+  );
+}
+
+// The suggestions of the answer { results: [...] }; anything that is not a place is dropped.
+export function parsePlaces(data: unknown): PlaceResult[] {
+  if (typeof data !== 'object' || data === null) return [];
+  const results = (data as { results?: unknown }).results;
+  return Array.isArray(results) ? results.filter(isPlaceResult) : [];
+}
+
+// The answer { place: {...} | null } of GET /api/geo/place; null when there is no usable place.
+export function parseDetectedPlace(data: unknown): PlaceResult | null {
+  if (typeof data !== 'object' || data === null) return null;
+  const place = (data as { place?: unknown }).place;
+  return isPlaceResult(place) ? place : null;
+}
+
+export function pickedFromResult(result: PlaceResult): PickedPlace {
+  return { ...roundCoordinates(result), label: result.label };
+}
+
+export function pickedFromPoint(point: Coordinates): PickedPlace {
+  return { ...roundCoordinates(point), label: null };
+}
+
+// "La Marsa, Tunis", or the coordinates of a pin placed by hand.
+export function placeText(place: PickedPlace): string {
+  return place.label ?? formatCoordinates(place);
+}
+
+export function clampRadius(value: number): number {
+  if (!Number.isFinite(value)) return RADIUS_DEFAULT_KM;
+  return Math.min(RADIUS_MAX_KM, Math.max(RADIUS_MIN_KM, Math.round(value)));
+}
+
+// The slider position (0 at the start edge, 1 at the end edge) <-> a radius in km. `rtl` flips the
+// side, because the start edge is on the right in Arabic.
+export function radiusFromFraction(fraction: number, rtl: boolean): number {
+  const clamped = Math.min(1, Math.max(0, Number.isFinite(fraction) ? fraction : 0));
+  const along = rtl ? 1 - clamped : clamped;
+  return clampRadius(RADIUS_MIN_KM + along * (RADIUS_MAX_KM - RADIUS_MIN_KM));
+}
+
+// The position of the thumb along the track, from 0 (start edge) to 1 (end edge).
+export function fractionFromRadius(radius: number): number {
+  return (clampRadius(radius) - RADIUS_MIN_KM) / (RADIUS_MAX_KM - RADIUS_MIN_KM);
+}
+
+export function radiusMeters(radiusKm: number): number {
+  return clampRadius(radiusKm) * 1000;
+}
+
+// A map region that shows the whole circle of the radius around the centre (1 degree of latitude
+// is about 111 km; the circle takes about 70 % of the map).
+export function regionForRadius(centre: Coordinates, radiusKm: number) {
+  const delta = (clampRadius(radiusKm) * 2 * 1.4) / 111;
+  return {
+    latitude: centre.latitude,
+    longitude: centre.longitude,
+    latitudeDelta: delta,
+    longitudeDelta: delta,
+  };
+}
+
+// "#RRGGBB" and an opacity from 0 to 1 -> "#RRGGBBAA", for the fill of the circle.
+export function withAlpha(hex: string, opacity: number): string {
+  const alpha = Math.round(Math.min(1, Math.max(0, opacity)) * 255)
+    .toString(16)
+    .padStart(2, '0');
+  return /^#[0-9a-fA-F]{6}$/.test(hex) ? `${hex}${alpha}` : hex;
+}

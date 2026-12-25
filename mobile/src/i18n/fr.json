@@ -155,5 +155,37 @@
     "minutesAgo_other": "il y a {{count}} min",
     "hoursAgo_one": "il y a {{count}} h",
     "hoursAgo_other": "il y a {{count}} h"
+  },
+  "mapPicker": {
+    "searchLabel": "Rechercher un lieu",
+    "searchPlaceholder": "Rechercher une adresse ou un lieu",
+    "clear": "Effacer la recherche",
+    "suggestions": "Lieux proposés",
+    "searching": "Recherche en cours",
+    "noResults": "Aucun lieu trouvé. Essayez un autre nom, ou touchez la carte.",
+    "searchFailed": "La recherche est indisponible pour le moment.",
+    "map": "Carte pour choisir un lieu",
+    "pin": "Lieu choisi",
+    "hint": "Recherchez un lieu, touchez ou appuyez longuement sur la carte, ou déplacez le repère.",
+    "chosen": "Lieu choisi : {{place}}",
+    "myPosition": "Ma position",
+    "locating": "Recherche de votre position…",
+    "denied": "Vous avez refusé l'accès à la position. Recherchez un lieu ou touchez la carte.",
+    "blocked": "L'accès à la position est bloqué. Autorisez-le dans les réglages du téléphone, ou touchez la carte.",
+    "failed": "Votre position n'a pas pu être trouvée. Réessayez, ou touchez la carte.",
+    "credit": "© OpenStreetMap contributors",
+    "radiusLabel": "Rayon",
+    "radiusValue": "{{km}} km",
+    "radiusMore": "Augmenter le rayon",
+    "radiusLess": "Réduire le rayon",
+    "detecting": "recherche du lieu…"
+  },
+  "bookingAddress": {
+    "button": "Choisir sur la carte",
+    "title": "Adresse sur la carte",
+    "lead": "Cherchez votre adresse ou placez le repère sur la carte.",
+    "confirm": "Utiliser cette adresse",
+    "handPosition": "Position sur la carte : {{coordinates}}",
+    "back": "Retour"
   }
 }
