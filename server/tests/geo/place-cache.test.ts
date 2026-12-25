@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { createTtlCache, searchKey } from '@/lib/geo/place-cache';
+import { createTtlCache, pointKey, searchKey } from '@/lib/geo/place-cache';
 import { rateLimit, resetRateLimits } from '@/lib/geo/rate-limit';
 
 describe('the place cache', () => {
@@ -82,5 +82,26 @@ describe('the place search limit', () => {
       ok: false,
       retryAfterSeconds: 1,
     });
+  });
+});
+
+describe('the key of a point', () => {
+  it('is the same for a pin moved a few metres, and differs by language', () => {
+    expect(pointKey(36.7468, 10.3046, 'fr')).toBe(pointKey(36.74684, 10.30462, 'fr'));
+    expect(pointKey(36.7468, 10.3046, 'fr')).not.toBe(pointKey(36.7468, 10.3046, 'en'));
+  });
+
+  it('differs for a point about a kilometre away', () => {
+    expect(pointKey(36.7468, 10.3046, 'fr')).not.toBe(pointKey(36.7568, 10.3046, 'fr'));
+  });
+
+  it('keeps a "nothing here" answer (null) until it expires', () => {
+    let now = 0;
+    const cache = createTtlCache<string | null>({ ttlMs: 100, maxEntries: 5, now: () => now });
+    cache.set('sea', null);
+    expect(cache.get('sea')).toBeNull();
+    expect(cache.get('other')).toBeUndefined();
+    now = 101;
+    expect(cache.get('sea')).toBeUndefined();
   });
 });

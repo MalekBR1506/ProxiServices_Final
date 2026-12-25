@@ -102,32 +102,44 @@ function withoutDuplicates(places: readonly PlaceResult[]): PlaceResult[] {
   });
 }
 
+// Where Photon answers: `/api` for the search, `/reverse` for the place of a point.
+function endpoint(path: 'search' | 'reverse'): URL {
+  const base = process.env.PHOTON_URL || DEFAULT_URL;
+  if (path === 'search') return new URL(base);
+  // Photon serves the search at `/api` and the reverse lookup at `/reverse`, next to it.
+  return new URL(`${base.replace(/\/api\/*$/, '').replace(/\/+$/, '')}/reverse`);
+}
+
+// The answer of Photon, or a PlaceSearchError. Only the name of the app is sent, nothing about the
+// person who types.
+async function ask(url: URL): Promise<unknown> {
+  try {
+    const response = await fetch(url, {
+      headers: { Accept: 'application/json', 'User-Agent': 'ProxiService/1.0' },
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+    if (!response.ok) throw new PlaceSearchError(`The place service answered ${response.status}`);
+    return await response.json();
+  } catch (error) {
+    if (error instanceof PlaceSearchError) throw error;
+    throw new PlaceSearchError('The place service could not be reached', { cause: error });
+  }
+}
+
 // The places that match `query` in Tunisia, best first, at most MAX_RESULTS. Throws PlaceSearchError
 // when the service can not answer: the caller decides what to tell the user.
 export async function searchPlaces(
   query: string,
   language: PlaceLanguage = 'fr',
 ): Promise<PlaceResult[]> {
-  const url = new URL(process.env.PHOTON_URL || DEFAULT_URL);
+  const url = endpoint('search');
   url.searchParams.set('q', query);
   url.searchParams.set('limit', String(ASK_FOR));
   url.searchParams.set('bbox', TUNISIA_BBOX);
   const lang = PHOTON_LANGUAGES[language];
   if (lang !== null) url.searchParams.set('lang', lang);
 
-  let body: unknown;
-  try {
-    const response = await fetch(url, {
-      // Only the name of the app: nothing about the person who types.
-      headers: { Accept: 'application/json', 'User-Agent': 'ProxiService/1.0' },
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-    });
-    if (!response.ok) throw new PlaceSearchError(`The place service answered ${response.status}`);
-    body = await response.json();
-  } catch (error) {
-    if (error instanceof PlaceSearchError) throw error;
-    throw new PlaceSearchError('The place service could not be reached', { cause: error });
-  }
+  const body = await ask(url);
 
   const features = (body as { features?: unknown } | null)?.features;
   if (!Array.isArray(features))
@@ -135,4 +147,37 @@ export async function searchPlaces(
 
   const places = features.map(toPlace).filter((place): place is PlaceResult => place !== null);
   return withoutDuplicates(places).slice(0, MAX_RESULTS);
+}
+
+// What the map picker shows under a pin placed by hand: the area of the point, "Ezzahra, Ben Arous".
+// Only areas are asked for (a locality, a district or a town), not the nearest street or house.
+// Null when the point is not in Tunisia or has no named area (the sea, the desert). Throws
+// PlaceSearchError when the service can not answer.
+export async function placeAt(
+  latitude: number,
+  longitude: number,
+  language: PlaceLanguage = 'fr',
+): Promise<PlaceResult | null> {
+  const url = endpoint('reverse');
+  url.searchParams.set('lat', String(latitude));
+  url.searchParams.set('lon', String(longitude));
+  url.searchParams.set('limit', '5');
+  for (const layer of ['locality', 'district', 'city']) url.searchParams.append('layer', layer);
+  const lang = PHOTON_LANGUAGES[language];
+  if (lang !== null) url.searchParams.set('lang', lang);
+
+  const body = await ask(url);
+  const features = (body as { features?: unknown } | null)?.features;
+  if (!Array.isArray(features))
+    throw new PlaceSearchError('Unexpected answer of the place service');
+
+  for (const feature of features) {
+    const place = toPlace(feature);
+    if (place === null) continue;
+    // The label of a search lists the street and the town too; here the area and its governorate
+    // are enough.
+    const properties = (feature as { properties: Properties }).properties;
+    return { ...place, label: labelOf(place.name, { state: properties.state }) };
+  }
+  return null;
 }

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { MAX_RESULTS, PlaceSearchError, searchPlaces } from '@/lib/geo/places';
+import { MAX_RESULTS, PlaceSearchError, placeAt, searchPlaces } from '@/lib/geo/places';
 
 // No network: `fetch` is replaced. The answers have the shape of Photon (GeoJSON features).
 const fetchMock = vi.fn();
@@ -203,5 +203,74 @@ describe('searchPlaces', () => {
 
     const init = fetchMock.mock.calls[0][1] as { signal: AbortSignal };
     expect(init.signal).toBeInstanceOf(AbortSignal);
+  });
+});
+
+describe('placeAt', () => {
+  it('asks the reverse service for the areas around the point, in the language', async () => {
+    answer([feature({ name: 'Ezzahra', state: 'Gouvernorat Ben Arous', type: 'city' })]);
+
+    await placeAt(36.7468, 10.3046, 'en');
+
+    const url = askedUrl();
+    expect(url.origin + url.pathname).toBe('https://photon.komoot.io/reverse');
+    expect(url.searchParams.get('lat')).toBe('36.7468');
+    expect(url.searchParams.get('lon')).toBe('10.3046');
+    expect(url.searchParams.get('lang')).toBe('en');
+    expect(url.searchParams.getAll('layer')).toEqual(['locality', 'district', 'city']);
+  });
+
+  it('sends no `lang` for Arabic, and only the name of the app', async () => {
+    answer([feature()]);
+
+    await placeAt(36.8, 10.18, 'ar');
+
+    expect(askedUrl().searchParams.has('lang')).toBe(false);
+    expect(fetchMock.mock.calls[0][1].headers).toEqual({
+      Accept: 'application/json',
+      'User-Agent': 'ProxiService/1.0',
+    });
+  });
+
+  it('can use another server with PHOTON_URL, with or without the last slash', async () => {
+    vi.stubEnv('PHOTON_URL', 'https://photon.example.tn/api');
+    answer([feature()]);
+
+    await placeAt(36.8, 10.18);
+
+    expect(askedUrl().href.startsWith('https://photon.example.tn/reverse?')).toBe(true);
+  });
+
+  it('gives the area and its governorate', async () => {
+    answer([
+      feature(
+        { name: 'Ezzahra', city: 'الزهراء', state: 'Gouvernorat Ben Arous', type: 'city' },
+        [10.3046, 36.7468],
+      ),
+    ]);
+
+    expect(await placeAt(36.7468, 10.3046)).toEqual({
+      name: 'Ezzahra',
+      label: 'Ezzahra, Ben Arous',
+      latitude: 36.7468,
+      longitude: 10.3046,
+      kind: 'city',
+    });
+  });
+
+  it('gives null when nothing is found, or only places outside Tunisia', async () => {
+    answer([]);
+    expect(await placeAt(37.2, 11)).toBeNull();
+    answer([feature({ countrycode: 'DZ' })]);
+    expect(await placeAt(36.7, 3)).toBeNull();
+  });
+
+  it('throws PlaceSearchError when the service fails or answers something else', async () => {
+    answer([], 503);
+    await expect(placeAt(36.8, 10.18)).rejects.toBeInstanceOf(PlaceSearchError);
+    fetchMock.mockRejectedValue(new Error('offline'));
+    await expect(placeAt(36.8, 10.18)).rejects.toBeInstanceOf(PlaceSearchError);
+    fetchMock.mockResolvedValue({ ok: true, status: 200, json: async () => ({}) });
+    await expect(placeAt(36.8, 10.18)).rejects.toBeInstanceOf(PlaceSearchError);
   });
 });

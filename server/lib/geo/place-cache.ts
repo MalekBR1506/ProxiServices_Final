@@ -44,3 +44,9 @@ export function createTtlCache<T>(options: {
 export function searchKey(query: string, language: string): string {
   return `${language}|${query.trim().toLowerCase().replace(/\s+/g, ' ')}`;
 }
+
+// A point and a language. The point is rounded to 3 decimals (about 110 m): a pin moved a little asks
+// the same question.
+export function pointKey(latitude: number, longitude: number, language: string): string {
+  return `point|${language}|${latitude.toFixed(3)}|${longitude.toFixed(3)}`;
+}

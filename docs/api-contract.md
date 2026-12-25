@@ -1408,6 +1408,7 @@ count can be up to an hour old. No request body. Success: `200`.
 | Method | Path              | Who can call it               |
 | ------ | ----------------- | ----------------------------- |
 | `GET`  | `/api/geo/search` | Any logged-in user (any role) |
+| `GET`  | `/api/geo/place`  | Any logged-in user (any role) |
 
 ### Search places
 
@@ -1463,6 +1464,42 @@ again. A user can search 30 times a minute.
 | 502 `PLACE_SEARCH_UNAVAILABLE` | The search service does not answer (nothing about it is shown)                                        |
 
 Show "© OpenStreetMap contributors" under the results (the licence of the data).
+
+### Detect a place
+
+`GET /api/geo/place?lat=36.7468&lng=10.3046&language=fr` (send `Authorization: Bearer <token>`)
+
+The name under a pin that the user placed by hand on the map picker. It asks the same service as the
+search (reverse lookup) for the **area** of the point: a locality, a district or a town, not the nearest
+street. Only the point is sent to it.
+
+| Query      | Required | Rule                                                  |
+| ---------- | -------- | ----------------------------------------------------- |
+| `lat`      | yes      | A number from -90 to 90                               |
+| `lng`      | yes      | A number from -180 to 180                             |
+| `language` | no       | `fr` (default), `en` or `ar`, as for the search above |
+
+Success: `200` with `place`, or `null` when the point is not in Tunisia or has no named area (the sea,
+the desert). `Cache-Control: private, max-age=300`. `place` has the fields of a search result; its
+`label` is the area and its governorate, and its `latitude` and `longitude` are the middle of the area,
+not the point that was asked (the app keeps the pin where the user put it).
+
+```json
+{
+  "place": {
+    "name": "Ezzahra",
+    "label": "Ezzahra, Ben Arous",
+    "latitude": 36.7468,
+    "longitude": 10.3046,
+    "kind": "city"
+  }
+}
+```
+
+The answers are kept for 10 minutes for points rounded to about 110 m, and a user can ask 30 times a
+minute. The errors are the ones of the search: `400 VALIDATION_ERROR` (`lat`, `lng` or `language`),
+`401 UNAUTHENTICATED`, `429 RATE_LIMITED` (with `Retry-After`) and `502 PLACE_SEARCH_UNAVAILABLE`.
+When it fails, the app keeps showing the coordinates of the pin.
 
 ## Favourites
 
