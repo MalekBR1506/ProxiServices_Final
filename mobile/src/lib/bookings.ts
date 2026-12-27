@@ -22,6 +22,8 @@ export type ClientBooking = {
   status: BookingStatus;
   // ISO date. The time of the visit.
   scheduledAt: string;
+  // Null while the provider has not accepted (canReport reads it).
+  acceptedAt?: string | null;
   address: string;
   description: string;
   provider: { id: string; name: string };
