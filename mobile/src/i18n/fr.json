@@ -155,5 +155,8 @@
     "minutesAgo_other": "il y a {{count}} min",
     "hoursAgo_one": "il y a {{count}} h",
     "hoursAgo_other": "il y a {{count}} h"
+  },
+  "bookingNotes": {
+    "expired": "Le prestataire n'a pas répondu à temps."
   }
 }
