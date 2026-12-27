@@ -128,23 +128,25 @@ export default function ForgotPasswordScreen() {
           disabled={!form.canSubmit}
           style={{ marginTop: spacing.sm }}
         />
-        {form.notice ? (
-          <Text
-            accessibilityRole="alert"
-            accessibilityLiveRegion="polite"
-            style={[typography.body, { color: colors.text }]}
-          >
-            {form.notice}
-          </Text>
-        ) : null}
         {form.step === 'code' ? (
-          <Button
-            label={resendLabel}
-            variant="ghost"
-            loading={form.resending}
-            disabled={form.secondsLeft > 0 || form.busy}
-            onPress={form.resend}
-          />
+          <>
+            <Button
+              label={resendLabel}
+              variant="ghost"
+              loading={form.resending}
+              disabled={form.secondsLeft > 0 || form.busy}
+              onPress={form.resend}
+            />
+            {form.notice ? (
+              <Text
+                accessibilityRole="alert"
+                accessibilityLiveRegion="polite"
+                style={[typography.body, { color: colors.text }]}
+              >
+                {form.notice}
+              </Text>
+            ) : null}
+          </>
         ) : null}
         {form.step === 'code' ? (
           <Button
