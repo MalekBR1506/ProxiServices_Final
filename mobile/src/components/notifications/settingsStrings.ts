@@ -2,6 +2,9 @@ import { getAppLocale, type AppLocale } from '@/lib/locale';
 
 import type { SettingKey } from './settings';
 
+// The name of the app in the texts, in one place.
+export const APP_NAME = 'ProxiService';
+
 export type SettingsStrings = {
   // The row of Profil, and the title of the screen.
   title: string;
@@ -9,6 +12,8 @@ export type SettingsStrings = {
   intro: string;
   items: Record<SettingKey, { title: string; description: string }>;
   alwaysSent: string;
+  // Shown instead of the switch of a setting that does nothing yet.
+  comingSoon: string;
   loading: string;
   errorTitle: string;
   errorMessage: string;
@@ -34,11 +39,12 @@ export const settingsStringsByLocale: Record<AppLocale, SettingsStrings> = {
       },
       tips: {
         title: 'Conseils et nouveautés',
-        description: 'Astuces et nouvelles de ProxiService.',
+        description: `Astuces et nouvelles de ${APP_NAME}.`,
       },
     },
     alwaysSent:
       'Les avertissements, les suspensions et le suivi des signalements sont toujours envoyés.',
+    comingSoon: 'Bientôt',
     loading: 'Chargement des réglages',
     errorTitle: 'Chargement impossible',
     errorMessage: 'Vos réglages n’ont pas pu être chargés.',
@@ -57,9 +63,10 @@ export const settingsStringsByLocale: Record<AppLocale, SettingsStrings> = {
           'Work started and completed. Requests, acceptances, refusals and cancellations are always sent.',
       },
       reminders: { title: 'Reminders before a job', description: 'Before a planned visit.' },
-      tips: { title: 'Tips and news', description: 'Advice and news from ProxiService.' },
+      tips: { title: 'Tips and news', description: `Advice and news from ${APP_NAME}.` },
     },
     alwaysSent: 'Warnings, suspensions and report updates are always sent.',
+    comingSoon: 'Soon',
     loading: 'Loading your settings',
     errorTitle: 'Could not load',
     errorMessage: 'Your settings could not be loaded.',
@@ -77,9 +84,10 @@ export const settingsStringsByLocale: Record<AppLocale, SettingsStrings> = {
         description: 'بدء العمل وانتهاؤه. تُرسل دائمًا الطلبات والقبول والرفض والإلغاء.',
       },
       reminders: { title: 'تذكيرات قبل العمل', description: 'قبل موعد التدخل.' },
-      tips: { title: 'نصائح ومستجدات', description: 'نصائح وأخبار من ProxiService.' },
+      tips: { title: 'نصائح ومستجدات', description: `نصائح وأخبار من ${APP_NAME}.` },
     },
     alwaysSent: 'تُرسل دائمًا التحذيرات والإيقافات ومتابعة البلاغات.',
+    comingSoon: 'قريبًا',
     loading: 'جارٍ تحميل الإعدادات',
     errorTitle: 'تعذّر التحميل',
     errorMessage: 'تعذّر تحميل إعداداتك.',

@@ -1,4 +1,4 @@
-import { saveSetting, SETTING_KEYS } from '@/components/notifications/settings';
+import { COMING_SOON_KEYS, saveSetting, SETTING_KEYS } from '@/components/notifications/settings';
 import { settingsStringsByLocale } from '@/components/notifications/settingsStrings';
 import { api } from '@/lib/api';
 
@@ -38,5 +38,12 @@ describe('the texts of the screen', () => {
       expect(strings.items[key].description).not.toBe('');
     }
     expect(strings.alwaysSent).not.toBe('');
+  });
+});
+
+describe('the settings that do nothing yet', () => {
+  it('are the reminders and the tips, and only them', () => {
+    expect(COMING_SOON_KEYS).toEqual(['reminders', 'tips']);
+    for (const key of COMING_SOON_KEYS) expect(SETTING_KEYS).toContain(key);
   });
 });

@@ -2,7 +2,7 @@ import Feather from '@expo/vector-icons/Feather';
 import { useRouter } from 'expo-router';
 import { I18nManager, Pressable, Switch, Text, View } from 'react-native';
 
-import { SETTING_KEYS } from '@/components/notifications/settings';
+import { COMING_SOON_KEYS, SETTING_KEYS } from '@/components/notifications/settings';
 import { getSettingsStrings } from '@/components/notifications/settingsStrings';
 import { useNotificationSettings } from '@/components/notifications/useNotificationSettings';
 import { Card, ErrorState, LoadingState, Screen, useToast } from '@/components/ui';
@@ -27,14 +27,15 @@ export default function NotificationSettingsScreen() {
         {SETTING_KEYS.map((key) => {
           const { title, description } = strings.items[key];
           const busy = saving.includes(key);
+          const soon = COMING_SOON_KEYS.includes(key);
           return (
             <Card key={key} size="sm">
               <Pressable
                 accessibilityRole="switch"
                 accessibilityLabel={title}
                 accessibilityHint={description}
-                accessibilityState={{ checked: settings[key], disabled: busy, busy }}
-                disabled={busy}
+                accessibilityState={{ checked: settings[key], disabled: busy || soon, busy }}
+                disabled={busy || soon}
                 onPress={async () => {
                   if (!(await change(key, !settings[key]))) toast.show(strings.saveFailed, 'error');
                 }}
@@ -50,19 +51,26 @@ export default function NotificationSettingsScreen() {
                   <Text style={[typography.bodyStrong, { color: colors.text }]}>{title}</Text>
                   <Text style={[typography.small, { color: colors.textMuted }]}>{description}</Text>
                 </View>
+                {soon ? (
+                  <Text style={[typography.small, { color: colors.textMuted }]}>
+                    {strings.comingSoon}
+                  </Text>
+                ) : null}
                 {/* The row is the control: the switch only shows the value. */}
-                <View
-                  pointerEvents="none"
-                  accessibilityElementsHidden
-                  importantForAccessibility="no-hide-descendants"
-                >
-                  <Switch
-                    value={settings[key]}
-                    trackColor={{ true: colors.primary, false: colors.surfaceAlt }}
-                    thumbColor={settings[key] ? colors.onPrimary : colors.textMuted}
-                    ios_backgroundColor={colors.surfaceAlt}
-                  />
-                </View>
+                {soon ? null : (
+                  <View
+                    pointerEvents="none"
+                    accessibilityElementsHidden
+                    importantForAccessibility="no-hide-descendants"
+                  >
+                    <Switch
+                      value={settings[key]}
+                      trackColor={{ true: colors.primary, false: colors.surfaceAlt }}
+                      thumbColor={settings[key] ? colors.onPrimary : colors.textMuted}
+                      ios_backgroundColor={colors.surfaceAlt}
+                    />
+                  </View>
+                )}
               </Pressable>
             </Card>
           );

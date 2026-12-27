@@ -8,6 +8,9 @@ export const SETTINGS_PATH = '/api/me/notification-settings';
 export const SETTING_KEYS = ['messages', 'bookingUpdates', 'reminders', 'tips'] as const;
 export type SettingKey = (typeof SETTING_KEYS)[number];
 
+// Saved by the server, but nothing sends them yet: the screen shows "Bientôt" and no switch.
+export const COMING_SOON_KEYS: readonly SettingKey[] = ['reminders', 'tips'];
+
 export type NotificationSettings = Record<SettingKey, boolean>;
 export type SettingsAnswer = { settings: NotificationSettings };
 
