@@ -1470,8 +1470,11 @@ Show "© OpenStreetMap contributors" under the results (the licence of the data)
 `GET /api/geo/place?lat=36.7468&lng=10.3046&language=fr` (send `Authorization: Bearer <token>`)
 
 The name under a pin that the user placed by hand on the map picker. It asks the same service as the
-search (reverse lookup) for the **area** of the point: a locality, a district or a town, not the nearest
-street. Only the point is sent to it.
+search (reverse lookup) for the **street** within 150 m of the point (the house number is added when
+there is one), then the town and the governorate: "Avenue Farhat Hached, Mégrine, Ben Arous". When no
+street can be named (none that close, or only in another script than the language), it answers the
+**area** (a locality, a district or a town) with `approximate: true`: the app asks the person to check
+the pin. Only the point is sent to the service.
 
 | Query      | Required | Rule                                                  |
 | ---------- | -------- | ----------------------------------------------------- |
@@ -1481,8 +1484,9 @@ street. Only the point is sent to it.
 
 Success: `200` with `place`, or `null` when the point is not in Tunisia or has no named area (the sea,
 the desert). `Cache-Control: private, max-age=300`. `place` has the fields of a search result; its
-`label` is the area and its governorate, and its `latitude` and `longitude` are the middle of the area,
-not the point that was asked (the app keeps the pin where the user put it).
+`label` is the street (or the area), the town and the governorate, and its `latitude` and `longitude`
+are the ones of the street or the area, not the point that was asked (the app keeps the pin where the
+user put it).
 
 ```json
 {
@@ -1491,10 +1495,16 @@ not the point that was asked (the app keeps the pin where the user put it).
     "label": "Ezzahra, Ben Arous",
     "latitude": 36.7468,
     "longitude": 10.3046,
-    "kind": "city"
+    "kind": "city",
+    "approximate": true
   }
 }
 ```
+
+The names are in one script: for `fr` and `en` the parts written in Arabic are left out, for `ar` the
+parts written in Latin letters are left out (and the Arabic comma "،" separates them). The same rules
+and the removal of repeated words (also with another accent: "Megrine" and "Mégrine") apply to the
+`label` of the search.
 
 The answers are kept for 10 minutes for points rounded to about 110 m, and a user can ask 30 times a
 minute. The errors are the ones of the search: `400 VALIDATION_ERROR` (`lat`, `lng` or `language`),

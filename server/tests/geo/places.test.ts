@@ -207,8 +207,27 @@ describe('searchPlaces', () => {
 });
 
 describe('placeAt', () => {
-  it('asks the reverse service for the areas around the point, in the language', async () => {
-    answer([feature({ name: 'Ezzahra', state: 'Gouvernorat Ben Arous', type: 'city' })]);
+  // The first answer is for the street and house layers, the second one for the areas.
+  const twice = (streets: unknown[], areas: unknown[]) =>
+    fetchMock
+      .mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({ features: streets }) })
+      .mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({ features: areas }) });
+
+  const house = (over: Record<string, unknown> = {}, coordinates: unknown = [10.3046, 36.7468]) =>
+    feature(
+      {
+        name: "l'épicerie de Salih",
+        street: 'Avenue Farhat Hached',
+        city: 'Mégrine',
+        state: 'Gouvernorat Ben Arous',
+        type: 'house',
+        ...over,
+      },
+      coordinates,
+    );
+
+  it('asks the street and house layers first, in the language, from the reverse address', async () => {
+    answer([house()]);
 
     await placeAt(36.7468, 10.3046, 'en');
 
@@ -217,11 +236,82 @@ describe('placeAt', () => {
     expect(url.searchParams.get('lat')).toBe('36.7468');
     expect(url.searchParams.get('lon')).toBe('10.3046');
     expect(url.searchParams.get('lang')).toBe('en');
-    expect(url.searchParams.getAll('layer')).toEqual(['locality', 'district', 'city']);
+    expect(url.searchParams.getAll('layer')).toEqual(['house', 'street']);
+  });
+
+  it('gives the street first, then the town and the governorate', async () => {
+    answer([house()]);
+
+    expect(await placeAt(36.7468, 10.3046)).toEqual({
+      name: 'Avenue Farhat Hached',
+      label: 'Avenue Farhat Hached, Mégrine, Ben Arous',
+      latitude: 36.7468,
+      longitude: 10.3046,
+      kind: 'house',
+      approximate: false,
+    });
+  });
+
+  it('adds the house number, and names a street by its name', async () => {
+    answer([house({ housenumber: '12' })]);
+    expect((await placeAt(36.7468, 10.3046))?.label).toBe(
+      '12 Avenue Farhat Hached, Mégrine, Ben Arous',
+    );
+    answer([house({ type: 'street', name: 'Rue de la Liberté', street: undefined })]);
+    expect((await placeAt(36.7468, 10.3046))?.label).toBe('Rue de la Liberté, Mégrine, Ben Arous');
+  });
+
+  it('leaves out the Arabic parts for French and English, and the Latin ones for Arabic', async () => {
+    answer([house({ city: 'الزهراء', district: 'Cité El Habib' })]);
+    expect((await placeAt(36.7468, 10.3046, 'fr'))?.label).toBe(
+      'Avenue Farhat Hached, Cité El Habib, Ben Arous',
+    );
+
+    answer([
+      house({
+        street: 'نهج الزين بن عاشور',
+        city: 'المرسى',
+        state: 'ولاية تونس',
+        district: undefined,
+      }),
+    ]);
+    expect((await placeAt(36.7468, 10.3046, 'ar'))?.label).toBe(
+      'نهج الزين بن عاشور، المرسى، ولاية تونس',
+    );
+  });
+
+  it('asks the areas when the nearest street is more than 150 m away, and says it is approximate', async () => {
+    twice(
+      [house({}, [10.3146, 36.7468])],
+      [feature({ name: 'Ezzahra', city: 'الزهراء', state: 'Gouvernorat Ben Arous', type: 'city' })],
+    );
+
+    const place = await placeAt(36.7468, 10.3046);
+
+    expect(place?.label).toBe('Ezzahra, Ben Arous');
+    expect(place?.approximate).toBe(true);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(new URL(String(fetchMock.mock.calls[1][0])).searchParams.getAll('layer')).toEqual([
+      'locality',
+      'district',
+      'city',
+    ]);
+  });
+
+  it('asks the areas when the street is only in another script than the language', async () => {
+    twice(
+      [house({ street: 'نهج الزين بن عاشور' })],
+      [feature({ name: 'La Marsa', state: 'Gouvernorat Tunis', type: 'district' })],
+    );
+
+    const place = await placeAt(36.7468, 10.3046, 'fr');
+
+    expect(place?.label).toBe('La Marsa, Tunis');
+    expect(place?.approximate).toBe(true);
   });
 
   it('sends no `lang` for Arabic, and only the name of the app', async () => {
-    answer([feature()]);
+    answer([house()]);
 
     await placeAt(36.8, 10.18, 'ar');
 
@@ -234,32 +324,15 @@ describe('placeAt', () => {
 
   it('can use another server with PHOTON_URL, with or without the last slash', async () => {
     vi.stubEnv('PHOTON_URL', 'https://photon.example.tn/api');
-    answer([feature()]);
+    answer([house()]);
 
-    await placeAt(36.8, 10.18);
+    await placeAt(36.7468, 10.3046);
 
     expect(askedUrl().href.startsWith('https://photon.example.tn/reverse?')).toBe(true);
   });
 
-  it('gives the area and its governorate', async () => {
-    answer([
-      feature(
-        { name: 'Ezzahra', city: 'الزهراء', state: 'Gouvernorat Ben Arous', type: 'city' },
-        [10.3046, 36.7468],
-      ),
-    ]);
-
-    expect(await placeAt(36.7468, 10.3046)).toEqual({
-      name: 'Ezzahra',
-      label: 'Ezzahra, Ben Arous',
-      latitude: 36.7468,
-      longitude: 10.3046,
-      kind: 'city',
-    });
-  });
-
-  it('gives null when nothing is found, or only places outside Tunisia', async () => {
-    answer([]);
+  it('gives null when nothing is found (the sea), or only places outside Tunisia', async () => {
+    twice([], []);
     expect(await placeAt(37.2, 11)).toBeNull();
     answer([feature({ countrycode: 'DZ' })]);
     expect(await placeAt(36.7, 3)).toBeNull();
@@ -272,5 +345,29 @@ describe('placeAt', () => {
     await expect(placeAt(36.8, 10.18)).rejects.toBeInstanceOf(PlaceSearchError);
     fetchMock.mockResolvedValue({ ok: true, status: 200, json: async () => ({}) });
     await expect(placeAt(36.8, 10.18)).rejects.toBeInstanceOf(PlaceSearchError);
+  });
+});
+
+describe('the label of a search result', () => {
+  it('writes a name that Photon also gives as a town once, with or without the accent', async () => {
+    answer([feature({ name: 'Megrine', city: 'Mégrine', state: 'Gouvernorat Ben Arous' })]);
+    expect((await searchPlaces('Megrine'))[0].label).toBe('Megrine, Ben Arous');
+  });
+
+  it('keeps one script: no Arabic in French, no Latin in Arabic', async () => {
+    answer([
+      feature({
+        name: 'Megrine',
+        street: 'شارع المحطة',
+        city: 'Mégrine',
+        state: 'Gouvernorat Ben Arous',
+      }),
+    ]);
+    expect((await searchPlaces('Megrine', 'fr'))[0].label).toBe('Megrine, Ben Arous');
+
+    answer([
+      feature({ name: 'مقرين', street: 'شارع المحطة', city: 'Mégrine', state: 'ولاية بن عروس' }),
+    ]);
+    expect((await searchPlaces('مقرين', 'ar'))[0].label).toBe('مقرين، شارع المحطة، ولاية بن عروس');
   });
 });

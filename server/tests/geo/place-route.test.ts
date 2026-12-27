@@ -82,6 +82,7 @@ describe('GET /api/geo/place', () => {
         latitude: 36.7468,
         longitude: 10.3046,
         kind: 'city',
+        approximate: true,
       },
     });
   });
@@ -117,7 +118,7 @@ describe('GET /api/geo/place', () => {
 
     expect(await (await detect(query)).json()).toEqual({ place: null });
     expect(await (await detect(query)).json()).toEqual({ place: null });
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
   it('answers 400 for a missing or wrong point, and does not call the service', async () => {
@@ -137,7 +138,8 @@ describe('GET /api/geo/place', () => {
     await detect('?lat=36.5001&lng=10.2001');
     await detect('?lat=36.50014&lng=10.20012');
 
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    // One question for the streets and one for the areas, then the answer is kept.
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
   it('sends only the point to the service', async () => {
