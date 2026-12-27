@@ -5,9 +5,10 @@ import { listProviderReviews } from '@/lib/review/list';
 import { bookingIdSchema } from '@/lib/validation/booking';
 import { listReviewsQuerySchema } from '@/lib/validation/review';
 
-// Public route (no login): the reviews of one provider, newest first, with the rating of the provider.
+// Public route (no login): the reviews of one provider, newest first unless `sort` asks for the best or
+// the worst rating first, with the rating of the provider.
 // `{id}` is the provider profile id. Answers 200 { items, page, limit, total, ratingAvg, ratingCount }.
-//  - 400 VALIDATION_ERROR: page or limit is not valid.
+//  - 400 VALIDATION_ERROR: page, limit or sort is not valid.
 //  - 404: the provider does not exist, or is not APPROVED (the same answer for both).
 // See docs/api-contract.md, "List a provider's reviews".
 export async function GET(request: Request, context: { params: Promise<{ id: string }> }) {

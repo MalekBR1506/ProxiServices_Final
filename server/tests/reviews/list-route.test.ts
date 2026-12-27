@@ -60,10 +60,18 @@ beforeEach(() => {
     return row ? { ratingAvg: row.ratingAvg, ratingCount: row.ratingCount } : null;
   });
   reviewFindMany.mockReset().mockImplementation(async ({ where, orderBy, skip, take }) => {
-    expect(orderBy).toEqual([{ createdAt: 'desc' }, { id: 'desc' }]);
     return db.reviews
       .filter((item) => item.providerId === where.providerId)
-      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime() || (a.id < b.id ? 1 : -1))
+      .sort((a, b) => {
+        for (const rule of orderBy as Record<'rating' | 'createdAt' | 'id', 'asc' | 'desc'>[]) {
+          const [key, direction] = Object.entries(rule)[0] as [keyof ReviewRow, 'asc' | 'desc'];
+          const left = a[key] as number | Date | string;
+          const right = b[key] as number | Date | string;
+          if (left < right) return direction === 'asc' ? -1 : 1;
+          if (left > right) return direction === 'asc' ? 1 : -1;
+        }
+        return 0;
+      })
       .slice(skip, skip + take);
   });
   reviewCount
@@ -228,6 +236,8 @@ describe('GET /api/providers/[id]/reviews: 400', () => {
     ['?limit=51', 'limit'],
     ['?limit=ten', 'limit'],
     ['?limit=2.5', 'limit'],
+    ['?sort=', 'sort'],
+    ['?sort=oldest', 'sort'],
   ])('answers VALIDATION_ERROR for %s', async (query, field) => {
     const response = await get('profile-1', query);
 
@@ -244,11 +254,38 @@ describe('GET /api/providers/[id]/reviews: 400', () => {
   });
 
   it('ignores a parameter it does not know', async () => {
-    expect((await get('profile-1', '?sort=oldest&status=x')).status).toBe(200);
+    expect((await get('profile-1', '?order=oldest&status=x')).status).toBe(200);
   });
 
   it('checks the provider before the query: an unknown id with a bad query is still 400', async () => {
     // The query is validated first, as in the other list routes.
     expect((await get('nobody', '?page=0')).status).toBe(400);
+  });
+});
+
+describe('GET /api/providers/[id]/reviews: sort', () => {
+  // Ratings 3, 5, 1, 5: the higher the number of the review, the newer it is.
+  beforeEach(() => {
+    db.reviews = [3, 5, 1, 5].map((rating, index) => review(index + 1, { rating }));
+  });
+
+  const ids = async (query: string) =>
+    (await (await get('profile-1', query)).json()).items.map((item: { id: string }) =>
+      Number(item.id.slice(-1)),
+    );
+
+  it('gives the newest first without `sort`, and with sort=recent', async () => {
+    expect(await ids('')).toEqual([4, 3, 2, 1]);
+    expect(await ids('?sort=recent')).toEqual([4, 3, 2, 1]);
+  });
+
+  it('gives the best or the worst rating first, the newest first among equals', async () => {
+    expect(await ids('?sort=best')).toEqual([4, 2, 1, 3]);
+    expect(await ids('?sort=worst')).toEqual([3, 1, 4, 2]);
+  });
+
+  it('keeps the order from one page to the next', async () => {
+    expect(await ids('?sort=best&limit=3')).toEqual([4, 2, 1]);
+    expect(await ids('?sort=best&limit=3&page=2')).toEqual([3]);
   });
 });

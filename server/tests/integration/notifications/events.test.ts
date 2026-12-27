@@ -39,6 +39,12 @@ async function setup() {
 
 type World = Awaited<ReturnType<typeof setup>>;
 
+// A bookable slot (lib/booking/slot.ts): 09:00 in Tunisia, `days` days from now.
+function bookableSlot(days: number): string {
+  const day = new Date(Date.now() + days * 24 * 3600 * 1000).toISOString().slice(0, 10);
+  return `${day}T08:00:00.000Z`;
+}
+
 let slot = 0;
 async function book(world: World): Promise<string> {
   slot += 1;
@@ -48,7 +54,7 @@ async function book(world: World): Promise<string> {
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${world.clientToken}` },
       body: JSON.stringify({
         providerId: world.profile.id,
-        scheduledAt: new Date(Date.now() + (10 + slot) * 24 * 3600 * 1000).toISOString(),
+        scheduledAt: bookableSlot(10 + slot),
         address: 'Rue de la République, Ben Arous',
         description: 'Fuite chauffe-eau. Vanne déjà fermée.',
       }),
@@ -56,6 +62,12 @@ async function book(world: World): Promise<string> {
   );
   expect(response.status).toBe(201);
   return (await response.json()).booking.id;
+}
+
+// A booking is always made in the future, and a job can only be started from the day of the visit:
+// this is that day arriving.
+async function dayOfVisit(bookingId: string) {
+  await prisma.booking.update({ where: { id: bookingId }, data: { scheduledAt: new Date() } });
 }
 
 async function change(token: string, bookingId: string, status: string) {
@@ -89,6 +101,7 @@ describe('notifications of the booking events (real database)', () => {
 
     const bookingId = await book(world);
     expect((await change(world.providerToken, bookingId, 'ACCEPTED')).status).toBe(200);
+    await dayOfVisit(bookingId);
     expect((await change(world.providerToken, bookingId, 'IN_PROGRESS')).status).toBe(200);
     expect((await change(world.providerToken, bookingId, 'COMPLETED')).status).toBe(200);
     expect((await review(world.clientToken, bookingId, 5)).status).toBe(201);
@@ -142,6 +155,7 @@ describe('notifications of the booking events (real database)', () => {
   it('creates no second review notification for a second review of the same booking', async () => {
     const world = await setup();
     const bookingId = await book(world);
+    await dayOfVisit(bookingId);
     for (const status of ['ACCEPTED', 'IN_PROGRESS', 'COMPLETED']) {
       await change(world.providerToken, bookingId, status);
     }

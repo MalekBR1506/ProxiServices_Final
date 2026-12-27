@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { Alert, View } from 'react-native';
+import { Alert, Text, View } from 'react-native';
 
 import { Button } from '@/components/ui';
 import {
   ACCEPT_LABEL,
   acceptAccessibilityLabel,
+  canStartJob,
   DECLINE_ALERT_TITLE,
   DECLINE_KEEP_LABEL,
   DECLINE_LABEL,
@@ -16,6 +17,7 @@ import {
   jobAccessibilityLabel,
   jobAlertMessage,
   nextAction,
+  START_TOO_EARLY_HINT,
   type JobAction,
   type ProviderBooking,
   type RequestAnswer,
@@ -34,11 +36,12 @@ export function BookingActions({
   onAnswer: (booking: ProviderBooking, answer: RequestAnswer) => Promise<void>;
   onAdvance: (booking: ProviderBooking, action: JobAction) => Promise<void>;
 }>) {
-  const { spacing } = useTheme();
+  const { colors, typography, spacing } = useTheme();
   // The answer that is being sent: both buttons wait until the server has answered.
   const [sending, setSending] = useState<RequestAnswer | null>(null);
   const [advancing, setAdvancing] = useState(false);
   const action = nextAction(booking.status);
+  const tooEarly = action === 'IN_PROGRESS' && !canStartJob(booking);
 
   const answer = (choice: RequestAnswer) => {
     setSending(choice);
@@ -72,6 +75,7 @@ export function BookingActions({
           <Button
             label={DECLINE_LABEL}
             variant="secondary"
+            arrow={false}
             accessibilityLabel={declineAccessibilityLabel(booking)}
             loading={sending === 'DECLINED'}
             disabled={sending !== null}
@@ -94,15 +98,20 @@ export function BookingActions({
 
   if (action) {
     return (
-      <View style={{ marginTop: spacing.md }}>
+      <View style={{ marginTop: spacing.md, gap: spacing.sm }}>
         <Button
           label={JOB_LABELS[action]}
           variant="primary"
           accessibilityLabel={jobAccessibilityLabel(booking, action)}
           loading={advancing}
-          disabled={advancing}
+          disabled={advancing || tooEarly}
           onPress={() => confirmAdvance(action)}
         />
+        {tooEarly ? (
+          <Text style={[typography.small, { color: colors.textMuted }]}>
+            {START_TOO_EARLY_HINT}
+          </Text>
+        ) : null}
       </View>
     );
   }

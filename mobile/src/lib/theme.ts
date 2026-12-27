@@ -1,5 +1,6 @@
 import { useColorScheme } from 'react-native';
 import type { TextStyle, ViewStyle } from 'react-native';
+import { useAppLocale } from './locale';
 
 // Atelier (Terre & Olive) theme tokens. The values come from docs/design/tokens.json:
 // do not change them here without changing docs/design/ (README.md, design-system.md, tokens.json).
@@ -695,5 +696,7 @@ const darkTheme: Theme = {
 
 // Picks the light or the dark theme from the phone setting (app.json: userInterfaceStyle automatic).
 export function useTheme(): Theme {
+  // Every screen uses the theme: this makes them render again when the language changes in the picker.
+  useAppLocale();
   return useColorScheme() === 'dark' ? darkTheme : lightTheme;
 }

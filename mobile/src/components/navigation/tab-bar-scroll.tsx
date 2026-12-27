@@ -1,4 +1,12 @@
-import { createContext, useCallback, useContext, useMemo, useRef, type ReactNode } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import type { NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
 import { useSharedValue, type SharedValue } from 'react-native-reanimated';
 
@@ -14,19 +22,33 @@ const TOP_ZONE = 24;
 type TabBarScrollContextValue = {
   // 1 when the bar is hidden, 0 when it is visible.
   hidden: SharedValue<number>;
+  // The height of the bar as FloatingTabBar measured it (onLayout), or null before the first measure.
+  barHeight: number | null;
+  setBarHeight: (height: number) => void;
 };
 
 const TabBarScrollContext = createContext<TabBarScrollContextValue | null>(null);
 
 export function TabBarScrollProvider({ children }: { children: ReactNode }) {
   const hidden = useSharedValue(0);
-  const value = useMemo(() => ({ hidden }), [hidden]);
+  const [barHeight, setBarHeight] = useState<number | null>(null);
+  const value = useMemo(() => ({ hidden, barHeight, setBarHeight }), [hidden, barHeight]);
   return <TabBarScrollContext.Provider value={value}>{children}</TabBarScrollContext.Provider>;
 }
 
 // Used by the tab bar itself.
 export function useTabBarHidden(): SharedValue<number> | null {
   return useContext(TabBarScrollContext)?.hidden ?? null;
+}
+
+// The measured height of the tab bar, or null before the first measure and outside the tabs.
+export function useTabBarHeight(): number | null {
+  return useContext(TabBarScrollContext)?.barHeight ?? null;
+}
+
+// Used by the tab bar itself, to report its real height.
+export function useReportTabBarHeight(): ((height: number) => void) | null {
+  return useContext(TabBarScrollContext)?.setBarHeight ?? null;
 }
 
 export function useTabBarScroll() {

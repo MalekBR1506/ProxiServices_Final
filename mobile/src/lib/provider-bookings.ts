@@ -154,6 +154,21 @@ export function nextAction(status: BookingStatus): JobAction | null {
   return null;
 }
 
+// Tunisia is at UTC+1 all year.
+const TUNIS_OFFSET_MS = 60 * 60 * 1000;
+
+// The day of a moment in Tunisia, "2026-12-22", whatever the time zone of the phone is.
+const tunisDay = (date: Date): string =>
+  new Date(date.getTime() + TUNIS_OFFSET_MS).toISOString().slice(0, 10);
+
+// A job can be started from 00:00 (Tunisia time) of the day of the visit, not before.
+export function canStartJob(booking: { scheduledAt: string }, now: Date = new Date()): boolean {
+  const visit = new Date(booking.scheduledAt);
+  return !Number.isNaN(visit.getTime()) && tunisDay(now) >= tunisDay(visit);
+}
+
+export const START_TOO_EARLY_HINT = 'Vous pourrez démarrer le jour du rendez-vous.';
+
 export function jobBody(action: JobAction): { status: JobAction } {
   return { status: action };
 }
@@ -192,6 +207,7 @@ export const jobAlertMessage = declineAlertMessage;
 export function jobErrorMessage(code: string): string {
   if (code === 'INVALID_TRANSITION') return 'Ce travail a déjà changé de statut.';
   if (code === 'NOT_FOUND') return 'Travail introuvable.';
+  if (code === 'BOOKING_TOO_EARLY') return START_TOO_EARLY_HINT;
   return errorMessage(code);
 }
 
@@ -225,7 +241,7 @@ export function bookingCounters(items: ProviderBooking[], now: Date = new Date()
 export const COUNTER_LABELS = {
   pending: 'En attente',
   active: 'En cours',
-  completedThisMonth: 'Terminées ce mois-ci',
+  completedThisMonth: 'Ce mois-ci',
 } as const;
 
 // The entries of the StatRow, in the order of the screen.

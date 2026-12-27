@@ -36,12 +36,15 @@ export async function POST(request: Request) {
     select: {
       ...currentUserSelect,
       passwordHash: true,
+      deletedAt: true,
       providerProfile: { select: { status: true } },
     },
   });
 
   const passwordMatches = await verifyPassword(password, found?.passwordHash ?? (await dummyHash));
-  if (!found || !passwordMatches) {
+  // A deleted account has a random hash and an unusable email, so it never gets here: the check is
+  // only a second lock.
+  if (!found || found.deletedAt instanceof Date || !passwordMatches) {
     return invalidCredentials();
   }
 
