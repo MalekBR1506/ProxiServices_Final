@@ -1,16 +1,19 @@
 import * as Location from 'expo-location';
-import { useEffect, useState, type RefObject } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import type MapView from 'react-native-maps';
 import type { LongPressEvent, MapPressEvent } from 'react-native-maps';
 
 import { pickLanguage } from '@/i18n';
+import { useIsOnline } from '@/lib/connectivity';
 import { useApiGet } from '@/lib/useApi';
 
-import { useDebouncedValue } from '../search/useDebouncedValue';
 import { locateMe, regionFor, type Coordinates } from '../provider/location';
+import { useDebouncedValue } from '../search/useDebouncedValue';
 import {
+  emptyPin,
   isQueryReady,
+  namedPin,
   parseDetectedPlace,
   parsePlaces,
   pickedFromPoint,
@@ -24,9 +27,15 @@ import {
 
 const SEARCH_DELAY_MS = 400;
 
-// The state of the MapPicker: the search field with its suggestions (GET /api/geo/search), the
-// pin on the map, and "Ma position". The point itself belongs to the parent (`value`, `onChange`),
-// so the same picker can feed a form.
+// What the picker says about the place under the pin:
+// 'empty' no pin yet · 'detecting' the name is being asked · 'ready' the place has a name ·
+// 'approximate' only the area is named, the pin must be checked · 'none' nothing here (the sea,
+// outside Tunisia) · 'error' the name could not be asked (no internet, service down).
+export type PinStatus = 'empty' | 'detecting' | 'ready' | 'approximate' | 'none' | 'error';
+
+// The state of the MapPicker: the search field with its suggestions (GET /api/geo/search), the pin on
+// the map with its name (GET /api/geo/place), and "Ma position". The place itself belongs to the parent
+// (`value`, `onChange`), so the same picker can feed a form.
 export function useMapPicker({
   mapRef,
   value,
@@ -40,15 +49,19 @@ export function useMapPicker({
   radiusKm?: number;
 }>) {
   const { i18n } = useTranslation();
+  const language = pickLanguage(i18n.language);
+  const online = useIsOnline();
   const [query, setQuery] = useState('');
   // The suggestions are shown while the user types, and hidden once a place is chosen.
   const [open, setOpen] = useState(false);
   const [locating, setLocating] = useState(false);
+  // True after "Ma position": the position can be about a street off, so the pin may need a move.
+  const [fromGps, setFromGps] = useState(false);
   // Why "Ma position" failed; the component shows the text of the reason.
   const [locateError, setLocateError] = useState<'denied' | 'blocked' | 'failed' | null>(null);
   const debounced = useDebouncedValue(query, SEARCH_DELAY_MS);
 
-  const path = open ? searchPath(debounced, pickLanguage(i18n.language)) : null;
+  const path = open ? searchPath(debounced, language) : null;
   const search = useApiGet<unknown>(path);
   const waiting = open && isQueryReady(query) && query !== debounced;
   const searching = path !== null && search.loading;
@@ -56,29 +69,57 @@ export function useMapPicker({
   const failed = path !== null && !search.loading && search.error;
   const empty = path !== null && !search.loading && !search.error && results.length === 0;
 
-  // A pin placed by hand has no name: its area is asked, and once it is known the place is given
-  // back to the parent with its name (so a booking gets "Ezzahra, Ben Arous", not coordinates).
-  // Nothing happens if the pin was moved again in the meantime: the path, and so the answer, changed.
+  // A pin placed by hand has no name yet: the server is asked for the place under it, and the answer
+  // goes back to the parent with the pin (so a booking gets "Avenue Farhat Hached, Mégrine"). If the
+  // pin was moved again in the meantime, the path changed and the old answer is not used.
   const handPin = value !== null && value.label === null ? value : null;
-  const detection = useApiGet<unknown>(
-    handPin ? placePath(handPin, pickLanguage(i18n.language)) : null,
-  );
-  const detecting = handPin !== null && detection.loading;
+  const detection = useApiGet<unknown>(handPin ? placePath(handPin, language) : null);
   const handLatitude = handPin?.latitude;
   const handLongitude = handPin?.longitude;
-  const detectedLabel =
-    handPin !== null && !detection.loading && !detection.error
-      ? (parseDetectedPlace(detection.data)?.label ?? null)
-      : null;
+  const handNone = handPin?.none === true;
+  const detectionDone = handPin !== null && !detection.loading && !detection.error;
+  const detectedPlace = detectionDone ? parseDetectedPlace(detection.data) : null;
+  const refreshDetection = detection.refresh;
   useEffect(() => {
-    if (detectedLabel === null || handLatitude === undefined || handLongitude === undefined) return;
-    onChange({ latitude: handLatitude, longitude: handLongitude, label: detectedLabel });
-  }, [detectedLabel, handLatitude, handLongitude, onChange]);
+    if (handLatitude === undefined || handLongitude === undefined || !detectionDone) return;
+    const pin = { latitude: handLatitude, longitude: handLongitude };
+    if (detectedPlace !== null) onChange(namedPin(pin, detectedPlace));
+    else if (!handNone) onChange(emptyPin(pin));
+  }, [detectionDone, detectedPlace, handLatitude, handLongitude, handNone, onChange]);
 
-  const moveMap = (centre: Coordinates, zoomed: boolean) => {
-    const region =
-      radiusKm === undefined ? regionFor({ centre, zoomed }) : regionForRadius(centre, radiusKm);
-    mapRef.current?.animateToRegion(region, 400);
+  let status: PinStatus = 'empty';
+  if (value !== null) {
+    if (value.none === true) status = 'none';
+    else if (value.label !== null) status = value.approximate === true ? 'approximate' : 'ready';
+    else status = detection.error ? 'error' : 'detecting';
+  }
+
+  // The failed asks start again by themselves when the connection is back.
+  const refreshSearch = search.refresh;
+  const wasOnline = useRef(online);
+  useEffect(() => {
+    const back = online && !wasOnline.current;
+    wasOnline.current = online;
+    if (!back) return;
+    if (failed) refreshSearch();
+    if (status === 'error') refreshDetection();
+  }, [online, failed, status, refreshSearch, refreshDetection]);
+
+  // The circle is always fully in view: the map zooms to it when the radius or the pin changes.
+  const pinLatitude = value?.latitude;
+  const pinLongitude = value?.longitude;
+  useEffect(() => {
+    if (radiusKm === undefined || pinLatitude === undefined || pinLongitude === undefined) return;
+    mapRef.current?.animateToRegion(
+      regionForRadius({ latitude: pinLatitude, longitude: pinLongitude }, radiusKm),
+      250,
+    );
+  }, [radiusKm, pinLatitude, pinLongitude, mapRef]);
+
+  const moveMap = (centre: Coordinates) => {
+    // With a radius the effect above zooms to the circle.
+    if (radiusKm !== undefined) return;
+    mapRef.current?.animateToRegion(regionFor({ centre, zoomed: true }), 400);
   };
 
   const changeQuery = (text: string) => {
@@ -93,16 +134,18 @@ export function useMapPicker({
 
   const choose = (result: PlaceResult) => {
     const place = pickedFromResult(result);
-    setQuery(result.name);
+    setQuery(result.label);
     setOpen(false);
+    setFromGps(false);
     setLocateError(null);
     onChange(place);
-    moveMap(place, true);
+    moveMap(place);
   };
 
-  // A tap on the map or the end of a drag of the pin: a place without a name.
+  // A tap on the map, a long press or the end of a drag of the pin: a place without a name yet.
   const place = (point: Coordinates) => {
     setOpen(false);
+    setFromGps(false);
     setLocateError(null);
     onChange(pickedFromPoint(point));
   };
@@ -115,27 +158,32 @@ export function useMapPicker({
     setLocating(true);
     setLocateError(null);
     setOpen(false);
-    const result = await locateMe(Location);
+    // High accuracy: the default one was about a street off.
+    const result = await locateMe(Location, { accuracy: Location.Accuracy.High });
     setLocating(false);
     if (!result.ok) {
       setLocateError(result.reason);
       return;
     }
+    setFromGps(true);
     onChange(pickedFromPoint(result.point));
-    moveMap(result.point, true);
+    moveMap(result.point);
   };
 
+  // The search field shows what is being typed, and otherwise the place that is chosen.
+  const shownQuery = open ? query : value !== null ? (value.label ?? '') : query;
+
   return {
-    query,
-    value,
+    query: shownQuery,
+    online,
     results,
     // The three states of the list under the field.
     searching: searching || waiting,
-    // The name of the pin placed by hand is being asked.
-    detecting,
     failed,
     empty,
     open,
+    status,
+    fromGps,
     locating,
     locateError,
     changeQuery,
@@ -145,5 +193,6 @@ export function useMapPicker({
     onMapPress,
     findMyPosition,
     retry: search.refresh,
+    retryDetection: refreshDetection,
   };
 }

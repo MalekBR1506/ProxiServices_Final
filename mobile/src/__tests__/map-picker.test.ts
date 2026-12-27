@@ -3,9 +3,13 @@ import {
   RADIUS_DEFAULT_KM,
   RADIUS_MAX_KM,
   RADIUS_MIN_KM,
+  circlePoints,
   clampRadius,
+  emptyPin,
   fractionFromRadius,
   isQueryReady,
+  isUsablePlace,
+  namedPin,
   parsePlaces,
   pickedFromPoint,
   pickedFromResult,
@@ -81,8 +85,11 @@ describe('the chosen place', () => {
 });
 
 describe('the radius', () => {
-  it('stays between 1 and 50 km, in whole km', () => {
+  it('stays between 3 and 50 km, in whole km', () => {
+    expect(RADIUS_MIN_KM).toBe(3);
+    expect(RADIUS_DEFAULT_KM).toBe(10);
     expect(clampRadius(0)).toBe(RADIUS_MIN_KM);
+    expect(clampRadius(2)).toBe(3);
     expect(clampRadius(-5)).toBe(RADIUS_MIN_KM);
     expect(clampRadius(51)).toBe(RADIUS_MAX_KM);
     expect(clampRadius(12.6)).toBe(13);
@@ -90,23 +97,23 @@ describe('the radius', () => {
   });
 
   it('turns a position on the track into a radius', () => {
-    expect(radiusFromFraction(0, false)).toBe(1);
+    expect(radiusFromFraction(0, false)).toBe(3);
     expect(radiusFromFraction(1, false)).toBe(50);
-    expect(radiusFromFraction(0.5, false)).toBe(26);
-    expect(radiusFromFraction(-1, false)).toBe(1);
+    expect(radiusFromFraction(0.5, false)).toBe(27);
+    expect(radiusFromFraction(-1, false)).toBe(3);
     expect(radiusFromFraction(2, false)).toBe(50);
-    expect(radiusFromFraction(Number.NaN, false)).toBe(1);
+    expect(radiusFromFraction(Number.NaN, false)).toBe(3);
   });
 
   it('mirrors the track in Arabic: the smallest radius is at the right edge', () => {
-    expect(radiusFromFraction(1, true)).toBe(1);
+    expect(radiusFromFraction(1, true)).toBe(3);
     expect(radiusFromFraction(0, true)).toBe(50);
   });
 
   it('puts the thumb back where the radius is', () => {
-    expect(fractionFromRadius(1)).toBe(0);
+    expect(fractionFromRadius(3)).toBe(0);
     expect(fractionFromRadius(50)).toBe(1);
-    for (const km of [1, 7, 26, 50]) {
+    for (const km of [3, 7, 26, 50]) {
       expect(radiusFromFraction(fractionFromRadius(km), false)).toBe(km);
     }
   });
@@ -117,7 +124,7 @@ describe('the radius', () => {
   });
 
   it('zooms the map to show the whole circle', () => {
-    const near = regionForRadius({ latitude: 36.8, longitude: 10.18 }, 1);
+    const near = regionForRadius({ latitude: 36.8, longitude: 10.18 }, 3);
     const far = regionForRadius({ latitude: 36.8, longitude: 10.18 }, 50);
     expect(near.latitude).toBe(36.8);
     expect(far.latitudeDelta).toBeGreaterThan(near.latitudeDelta);
@@ -135,5 +142,60 @@ describe('withAlpha', () => {
 
   it('leaves any other colour as it is', () => {
     expect(withAlpha('rgba(0,0,0,1)', 0.5)).toBe('rgba(0,0,0,1)');
+  });
+});
+
+describe('the circle of the radius', () => {
+  const centre = { latitude: 36.8, longitude: 10.18 };
+
+  it('is a closed ring of points all at the radius from the centre', () => {
+    const points = circlePoints(centre, 10);
+    expect(points).toHaveLength(72);
+    for (const point of points) {
+      const north = (point.latitude - centre.latitude) * 111;
+      const east = (point.longitude - centre.longitude) * 111 * Math.cos((36.8 * Math.PI) / 180);
+      expect(Math.hypot(north, east)).toBeCloseTo(10, 1);
+    }
+  });
+
+  it('follows the radius, kept between 3 and 50 km', () => {
+    const widest = (km: number) =>
+      Math.max(...circlePoints(centre, km).map((point) => point.latitude)) - centre.latitude;
+    expect(widest(20)).toBeGreaterThan(widest(10));
+    expect(widest(1)).toBeCloseTo(widest(3), 6);
+    expect(widest(80)).toBeCloseTo(widest(50), 6);
+  });
+});
+
+describe('the place under a pin placed by hand', () => {
+  const pin = { latitude: 36.74684, longitude: 10.30462 };
+
+  it('takes the name, and says when only the area is named', () => {
+    const found = {
+      name: 'Ezzahra',
+      label: 'Ezzahra, Ben Arous',
+      latitude: 36.74,
+      longitude: 10.3,
+      kind: 'city',
+    };
+    expect(namedPin(pin, found)).toEqual({
+      latitude: 36.74684,
+      longitude: 10.30462,
+      label: 'Ezzahra, Ben Arous',
+      approximate: false,
+    });
+    expect(namedPin(pin, { ...found, approximate: true }).approximate).toBe(true);
+  });
+
+  it('is not usable as an address while it has no name, or when nothing is there (the sea)', () => {
+    expect(isUsablePlace(null)).toBe(false);
+    expect(isUsablePlace({ ...pin, label: null })).toBe(false);
+    expect(isUsablePlace(emptyPin(pin))).toBe(false);
+    expect(emptyPin(pin)).toMatchObject({ label: null, none: true });
+  });
+
+  it('is usable with a name, from a suggestion or from the server', () => {
+    expect(isUsablePlace({ ...pin, label: 'La Marsa, Tunis' })).toBe(true);
+    expect(isUsablePlace({ ...pin, label: 'La Marsa, Tunis', approximate: true })).toBe(true);
   });
 });

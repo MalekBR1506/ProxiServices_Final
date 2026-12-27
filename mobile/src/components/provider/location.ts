@@ -103,7 +103,9 @@ export function fromParams(lat: unknown, lng: unknown): Coordinates | null {
 // What of expo-location the request needs, so a test can give a fake one.
 export type LocationApi = Readonly<{
   requestForegroundPermissionsAsync: () => Promise<{ granted: boolean; canAskAgain: boolean }>;
-  getCurrentPositionAsync: () => Promise<{ coords: { latitude: number; longitude: number } }>;
+  getCurrentPositionAsync: (options?: {
+    accuracy?: number;
+  }) => Promise<{ coords: { latitude: number; longitude: number } }>;
 }>;
 
 export type LocateResult =
@@ -112,13 +114,17 @@ export type LocateResult =
 // "Ma position": asks the permission, then reads the position. Never throws: a refusal is `denied`
 // (the user can be asked again) or `blocked` (only the phone settings can change it), anything else
 // that goes wrong is `failed`.
-export async function locateMe(location: LocationApi): Promise<LocateResult> {
+export async function locateMe(
+  location: LocationApi,
+  // For example { accuracy: Location.Accuracy.High } for a position to the street.
+  options?: { accuracy?: number },
+): Promise<LocateResult> {
   try {
     const permission = await location.requestForegroundPermissionsAsync();
     if (!permission.granted) {
       return { ok: false, reason: permission.canAskAgain ? 'denied' : 'blocked' };
     }
-    const position = await location.getCurrentPositionAsync();
+    const position = await location.getCurrentPositionAsync(options);
     const point = roundCoordinates(position.coords);
     return isValidCoordinates(point) ? { ok: true, point } : { ok: false, reason: 'failed' };
   } catch {

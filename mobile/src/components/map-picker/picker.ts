@@ -3,7 +3,8 @@ import { formatCoordinates, roundCoordinates, type Coordinates } from '../provid
 // The logic of the MapPicker without React, so it is tested in __tests__/map-picker.test.ts:
 // the search request, the answer of GET /api/geo/search, the radius and the circle on the map.
 
-export const RADIUS_MIN_KM = 1;
+// 3 km at least: a craftsman does not work in a 1 km circle.
+export const RADIUS_MIN_KM = 3;
 export const RADIUS_MAX_KM = 50;
 export const RADIUS_DEFAULT_KM = 10;
 
@@ -18,11 +19,20 @@ export type PlaceResult = Readonly<{
   latitude: number;
   longitude: number;
   kind: string;
+  // Only for the place of a pin: no street could be named, the label is just the area.
+  approximate?: boolean;
 }>;
 
-// The place the user picked: its coordinates and, when it comes from a suggestion, its name
-// ("La Marsa, Tunis"). A pin placed by hand has no label.
-export type PickedPlace = Coordinates & Readonly<{ label: string | null }>;
+// The place the user picked: its coordinates and its name ("La Marsa, Tunis"), from a suggestion or
+// from GET /api/geo/place. A pin that was just placed by hand has no label yet; `none` is set when the
+// service found no place under it (the sea, outside Tunisia); `approximate` when only the area is named.
+export type PickedPlace = Coordinates &
+  Readonly<{ label: string | null; approximate?: boolean; none?: boolean }>;
+
+// Can this place be used as an address? Only a place with a real name: not a pin in the sea.
+export function isUsablePlace(place: PickedPlace | null): place is PickedPlace & { label: string } {
+  return place !== null && place.label !== null && place.none !== true;
+}
 
 export function isQueryReady(query: string): boolean {
   const length = query.trim().length;
@@ -75,6 +85,16 @@ export function pickedFromResult(result: PlaceResult): PickedPlace {
   return { ...roundCoordinates(result), label: result.label };
 }
 
+// The pin that was placed by hand, now with the name the server found under it.
+export function namedPin(pin: Coordinates, found: PlaceResult): PickedPlace {
+  return { ...roundCoordinates(pin), label: found.label, approximate: found.approximate === true };
+}
+
+// The pin that was placed by hand, where no place was found.
+export function emptyPin(pin: Coordinates): PickedPlace {
+  return { ...roundCoordinates(pin), label: null, none: true };
+}
+
 export function pickedFromPoint(point: Coordinates): PickedPlace {
   return { ...roundCoordinates(point), label: null };
 }
@@ -124,4 +144,19 @@ export function withAlpha(hex: string, opacity: number): string {
     .toString(16)
     .padStart(2, '0');
   return /^#[0-9a-fA-F]{6}$/.test(hex) ? `${hex}${alpha}` : hex;
+}
+
+// The circle of the radius as a polygon of points (the map draws it the same way on every phone).
+// 1 degree of latitude is about 111 km; a degree of longitude is shorter by the cosine of the latitude.
+export function circlePoints(centre: Coordinates, radiusKm: number, steps = 72): Coordinates[] {
+  const km = clampRadius(radiusKm);
+  const latitudeDelta = km / 111;
+  const longitudeDelta = km / (111 * Math.max(0.01, Math.cos((centre.latitude * Math.PI) / 180)));
+  return Array.from({ length: steps }, (_, index) => {
+    const angle = (index / steps) * 2 * Math.PI;
+    return {
+      latitude: centre.latitude + latitudeDelta * Math.sin(angle),
+      longitude: centre.longitude + longitudeDelta * Math.cos(angle),
+    };
+  });
 }
