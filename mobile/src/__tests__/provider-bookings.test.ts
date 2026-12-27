@@ -1,3 +1,6 @@
+import ar from '@/i18n/ar.json';
+import en from '@/i18n/en.json';
+import fr from '@/i18n/fr.json';
 import {
   isOutdated,
   bookingCounters,
@@ -12,6 +15,7 @@ import {
   arrivalConfirmLabel,
   arrivalLabel,
   arrivalOptions,
+  urgentTexts,
   answerErrorMessage,
   answerPath,
   applyStatus,
@@ -286,5 +290,32 @@ describe('an answer that comes too late', () => {
     expect(answerErrorMessage('REQUEST_EXPIRED')).toBe('Cette demande a expiré.');
     expect(isOutdated('REQUEST_EXPIRED')).toBe(true);
     expect(isOutdated('NETWORK_ERROR')).toBe(false);
+  });
+});
+
+describe('the texts of the urgent flow', () => {
+  it('are in the dictionaries, in French, English and Arabic', () => {
+    for (const dictionary of [fr, en, ar]) {
+      expect(Object.keys(dictionary.urgent).sort()).toEqual(
+        [
+          'arrivalHint',
+          'arrivalTitle',
+          'badge',
+          'confirm',
+          'inHours',
+          'inHoursMinutes',
+          'inMinutes',
+          'slotTaken',
+        ].sort(),
+      );
+    }
+  });
+
+  it('says in French that the arrival time is not free', () => {
+    expect(urgentTexts.slotTaken).toBe(
+      'Vous avez déjà une réservation à cette heure. Choisissez une autre heure d’arrivée.',
+    );
+    expect(urgentTexts.badge).toBe('Urgent');
+    expect(urgentTexts.arrivalTitle).toBe('Vous arrivez vers quelle heure ?');
   });
 });

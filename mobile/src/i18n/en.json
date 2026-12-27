@@ -158,5 +158,15 @@
   },
   "bookingNotes": {
     "expired": "The provider did not answer in time."
+  },
+  "urgent": {
+    "badge": "Urgent",
+    "arrivalTitle": "About what time will you arrive?",
+    "arrivalHint": "The client will see your arrival time. They are told right away.",
+    "slotTaken": "You already have a booking at that time. Choose another arrival time.",
+    "inMinutes": "In {{minutes}} min",
+    "inHours": "In {{hours}} h",
+    "inHoursMinutes": "In {{hours}} h {{minutes}}",
+    "confirm": "Confirm, I arrive around {{time}}"
   }
 }

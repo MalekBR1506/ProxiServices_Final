@@ -1,4 +1,5 @@
 import { useRouter } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { BookingActions } from '@/components/bookings/BookingActions';
@@ -22,8 +23,9 @@ import {
   requestSpoken,
   REQUESTS_NEW_BADGE,
   type JobAction,
-  URGENT_BADGE,
+  urgentTexts,
   type ProviderBooking,
+  type AnswerResult,
   type RequestAnswer,
 } from '@/lib/provider-bookings';
 import { canReport } from '@/lib/reports';
@@ -40,10 +42,16 @@ export function RequestCard({
   reported = false,
 }: Readonly<{
   booking: ProviderBooking;
-  onAnswer: (booking: ProviderBooking, answer: RequestAnswer, arrivalAt?: string) => Promise<void>;
+  onAnswer: (
+    booking: ProviderBooking,
+    answer: RequestAnswer,
+    arrivalAt?: string,
+  ) => Promise<AnswerResult>;
   onAdvance: (booking: ProviderBooking, action: JobAction) => Promise<void>;
   reported?: boolean;
 }>) {
+  // Renders again when the language changes (the texts of lib/provider-bookings.ts are live).
+  useTranslation();
   const { colors, typography, spacing } = useTheme();
   const router = useRouter();
   const price = priceRange(booking);
@@ -78,7 +86,7 @@ export function RequestCard({
             </Text>
           </View>
           {isRequest && booking.urgent ? (
-            <Badge label={URGENT_BADGE} variant="critical" icon="alert-triangle" />
+            <Badge label={urgentTexts.badge} variant="critical" icon="alert-triangle" />
           ) : isRequest ? (
             <Badge label={REQUESTS_NEW_BADGE} variant="trade" />
           ) : (

@@ -12,6 +12,8 @@ import {
   type ClientBooking,
 } from '@/lib/bookings';
 import { errorMessage } from '@/lib/error-messages';
+import i18n from '@/i18n';
+import { liveTexts } from '@/i18n/live';
 
 export type ProviderBooking = {
   id: string;
@@ -120,11 +122,18 @@ export function answerBody(
 
 // ---------- Urgent requests ----------
 
-export const URGENT_BADGE = 'Urgent';
-export const ARRIVAL_TITLE = 'Vous arrivez vers quelle heure ?';
-export const ARRIVAL_HINT = 'Le client verra votre heure d’arrivée. Il est prévenu tout de suite.';
-export const ARRIVAL_CLOSE_LABEL = 'Fermer';
-export const ARRIVAL_ERROR = 'Choisissez une heure d’arrivée.';
+// The texts of the urgent flow are in the dictionaries (group "urgent"), read in the current language.
+export const urgentTexts = liveTexts({
+  badge: 'urgent.badge',
+  arrivalTitle: 'urgent.arrivalTitle',
+  arrivalHint: 'urgent.arrivalHint',
+  arrivalClose: 'buttons.close',
+  slotTaken: 'urgent.slotTaken',
+});
+
+// The answer of a request that the sheet of the arrival time shows itself: the provider is already booked
+// at the time that was chosen, so the sheet stays open and says so.
+export type AnswerResult = 'SLOT_TAKEN' | void;
 
 // The choices of arrival: in 30 minutes, 1 h, 1 h 30, 2 h and 3 h from now, rounded up to 5 minutes. The
 // server takes any time from now to 12 hours ahead.
@@ -137,8 +146,10 @@ const FIVE_MINUTES = 5 * 60 * 1000;
 export function arrivalLabel(minutes: number): string {
   const hours = Math.floor(minutes / 60);
   const rest = minutes % 60;
-  if (hours === 0) return `Dans ${rest} min`;
-  return rest === 0 ? `Dans ${hours} h` : `Dans ${hours} h ${rest}`;
+  if (hours === 0) return i18n.t('urgent.inMinutes', { minutes: rest });
+  return rest === 0
+    ? i18n.t('urgent.inHours', { hours })
+    : i18n.t('urgent.inHoursMinutes', { hours, minutes: rest });
 }
 
 export function arrivalOptions(now: Date): ArrivalOption[] {
@@ -151,7 +162,7 @@ export function arrivalOptions(now: Date): ArrivalOption[] {
   });
 }
 
-export const arrivalConfirmLabel = (time: string): string => `Confirmer, j’arrive vers ${time}`;
+export const arrivalConfirmLabel = (time: string): string => i18n.t('urgent.confirm', { time });
 
 // The list with one booking in another status. The list it is given is not changed.
 export function applyStatus<T extends { id: string; status: BookingStatus }>(

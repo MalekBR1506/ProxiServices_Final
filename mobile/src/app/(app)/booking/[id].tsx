@@ -62,6 +62,7 @@ import {
   DECLINE_SUCCESS,
   JOB_SUCCESS,
   jobErrorMessage,
+  type AnswerResult,
   type JobAction,
   type ProviderBooking,
   type RequestAnswer,
@@ -103,11 +104,13 @@ export default function BookingDetailScreen() {
     booking: ProviderBooking,
     choice: RequestAnswer,
     arrivalAt?: string,
-  ) => {
+  ): Promise<AnswerResult> => {
     try {
       await detail.answer(choice, booking.status, arrivalAt);
       toast.show(choice === 'ACCEPTED' ? ACCEPT_SUCCESS : DECLINE_SUCCESS, 'success');
     } catch (error) {
+      // The provider is booked at the arrival time: the sheet of the arrival time says it.
+      if (code(error) === 'SLOT_TAKEN') return 'SLOT_TAKEN';
       toast.show(answerErrorMessage(code(error)), 'error');
       if (isOutdated(code(error))) detail.reload();
     }

@@ -20,6 +20,8 @@ import {
   jobAlertMessage,
   nextAction,
   START_TOO_EARLY_HINT,
+  urgentTexts,
+  type AnswerResult,
   type JobAction,
   type ProviderBooking,
   type RequestAnswer,
@@ -35,7 +37,11 @@ export function BookingActions({
   onAdvance,
 }: Readonly<{
   booking: ProviderBooking;
-  onAnswer: (booking: ProviderBooking, answer: RequestAnswer, arrivalAt?: string) => Promise<void>;
+  onAnswer: (
+    booking: ProviderBooking,
+    answer: RequestAnswer,
+    arrivalAt?: string,
+  ) => Promise<AnswerResult>;
   onAdvance: (booking: ProviderBooking, action: JobAction) => Promise<void>;
 }>) {
   const { colors, typography, spacing } = useTheme();
@@ -44,6 +50,8 @@ export function BookingActions({
   const [advancing, setAdvancing] = useState(false);
   // An urgent request is accepted with an arrival time, chosen in a sheet.
   const [choosing, setChoosing] = useState(false);
+  // Set when the chosen arrival time is not free: the sheet stays open and says so.
+  const [arrivalError, setArrivalError] = useState<string | null>(null);
   const action = nextAction(booking.status);
   const tooEarly = action === 'IN_PROGRESS' && !canStartJob(booking);
 
@@ -93,16 +101,31 @@ export function BookingActions({
             accessibilityLabel={acceptAccessibilityLabel(booking)}
             loading={sending === 'ACCEPTED'}
             disabled={sending !== null}
-            onPress={() => (booking.urgent ? setChoosing(true) : answer('ACCEPTED'))}
+            onPress={() => {
+              if (!booking.urgent) {
+                answer('ACCEPTED');
+                return;
+              }
+              setArrivalError(null);
+              setChoosing(true);
+            }}
           />
         </View>
         {booking.urgent ? (
           <ArrivalSheet
             visible={choosing}
             onClose={() => setChoosing(false)}
+            error={arrivalError}
+            sending={sending === 'ACCEPTED'}
             onConfirm={(at) => {
-              setChoosing(false);
-              answer('ACCEPTED', at.toISOString());
+              setArrivalError(null);
+              setSending('ACCEPTED');
+              void onAnswer(booking, 'ACCEPTED', at.toISOString())
+                .then((result) => {
+                  if (result === 'SLOT_TAKEN') setArrivalError(urgentTexts.slotTaken);
+                  else setChoosing(false);
+                })
+                .finally(() => setSending(null));
             }}
           />
         ) : null}
