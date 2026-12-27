@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma';
 import type { RequestableStatus } from '@/lib/validation/booking';
 
 import { ownBookings } from './access';
+import { expireRequests } from './expire';
 import { notifyStatusChanged } from '@/lib/notifications';
 
 import { bookingWithPartiesSelect, serializeBooking, type BookingObject } from './serialize';
@@ -15,11 +16,22 @@ import { canTransition } from './transitions';
 // How far ahead a provider can say they arrive, when they accept an urgent request.
 export const ARRIVAL_MAX_MS = 12 * 60 * 60 * 1000;
 
+// The length of a slot: an arrival time is checked against the bookings of the same 30 minutes.
+const SLOT_MS = 30 * 60 * 1000;
+
+// The start of the 30-minute slot of a moment (the slots start on the hour and the half hour, in
+// Tunisia time too: its offset is a whole number of hours).
+export function slotStart(moment: Date): Date {
+  return new Date(Math.floor(moment.getTime() / SLOT_MS) * SLOT_MS);
+}
+
 export type ChangeStatusResult =
   | { kind: 'updated'; booking: BookingObject }
   | { kind: 'not-found' }
   | { kind: 'too-early' }
   | { kind: 'invalid-arrival'; reason: 'required' | 'not-allowed' | 'out-of-range' }
+  | { kind: 'slot-taken' }
+  | { kind: 'expired' }
   | { kind: 'invalid-transition'; from: BookingStatus; to: BookingStatus };
 
 // Everything happens in ONE transaction:
@@ -30,18 +42,26 @@ export type ChangeStatusResult =
 //     `WHERE id = ? AND status = <the status that was read>`, so it is atomic. If somebody changed the
 //     booking in between (for example the client cancelled while the provider accepted), no row is
 //     updated and the answer is INVALID_TRANSITION, never a change that the lifecycle forbids.
-export function changeBookingStatus(
+export async function changeBookingStatus(
   user: { id: string; role: Role },
   id: string,
   to: RequestableStatus,
   arrivalAt?: Date,
 ): Promise<ChangeStatusResult> {
+  // Before anything else: an answer that comes too late must not be accepted. Outside the
+  // transaction, so the expiry is kept even though the answer is refused.
+  await expireRequests({ id, ...ownBookings(user) });
+
   return prisma.$transaction(async (tx): Promise<ChangeStatusResult> => {
     const current = await tx.booking.findFirst({
       where: { id, ...ownBookings(user) },
-      select: { status: true, scheduledAt: true, urgent: true },
+      select: { status: true, scheduledAt: true, urgent: true, providerId: true },
     });
     if (!current) return { kind: 'not-found' };
+
+    if (current.status === 'EXPIRED' && (to === 'ACCEPTED' || to === 'DECLINED')) {
+      return { kind: 'expired' };
+    }
 
     if (!canTransition(current.status, to, user.role)) {
       return { kind: 'invalid-transition', from: current.status, to };
@@ -65,6 +85,23 @@ export function changeBookingStatus(
       ) {
         return { kind: 'invalid-arrival', reason: 'out-of-range' };
       }
+      // The provider must be free at the time they give: the same rule as a booking made on a slot. The
+      // provider is locked, then the bookings are read with a LOCKING read (it sees what other
+      // transactions have committed, unlike the plain read above), so two urgent requests accepted at
+      // the same moment for the same time are handled one after the other. An urgent request that is
+      // still waiting has no slot, so it does not hold one.
+      await tx.$queryRaw`SELECT id FROM provider_profiles WHERE id = ${current.providerId} FOR UPDATE`;
+      const start = slotStart(arrivalAt);
+      const end = new Date(start.getTime() + SLOT_MS);
+      const taken = await tx.$queryRaw<{ id: string }[]>`
+        SELECT id FROM bookings
+        WHERE providerId = ${current.providerId}
+          AND id <> ${id}
+          AND status IN ('PENDING', 'ACCEPTED', 'IN_PROGRESS')
+          AND scheduledAt >= ${start} AND scheduledAt < ${end}
+          AND NOT (urgent = 1 AND status = 'PENDING')
+        FOR UPDATE`;
+      if (taken.length > 0) return { kind: 'slot-taken' };
     }
 
     // The date of the moment, for the three changes that have one (the table of the contract).

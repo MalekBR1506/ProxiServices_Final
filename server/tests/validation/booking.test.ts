@@ -304,7 +304,7 @@ describe('listBookingsQuerySchema', () => {
     expect(listBookingsQuerySchema.safeParse({ status }).success).toBe(true);
   });
 
-  it('knows exactly the six statuses of the lifecycle', () => {
+  it('knows exactly the seven statuses of the lifecycle', () => {
     expect([...BOOKING_STATUSES]).toEqual([
       'PENDING',
       'ACCEPTED',
@@ -312,6 +312,7 @@ describe('listBookingsQuerySchema', () => {
       'IN_PROGRESS',
       'COMPLETED',
       'CANCELLED',
+      'EXPIRED',
     ]);
   });
 

@@ -8,6 +8,7 @@ import { EmptyState, ErrorState, LoadingState, Screen, StatRow, useToast } from 
 import {
   ACCEPT_SUCCESS,
   answerErrorMessage,
+  isOutdated,
   bookingCounters,
   counterStats,
   DECLINE_SUCCESS,
@@ -51,7 +52,7 @@ export default function RequestsScreen() {
     } catch (error) {
       const code = error instanceof ApiError ? error.code : 'UNKNOWN';
       toast.show(answerErrorMessage(code), 'error');
-      if (code === 'INVALID_TRANSITION' || code === 'NOT_FOUND') bookings.reload();
+      if (isOutdated(code)) bookings.reload();
     }
   };
 

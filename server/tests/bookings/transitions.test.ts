@@ -7,7 +7,7 @@ import { canRequestStatus, canTransition, TRANSITIONS } from '../../lib/booking/
 import { BOOKING_STATUSES } from '../../lib/validation/booking';
 
 const ROLES = ['CLIENT', 'PROVIDER', 'ADMIN'] as const;
-const FINAL = ['DECLINED', 'CANCELLED', 'COMPLETED'] as const;
+const FINAL = ['DECLINED', 'CANCELLED', 'COMPLETED', 'EXPIRED'] as const;
 
 describe('canTransition: the allowed changes', () => {
   it.each([
