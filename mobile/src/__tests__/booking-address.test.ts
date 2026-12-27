@@ -1,27 +1,52 @@
-import { addressFromPlace, pickedAddressToApply, pickedParams } from '@/components/booking/address';
-import { ADDRESS_MAX } from '@/components/booking/form';
+import { composeAddress, pickedAddressToApply, pickedParams } from '@/components/booking/address';
+import { ADDRESS_MAX, validateBooking } from '@/components/booking/form';
 
-const hand = (coordinates: string) => `Position sur la carte : ${coordinates}`;
-
-describe('addressFromPlace', () => {
-  it('gives the label of a suggestion', () => {
-    const place = { latitude: 36.8782, longitude: 10.3247, label: 'La Marsa, Tunis' };
-    expect(addressFromPlace(place, hand)).toBe('La Marsa, Tunis');
+describe('composeAddress', () => {
+  it('is the place alone when there are no details', () => {
+    expect(composeAddress('Avenue Farhat Hached, Mégrine, Ben Arous', '')).toBe(
+      'Avenue Farhat Hached, Mégrine, Ben Arous',
+    );
+    expect(composeAddress('  La Marsa, Tunis ', '   ')).toBe('La Marsa, Tunis');
   });
 
-  it('gives the coordinates of a pin placed by hand, with the text in front', () => {
-    const place = { latitude: 36.8, longitude: 10.18, label: null };
-    expect(addressFromPlace(place, hand)).toBe('Position sur la carte : 36.80000, 10.18000');
+  it('adds the details after the place', () => {
+    expect(composeAddress('La Marsa, Tunis', ' 2e étage, porte B ')).toBe(
+      'La Marsa, Tunis — 2e étage, porte B',
+    );
   });
 
-  it('never goes over the 191 characters of the address column', () => {
-    const place = { latitude: 36.8, longitude: 10.18, label: 'x'.repeat(300) };
-    expect(addressFromPlace(place, hand)).toHaveLength(ADDRESS_MAX);
+  it('is empty while no place is chosen: the details alone are not an address', () => {
+    expect(composeAddress('', '2e étage')).toBe('');
+    expect(composeAddress('   ', '2e étage')).toBe('');
+  });
+
+  it('never goes over the 191 characters of the address column, and keeps the place first', () => {
+    const place = 'La Marsa, Tunis';
+    const address = composeAddress(place, 'x'.repeat(300));
+    expect(address).toHaveLength(ADDRESS_MAX);
+    expect(address.startsWith(`${place} — `)).toBe(true);
+    expect(composeAddress('y'.repeat(300), 'details')).toHaveLength(ADDRESS_MAX);
   });
 
   it('keeps Arabic text as it is', () => {
-    const place = { latitude: 36.87, longitude: 10.32, label: 'المرسى، تونس' };
-    expect(addressFromPlace(place, hand)).toBe('المرسى، تونس');
+    expect(composeAddress('المرسى، ولاية تونس', 'الطابق الثاني')).toBe(
+      'المرسى، ولاية تونس — الطابق الثاني',
+    );
+  });
+
+  it('makes a draft that has no place fail as "required", and one with a place pass', () => {
+    const now = new Date('2026-12-20T08:00:00Z');
+    const draft = (address: string) => ({
+      serviceId: null,
+      day: '2026-12-24',
+      time: { hours: 10, minutes: 0 },
+      address,
+      description: 'Une fuite sous l’évier',
+    });
+    expect(validateBooking(draft(composeAddress('', 'étage 2')), now).address).toBe('required');
+    expect(
+      validateBooking(draft(composeAddress('La Marsa, Tunis', '')), now).address,
+    ).toBeUndefined();
   });
 });
 
@@ -39,7 +64,7 @@ describe('the address that comes back from the map', () => {
     expect(pickedAddressToApply('La Marsa', '9999', '1234')).toBe('La Marsa');
   });
 
-  it('is ignored when there is nothing, so the typed address stays', () => {
+  it('is ignored when there is nothing, so the place already chosen stays', () => {
     expect(pickedAddressToApply('', '', '')).toBeNull();
     expect(pickedAddressToApply('   ', '12', '')).toBeNull();
     expect(pickedAddressToApply('La Marsa', '', '')).toBeNull();

@@ -6,15 +6,15 @@ import { I18nManager, Pressable, Text, View } from 'react-native';
 import { firstParam } from '@/components/booking/form';
 import { usePickAddress } from '@/components/booking/usePickAddress';
 import { MapPicker } from '@/components/map-picker/MapPicker';
-import { Button, Screen } from '@/components/ui';
+import { Screen } from '@/components/ui';
 import { useTheme } from '@/lib/theme';
 
 // "Adresse sur la carte": the MapPicker of the booking form. The client searches a place or places
-// the pin, and "Utiliser cette adresse" goes back to the form (/booking/new) with the text of the
-// address. Parameter: providerId, to find the form again. It lives in (app)/ like every screen that
-// is not a tab.
+// the pin, and "Utiliser : <place>" goes back to the form (/booking/new) with the name of the place.
+// Parameters: providerId, to find the form again, and locate=1 to start "Ma position" at once. It
+// lives in (app)/ like every screen that is not a tab.
 export default function PickAddressScreen() {
-  const params = useLocalSearchParams<{ providerId?: string }>();
+  const params = useLocalSearchParams<{ providerId?: string; locate?: string }>();
   const { t } = useTranslation();
   const { colors, typography, spacing, auth } = useTheme();
   const picker = usePickAddress(firstParam(params.providerId));
@@ -50,12 +50,11 @@ export default function PickAddressScreen() {
             {t('bookingAddress.lead')}
           </Text>
         </View>
-        <MapPicker value={picker.place} onChange={picker.setPlace} />
-        <Button
-          label={t('bookingAddress.confirm')}
-          variant="action"
-          disabled={picker.place === null}
-          onPress={picker.confirm}
+        <MapPicker
+          value={picker.place}
+          onChange={picker.setPlace}
+          onConfirm={picker.confirm}
+          autoLocate={params.locate === '1'}
         />
       </View>
     </Screen>

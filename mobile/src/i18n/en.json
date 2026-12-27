@@ -167,7 +167,6 @@
     "map": "Map to choose a place",
     "pin": "Chosen place",
     "hint": "Search for a place, tap or press and hold on the map, or move the pin.",
-    "chosen": "Chosen place: {{place}}",
     "myPosition": "My location",
     "locating": "Finding your location…",
     "denied": "You refused access to your location. Search for a place or tap the map.",
@@ -178,14 +177,24 @@
     "radiusValue": "{{km}} km",
     "radiusMore": "Increase the radius",
     "radiusLess": "Decrease the radius",
-    "detecting": "finding the place…"
+    "detecting": "finding the place…",
+    "use": "Use: {{place}}",
+    "useDisabled": "Use this address",
+    "approximate": "Approximate address, check the pin.",
+    "outside": "Choose a place on dry land in Tunisia.",
+    "moveHint": "Move the pin if this is not exactly your address.",
+    "mapType": "Map type",
+    "plan": "Map",
+    "satellite": "Satellite"
   },
   "bookingAddress": {
     "button": "Choose on the map",
     "title": "Address on the map",
     "lead": "Search for your address or place the pin on the map.",
-    "confirm": "Use this address",
-    "handPosition": "Position on the map: {{coordinates}}",
-    "back": "Back"
+    "back": "Back",
+    "locate": "My location",
+    "details": "Details (optional)",
+    "detailsPlaceholder": "Floor, door, landmark",
+    "chosen": "Chosen address"
   }
 }

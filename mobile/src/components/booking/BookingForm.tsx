@@ -1,5 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
+import Feather from '@expo/vector-icons/Feather';
 import { Text, View } from 'react-native';
 
 import type { ProviderStrings } from '@/components/provider/strings';
@@ -10,9 +11,10 @@ import { useTheme } from '@/lib/theme';
 
 import { BookingSummary } from './BookingSummary';
 import { DayCalendar } from './DayCalendar';
+import { FieldError } from './FieldError';
 import {
-  ADDRESS_MAX,
   askedCategory,
+  DETAILS_MAX,
   DESCRIPTION_MAX,
   initialDescription,
   initialServiceId,
@@ -50,7 +52,7 @@ export function BookingForm({
   strings: BookingStrings;
   providerStrings: ProviderStrings;
 }>) {
-  const { colors, typography, spacing, auth } = useTheme();
+  const { colors, typography, spacing, radius, auth } = useTheme();
   const router = useRouter();
   const { t } = useTranslation();
   const form = useBookingForm(
@@ -63,6 +65,13 @@ export function BookingForm({
     },
     strings,
   );
+
+  // Opens the map screen; with `locate` it starts "Ma position" at once.
+  const openMap = (locate: boolean) =>
+    router.push({
+      pathname: '/pick-address',
+      params: { providerId: provider.id, ...(locate ? { locate: '1' } : {}) },
+    });
 
   const category = askedCategory(askedCategorySlug, provider.categories);
   const service = provider.services.find((item) => item.id === form.serviceId);
@@ -156,25 +165,59 @@ export function BookingForm({
         onChange={form.setTime}
       />
 
-      <TextField
-        label={strings.address}
-        placeholder={strings.addressPlaceholder}
-        leftIcon="map-pin"
-        autoComplete="street-address"
-        textContentType="fullStreetAddress"
-        maxLength={ADDRESS_MAX}
-        value={form.address}
-        onChangeText={form.setAddress}
-        error={errorText(strings, 'address', form.errors.address, form.serverErrors.address)}
-      />
-      <Button
-        label={t('bookingAddress.button')}
-        variant="secondary"
-        icon="map"
-        onPress={() =>
-          router.push({ pathname: '/pick-address', params: { providerId: provider.id } })
-        }
-      />
+      <View style={{ gap: spacing.md }}>
+        <Text style={[typography.bodyStrong, { color: colors.text }]}>{strings.address}</Text>
+        {form.place === '' ? null : (
+          <View
+            accessible
+            accessibilityLabel={`${t('bookingAddress.chosen')} : ${form.place}`}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: spacing.sm,
+              padding: spacing.md,
+              borderRadius: radius.input,
+              backgroundColor: colors.surface,
+              borderWidth: 1,
+              borderColor: colors.line,
+            }}
+          >
+            <Feather name="map-pin" size={20} color={colors.primary} />
+            <Text style={[typography.body, { flex: 1, color: colors.text, textAlign: 'auto' }]}>
+              {form.place}
+            </Text>
+          </View>
+        )}
+        <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+          <View style={{ flex: 1 }}>
+            <Button
+              label={t('bookingAddress.locate')}
+              variant="secondary"
+              icon="crosshair"
+              onPress={() => openMap(true)}
+            />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Button
+              label={t('bookingAddress.button')}
+              variant="secondary"
+              icon="map"
+              onPress={() => openMap(false)}
+            />
+          </View>
+        </View>
+        <FieldError
+          message={errorText(strings, 'address', form.errors.address, form.serverErrors.address)}
+        />
+        <TextField
+          label={t('bookingAddress.details')}
+          placeholder={t('bookingAddress.detailsPlaceholder')}
+          leftIcon="home"
+          maxLength={DETAILS_MAX}
+          value={form.details}
+          onChangeText={form.setDetails}
+        />
+      </View>
       <TextArea
         label={strings.description}
         placeholder={strings.descriptionPlaceholder}
