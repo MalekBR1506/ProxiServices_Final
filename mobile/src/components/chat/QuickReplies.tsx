@@ -1,4 +1,5 @@
 import { ScrollView } from 'react-native';
+import { useTranslation } from 'react-i18next';
 
 import { Chip } from '@/components/ui';
 import { useTheme } from '@/lib/theme';
@@ -13,6 +14,7 @@ type QuickRepliesProps = Readonly<{
 // A row of ready-made messages above the chat input. A tap sends the message at once.
 export function QuickReplies({ replies, disabled, onPick }: QuickRepliesProps) {
   const { spacing } = useTheme();
+  const { t } = useTranslation();
   if (replies.length === 0) return null;
 
   return (
@@ -31,7 +33,12 @@ export function QuickReplies({ replies, disabled, onPick }: QuickRepliesProps) {
       }}
     >
       {replies.map((reply) => (
-        <Chip key={reply} label={reply} onPress={disabled ? undefined : () => onPick(reply)} />
+        <Chip
+          key={reply}
+          label={reply}
+          accessibilityHint={t('quickReplies.hint')}
+          onPress={disabled ? undefined : () => onPick(reply)}
+        />
       ))}
     </ScrollView>
   );

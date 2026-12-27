@@ -4,9 +4,17 @@ import { QuickReplies } from '@/components/chat/QuickReplies';
 import { quickReplies } from '@/lib/chat';
 
 jest.mock('@/components/ui', () => ({ Chip: 'Chip' }));
+jest.mock('react-i18next', () => ({
+  ...jest.requireActual('react-i18next'),
+  useTranslation: () => ({ t: (key: string) => key }),
+}));
 jest.mock('@/lib/theme', () => ({ useTheme: () => ({ spacing: { sm: 8, page: 22 } }) }));
 
-type ChipElement = ReactElement<{ label: string; onPress?: () => void }>;
+type ChipElement = ReactElement<{
+  label: string;
+  onPress?: () => void;
+  accessibilityHint?: string;
+}>;
 
 // The component has no state: calling it gives the elements it would show.
 function chips(replies: readonly string[], disabled: boolean, onPick: (text: string) => void) {
@@ -21,6 +29,12 @@ describe('the row of quick replies', () => {
     const replies = quickReplies(role);
 
     expect(chips(replies, false, jest.fn()).map((chip) => chip.props.label)).toEqual(replies);
+  });
+
+  it('tells the screen reader what a tap does', () => {
+    for (const chip of chips(quickReplies('CLIENT'), false, jest.fn())) {
+      expect(chip.props.accessibilityHint).toBe('quickReplies.hint');
+    }
   });
 
   it('sends exactly the text of the chip that is tapped', () => {

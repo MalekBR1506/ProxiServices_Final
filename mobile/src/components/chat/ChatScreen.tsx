@@ -1,7 +1,9 @@
 import Feather from '@expo/vector-icons/Feather';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
+  Alert,
   FlatList,
   I18nManager,
   KeyboardAvoidingView,
@@ -18,6 +20,7 @@ import {
   isRtlText,
   MESSAGE_MAX,
   messageToSend,
+  needsConfirmation,
   partnerName,
   quickReplies,
   readOnlyText,
@@ -36,6 +39,7 @@ const INPUT_MAX_HEIGHT = 120;
 export function ChatScreen({ bookingId }: Readonly<{ bookingId: string }>) {
   const router = useRouter();
   const toast = useToast();
+  const { t } = useTranslation();
   const { user } = useAuth();
   const { colors, typography, spacing, radius } = useTheme();
   const insets = useSafeAreaInsets();
@@ -55,6 +59,18 @@ export function ChatScreen({ bookingId }: Readonly<{ bookingId: string }>) {
       toast.show(errorMessage(failed), 'error');
     }
     return failed === null;
+  };
+
+  // "C'est terminé" is not sent by a slip of the finger: the provider confirms first.
+  const onQuickReply = (text: string) => {
+    if (!needsConfirmation(text)) {
+      void sendText(text);
+      return;
+    }
+    Alert.alert(t('quickReplies.confirmTitle'), t('quickReplies.confirmMessage'), [
+      { text: t('buttons.cancel'), style: 'cancel' },
+      { text: t('quickReplies.confirmSend'), onPress: () => void sendText(text) },
+    ]);
   };
 
   const onSend = async () => {
@@ -146,7 +162,7 @@ export function ChatScreen({ bookingId }: Readonly<{ bookingId: string }>) {
         <QuickReplies
           replies={quickReplies(user?.role ?? '')}
           disabled={chat.sending}
-          onPick={(text) => void sendText(text)}
+          onPick={onQuickReply}
         />
         <View
           style={{

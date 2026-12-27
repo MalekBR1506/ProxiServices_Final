@@ -1,6 +1,8 @@
 // The chat of a booking (docs/api-contract.md, "Booking messages"): types of the answers and the pure
-// helpers of the screen. No React here, so everything is tested in __tests__/chat.test.ts. The texts
-// are French for now: they move to i18n when it is added.
+// helpers of the screen. No React here, so everything is tested in __tests__/chat.test.ts. The quick
+// replies are in the dictionaries; the other texts are French for now.
+
+import i18n from '@/i18n';
 
 export type ChatMessage = {
   id: string;
@@ -48,18 +50,26 @@ export function messageToSend(draft: string): string | null {
   return text.length > 0 && text.length <= MESSAGE_MAX ? text : null;
 }
 
-// Ready-made messages, one tap each, shown above the input while the chat is open.
-const PROVIDER_REPLIES = [
-  "J'arrive dans 10 min",
-  'Je suis devant la porte',
-  'Je suis en retard de 15 min',
-  "C'est terminé",
-] as const;
-const CLIENT_REPLIES = ['Je suis là', "Sonnez à l'interphone", 'Vous êtes où ?'] as const;
-
+// Ready-made messages, one tap each, shown above the input while the chat is open. They are written
+// in the language of the sender (the dictionary key 'quickReplies'), like a typed message.
 export function quickReplies(role: string): readonly string[] {
-  if (role === 'PROVIDER') return PROVIDER_REPLIES;
-  return role === 'CLIENT' ? CLIENT_REPLIES : [];
+  if (role === 'PROVIDER') {
+    return [
+      i18n.t('quickReplies.arriving'),
+      i18n.t('quickReplies.atDoor'),
+      i18n.t('quickReplies.late'),
+      i18n.t('quickReplies.done'),
+    ];
+  }
+  if (role === 'CLIENT') {
+    return [i18n.t('quickReplies.here'), i18n.t('quickReplies.ring'), i18n.t('quickReplies.where')];
+  }
+  return [];
+}
+
+// "C'est terminé" tells the client that the job is over: it asks for a confirmation before it is sent.
+export function needsConfirmation(text: string): boolean {
+  return text === i18n.t('quickReplies.done');
 }
 
 // The banner that replaces the input when nothing can be sent.

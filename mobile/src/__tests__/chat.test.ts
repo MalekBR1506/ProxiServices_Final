@@ -1,3 +1,6 @@
+import ar from '@/i18n/ar.json';
+import en from '@/i18n/en.json';
+import fr from '@/i18n/fr.json';
 import {
   appendMessages,
   bubbleAccessibilityLabel,
@@ -13,6 +16,7 @@ import {
   messageTime,
   messageToSend,
   partnerName,
+  needsConfirmation,
   quickReplies,
   readOnlyText,
   type ChatBooking,
@@ -223,6 +227,34 @@ describe('the quick replies', () => {
       "Sonnez à l'interphone",
       'Vous êtes où ?',
     ]);
+  });
+
+  it('asks a confirmation for the message that closes the job, and for no other', () => {
+    const [arriving, atDoor, late, done] = quickReplies('PROVIDER');
+
+    expect([arriving, atDoor, late].map(needsConfirmation)).toEqual([false, false, false]);
+    expect(needsConfirmation(done)).toBe(true);
+    expect(quickReplies('CLIENT').some(needsConfirmation)).toBe(false);
+  });
+
+  it('are in the dictionaries, in French, English and Arabic', () => {
+    for (const dictionary of [fr, en, ar]) {
+      expect(Object.keys(dictionary.quickReplies).sort()).toEqual(
+        [
+          'arriving',
+          'atDoor',
+          'confirmMessage',
+          'confirmSend',
+          'confirmTitle',
+          'done',
+          'here',
+          'hint',
+          'late',
+          'ring',
+          'where',
+        ].sort(),
+      );
+    }
   });
 
   it.each(['ADMIN', ''])('gives none to the role "%s"', (role) => {

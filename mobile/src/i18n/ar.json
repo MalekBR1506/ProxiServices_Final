@@ -175,5 +175,18 @@
     "hoursAgo_few": "قبل {{count}} ساعات",
     "hoursAgo_many": "قبل {{count}} ساعة",
     "hoursAgo_other": "قبل {{count}} ساعة"
+  },
+  "quickReplies": {
+    "arriving": "نوصل بعد 10 دقائق",
+    "atDoor": "أنا أمام الباب",
+    "late": "أنا متأخر 15 دقيقة",
+    "done": "الخدمة تمت",
+    "here": "أنا هنا",
+    "ring": "اضغط على جرس الباب",
+    "where": "وينك؟",
+    "hint": "يرسل هذه الرسالة فورًا",
+    "confirmTitle": "إرسال «الخدمة تمت»؟",
+    "confirmMessage": "سيرى الحريف أن الخدمة انتهت.",
+    "confirmSend": "إرسال"
   }
 }
