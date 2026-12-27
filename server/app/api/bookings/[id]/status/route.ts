@@ -6,6 +6,7 @@ import {
   bookingNotFound,
   bookingTooEarly,
   invalidArrival,
+  slotTaken,
   invalidTransition,
   requestExpired,
   withNoStore,
@@ -56,6 +57,8 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
       return bookingTooEarly();
     case 'invalid-arrival':
       return invalidArrival(result.reason);
+    case 'slot-taken':
+      return slotTaken();
     case 'invalid-transition':
       return invalidTransition(result.from, result.to);
   }

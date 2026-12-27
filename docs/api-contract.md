@@ -940,15 +940,16 @@ hours ahead.
 
 Success: `200` with `{ "booking": <booking object> }`.
 
-| Error                    | When                                                                       |
-| ------------------------ | -------------------------------------------------------------------------- |
-| 400 `VALIDATION_ERROR`   | `status` is missing or not in the list (`PENDING` is refused)              |
-| 401 `UNAUTHENTICATED`    | Not logged in                                                              |
-| 403 `FORBIDDEN`          | The role cannot request this status, for example a client sends `ACCEPTED` |
-| 404 `NOT_FOUND`          | The booking does not exist or is not the caller's                          |
-| 409 `INVALID_TRANSITION` | The current status does not allow this change                              |
-| 409 `BOOKING_TOO_EARLY`  | `IN_PROGRESS` before the day of the booking                                |
-| 409 `REQUEST_EXPIRED`    | `ACCEPTED` or `DECLINED` on a request that expired                         |
+| Error                    | When                                                                                                      |
+| ------------------------ | --------------------------------------------------------------------------------------------------------- |
+| 400 `VALIDATION_ERROR`   | `status` is missing or not in the list (`PENDING` is refused)                                             |
+| 401 `UNAUTHENTICATED`    | Not logged in                                                                                             |
+| 403 `FORBIDDEN`          | The role cannot request this status, for example a client sends `ACCEPTED`                                |
+| 404 `NOT_FOUND`          | The booking does not exist or is not the caller's                                                         |
+| 409 `INVALID_TRANSITION` | The current status does not allow this change                                                             |
+| 409 `BOOKING_TOO_EARLY`  | `IN_PROGRESS` before the day of the booking                                                               |
+| 409 `REQUEST_EXPIRED`    | `ACCEPTED` or `DECLINED` on a request that expired                                                        |
+| 409 `SLOT_TAKEN`         | Accepting an urgent request: the provider already has a booking at the `arrivalAt` time (same 30 minutes) |
 
 The 409 error of this route also says the status of the booking now (`from`) and the status that was
 asked for (`to`), so the app can tell the user why:

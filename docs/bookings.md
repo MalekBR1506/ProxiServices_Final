@@ -74,12 +74,17 @@ sent to.
     need 2 hours of notice, and it is only accepted from 07:00 to 20:00 in Tunisia time, until the
     provider's own hours exist. The provider answers it with an arrival time (a later step of the
     task), and that time becomes the time of the booking: it is given when accepting (`arrivalAt`, from
-    now to 12 hours ahead) and is required for an urgent request, and for no other.
+    now to 12 hours ahead) and is required for an urgent request, and for no other. The arrival time
+    must be a free slot: if the provider already has an active booking (`PENDING`, `ACCEPTED` or
+    `IN_PROGRESS`, not a waiting urgent request) in the same 30 minutes, accepting answers
+    `409 SLOT_TAKEN`. An urgent request that nobody answers expires 30 minutes after it was sent.
 
 ## Expiry
 
 A `PENDING` request expires 24 h after it was sent, or 2 h before the visit, whichever comes first.
-A request sent less than 2 h before the visit stays open until the time of the visit. There is no
+A request sent less than 2 h before the visit stays open until the time of the visit. An **urgent**
+request has no visit time yet (its time is the moment it was sent), so it expires **30 minutes** after it
+was sent. There is no
 scheduled job: the server expires the due requests when bookings or notifications are read, when the
 taken times of a provider are read, and when a booking is created or answered, and sends the client a `BOOKING_EXPIRED` notification. Answering an expired request gives
 `409 REQUEST_EXPIRED`. An expired request no longer holds its time slot.

@@ -131,7 +131,12 @@ beforeEach(() => {
   findFirst.mockReset().mockImplementation(async ({ where }) => {
     const row = db.bookings.find((candidate) => matches(candidate, where));
     return row
-      ? { status: row.status, scheduledAt: row.scheduledAt, urgent: row.urgent ?? false }
+      ? {
+          status: row.status,
+          scheduledAt: row.scheduledAt,
+          urgent: row.urgent ?? false,
+          providerId: row.provider.id,
+        }
       : null;
   });
   updateMany.mockReset().mockImplementation(async ({ where, data }) => {
@@ -652,6 +657,39 @@ describe('PATCH /api/bookings/[id]/status: accepting an urgent request', () => {
       data: { bookingId: 'booking-1', urgent: true },
     });
     expect(db.notifications[0].body).toContain('arrive vers 14:30');
+  });
+
+  it('answers 409 SLOT_TAKEN and changes nothing when the provider has a booking in that slot', async () => {
+    urgentRequest();
+    // The provider is locked (no row needed), then the locking read finds a booking in the same slot.
+    queryRaw
+      .mockReset()
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([{ id: 'booking-2' }]);
+
+    const response = await accept(ARRIVAL);
+
+    expect(response.status).toBe(409);
+    expect((await response.json()).error.code).toBe('SLOT_TAKEN');
+    expect(db.bookings[0]).toMatchObject({ status: 'PENDING', scheduledAt: NOW });
+    expect(db.notifications).toHaveLength(0);
+    // The conflict is read for the 30 minutes of the arrival time (14:30 to 15:00 in Tunisia).
+    const [, providerId, bookingId, start, end] = queryRaw.mock.calls[1];
+    expect([providerId, bookingId]).toEqual(['profile-1', 'booking-1']);
+    expect([start, end]).toEqual([new Date(ARRIVAL), new Date('2026-12-07T14:00:00.000Z')]);
+  });
+
+  it('reads the 30 minutes that contain the arrival time, not the arrival time itself', async () => {
+    urgentRequest();
+    queryRaw.mockReset().mockResolvedValue([]);
+
+    await accept('2026-12-07T13:50:00.000Z');
+
+    const [, , , start, end] = queryRaw.mock.calls[1];
+    expect([start, end]).toEqual([
+      new Date('2026-12-07T13:30:00.000Z'),
+      new Date('2026-12-07T14:00:00.000Z'),
+    ]);
   });
 
   it('needs an arrival time', async () => {
