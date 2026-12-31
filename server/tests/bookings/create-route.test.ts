@@ -293,6 +293,32 @@ describe('POST /api/bookings: success', () => {
     });
   });
 
+  it('saves the point of the client, and never gives it back', async () => {
+    const response = await asClient({ ...body, latitude: 36.7531, longitude: 10.2189 });
+
+    expect(response.status).toBe(201);
+    expect(bookingCreate.mock.calls[0][0].data).toMatchObject({
+      latitude: 36.7531,
+      longitude: 10.2189,
+    });
+    const { booking } = await response.json();
+    expect(booking).not.toHaveProperty('latitude');
+    expect(booking).not.toHaveProperty('longitude');
+    expect(booking).toMatchObject({ onTheWayAt: null, etaMinutes: null });
+  });
+
+  it.each([
+    ['a latitude without a longitude', { latitude: 36.7 }, 'longitude'],
+    ['a longitude without a latitude', { longitude: 10.2 }, 'latitude'],
+    ['a latitude out of the map', { latitude: 120, longitude: 10.2 }, 'latitude'],
+  ])('refuses %s and creates nothing', async (_name, point, field) => {
+    const response = await asClient({ ...body, ...point });
+
+    expect(response.status).toBe(400);
+    expect(Object.keys((await response.json()).error.fields)).toEqual([field]);
+    expect(transaction).not.toHaveBeenCalled();
+  });
+
   it('books without a service: the service is null', async () => {
     const { serviceId: _service, ...withoutService } = body;
     void _service;

@@ -112,6 +112,42 @@ describe('the types of the contract', () => {
   });
 });
 
+describe('the on the way notification', () => {
+  const names = { client: 'Leila Karoui', provider: 'Sami Trabelsi' };
+
+  it('says the minutes when they are known', () => {
+    expect(bookingNotificationText('BOOKING_ON_THE_WAY', names, 15)).toEqual({
+      title: 'Votre artisan est en route',
+      body: 'Sami Trabelsi arrive dans 15 min.',
+    });
+  });
+
+  it.each([null, undefined])(
+    'says only that the provider is on the way without minutes (%s)',
+    (eta) => {
+      expect(bookingNotificationText('BOOKING_ON_THE_WAY', names, eta).body).toBe(
+        'Sami Trabelsi est en route.',
+      );
+    },
+  );
+
+  it('is told to the client, with the minutes in its data', async () => {
+    const { db, create } = fakeDb();
+    await notifyStatusChanged(db, booking, 'ON_THE_WAY', 12);
+    expect(create.mock.calls[0][0].data).toMatchObject({
+      userId: 'client-1',
+      type: 'BOOKING_ON_THE_WAY',
+      data: { bookingId: 'booking-1', etaMinutes: 12 },
+    });
+  });
+
+  it('has no etaMinutes in its data when the time is not known', async () => {
+    const { db, create } = fakeDb();
+    await notifyStatusChanged(db, booking, 'ON_THE_WAY');
+    expect(create.mock.calls[0][0].data.data).toEqual({ bookingId: 'booking-1' });
+  });
+});
+
 describe('who is told', () => {
   it('a new booking is told to the provider user, not to the provider profile', async () => {
     const { db, create } = fakeDb();

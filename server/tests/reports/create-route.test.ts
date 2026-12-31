@@ -256,6 +256,7 @@ describe('POST /api/reports: which bookings can be reported', () => {
 
   it.each([
     ['ACCEPTED', accepted],
+    ['ON_THE_WAY', accepted],
     ['IN_PROGRESS', accepted],
     ['COMPLETED', accepted],
     ['CANCELLED', accepted],

@@ -319,9 +319,12 @@ describe('error messages', () => {
 });
 
 describe('the button on a booking', () => {
-  it.each(['ACCEPTED', 'IN_PROGRESS', 'COMPLETED'])('is shown when the booking is %s', (status) => {
-    expect(canReport({ status })).toBe(true);
-  });
+  it.each(['ACCEPTED', 'ON_THE_WAY', 'IN_PROGRESS', 'COMPLETED'])(
+    'is shown when the booking is %s',
+    (status) => {
+      expect(canReport({ status })).toBe(true);
+    },
+  );
 
   it.each(['PENDING', 'DECLINED'])('is not shown when the booking is %s', (status) => {
     expect(canReport({ status })).toBe(false);
