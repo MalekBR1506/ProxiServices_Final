@@ -30,13 +30,59 @@ export type PlaceResult = Readonly<{
 // The place the user picked: its coordinates and its name ("La Marsa, Tunis"), from a suggestion or
 // from GET /api/geo/place. A pin that was just placed by hand has no label yet; `none` is set when the
 // service found no place under it (the sea, outside Tunisia); `approximate` when only the area is named.
+// `coarse` is set for a district or a town chosen from the suggestions: its point is the middle of an
+// area, not a building, so the pin must be placed by hand before it can be used as an address.
 export type PickedPlace = Coordinates &
-  Readonly<{ label: string | null; approximate?: boolean; none?: boolean; source?: PlaceSource }>;
+  Readonly<{
+    label: string | null;
+    approximate?: boolean;
+    none?: boolean;
+    coarse?: boolean;
+    source?: PlaceSource;
+  }>;
 
-// Can this place be used as an address? Only a place with a real name: not a pin in the sea.
-export function isUsablePlace(place: PickedPlace | null): place is PickedPlace & { label: string } {
-  return place !== null && place.label !== null && place.none !== true;
+// What a suggestion is when it names an area and not a building or a street.
+const COARSE_KINDS: readonly string[] = [
+  'locality',
+  'district',
+  'suburb',
+  'neighbourhood',
+  'quarter',
+  'city',
+  'town',
+  'village',
+  'municipality',
+  'county',
+  'state',
+  'region',
+  'country',
+];
+
+export function isCoarseKind(kind: string): boolean {
+  return COARSE_KINDS.includes(kind.trim().toLowerCase());
 }
+
+// Can this place be used as an address? Only a place with a real name that is not a whole area: not a
+// pin in the sea, not "Les Berges du Lac 2" as such.
+export function isUsablePlace(place: PickedPlace | null): place is PickedPlace & { label: string } {
+  return place !== null && place.label !== null && place.none !== true && place.coarse !== true;
+}
+
+// A district or a town was chosen: the picker asks for the pin on the building.
+export function needsPinOnBuilding(place: PickedPlace | null): boolean {
+  return place !== null && place.coarse === true && place.none !== true;
+}
+
+// "Avenue Farhat Hached, Mégrine" -> the street on the first line, the town below. A label with no
+// comma is only the first line.
+export function placeLines(label: string): { first: string; second: string } {
+  const cut = label.indexOf(',');
+  if (cut === -1) return { first: label.trim(), second: '' };
+  return { first: label.slice(0, cut).trim(), second: label.slice(cut + 1).trim() };
+}
+
+// How close the map zooms on a district or a town, so the building can be found.
+export const COARSE_ZOOM_DELTA = 0.004;
 
 export function isQueryReady(query: string): boolean {
   const length = query.trim().length;
@@ -105,7 +151,8 @@ export function creditKey(source: PlaceSource | null | undefined): string | null
 }
 
 export function pickedFromResult(result: PlaceResult): PickedPlace {
-  return { ...roundCoordinates(result), label: result.label, ...sourceOf(result) };
+  const place = { ...roundCoordinates(result), label: result.label, ...sourceOf(result) };
+  return isCoarseKind(result.kind) ? { ...place, coarse: true } : place;
 }
 
 // The pin that was placed by hand, now with the name the server found under it.

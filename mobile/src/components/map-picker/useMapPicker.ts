@@ -11,6 +11,7 @@ import { useApiGet } from '@/lib/useApi';
 import { locateMe, regionFor, type Coordinates } from '../provider/location';
 import { useDebouncedValue } from '../search/useDebouncedValue';
 import {
+  COARSE_ZOOM_DELTA,
   emptyPin,
   isQueryReady,
   namedPin,
@@ -59,6 +60,11 @@ export function useMapPicker({
   const [fromGps, setFromGps] = useState(false);
   // Why "Ma position" failed; the component shows the text of the reason.
   const [locateError, setLocateError] = useState<'denied' | 'blocked' | 'failed' | null>(null);
+  // The field was emptied with the cross: it stays empty (the pin does not move) until a new place.
+  const [cleared, setCleared] = useState(false);
+  // The user chose a place or moved the pin while "Ma position" was still reading the GPS: the
+  // precise position must not take the pin back.
+  const handled = useRef(false);
   const debounced = useDebouncedValue(query, SEARCH_DELAY_MS);
 
   // The suggestions are sorted from where the person is looking: the pin, which is the GPS point after
@@ -127,29 +133,49 @@ export function useMapPicker({
 
   const changeQuery = (text: string) => {
     setQuery(text);
+    setCleared(false);
     setOpen(true);
   };
 
+  // Empties the field only: the chosen place and the pin stay where they are.
   const clearQuery = () => {
     setQuery('');
+    setCleared(true);
     setOpen(false);
   };
 
   const choose = (result: PlaceResult) => {
     const place = pickedFromResult(result);
     setQuery(result.label);
+    setCleared(false);
     setOpen(false);
     setFromGps(false);
     setLocateError(null);
+    handled.current = true;
     onChange(place);
-    moveMap(place);
+    if (place.coarse === true) {
+      // A district or a town: zoom in close, so the pin can be put on the building.
+      mapRef.current?.animateToRegion(
+        {
+          latitude: place.latitude,
+          longitude: place.longitude,
+          latitudeDelta: COARSE_ZOOM_DELTA,
+          longitudeDelta: COARSE_ZOOM_DELTA,
+        },
+        400,
+      );
+    } else {
+      moveMap(place);
+    }
   };
 
   // A tap on the map, a long press or the end of a drag of the pin: a place without a name yet.
   const place = (point: Coordinates) => {
     setOpen(false);
+    setCleared(false);
     setFromGps(false);
     setLocateError(null);
+    handled.current = true;
     onChange(pickedFromPoint(point));
   };
 
@@ -161,20 +187,33 @@ export function useMapPicker({
     setLocating(true);
     setLocateError(null);
     setOpen(false);
+    setCleared(false);
+    handled.current = false;
+    // The pin shows at once at the last known position (when the phone has a recent one), and moves to
+    // the precise position when the GPS answers, unless the user placed it by hand in the meantime.
     // High accuracy: the default one was about a street off.
-    const result = await locateMe(Location, { accuracy: Location.Accuracy.High });
+    const result = await locateMe(Location, {
+      accuracy: Location.Accuracy.High,
+      onQuickPoint: (point) => {
+        setFromGps(true);
+        onChange(pickedFromPoint(point));
+        moveMap(point);
+      },
+    });
     setLocating(false);
     if (!result.ok) {
       setLocateError(result.reason);
       return;
     }
+    if (handled.current) return;
     setFromGps(true);
     onChange(pickedFromPoint(result.point));
     moveMap(result.point);
   };
 
-  // The search field shows what is being typed, and otherwise the place that is chosen.
-  const shownQuery = open ? query : value !== null ? (value.label ?? '') : query;
+  // The search field shows what is being typed, and otherwise the place that is chosen. After the
+  // cross it stays empty.
+  const shownQuery = open || cleared ? query : value !== null ? (value.label ?? '') : query;
 
   return {
     query: shownQuery,

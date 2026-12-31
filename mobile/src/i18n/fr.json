@@ -178,15 +178,17 @@
     "radiusValue": "{{km}} km",
     "radiusMore": "Augmenter le rayon",
     "radiusLess": "Réduire le rayon",
-    "detecting": "recherche du lieu…",
-    "use": "Utiliser : {{place}}",
+    "detecting": "Recherche de l'adresse…",
     "useDisabled": "Utiliser cette adresse",
     "approximate": "Adresse approximative, vérifiez le pin.",
     "outside": "Choisissez un lieu sur la terre ferme, en Tunisie.",
     "moveHint": "Déplacez le pin si ce n'est pas exactement votre adresse.",
     "mapType": "Type de carte",
     "plan": "Plan",
-    "satellite": "Satellite"
+    "satellite": "Satellite",
+    "placePin": "Placez le pin sur votre bâtiment.",
+    "openSettings": "Ouvrir les réglages",
+    "chosenPlace": "Adresse choisie"
   },
   "bookingAddress": {
     "button": "Choisir sur la carte",

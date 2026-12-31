@@ -137,6 +137,51 @@ describe('locateMe', () => {
     });
   });
 
+  it('gives the last known position first, then the precise one', async () => {
+    const order: string[] = [];
+    const api: LocationApi = {
+      requestForegroundPermissionsAsync: jest
+        .fn()
+        .mockResolvedValue({ granted: true, canAskAgain: true }),
+      getLastKnownPositionAsync: jest
+        .fn()
+        .mockResolvedValue({ coords: { latitude: 36.8, longitude: 10.18 } }),
+      getCurrentPositionAsync: jest.fn().mockImplementation(async () => {
+        order.push('precise');
+        return position;
+      }),
+    };
+    const quick = jest.fn((point) => order.push(`quick ${point.latitude}`));
+
+    await expect(locateMe(api, { accuracy: 4, onQuickPoint: quick })).resolves.toMatchObject({
+      ok: true,
+    });
+    expect(order).toEqual(['quick 36.8', 'precise']);
+    expect(api.getLastKnownPositionAsync).toHaveBeenCalledWith({
+      maxAge: 120000,
+      requiredAccuracy: 150,
+    });
+    expect(api.getCurrentPositionAsync).toHaveBeenCalledWith({ accuracy: 4 });
+  });
+
+  it('goes on to the precise position when there is no last known one or it fails', async () => {
+    for (const last of [
+      jest.fn().mockResolvedValue(null),
+      jest.fn().mockRejectedValue(new Error('x')),
+    ]) {
+      const api: LocationApi = {
+        requestForegroundPermissionsAsync: jest
+          .fn()
+          .mockResolvedValue({ granted: true, canAskAgain: true }),
+        getLastKnownPositionAsync: last,
+        getCurrentPositionAsync: jest.fn().mockResolvedValue(position),
+      };
+      const quick = jest.fn();
+      await expect(locateMe(api, { onQuickPoint: quick })).resolves.toMatchObject({ ok: true });
+      expect(quick).not.toHaveBeenCalled();
+    }
+  });
+
   it('says denied, and does not read the position, when the user refuses', async () => {
     const { api, read } = fake({ granted: false, canAskAgain: true });
     await expect(locateMe(api)).resolves.toEqual({ ok: false, reason: 'denied' });

@@ -178,15 +178,17 @@
     "radiusValue": "{{km}} km",
     "radiusMore": "Increase the radius",
     "radiusLess": "Decrease the radius",
-    "detecting": "finding the place…",
-    "use": "Use: {{place}}",
+    "detecting": "Finding the address…",
     "useDisabled": "Use this address",
     "approximate": "Approximate address, check the pin.",
     "outside": "Choose a place on dry land in Tunisia.",
     "moveHint": "Move the pin if this is not exactly your address.",
     "mapType": "Map type",
     "plan": "Map",
-    "satellite": "Satellite"
+    "satellite": "Satellite",
+    "placePin": "Place the pin on your building.",
+    "openSettings": "Open settings",
+    "chosenPlace": "Chosen address"
   },
   "bookingAddress": {
     "button": "Choose on the map",

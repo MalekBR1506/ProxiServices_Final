@@ -106,7 +106,17 @@ export type LocationApi = Readonly<{
   getCurrentPositionAsync: (options?: {
     accuracy?: number;
   }) => Promise<{ coords: { latitude: number; longitude: number } }>;
+  // The last position the phone knows, at once (or null). Optional: a fake without it still works.
+  getLastKnownPositionAsync?: (options?: {
+    maxAge?: number;
+    requiredAccuracy?: number;
+  }) => Promise<{ coords: { latitude: number; longitude: number } } | null>;
 }>;
+
+// A last known position this recent (2 minutes) and this exact (150 m) is good enough to show the pin
+// at once, while the precise position is still being read.
+export const QUICK_MAX_AGE_MS = 120_000;
+export const QUICK_ACCURACY_M = 150;
 
 export type LocateResult =
   { ok: true; point: Coordinates } | { ok: false; reason: 'denied' | 'blocked' | 'failed' };
@@ -116,15 +126,31 @@ export type LocateResult =
 // that goes wrong is `failed`.
 export async function locateMe(
   location: LocationApi,
-  // For example { accuracy: Location.Accuracy.High } for a position to the street.
-  options?: { accuracy?: number },
+  // For example { accuracy: Location.Accuracy.High } for a position to the street. `onQuickPoint` gets
+  // the last known position as soon as the permission is given (when there is a recent one), before the
+  // precise position, which can take ten seconds or more.
+  options?: { accuracy?: number; onQuickPoint?: (point: Coordinates) => void },
 ): Promise<LocateResult> {
   try {
     const permission = await location.requestForegroundPermissionsAsync();
     if (!permission.granted) {
       return { ok: false, reason: permission.canAskAgain ? 'denied' : 'blocked' };
     }
-    const position = await location.getCurrentPositionAsync(options);
+    if (options?.onQuickPoint && location.getLastKnownPositionAsync) {
+      try {
+        const last = await location.getLastKnownPositionAsync({
+          maxAge: QUICK_MAX_AGE_MS,
+          requiredAccuracy: QUICK_ACCURACY_M,
+        });
+        const quick = last === null ? null : roundCoordinates(last.coords);
+        if (quick !== null && isValidCoordinates(quick)) options.onQuickPoint(quick);
+      } catch {
+        // No quick point: the precise position below still comes.
+      }
+    }
+    const position = await location.getCurrentPositionAsync(
+      options?.accuracy === undefined ? undefined : { accuracy: options.accuracy },
+    );
     const point = roundCoordinates(position.coords);
     return isValidCoordinates(point) ? { ok: true, point } : { ok: false, reason: 'failed' };
   } catch {

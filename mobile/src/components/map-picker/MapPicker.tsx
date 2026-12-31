@@ -1,7 +1,7 @@
 import Feather from '@expo/vector-icons/Feather';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Linking, Pressable, Text, TextInput, View } from 'react-native';
 import MapView, { Marker, Polygon } from 'react-native-maps';
 
 import { FormError } from '@/components/auth/FormError';
@@ -15,6 +15,8 @@ import {
   circlePoints,
   creditKey,
   isUsablePlace,
+  needsPinOnBuilding,
+  placeLines,
   regionForRadius,
   withAlpha,
   type PickedPlace,
@@ -81,6 +83,8 @@ export function MapPicker({
   const initialRegion =
     showRadius && value !== null ? regionForRadius(value, radiusKm) : regionFor(start);
   const usablePlace = isUsablePlace(value) ? value : null;
+  // A district or a town was chosen: no "Utiliser" yet, the pin goes on the building first.
+  const placePin = needsPinOnBuilding(value);
 
   // A message with a small "↻ Réessayer" button (not a row with an arrow).
   const retryLine = (message: string, onRetry: () => void) => (
@@ -115,7 +119,8 @@ export function MapPicker({
     statusLine = retryLine(failureText, picker.retryDetection);
   } else {
     let text = t('mapPicker.hint');
-    if (picker.status === 'detecting') text = t('mapPicker.detecting');
+    if (placePin) text = t('mapPicker.placePin');
+    else if (picker.status === 'detecting') text = t('mapPicker.detecting');
     else if (picker.status === 'approximate') text = t('mapPicker.approximate');
     else if (picker.status === 'ready') text = '';
     statusLine = (
@@ -162,9 +167,14 @@ export function MapPicker({
           maxLength={QUERY_MAX}
           returnKeyType="search"
           autoCorrect={false}
+          // Two lines, so a long street and town are not cut; Enter still closes the keyboard.
+          multiline
+          numberOfLines={2}
+          scrollEnabled={false}
+          submitBehavior="blurAndSubmit"
           style={[
             typography.body,
-            { flex: 1, color: colors.text, paddingVertical: 0, textAlign: 'auto' },
+            { flex: 1, color: colors.text, paddingVertical: spacing.sm, textAlign: 'auto' },
           ]}
         />
         {picker.query === '' ? null : (
@@ -263,7 +273,8 @@ export function MapPicker({
           {value ? (
             <Marker
               coordinate={value}
-              title={value.label ?? undefined}
+              // No title (no bubble) while there is no usable place: the sea, a pin without a name.
+              title={usablePlace?.label}
               draggable
               // The tip of the pin (bottom centre of the icon) is on the point.
               anchor={{ x: 0.5, y: 1 }}
@@ -291,6 +302,15 @@ export function MapPicker({
 
       {statusLine}
       <FormError message={picker.locateError ? t(LOCATE_KEYS[picker.locateError]) : undefined} />
+      {picker.locateError === 'blocked' ? (
+        <Button
+          label={t('mapPicker.openSettings')}
+          variant="secondary"
+          icon="settings"
+          arrow={false}
+          onPress={() => void Linking.openSettings()}
+        />
+      ) : null}
       <Button
         label={picker.locating ? t('mapPicker.locating') : t('mapPicker.myPosition')}
         variant="secondary"
@@ -298,18 +318,58 @@ export function MapPicker({
         loading={picker.locating}
         onPress={picker.findMyPosition}
       />
-      {onConfirm ? (
+      {onConfirm && usablePlace ? <ChosenPlace label={usablePlace.label} /> : null}
+      {onConfirm && !placePin ? (
         <Button
-          label={
-            usablePlace
-              ? t('mapPicker.use', { place: usablePlace.label })
-              : t('mapPicker.useDisabled')
-          }
+          label={t('mapPicker.useDisabled')}
           variant="action"
           disabled={usablePlace === null}
           onPress={() => usablePlace && onConfirm(usablePlace)}
         />
       ) : null}
+    </View>
+  );
+}
+
+// The place that "Utiliser cette adresse" will take: the street on the first line and the town below,
+// two lines at most each, so a long name is never cut by the button.
+function ChosenPlace({ label }: Readonly<{ label: string }>) {
+  const { t } = useTranslation();
+  const { colors, typography, spacing, radius } = useTheme();
+  const { first, second } = placeLines(label);
+
+  return (
+    <View
+      accessible
+      accessibilityLabel={`${t('mapPicker.chosenPlace')} : ${label}`}
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: spacing.sm,
+        padding: spacing.md,
+        borderRadius: radius.input,
+        backgroundColor: colors.surface,
+        borderWidth: 1,
+        borderColor: colors.line,
+      }}
+    >
+      <Feather name="map-pin" size={20} color={colors.primary} />
+      <View style={{ flex: 1 }}>
+        <Text
+          numberOfLines={2}
+          style={[typography.bodyStrong, { color: colors.text, textAlign: 'auto' }]}
+        >
+          {first}
+        </Text>
+        {second === '' ? null : (
+          <Text
+            numberOfLines={2}
+            style={[typography.small, { color: colors.textMuted, textAlign: 'auto' }]}
+          >
+            {second}
+          </Text>
+        )}
+      </View>
     </View>
   );
 }
