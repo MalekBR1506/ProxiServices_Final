@@ -40,9 +40,18 @@ export function createTtlCache<T>(options: {
   };
 }
 
-// "  La   MARSA " and "la marsa" are the same search.
-export function searchKey(query: string, language: string): string {
-  return `${language}|${query.trim().toLowerCase().replace(/\s+/g, ' ')}`;
+// "  La   MARSA " and "la marsa" are the same search. With a position (where the person is looking) the
+// answer is sorted by distance, so the position is part of the key: rounded to 2 decimals (about 1 km),
+// like what is sent to the services.
+export function searchKey(
+  query: string,
+  language: string,
+  near?: Readonly<{ latitude: number; longitude: number }>,
+): string {
+  const words = `${language}|${query.trim().toLowerCase().replace(/\s+/g, ' ')}`;
+  return near === undefined
+    ? words
+    : `${words}|${near.latitude.toFixed(2)}|${near.longitude.toFixed(2)}`;
 }
 
 // A point and a language. The point is rounded to 3 decimals (about 110 m): a pin moved a little asks

@@ -30,7 +30,8 @@ export class TomTomUnavailable extends Error {}
 const SEARCH_URL = 'https://api.tomtom.com/search/2/search/';
 const REVERSE_URL = 'https://api.tomtom.com/search/2/reverseGeocode/';
 export const TOMTOM_TIMEOUT_MS = 3000;
-export const TOMTOM_MAX_RESULTS = 5;
+// Candidates asked from TomTom: the caller sorts them by distance and keeps the nearest ones.
+export const TOMTOM_CANDIDATES = 10;
 
 // The names are not translated by TomTom: it gives the local spelling. English asks for French, because
 // the English of TomTom is Arabic written in Latin letters ("Shari' Jan Jourees").
@@ -119,12 +120,22 @@ function toHit(item: unknown): TomTomHit | null {
 }
 
 // The places TomTom suggests for what is typed, in Tunisia, best first. Throws TomTomUnavailable.
-export async function tomTomSearch(query: string, language: TomTomLanguage): Promise<TomTomHit[]> {
+export async function tomTomSearch(
+  query: string,
+  language: TomTomLanguage,
+  near?: Readonly<{ latitude: number; longitude: number }>,
+): Promise<TomTomHit[]> {
   const url = new URL(`${SEARCH_URL}${encodeURIComponent(query)}.json`);
   url.searchParams.set('typeahead', 'true');
   url.searchParams.set('countrySet', 'TN');
   url.searchParams.set('language', tomTomLanguage(language));
-  url.searchParams.set('limit', String(TOMTOM_MAX_RESULTS));
+  url.searchParams.set('limit', String(TOMTOM_CANDIDATES));
+  // `lat` and `lon` WITHOUT a radius only bias the ranking; with a radius TomTom would cut everything
+  // outside the circle (a search for Sfax from Tunis would find nothing).
+  if (near !== undefined) {
+    url.searchParams.set('lat', String(near.latitude));
+    url.searchParams.set('lon', String(near.longitude));
+  }
 
   const body = await ask(url);
   const results = isRecord(body) ? body.results : undefined;

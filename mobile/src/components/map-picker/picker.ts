@@ -43,10 +43,17 @@ export function isQueryReady(query: string): boolean {
   return length >= QUERY_MIN && length <= QUERY_MAX;
 }
 
-export function searchPath(query: string, language: string): string | null {
+// `near` is where the person is looking (the pin or the GPS point): the nearest places come first. It is
+// rounded to 2 decimals (about 1 km), like the server does, so the same square asks the same question.
+export function searchPath(
+  query: string,
+  language: string,
+  near?: Coordinates | null,
+): string | null {
   if (!isQueryReady(query)) return null;
-  const params = `q=${encodeURIComponent(query.trim())}&language=${encodeURIComponent(language)}`;
-  return `/api/geo/search?${params}`;
+  const words = `q=${encodeURIComponent(query.trim())}&language=${encodeURIComponent(language)}`;
+  if (near === undefined || near === null) return `/api/geo/search?${words}`;
+  return `/api/geo/search?${words}&lat=${near.latitude.toFixed(2)}&lng=${near.longitude.toFixed(2)}`;
 }
 
 // GET /api/geo/place: the name of the area of a pin placed by hand. The point is rounded like the

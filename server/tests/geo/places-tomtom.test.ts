@@ -79,7 +79,7 @@ function photonFeature(over: Record<string, unknown> = {}, coordinates = [10.327
 const tomtomUrl = () => new URL(String(tomtomCalls()[0][0]));
 
 describe('searchPlaces with TomTom', () => {
-  it('asks TomTom for the typed words: typeahead, Tunisia, 5 results', async () => {
+  it('asks TomTom for the typed words: typeahead, Tunisia, 10 candidates', async () => {
     tomtom = { body: { results: [hit({ municipality: 'Ariana', countrySubdivision: 'Ariana' })] } };
 
     await searchPlaces('Ennasr', 'fr');
@@ -88,7 +88,7 @@ describe('searchPlaces with TomTom', () => {
     expect(decodeURIComponent(url.pathname)).toBe('/search/2/search/Ennasr.json');
     expect(url.searchParams.get('typeahead')).toBe('true');
     expect(url.searchParams.get('countrySet')).toBe('TN');
-    expect(url.searchParams.get('limit')).toBe('5');
+    expect(url.searchParams.get('limit')).toBe('10');
     expect(url.searchParams.get('key')).toBe(FAKE_KEY);
     expect(photonCalls()).toHaveLength(0);
   });
@@ -397,5 +397,109 @@ describe('the source of an answer', () => {
       source: 'photon',
       approximate: true,
     });
+  });
+});
+
+// ---- the position: the nearest places come first ----
+
+const tunis = { latitude: 36.8065, longitude: 10.1815 };
+
+// Places by name and by position: Kebili (far south), Béja (north-west), and two in Tunis.
+const KEBILI = { lat: 33.7, lon: 8.97 };
+const BEJA = { lat: 36.73, lon: 9.18 };
+const LAC = { lat: 36.83, lon: 10.23 };
+const MENZAH = { lat: 36.84, lon: 10.17 };
+
+function tomtomStreets() {
+  const at = (name: string, p: { lat: number; lon: number }) => ({
+    type: 'Street',
+    position: p,
+    address: { countryCode: 'TN', streetName: name, municipality: name, countrySubdivision: name },
+  });
+  return {
+    results: [at('Kebili', KEBILI), at('Beja', BEJA), at('Lac', LAC), at('Menzah', MENZAH)],
+  };
+}
+
+function photonStreets() {
+  const at = (name: string, p: { lat: number; lon: number }) =>
+    photonFeature({ name, city: name, type: 'street' }, [p.lon, p.lat]);
+  return {
+    features: [at('Kebili', KEBILI), at('Beja', BEJA), at('Lac', LAC), at('Menzah', MENZAH)],
+  };
+}
+
+const names = (places: { name: string }[]) => places.map((place) => place.name);
+
+describe('searchPlaces with a position', () => {
+  it('sends the position to TomTom as lat and lon, without a radius', async () => {
+    tomtom = { body: tomtomStreets() };
+
+    await searchPlaces('rue de lib', 'fr', tunis);
+
+    const url = tomtomUrl();
+    expect(url.searchParams.get('lat')).toBe(String(tunis.latitude));
+    expect(url.searchParams.get('lon')).toBe(String(tunis.longitude));
+    expect(url.searchParams.has('radius')).toBe(false);
+  });
+
+  it('sends nothing about a position when there is none', async () => {
+    tomtom = { body: tomtomStreets() };
+
+    await searchPlaces('rue de lib', 'fr');
+
+    expect(tomtomUrl().searchParams.has('lat')).toBe(false);
+    expect(tomtomUrl().searchParams.has('lon')).toBe(false);
+  });
+
+  it('puts the places near the position before Béja and Kebili (TomTom)', async () => {
+    tomtom = { body: tomtomStreets() };
+
+    expect(names(await searchPlaces('x', 'fr', tunis))).toEqual([
+      'Menzah',
+      'Lac',
+      'Beja',
+      'Kebili',
+    ]);
+  });
+
+  it('keeps the order of the service when there is no position', async () => {
+    tomtom = { body: tomtomStreets() };
+
+    expect(names(await searchPlaces('x', 'fr'))).toEqual(['Kebili', 'Beja', 'Lac', 'Menzah']);
+  });
+
+  it('sends the position to Photon too, and sorts its answer (fallback)', async () => {
+    tomtom = { status: 429 };
+    photon = { body: photonStreets() };
+
+    const places = await searchPlaces('x', 'fr', tunis);
+
+    const url = new URL(String(photonCalls()[0][0]));
+    expect(url.searchParams.get('lat')).toBe(String(tunis.latitude));
+    expect(url.searchParams.get('lon')).toBe(String(tunis.longitude));
+    expect(names(places)).toEqual(['Menzah', 'Lac', 'Beja', 'Kebili']);
+  });
+
+  it('sorts Photon too when TomTom is not set', async () => {
+    vi.stubEnv('TOMTOM_API_KEY', '');
+    photon = { body: photonStreets() };
+
+    expect(names(await searchPlaces('x', 'fr', tunis))[0]).toBe('Menzah');
+    expect(tomtomCalls()).toHaveLength(0);
+  });
+
+  it('keeps at most 8 places after the sort', async () => {
+    const many = Array.from({ length: 10 }, (_, index) => ({
+      type: 'Street',
+      position: { lat: 36.8 + index / 100, lon: 10.2 },
+      address: { countryCode: 'TN', streetName: `Rue ${index}`, municipality: 'Tunis' },
+    }));
+    tomtom = { body: { results: many } };
+
+    const places = await searchPlaces('rue', 'fr', { latitude: 36.8, longitude: 10.2 });
+
+    expect(places).toHaveLength(8);
+    expect(places[0].name).toBe('Rue 0');
   });
 });

@@ -3,6 +3,7 @@ import en from '@/i18n/en.json';
 import fr from '@/i18n/fr.json';
 import {
   creditKey,
+  searchPath,
   namedPin,
   pickedFromResult,
   type PlaceResult,
@@ -45,5 +46,22 @@ describe('the credit of the place service', () => {
       expect(dictionary.mapPicker.creditTomtom).toBe('© TomTom');
       expect(dictionary.mapPicker.credit).toBe('© OpenStreetMap contributors');
     }
+  });
+});
+
+describe('the search request with a position', () => {
+  it('sends where the person is looking, rounded to 2 decimals', () => {
+    expect(searchPath('Lac 2', 'fr', { latitude: 36.806512, longitude: 10.181499 })).toBe(
+      '/api/geo/search?q=Lac%202&language=fr&lat=36.81&lng=10.18',
+    );
+  });
+
+  it('sends no position without a pin', () => {
+    expect(searchPath('Lac 2', 'fr')).toBe('/api/geo/search?q=Lac%202&language=fr');
+    expect(searchPath('Lac 2', 'fr', null)).toBe('/api/geo/search?q=Lac%202&language=fr');
+  });
+
+  it('still needs 2 characters', () => {
+    expect(searchPath('a', 'fr', { latitude: 36.8, longitude: 10.2 })).toBeNull();
   });
 });

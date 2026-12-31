@@ -61,7 +61,10 @@ export function useMapPicker({
   const [locateError, setLocateError] = useState<'denied' | 'blocked' | 'failed' | null>(null);
   const debounced = useDebouncedValue(query, SEARCH_DELAY_MS);
 
-  const path = open ? searchPath(debounced, language) : null;
+  // The suggestions are sorted from where the person is looking: the pin, which is the GPS point after
+  // "Ma position". No pin yet: no position is sent.
+  const near = value === null ? null : { latitude: value.latitude, longitude: value.longitude };
+  const path = open ? searchPath(debounced, language, near) : null;
   const search = useApiGet<unknown>(path);
   const waiting = open && isQueryReady(query) && query !== debounced;
   const searching = path !== null && search.loading;

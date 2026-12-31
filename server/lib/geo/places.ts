@@ -37,6 +37,17 @@ export type PlaceResult = {
 // The service did not answer in time, answered with an error, or answered something unexpected.
 export class PlaceSearchError extends Error {}
 
+// Where the person is looking (the pin or the GPS point of the map picker).
+export type NearPoint = Readonly<{ latitude: number; longitude: number }>;
+
+// The point rounded to 2 decimals (about 1 km): this is all the services and the cache get of it.
+export function roundNear(latitude: number, longitude: number): NearPoint {
+  return {
+    latitude: Math.round(latitude * 100) / 100,
+    longitude: Math.round(longitude * 100) / 100,
+  };
+}
+
 const DEFAULT_URL = 'https://photon.komoot.io/api/';
 // Photon wants west,south,east,north. A rectangle around Tunisia (the same limits as the position check
 // of the server), then the answers are also filtered on the country, because the rectangle still
@@ -175,13 +186,22 @@ async function ask(url: URL): Promise<unknown> {
   }
 }
 
-async function searchPhoton(query: string, language: PlaceLanguage): Promise<PlaceResult[]> {
+async function searchPhoton(
+  query: string,
+  language: PlaceLanguage,
+  near?: NearPoint,
+): Promise<PlaceResult[]> {
   const url = endpoint('search');
   url.searchParams.set('q', query);
   url.searchParams.set('limit', String(ASK_FOR));
   url.searchParams.set('bbox', TUNISIA_BBOX);
   const lang = PHOTON_LANGUAGES[language];
   if (lang !== null) url.searchParams.set('lang', lang);
+  // Where the person is looking: Photon prefers the places near this point.
+  if (near !== undefined) {
+    url.searchParams.set('lat', String(near.latitude));
+    url.searchParams.set('lon', String(near.longitude));
+  }
 
   const body = await ask(url);
 
@@ -192,7 +212,7 @@ async function searchPhoton(query: string, language: PlaceLanguage): Promise<Pla
   const places = features
     .map((feature) => toPlace(feature, language))
     .filter((place): place is PlaceResult => place !== null);
-  return withoutDuplicates(places).slice(0, MAX_RESULTS);
+  return nearestFirst(withoutDuplicates(places), near);
 }
 
 // A pin farther than this from the nearest street or house is not "on" that street.
@@ -298,25 +318,36 @@ function placeOfHit(hit: TomTomHit, language: PlaceLanguage): PlaceResult | null
   };
 }
 
+// With a position (`near`) the nearest places come first (Tunis before Béja or Kebili); without one the
+// order of the service is kept. At most MAX_RESULTS places.
+function nearestFirst(places: readonly PlaceResult[], near?: NearPoint): PlaceResult[] {
+  if (near === undefined) return places.slice(0, MAX_RESULTS);
+  const distance = (place: PlaceResult) =>
+    metresBetween(near.latitude, near.longitude, place.latitude, place.longitude);
+  // Array.sort is stable: two places at the same distance keep the order of the service.
+  return [...places].sort((a, b) => distance(a) - distance(b)).slice(0, MAX_RESULTS);
+}
+
 // The places that match `query` in Tunisia, best first, at most MAX_RESULTS. TomTom answers first;
 // Photon answers when TomTom is not set, fails, is too slow, is over its limit or finds nothing. Throws
 // PlaceSearchError when no service can answer: the caller decides what to tell the user.
 export async function searchPlaces(
   query: string,
   language: PlaceLanguage = 'fr',
+  near?: NearPoint,
 ): Promise<PlaceResult[]> {
   if (isTomTomEnabled()) {
     try {
-      const places = (await tomTomSearch(query, language))
+      const places = (await tomTomSearch(query, language, near))
         .map((hit) => placeOfHit(hit, language))
         .filter((place): place is PlaceResult => place !== null);
-      const found = withoutDuplicates(places).slice(0, MAX_RESULTS);
+      const found = nearestFirst(withoutDuplicates(places), near);
       if (found.length > 0) return found;
     } catch (error) {
       if (!(error instanceof TomTomUnavailable)) throw error;
     }
   }
-  return searchPhoton(query, language);
+  return searchPhoton(query, language, near);
 }
 
 // What the map picker shows for a pin placed by hand: the street first, then the town and the
