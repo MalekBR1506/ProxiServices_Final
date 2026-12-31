@@ -250,6 +250,14 @@ async function reverse(
   return features;
 }
 
+// True when TomTom is set but the answer comes from Photon only: TomTom failed or was too slow, so the
+// answer is a fallback that must not be kept. An empty answer is a real answer.
+export function isPhotonFallback(results: readonly PlaceResult[]): boolean {
+  return (
+    isTomTomEnabled() && results.length > 0 && results.every((place) => place.source === 'photon')
+  );
+}
+
 // What the map picker shows for a pin placed by hand: the street first, then the town and the
 // governorate, in the language asked ("Avenue Farhat Hached, Ben Arous"). The street is the nearest one
 // within STREET_RADIUS_M and in the script of the language. When there is none, the area of the point

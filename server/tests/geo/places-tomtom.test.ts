@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { PHOTON_TIMEOUT_MS, placeAt, searchPlaces } from '@/lib/geo/places';
+import { isPhotonFallback, PHOTON_TIMEOUT_MS, placeAt, searchPlaces } from '@/lib/geo/places';
 import { TOMTOM_TIMEOUT_MS } from '@/lib/geo/tomtom';
 
 // No network: `fetch` is replaced. TomTom and Photon get their own answers; the key is a fake value.
@@ -628,5 +628,27 @@ describe('the wait for a name', () => {
       name: 'Ezzahra',
       approximate: true,
     });
+  });
+});
+
+describe('isPhotonFallback', () => {
+  const place = (source: 'tomtom' | 'photon') => ({
+    name: 'Lac',
+    label: 'Lac, Tunis',
+    latitude: 36.8,
+    longitude: 10.2,
+    kind: 'city',
+    source,
+  });
+
+  it('is true for a Photon answer while TomTom is set', () => {
+    expect(isPhotonFallback([place('photon')])).toBe(true);
+  });
+
+  it('is false for a TomTom answer, an empty answer, or when TomTom is not set', () => {
+    expect(isPhotonFallback([place('tomtom')])).toBe(false);
+    expect(isPhotonFallback([])).toBe(false);
+    vi.stubEnv('TOMTOM_API_KEY', '');
+    expect(isPhotonFallback([place('photon')])).toBe(false);
   });
 });

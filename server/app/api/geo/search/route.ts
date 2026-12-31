@@ -1,7 +1,13 @@
 import { validationError } from '@/lib/api-error';
 import { requireUser } from '@/lib/auth';
 import { createTtlCache, searchKey } from '@/lib/geo/place-cache';
-import { PlaceSearchError, roundNear, searchPlaces, type PlaceResult } from '@/lib/geo/places';
+import {
+  isPhotonFallback,
+  PlaceSearchError,
+  roundNear,
+  searchPlaces,
+  type PlaceResult,
+} from '@/lib/geo/places';
 import { rateLimit } from '@/lib/geo/rate-limit';
 import { placeSearchSchema } from '@/lib/validation/geo';
 
@@ -61,6 +67,11 @@ export async function GET(request: Request) {
         },
         { status: 502, headers: { 'Cache-Control': 'no-store' } },
       );
+    }
+    // TomTom is set but Photon answered: TomTom was slow or failed this time. Keep nothing (here or on the
+    // phone), so the next try asks TomTom again instead of repeating the fallback for minutes.
+    if (isPhotonFallback(results)) {
+      return Response.json({ results }, { headers: { 'Cache-Control': 'no-store' } });
     }
     cache.set(key, results);
   }
