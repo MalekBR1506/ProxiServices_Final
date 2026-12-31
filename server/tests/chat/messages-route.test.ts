@@ -14,6 +14,8 @@ type MessageRow = {
   bookingId: string;
   senderId: string;
   text: string;
+  audioUrl?: string | null;
+  audioMs?: number | null;
   createdAt: Date;
   readAt: Date | null;
 };
@@ -90,7 +92,11 @@ vi.mock('@/lib/prisma', () => {
     },
     findFirst: async ({ where }: { where: MessageWhere }) =>
       db.messages.find((row) => matches(row, where)) ?? null,
-    create: async ({ data }: { data: Pick<MessageRow, 'bookingId' | 'senderId' | 'text'> }) => {
+    create: async ({
+      data,
+    }: {
+      data: Pick<MessageRow, 'bookingId' | 'senderId' | 'text' | 'audioUrl' | 'audioMs'>;
+    }) => {
       const row = { id: `new-${db.messages.length}`, createdAt: new Date(), readAt: null, ...data };
       db.messages.push(row);
       return row;
@@ -114,6 +120,23 @@ vi.mock('@/lib/prisma', () => {
     },
   };
 });
+
+// The sounds are stored with lib/storage.ts: replaced by a fake that remembers what was saved or deleted.
+const { files } = vi.hoisted(() => ({
+  files: {
+    saved: [] as { folder: string; bytes: Uint8Array; contentType: string; origin?: string }[],
+    deleted: [] as string[],
+  },
+}));
+vi.mock('@/lib/storage', () => ({
+  saveFile: async (input: { folder: string; bytes: Uint8Array; contentType: string }) => {
+    files.saved.push(input);
+    return { url: `http://phone/api/uploads/${input.folder}/sound-${files.saved.length}.m4a` };
+  },
+  deleteFile: async (url: string) => {
+    files.deleted.push(url);
+  },
+}));
 
 const SECRET = 'test-secret-for-chat-tests-0123456789abcdef012345';
 
@@ -155,6 +178,8 @@ beforeEach(() => {
   db.messages = [message(1), message(2), message(3), message(9, { bookingId: 'booking-2' })];
   db.lockedStatus = null;
   db.notifications = [];
+  files.saved = [];
+  files.deleted = [];
   findUnique.mockReset().mockImplementation(async ({ where }) => {
     const user = db.users.find((u) => u.id === where.id);
     return user ? { ...user, email: `${user.id}@test.tn` } : null;
@@ -353,5 +378,192 @@ describe('POST a message', () => {
 
   it('answers 400 for a body that is not JSON', async () => {
     expect((await post('client-1', 'not json')).status).toBe(400);
+  });
+});
+
+// ---------- voice messages ----------
+
+// A few bytes that look like an M4A file: 4 bytes of size, "ftyp", the brand.
+const M4A = Uint8Array.from([0, 0, 0, 24, ...Buffer.from('ftypM4A '), 0, 0, 0, 0, 1, 2, 3, 4]);
+
+type VoiceParts = { audio?: Uint8Array | null; durationMs?: string | null; type?: string };
+
+async function postVoice(
+  userId: string | null,
+  { audio = M4A, durationMs = '5000', type = 'audio/mp4' }: VoiceParts = {},
+  booking = 'booking-1',
+  extraHeaders: Record<string, string> = {},
+) {
+  const form = new FormData();
+  if (audio) form.append('audio', new Blob([audio as BlobPart], { type }), 'voice.m4a');
+  if (durationMs !== null) form.append('durationMs', durationMs);
+  return POST(
+    new Request(`http://0.0.0.0:3000/api/bookings/${booking}/messages`, {
+      method: 'POST',
+      headers: { host: '192.168.1.20:3000', ...(await headers(userId)), ...extraHeaders },
+      body: form,
+    }),
+    { params: Promise.resolve({ id: booking }) },
+  );
+}
+
+describe('POST a voice message', () => {
+  it('creates a message with the sound, its length and an empty text', async () => {
+    const response = await postVoice('client-1');
+    expect(response.status).toBe(201);
+    const { message } = await response.json();
+    expect(message).toMatchObject({
+      senderId: 'client-1',
+      text: '',
+      audioUrl: 'http://phone/api/uploads/voice/sound-1.m4a',
+      audioMs: 5000,
+      readAt: null,
+    });
+    expect(db.messages.at(-1)).toMatchObject({ audioMs: 5000, text: '' });
+  });
+
+  it('stores the sound in the folder "voice", with the address the phone used', async () => {
+    await postVoice('provider-user-1');
+    expect(files.saved).toHaveLength(1);
+    expect(files.saved[0]).toMatchObject({
+      folder: 'voice',
+      contentType: 'audio/mp4',
+      origin: 'http://192.168.1.20:3000',
+    });
+    expect(Array.from(files.saved[0].bytes)).toEqual(Array.from(M4A));
+  });
+
+  it('notifies the other party without the sound', async () => {
+    await postVoice('client-1');
+    expect(db.notifications).toEqual([
+      {
+        userId: 'provider-user-1',
+        type: 'MESSAGE_RECEIVED',
+        title: 'Nouveau message',
+        body: 'Nouveau message de Leila K.',
+        data: { bookingId: 'booking-1' },
+      },
+    ]);
+  });
+
+  it('shows the voice message in the list, and text messages without a sound', async () => {
+    await postVoice('client-1');
+    const body = await (await get('provider-user-1')).json();
+    const voice = body.items.at(-1);
+    expect(voice.audioUrl).toBe('http://phone/api/uploads/voice/sound-1.m4a');
+    expect(voice.audioMs).toBe(5000);
+    expect(body.items[0].audioUrl ?? null).toBeNull();
+  });
+
+  it.each([1000, 60000])('accepts a length of %i ms', async (ms) => {
+    expect((await postVoice('client-1', { durationMs: String(ms) })).status).toBe(201);
+  });
+
+  it.each([undefined, '', '999', '500', '60001', '12.5', '1e3', '-1000', 'abc'])(
+    'answers 400 for the length %s, and stores nothing',
+    async (durationMs) => {
+      const response = await postVoice('client-1', {
+        durationMs: durationMs === undefined ? null : durationMs,
+      });
+      expect(response.status).toBe(400);
+      const body = await response.json();
+      expect(body.error.code).toBe('VALIDATION_ERROR');
+      expect(body.error.fields.durationMs).toBeDefined();
+      expect(files.saved).toEqual([]);
+      expect(db.messages).toHaveLength(4);
+    },
+  );
+
+  it('answers 400 when the sound is missing or empty', async () => {
+    for (const audio of [null, new Uint8Array(0)]) {
+      const response = await postVoice('client-1', { audio });
+      expect(response.status).toBe(400);
+      expect((await response.json()).error.fields.audio).toBeDefined();
+    }
+    expect(files.saved).toEqual([]);
+  });
+
+  it('answers 413 FILE_TOO_LARGE above 2 MB', async () => {
+    const big = new Uint8Array(2 * 1024 * 1024 + 1);
+    big.set(M4A);
+    const response = await postVoice('client-1', { audio: big });
+    expect(response.status).toBe(413);
+    expect((await response.json()).error.code).toBe('FILE_TOO_LARGE');
+    expect(files.saved).toEqual([]);
+    expect(db.messages).toHaveLength(4);
+  });
+
+  it('accepts exactly 2 MB', async () => {
+    const edge = new Uint8Array(2 * 1024 * 1024);
+    edge.set(M4A);
+    expect((await postVoice('client-1', { audio: edge })).status).toBe(201);
+  });
+
+  it('refuses a huge body from its Content-Length, before reading it', async () => {
+    const response = await postVoice('client-1', {}, 'booking-1', {
+      'content-length': String(50 * 1024 * 1024),
+    });
+    expect(response.status).toBe(413);
+    expect(files.saved).toEqual([]);
+  });
+
+  it.each([
+    ['an mp3', Uint8Array.from([0x49, 0x44, 0x33, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])],
+    ['a wav', Uint8Array.from(Buffer.from('RIFF\0\0\0\0WAVEfmt '))],
+    ['text', Uint8Array.from(Buffer.from('not a sound at all'))],
+    ['a photo', Uint8Array.from([0xff, 0xd8, 0xff, 0xe0, 0, 16, 74, 70, 73, 70, 0, 1])],
+    ['a heic image', Uint8Array.from([0, 0, 0, 24, ...Buffer.from('ftypheic'), 0, 0, 0, 0])],
+  ])('answers 415 for %s, even when it says audio/mp4', async (_name, audio) => {
+    const response = await postVoice('client-1', { audio, type: 'audio/mp4' });
+    expect(response.status).toBe(415);
+    expect((await response.json()).error.code).toBe('UNSUPPORTED_FILE_TYPE');
+    expect(files.saved).toEqual([]);
+  });
+
+  it('accepts an M4A file whatever its declared type', async () => {
+    expect((await postVoice('client-1', { type: 'application/octet-stream' })).status).toBe(201);
+  });
+
+  it('answers 401 without a login, 403 to an admin and 404 to an outsider', async () => {
+    expect((await postVoice(null)).status).toBe(401);
+    expect((await postVoice('admin-1')).status).toBe(403);
+    expect((await postVoice('client-2')).status).toBe(404);
+    expect((await postVoice('provider-user-2')).status).toBe(404);
+    expect((await postVoice('client-1', {}, 'nope')).status).toBe(404);
+    expect(db.messages).toHaveLength(4);
+  });
+
+  it("deletes the stored sound when the booking is not the caller's", async () => {
+    await postVoice('client-2');
+    expect(files.saved).toHaveLength(1);
+    expect(files.deleted).toEqual(['http://phone/api/uploads/voice/sound-1.m4a']);
+    expect(db.notifications).toEqual([]);
+  });
+
+  it.each(['PENDING', 'DECLINED', 'COMPLETED', 'CANCELLED'])(
+    'answers 409 CHAT_CLOSED when the booking is %s, and deletes the sound',
+    async (status) => {
+      db.bookings[0].status = status;
+      const response = await postVoice('client-1');
+      expect(response.status).toBe(409);
+      expect((await response.json()).error.code).toBe('CHAT_CLOSED');
+      expect(files.deleted).toEqual(
+        files.saved.map((_, i) => `http://phone/api/uploads/voice/sound-${i + 1}.m4a`),
+      );
+      expect(db.messages).toHaveLength(4);
+      expect(db.notifications).toEqual([]);
+    },
+  );
+
+  it('is open while the booking is IN_PROGRESS', async () => {
+    db.bookings[0].status = 'IN_PROGRESS';
+    expect((await postVoice('client-1')).status).toBe(201);
+  });
+
+  it('keeps the text path working', async () => {
+    const response = await post('client-1', { text: 'Bonjour' });
+    expect(response.status).toBe(201);
+    expect((await response.json()).message).toMatchObject({ text: 'Bonjour' });
+    expect(files.saved).toEqual([]);
   });
 });

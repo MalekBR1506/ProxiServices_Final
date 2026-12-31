@@ -1,3 +1,7 @@
+import ar from '@/i18n/ar.json';
+import en from '@/i18n/en.json';
+import fr from '@/i18n/fr.json';
+import { isVoiceMessage } from '@/lib/chat';
 import {
   claimPlayback,
   formatDuration,
@@ -82,5 +86,41 @@ describe('one message plays at a time', () => {
     claimPlayback(first);
     expect(second).not.toHaveBeenCalled();
     releasePlayback(first);
+  });
+});
+
+describe('edge cases', () => {
+  it('rounds the timer to the nearest second', () => {
+    expect(formatDuration(59_499)).toBe('0:59');
+    expect(formatDuration(59_500)).toBe('1:00');
+  });
+
+  it('recognises a voice message from its sound', () => {
+    expect(isVoiceMessage({ audioUrl: 'https://x/a.m4a' })).toBe(true);
+    expect(isVoiceMessage({ audioUrl: null })).toBe(false);
+  });
+
+  it('sends the length as text, as a form does', () => {
+    expect(voiceForm({ uri: 'file:///a.m4a', durationMs: VOICE_MAX_MS }).get('durationMs')).toBe(
+      '60000',
+    );
+  });
+});
+
+describe('the voice dictionary', () => {
+  it('has the same keys in French, English and Arabic, none empty', () => {
+    const keys = Object.keys(fr.voice).sort();
+    expect(Object.keys(en.voice).sort()).toEqual(keys);
+    expect(Object.keys(ar.voice).sort()).toEqual(keys);
+    for (const dictionary of [fr.voice, en.voice, ar.voice]) {
+      for (const value of Object.values(dictionary)) expect(value.trim()).not.toBe('');
+    }
+  });
+
+  it('has a text for every error the server can answer', () => {
+    for (const code of ['FILE_TOO_LARGE', 'UNSUPPORTED_FILE_TYPE', 'UNKNOWN']) {
+      const key = voiceErrorKey(code).replace('voice.', '') as keyof typeof fr.voice;
+      expect(fr.voice[key]).toBeDefined();
+    }
   });
 });

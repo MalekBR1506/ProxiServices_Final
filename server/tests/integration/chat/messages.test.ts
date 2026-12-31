@@ -1,10 +1,17 @@
-import { afterAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { GET, POST } from '@/app/api/bookings/[id]/messages/route';
+import { deleteAccount } from '@/lib/account/delete';
 import { signToken } from '@/lib/auth/session';
 import { prisma } from '@/lib/prisma';
 
-import { createUser, disconnectDb, resetDb } from '../../helpers/db';
+import { createUser, disconnectDb, resetDb, TEST_PASSWORD } from '../../helpers/db';
+
+// The sounds are not written to the disk here: only the rows of the database are real.
+vi.mock('@/lib/storage', () => ({
+  saveFile: async () => ({ url: `http://phone/api/uploads/voice/${crypto.randomUUID()}.m4a` }),
+  deleteFile: async () => {},
+}));
 
 // The chat of a booking against the real test database (npm run test:integration): the real
 // ownership filter, order, `after` cursor, long text and row lock of MariaDB.
@@ -92,6 +99,61 @@ describe('booking messages (real database)', () => {
     const response = await send(clientToken, booking.id, 'Bonjour');
     expect(response.status).toBe(409);
     expect((await (await read(clientToken, booking.id)).json()).canSend).toBe(false);
+    expect(await prisma.bookingMessage.count()).toBe(0);
+  });
+
+  it('stores a voice message and lists it with its sound and length', async () => {
+    const { booking, clientToken, providerToken, outsiderToken } = await world();
+    const sound = Uint8Array.from([0, 0, 0, 24, ...Buffer.from('ftypM4A '), 0, 0, 0, 0]);
+    const voice = (token: string, id = booking.id, durationMs = '7000') => {
+      const form = new FormData();
+      form.append('audio', new Blob([sound], { type: 'audio/mp4' }), 'voice.m4a');
+      form.append('durationMs', durationMs);
+      return POST(
+        new Request(`http://localhost/api/bookings/${id}/messages`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}` },
+          body: form,
+        }),
+        context(id),
+      );
+    };
+
+    const sent = await voice(clientToken);
+    expect(sent.status).toBe(201);
+    expect((await voice(outsiderToken)).status).toBe(404);
+    expect((await voice(clientToken, booking.id, '999')).status).toBe(400);
+
+    const row = await prisma.bookingMessage.findFirstOrThrow();
+    expect(row).toMatchObject({ text: '', audioMs: 7000 });
+    expect(row.audioUrl).toMatch(/\/api\/uploads\/voice\/.+\.m4a$/);
+    expect(await prisma.bookingMessage.count()).toBe(1);
+
+    const listed = await (await read(providerToken, booking.id)).json();
+    expect(listed.items[0]).toMatchObject({ text: '', audioMs: 7000, audioUrl: row.audioUrl });
+  });
+
+  it('erases the voice messages of a deleted account', async () => {
+    const { booking, client, clientToken } = await world();
+    const form = new FormData();
+    form.append(
+      'audio',
+      new Blob([Uint8Array.from([0, 0, 0, 24, ...Buffer.from('ftypM4A '), 0, 0, 0, 0])]),
+      'v.m4a',
+    );
+    form.append('durationMs', '3000');
+    await POST(
+      new Request(`http://localhost/api/bookings/${booking.id}/messages`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${clientToken}` },
+        body: form,
+      }),
+      context(booking.id),
+    );
+    const stored = await prisma.bookingMessage.findFirstOrThrow();
+
+    const result = await deleteAccount({ id: client.id, role: 'CLIENT' }, TEST_PASSWORD);
+    expect(result).toMatchObject({ kind: 'deleted', voiceUrls: [stored.audioUrl] });
     expect(await prisma.bookingMessage.count()).toBe(0);
   });
 });
