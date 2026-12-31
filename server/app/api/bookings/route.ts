@@ -6,11 +6,14 @@ import { createBooking } from '@/lib/booking/create';
 import { listBookings } from '@/lib/booking/list';
 import {
   bookingCreated,
+  invalidSlot,
+  outOfRange,
   providerNotFound,
   serviceNotOfProvider,
   slotTaken,
   withNoStore,
 } from '@/lib/booking/responses';
+import { checkSlot } from '@/lib/booking/slot';
 import { createBookingSchema, listBookingsQuerySchema } from '@/lib/validation/booking';
 
 // Client route: send a booking request to a provider. Answers 201 { booking } with the status
@@ -25,6 +28,10 @@ export async function POST(request: Request) {
 
   const parsed = createBookingSchema.safeParse(read.body);
   if (!parsed.success) return withNoStore(validationError(parsed.error));
+
+  const refusal = checkSlot(parsed.data.scheduledAt, new Date());
+  if (refusal === 'out-of-range') return outOfRange();
+  if (refusal === 'invalid-slot') return invalidSlot();
 
   const result = await createBooking(auth.user.id, parsed.data);
   switch (result.kind) {

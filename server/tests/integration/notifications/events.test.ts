@@ -39,6 +39,12 @@ async function setup() {
 
 type World = Awaited<ReturnType<typeof setup>>;
 
+// A bookable slot (lib/booking/slot.ts): 09:00 in Tunisia, `days` days from now.
+function bookableSlot(days: number): string {
+  const day = new Date(Date.now() + days * 24 * 3600 * 1000).toISOString().slice(0, 10);
+  return `${day}T08:00:00.000Z`;
+}
+
 let slot = 0;
 async function book(world: World): Promise<string> {
   slot += 1;
@@ -48,7 +54,7 @@ async function book(world: World): Promise<string> {
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${world.clientToken}` },
       body: JSON.stringify({
         providerId: world.profile.id,
-        scheduledAt: new Date(Date.now() + (10 + slot) * 24 * 3600 * 1000).toISOString(),
+        scheduledAt: bookableSlot(10 + slot),
         address: 'Rue de la République, Ben Arous',
         description: 'Fuite chauffe-eau. Vanne déjà fermée.',
       }),

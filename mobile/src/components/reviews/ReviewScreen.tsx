@@ -1,19 +1,17 @@
 import Feather from '@expo/vector-icons/Feather';
-import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { AccessibilityInfo, I18nManager, Pressable, Text, TextInput, View } from 'react-native';
 
+import { StarRating } from '@/components/reviews/StarRating';
 import { Button, EmptyState, ErrorState, LoadingState, Screen, useToast } from '@/components/ui';
 import { api, ApiError } from '@/lib/api';
 import { bookingWhen, serviceTitle, type ClientBooking } from '@/lib/bookings';
 import {
   COMMENT_MAX,
-  RATINGS,
   REVIEW_STRINGS,
   reviewErrorMessage,
   reviewPath,
-  starLabel,
   validateReview,
   type ReviewErrors,
 } from '@/lib/review';
@@ -100,30 +98,13 @@ export function ReviewScreen({ bookingId }: Readonly<{ bookingId: string }>) {
           <Text style={[typography.bodyStrong, { color: colors.text }]}>
             {REVIEW_STRINGS.ratingLabel}
           </Text>
-          <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', gap: spacing.sm }}>
-            {RATINGS.map((value) => (
-              <Pressable
-                key={value}
-                accessibilityRole="radio"
-                accessibilityLabel={starLabel(value)}
-                accessibilityState={{ selected: rating === value, checked: rating === value }}
-                onPress={() => setRating(value)}
-                style={{
-                  width: minTouchTarget,
-                  height: minTouchTarget,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                {/* A filled or an outlined star, so the choice is not shown by the colour alone. */}
-                <MaterialIcons
-                  name={value <= rating ? 'star' : 'star-border'}
-                  size={spacing.xxl}
-                  color={value <= rating ? colors.accent : colors.textMuted}
-                />
-              </Pressable>
-            ))}
-          </View>
+          <StarRating
+            value={rating}
+            onChange={(value) => {
+              setRating(value);
+              setErrors((current) => ({ ...current, rating: undefined }));
+            }}
+          />
           {errorLine(errors.rating)}
         </View>
 
@@ -134,7 +115,10 @@ export function ReviewScreen({ bookingId }: Readonly<{ bookingId: string }>) {
           <TextInput
             multiline
             value={comment}
-            onChangeText={setComment}
+            onChangeText={(text) => {
+              setComment(text);
+              setErrors((current) => ({ ...current, comment: undefined }));
+            }}
             maxLength={COMMENT_MAX}
             accessibilityLabel={REVIEW_STRINGS.commentLabel}
             placeholder={REVIEW_STRINGS.commentPlaceholder}

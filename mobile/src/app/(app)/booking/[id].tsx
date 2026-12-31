@@ -4,6 +4,8 @@ import { Linking, I18nManager, Pressable, Text, View } from 'react-native';
 
 import { BookingActions } from '@/components/bookings/BookingActions';
 import { useBookingDetail } from '@/components/bookings/useBookingDetail';
+import { MessageButton } from '@/components/chat/MessageButton';
+import { ReportButton } from '@/components/reports/ReportButton';
 import {
   Avatar,
   Badge,
@@ -48,6 +50,7 @@ import {
   STATUS_BADGES,
   STATUS_LABELS,
 } from '@/lib/bookings';
+import { canOpenChat } from '@/lib/chat';
 import { ApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import {
@@ -61,6 +64,8 @@ import {
   type ProviderBooking,
   type RequestAnswer,
 } from '@/lib/provider-bookings';
+import { useOpenReports } from '@/components/reports/useOpenReports';
+import { canReport } from '@/lib/reports';
 import { minTouchTarget, useTheme } from '@/lib/theme';
 
 // Detail of a booking, for the provider and for the client (route /booking/{id}): the other party with a
@@ -73,6 +78,7 @@ export default function BookingDetailScreen() {
   const toast = useToast();
   const { user } = useAuth();
   const detail = useBookingDetail(id);
+  const reported = useOpenReports();
   const isProvider = user?.role === 'PROVIDER';
 
   const goBack = () =>
@@ -157,6 +163,8 @@ export default function BookingDetailScreen() {
             onPress={() => router.navigate(bookAgainHref(booking))}
           />
         ) : null}
+
+        {canOpenChat(booking) ? <MessageButton bookingId={booking.id} name={other.name} /> : null}
 
         <Card size="sm">
           <View style={{ gap: spacing.lg }}>
@@ -261,6 +269,10 @@ export default function BookingDetailScreen() {
             })}
           </View>,
         )}
+
+        {canReport(booking) ? (
+          <ReportButton bookingId={booking.id} name={other.name} open={reported.has(booking.id)} />
+        ) : null}
       </View>
     );
   };

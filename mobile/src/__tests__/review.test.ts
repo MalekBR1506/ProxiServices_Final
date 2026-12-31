@@ -1,6 +1,8 @@
 import { canReview, type ClientBooking } from '@/lib/bookings';
 import {
   COMMENT_MAX,
+  filledStars,
+  ratingLabel,
   REVIEW_STRINGS,
   reviewErrorMessage,
   reviewPath,
@@ -47,5 +49,17 @@ describe('review form', () => {
     expect(reviewPath('a b')).toBe('/api/bookings/a%20b/review');
     expect(reviewErrorMessage('REVIEW_ALREADY_EXISTS')).toBe(REVIEW_STRINGS.alreadyReviewed);
     expect(reviewErrorMessage('BOOKING_NOT_COMPLETED')).toBe(REVIEW_STRINGS.notCompleted);
+  });
+});
+
+describe('the star rating', () => {
+  it('reads as a note out of 5, with a comma for an average', () => {
+    expect(ratingLabel(4)).toBe('Note 4 sur 5');
+    expect(ratingLabel(4.25)).toBe('Note 4,3 sur 5');
+    expect(ratingLabel(0)).toBe('Note 0 sur 5');
+  });
+
+  it('fills the nearest whole number of stars, never fewer than 0 or more than 5', () => {
+    expect([0, 4, 4.3, 4.5, -1, 7].map(filledStars)).toEqual([0, 4, 4, 5, 0, 5]);
   });
 });

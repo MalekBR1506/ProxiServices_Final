@@ -32,6 +32,34 @@ export function serviceNotOfProvider(): Response {
   return withNoStore(validationErrorResponse({ serviceId: 'Must be a service of this provider' }));
 }
 
+// 400: the time is not one of the bookable slots (lib/booking/slot.ts).
+export function invalidSlot(): Response {
+  return authJson(
+    {
+      error: {
+        code: 'INVALID_SLOT',
+        message:
+          'Bookings are possible from 07:00 to 20:00, every 30 minutes (Tunisia time), ' +
+          'at least 2 hours ahead.',
+      },
+    },
+    400,
+  );
+}
+
+// 400: the day is in the past or too far ahead.
+export function outOfRange(): Response {
+  return authJson(
+    {
+      error: {
+        code: 'OUT_OF_RANGE',
+        message: 'Bookings are possible from today to 28 days ahead.',
+      },
+    },
+    400,
+  );
+}
+
 // 409: the provider already has an active booking at that time.
 export function slotTaken(): Response {
   return authJson(

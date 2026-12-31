@@ -71,7 +71,7 @@ describe('a user deleted from the database', () => {
   it('is the same for a provider, whose profile is deleted with them', async () => {
     const { user } = await createUser({ role: 'PROVIDER' });
     await prisma.providerProfile.create({
-      data: { userId: user.id, bio: 'Plombier', phone: user.phone, delegation: 'Tunis' },
+      data: { userId: user.id, bio: 'Plombier', phone: user.phone ?? '', delegation: 'Tunis' },
     });
     const token = await login(user.email);
 

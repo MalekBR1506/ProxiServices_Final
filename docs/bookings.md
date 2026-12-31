@@ -67,6 +67,9 @@ sent to.
 9. The provider can start a job (`IN_PROGRESS`) from 00:00 of the day of the booking, Tunisia time
    (UTC+1), not before. The API answers `409 BOOKING_TOO_EARLY`.
 10. The provider sees the client's phone number only after accepting the request.
+11. A booking can be made from today to 28 days ahead, from 07:00 to 20:00 (both included), every
+    30 minutes, at least 2 hours from now, in Tunisia time. This lasts until the availability
+    calendar of the provider replaces these fixed slots.
 
 ## Expiry
 
