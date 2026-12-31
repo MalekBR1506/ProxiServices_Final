@@ -2,6 +2,8 @@ import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { BookingActions } from '@/components/bookings/BookingActions';
+import { MessageButton } from '@/components/chat/MessageButton';
+import { ReportButton } from '@/components/reports/ReportButton';
 import { Avatar, Badge, Card } from '@/components/ui';
 import {
   bookingWhen,
@@ -11,6 +13,7 @@ import {
   STATUS_LABELS,
 } from '@/lib/bookings';
 import { bookingDetailHref, detailAccessibilityLabel } from '@/lib/booking-detail';
+import { canOpenChat } from '@/lib/chat';
 import {
   clientShortName,
   FIELD_PRICE,
@@ -22,6 +25,7 @@ import {
   type ProviderBooking,
   type RequestAnswer,
 } from '@/lib/provider-bookings';
+import { canReport } from '@/lib/reports';
 import { useTheme } from '@/lib/theme';
 
 // One request or job of the provider (docs/design/screens/15-provider-requests.png): the client, the
@@ -32,10 +36,12 @@ export function RequestCard({
   booking,
   onAnswer,
   onAdvance,
+  reported = false,
 }: Readonly<{
   booking: ProviderBooking;
   onAnswer: (booking: ProviderBooking, answer: RequestAnswer) => Promise<void>;
   onAdvance: (booking: ProviderBooking, action: JobAction) => Promise<void>;
+  reported?: boolean;
 }>) {
   const { colors, typography, spacing } = useTheme();
   const router = useRouter();
@@ -91,6 +97,21 @@ export function RequestCard({
         </View>
       </Pressable>
       <BookingActions booking={booking} onAnswer={onAnswer} onAdvance={onAdvance} />
+      {canOpenChat(booking) ? (
+        <MessageButton
+          bookingId={booking.id}
+          name={booking.client.name}
+          style={{ marginTop: spacing.md }}
+        />
+      ) : null}
+      {canReport(booking) ? (
+        <ReportButton
+          open={reported}
+          bookingId={booking.id}
+          name={booking.client.name}
+          style={{ marginTop: spacing.md }}
+        />
+      ) : null}
     </Card>
   );
 }

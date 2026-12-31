@@ -1,4 +1,5 @@
 import type { Prisma } from '@/app/generated/prisma/client';
+import type { RequestableStatus as ReportChange } from '@/lib/validation/report';
 import { authorName } from '@/lib/review/serialize';
 import type { RequestableStatus } from '@/lib/validation/booking';
 
@@ -13,6 +14,8 @@ export const NOTIFICATION_TYPES = [
   'BOOKING_COMPLETED',
   'BOOKING_CANCELLED',
   'REVIEW_RECEIVED',
+  'REPORT_STATUS_CHANGED',
+  'MESSAGE_RECEIVED',
 ] as const;
 
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
@@ -72,7 +75,7 @@ type Text = { title: string; body: string };
 
 // The French fallback text of a booking notification.
 export function bookingNotificationText(
-  type: Exclude<NotificationType, 'REVIEW_RECEIVED'>,
+  type: Exclude<NotificationType, 'REVIEW_RECEIVED' | 'REPORT_STATUS_CHANGED' | 'MESSAGE_RECEIVED'>,
   names: NotificationNames,
 ): Text {
   const client = authorName(names.client);
@@ -101,6 +104,24 @@ export function reviewNotificationText(clientName: string, rating: number): Text
     title: 'Nouvel avis',
     body: `${authorName(clientName)} a laissé un avis de ${rating}/5.`,
   };
+}
+
+// The French fallback text of a report that an admin moved. The note of the admin is not in it: the
+// reporter never sees it (GET /api/reports/mine leaves it out too).
+const REPORT_TEXTS = {
+  IN_REVIEW: {
+    title: 'Signalement en cours d’examen',
+    body: 'Notre équipe examine votre signalement.',
+  },
+  RESOLVED: { title: 'Signalement résolu', body: 'Votre signalement a été traité et clôturé.' },
+  REJECTED: {
+    title: 'Signalement rejeté',
+    body: 'Votre signalement a été examiné et n’a pas été retenu.',
+  },
+} as const satisfies Record<ReportChange, Text>;
+
+export function reportNotificationText(status: ReportChange): Text {
+  return REPORT_TEXTS[status];
 }
 
 // The people of a booking, as the notifications need them.
@@ -136,6 +157,27 @@ export function notifyStatusChanged(
   return notify(db, userId, type, title, body, { bookingId: booking.id });
 }
 
+// One of the two parties of a booking wrote in its chat: tell the other one who, not what.
+export function notifyMessageReceived(
+  db: NotificationDb,
+  booking: BookingParties,
+  senderId: string,
+) {
+  const fromClient = senderId === booking.clientId;
+  const { client, provider } = names(booking);
+  const sender = fromClient ? authorName(client) : provider;
+  const userId = fromClient ? booking.provider.userId : booking.clientId;
+  return notify(
+    db,
+    userId,
+    'MESSAGE_RECEIVED',
+    'Nouveau message',
+    // Never the text of the message: a notification can be read on a locked phone.
+    `Nouveau message de ${sender}`,
+    { bookingId: booking.id },
+  );
+}
+
 // A client reviewed a booking: tell the provider.
 export function notifyReviewReceived(
   db: NotificationDb,
@@ -146,5 +188,18 @@ export function notifyReviewReceived(
   const { title, body } = reviewNotificationText(clientName, review.rating);
   return notify(db, providerUserId, 'REVIEW_RECEIVED', title, body, {
     bookingId: review.bookingId,
+  });
+}
+
+// An admin changed the status of a report: tell its author (the client or the provider), nobody else.
+export function notifyReportStatusChanged(
+  db: NotificationDb,
+  report: { id: string; bookingId: string; reporterId: string },
+  status: ReportChange,
+) {
+  const { title, body } = reportNotificationText(status);
+  return notify(db, report.reporterId, 'REPORT_STATUS_CHANGED', title, body, {
+    reportId: report.id,
+    bookingId: report.bookingId,
   });
 }

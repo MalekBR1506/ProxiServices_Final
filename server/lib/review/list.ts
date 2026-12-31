@@ -1,6 +1,10 @@
 import type { Prisma } from '@/app/generated/prisma/client';
 import { prisma } from '@/lib/prisma';
-import { REVIEWS_DEFAULT_LIMIT, type ListReviewsQuery } from '@/lib/validation/review';
+import {
+  REVIEWS_DEFAULT_LIMIT,
+  type ListReviewsQuery,
+  type ReviewSort,
+} from '@/lib/validation/review';
 
 import { reviewSelect, serializeReview, type ReviewObject } from './serialize';
 
@@ -16,12 +20,18 @@ export type ReviewsPage = {
   ratingCount: number;
 };
 
-// Newest first. The second key keeps the order stable, so a review can not appear on two pages (or on
-// none) when several were written at the same moment.
-const ORDER = [
+// Newest first. The last key keeps the order stable, so a review can not appear on two pages (or on
+// none) when several were written at the same moment. By rating, equal ratings stay newest first.
+const NEWEST = [
   { createdAt: 'desc' },
   { id: 'desc' },
 ] as const satisfies Prisma.ReviewOrderByWithRelationInput[];
+
+const ORDERS: Record<ReviewSort, Prisma.ReviewOrderByWithRelationInput[]> = {
+  recent: [...NEWEST],
+  best: [{ rating: 'desc' }, ...NEWEST],
+  worst: [{ rating: 'asc' }, ...NEWEST],
+};
 
 // null when the provider does not exist or is not APPROVED (pending or suspended): a provider who is
 // not open to bookings is not public, so its reviews are not either, and the answer is the same as
@@ -44,7 +54,7 @@ export async function listProviderReviews(
       tx.review.findMany({
         where: { providerId },
         select: reviewSelect,
-        orderBy: [...ORDER],
+        orderBy: ORDERS[query.sort ?? 'recent'],
         skip: (page - 1) * limit,
         take: limit,
       }),

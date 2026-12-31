@@ -155,7 +155,13 @@ describe('where a tap goes', () => {
     expect(notificationBookingId({ data: { bookingId: '' } })).toBeNull();
   });
   it('has no screen to open yet (I8 is not merged)', () => {
-    expect(notificationHref()).toBeNull();
+    const data = { bookingId: 'b1' };
+    expect(notificationHref({ type: 'BOOKING_ACCEPTED', data })).toBeNull();
+    expect(notificationHref({ type: 'MESSAGE_RECEIVED', data: null })).toBeNull();
+    expect(notificationHref({ type: 'MESSAGE_RECEIVED', data })).toEqual({
+      pathname: '/chat/[bookingId]',
+      params: { bookingId: 'b1' },
+    });
   });
 });
 

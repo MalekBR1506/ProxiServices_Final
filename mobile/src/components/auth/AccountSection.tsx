@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 
 import { Avatar, Button, Card, Sheet } from '@/components/ui';
@@ -20,6 +21,8 @@ export function AccountSection({
   identity = true,
 }: Readonly<{ title?: string; children?: ReactNode; identity?: boolean }>) {
   const { colors, typography, spacing, auth } = useTheme();
+  // Renders again when the language changes (authStrings reads the current language).
+  useTranslation();
   const { user, signOut } = useAuth();
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);

@@ -1,0 +1,159 @@
+{
+  "tabs": {
+    "client": {
+      "home": "Home",
+      "search": "Search",
+      "bookings": "Bookings",
+      "profile": "Profile"
+    },
+    "provider": {
+      "requests": "Requests",
+      "agenda": "Agenda",
+      "services": "Services",
+      "account": "Profile"
+    },
+    "admin": {
+      "overview": "Overview",
+      "providers": "Craftsmen",
+      "reports": "Reports"
+    }
+  },
+  "buttons": {
+    "retry": "Try again",
+    "back": "Back",
+    "cancel": "Cancel",
+    "close": "Close"
+  },
+  "states": {
+    "loading": "Loading"
+  },
+  "errors": {
+    "network": "Could not reach the server. Check your connection.",
+    "rateLimited": "Too many requests, try again in a moment.",
+    "generic": "Something went wrong.",
+    "loadFailedTitle": "Could not load",
+    "offline": "No internet connection",
+    "crashTitle": "A problem occurred",
+    "crashMessage": "Try again, or go back to the home screen."
+  },
+  "language": {
+    "title": "Language",
+    "selected": "selected",
+    "rtlTitle": "Restart the app?",
+    "rtlMessage": "To change the reading direction, the app has to restart. Your choice is saved.",
+    "rtlConfirm": "Restart",
+    "restartManually": "Close and reopen the app to apply the change."
+  },
+  "placeholder": {
+    "todo": "Screen to be built."
+  },
+  "auth": {
+    "registerTitle": "Create your account",
+    "registerLead": "Are you looking for a craftsman, or are you one?",
+    "roleGroup": "I want to",
+    "roleClient": "Find a craftsman",
+    "roleProvider": "I'm a craftsman",
+    "nameLabel": "Full name",
+    "namePlaceholder": "Your name",
+    "emailLabel": "Email",
+    "emailPlaceholder": "you@example.tn",
+    "phoneLabel": "Phone",
+    "phonePlaceholder": "22 123 456",
+    "passwordLabel": "Password",
+    "passwordPlaceholder": "8 characters, a letter and a digit",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "strength": {
+      "1": "Password too weak",
+      "2": "Fair password",
+      "3": "Good password",
+      "4": "Excellent password"
+    },
+    "registerSubmit": "Create my account",
+    "loginTitle": "Welcome back.",
+    "loginLead": "Log in to follow your bookings.",
+    "loginPasswordPlaceholder": "Your password",
+    "loginSubmit": "Log in",
+    "loginNoAccount": "No account yet?",
+    "loginCreateAccount": "Create an account",
+    "registerWelcome": "Account created. Welcome!",
+    "profileTitle": "Profile",
+    "logout": "Log out",
+    "logoutTitle": "Log out?",
+    "logoutText": "You will have to enter your email and password again.",
+    "requestErrors": {
+      "invalidCredentials": "Incorrect email or password.",
+      "emailTaken": "An account already exists with this email",
+      "suspended": "Your account is suspended. Contact support.",
+      "generic": "Something went wrong. Try again in a moment.",
+      "field": {
+        "name": "Invalid name",
+        "email": "Invalid email address",
+        "phone": "Tunisian number: 8 digits",
+        "password": "Invalid password (8 characters, a letter and a digit)"
+      }
+    },
+    "errors": {
+      "minChars_one": "At least {{count}} character",
+      "minChars_other": "At least {{count}} characters",
+      "maxChars_one": "{{count}} character at most",
+      "maxChars_other": "{{count}} characters at most",
+      "maxBytes_one": "{{count}} byte at most (an accented letter counts as 2)",
+      "maxBytes_other": "{{count}} bytes at most (an accented letter counts as 2)",
+      "nameRequired": "Enter your full name",
+      "emailRequired": "Enter your email address",
+      "emailInvalid": "Invalid email address",
+      "phoneRequired": "Enter your phone number",
+      "phoneInvalid": "Tunisian number: 8 digits",
+      "passwordRequired": "Choose a password",
+      "passwordNoLetter": "Add at least one letter",
+      "passwordNoDigit": "Add at least one digit"
+    }
+  },
+  "admin": {
+    "summary": "Summary",
+    "history": {
+      "title": "Action history",
+      "emptyTitle": "No actions yet",
+      "emptyText": "Administrator actions will appear here.",
+      "loading": "Loading the history",
+      "loadingMore": "Loading more",
+      "filters": {
+        "all": "All",
+        "providers": "Craftsmen",
+        "reports": "Reports",
+        "chatbot": "Chatbot"
+      },
+      "actions": {
+        "approved": "Approved",
+        "suspended": "Suspended",
+        "reportHandled": "Report handled",
+        "messageReviewed": "Message reviewed",
+        "other": "Action"
+      },
+      "targets": {
+        "providerDeleted": "Deleted craftsman",
+        "report": "Report",
+        "chatMessage": "Chatbot message",
+        "other": "Item"
+      },
+      "loadErrors": {
+        "network": "Could not reach the server. Check the connection.",
+        "forbidden": "You don't have access to this history.",
+        "generic": "The history could not be loaded."
+      },
+      "by": "by {{name}}"
+    }
+  },
+  "units": {
+    "currency": "DT"
+  },
+  "time": {
+    "now": "just now",
+    "yesterday": "yesterday",
+    "minutesAgo_one": "{{count}} min ago",
+    "minutesAgo_other": "{{count}} min ago",
+    "hoursAgo_one": "{{count}} h ago",
+    "hoursAgo_other": "{{count}} h ago"
+  }
+}

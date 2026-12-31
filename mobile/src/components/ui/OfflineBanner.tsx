@@ -2,10 +2,11 @@ import Feather from '@expo/vector-icons/Feather';
 import { useEffect, type ReactNode } from 'react';
 import { AccessibilityInfo, Text, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useIsOnline } from '@/lib/connectivity';
-import { OFFLINE_MESSAGE } from '@/lib/error-messages';
+import { offlineMessage } from '@/lib/error-messages';
 import { dur, ease, useReduceMotion } from '@/lib/motion';
 import { toast, useTheme } from '@/lib/theme';
 
@@ -23,6 +24,8 @@ import { toast, useTheme } from '@/lib/theme';
 export function OfflineBanner({ children }: Readonly<{ children: ReactNode }>) {
   const { colors, typography, spacing } = useTheme();
   const insets = useSafeAreaInsets();
+  // Renders again when the language changes (offlineMessage reads the current language).
+  useTranslation();
   const online = useIsOnline();
   const reduceMotion = useReduceMotion();
   // 0 = hidden, 1 = fully shown.
@@ -36,7 +39,7 @@ export function OfflineBanner({ children }: Readonly<{ children: ReactNode }>) {
 
   // A screen reader hears it when the connection drops (the banner has no focus of its own).
   useEffect(() => {
-    if (!online) AccessibilityInfo.announceForAccessibility(OFFLINE_MESSAGE);
+    if (!online) AccessibilityInfo.announceForAccessibility(offlineMessage());
   }, [online]);
 
   const topInset = insets.top;
@@ -74,7 +77,7 @@ export function OfflineBanner({ children }: Readonly<{ children: ReactNode }>) {
         >
           <Feather name="wifi-off" size={18} color={toast.text} />
           <Text style={[typography.bodyStrong, { color: toast.text, flexShrink: 1 }]}>
-            {OFFLINE_MESSAGE}
+            {offlineMessage()}
           </Text>
         </View>
       </Animated.View>

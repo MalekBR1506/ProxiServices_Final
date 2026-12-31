@@ -7,7 +7,7 @@ import {
   profileStrings,
 } from '@/components/provider/profile';
 import { ApiError, configureApi } from '@/lib/api';
-import { ERROR_MESSAGES } from '@/lib/error-messages';
+import { errorMessage } from '@/lib/error-messages';
 
 // The logic of the provider profile on the Profil tab (GET /api/provider/profile). The project has no
 // render library, so the screen is tested through what it calls.
@@ -126,7 +126,7 @@ describe('the texts of a failure', () => {
   });
 
   it('no network says the server can not be reached', () => {
-    expect(profileErrorMessage(apiError('NETWORK_ERROR', 0))).toBe(ERROR_MESSAGES.NETWORK_ERROR);
+    expect(profileErrorMessage(apiError('NETWORK_ERROR', 0))).toBe(errorMessage('NETWORK_ERROR'));
   });
 
   it('any other error is the generic text, never the English message', () => {

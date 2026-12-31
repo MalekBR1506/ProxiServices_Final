@@ -46,8 +46,13 @@ const wholeNumber = z
   .regex(/^[1-9]\d*$/, 'Must be an integer of 1 or more')
   .transform(Number);
 
-// GET /api/providers/{id}/reviews?page=&limit=
+// The orders of the list: the newest first (the default), the best or the worst rating first.
+export const REVIEW_SORTS = ['recent', 'best', 'worst'] as const;
+export type ReviewSort = (typeof REVIEW_SORTS)[number];
+
+// GET /api/providers/{id}/reviews?page=&limit=&sort=
 export const listReviewsQuerySchema = z.object({
+  sort: z.enum(REVIEW_SORTS, { error: 'Must be recent, best or worst' }).optional(),
   page: wholeNumber.optional(),
   limit: wholeNumber
     .pipe(z.number().max(REVIEWS_MAX_LIMIT, `Must be at most ${REVIEWS_MAX_LIMIT}`))

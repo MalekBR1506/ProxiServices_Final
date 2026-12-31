@@ -576,7 +576,11 @@ describe('PATCH /api/admin/providers/[id]: the transitions', () => {
 
     expect(prismaMock.providerProfile.updateMany).toHaveBeenCalledTimes(1);
     expect(prismaMock.providerProfile.updateMany).toHaveBeenCalledWith({
-      where: { id: 'profile-001', status: { in: ['PENDING', 'SUSPENDED'] } },
+      where: {
+        id: 'profile-001',
+        status: { in: ['PENDING', 'SUSPENDED'] },
+        user: { deletedAt: null },
+      },
       data: { status: 'APPROVED' },
     });
     expect(profiles().map((profile) => profile.status)).toEqual(['APPROVED', 'PENDING']);
@@ -588,7 +592,11 @@ describe('PATCH /api/admin/providers/[id]: the transitions', () => {
     await change('profile-001', { action: 'suspend' });
 
     expect(prismaMock.providerProfile.updateMany).toHaveBeenCalledWith({
-      where: { id: 'profile-001', status: { in: ['PENDING', 'APPROVED'] } },
+      where: {
+        id: 'profile-001',
+        status: { in: ['PENDING', 'APPROVED'] },
+        user: { deletedAt: null },
+      },
       data: { status: 'SUSPENDED' },
     });
   });

@@ -339,10 +339,24 @@ describe('POST /api/bookings: success', () => {
 });
 
 describe('POST /api/bookings: 400 VALIDATION_ERROR', () => {
+  it.each([
+    ['a day in the past', '2026-12-01T09:30:00.000Z', 'OUT_OF_RANGE'],
+    ['a day too far ahead', '2027-01-04T09:30:00.000Z', 'OUT_OF_RANGE'],
+    ['a night hour', '2026-12-08T01:00:00.000Z', 'INVALID_SLOT'],
+    ['a minute off the half hour', '2026-12-08T09:15:00.000Z', 'INVALID_SLOT'],
+  ])('refuses %s and creates nothing', async (_name, scheduledAt, code) => {
+    const response = await asClient({ ...body, scheduledAt });
+
+    expect(response.status).toBe(400);
+    expect(response.headers.get('Cache-Control')).toBe('no-store');
+    expect((await response.json()).error.code).toBe(code);
+    expect(transaction).not.toHaveBeenCalled();
+  });
+
   it('reports the invalid fields and creates nothing', async () => {
     const response = await asClient({
       ...body,
-      scheduledAt: '2026-12-01T09:30:00Z',
+      scheduledAt: 'tomorrow',
       address: 'abc',
     });
 
@@ -353,7 +367,7 @@ describe('POST /api/bookings: 400 VALIDATION_ERROR', () => {
         code: 'VALIDATION_ERROR',
         message: 'Some fields are invalid.',
         fields: {
-          scheduledAt: 'Must be in the future',
+          scheduledAt: 'Must be a valid ISO 8601 date',
           address: 'Must be at least 5 characters',
         },
       },
