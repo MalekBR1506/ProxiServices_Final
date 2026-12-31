@@ -322,14 +322,21 @@ function placeOfHit(hit: TomTomHit, language: PlaceLanguage): PlaceResult | null
   };
 }
 
-// With a position (`near`) the nearest places come first (Tunis before Béja or Kebili); without one the
-// order of the service is kept. At most MAX_RESULTS places.
+// Towns, districts and the like: what people mean by "Ennasr" or "Lac 2" before any street of that name.
+const AREA_KINDS = new Set(['geography', 'locality', 'district', 'city', 'county', 'state']);
+const isArea = (place: PlaceResult): boolean => AREA_KINDS.has(place.kind);
+
+// With a position (`near`): the towns and districts first, then the streets and the rest, each group with
+// the nearest first (Tunis before Béja or Kebili). Without a position the order of the service is kept.
+// At most MAX_RESULTS places.
 function nearestFirst(places: readonly PlaceResult[], near?: NearPoint): PlaceResult[] {
   if (near === undefined) return places.slice(0, MAX_RESULTS);
   const distance = (place: PlaceResult) =>
     metresBetween(near.latitude, near.longitude, place.latitude, place.longitude);
   // Array.sort is stable: two places at the same distance keep the order of the service.
-  return [...places].sort((a, b) => distance(a) - distance(b)).slice(0, MAX_RESULTS);
+  return [...places]
+    .sort((x, y) => Number(isArea(y)) - Number(isArea(x)) || distance(x) - distance(y))
+    .slice(0, MAX_RESULTS);
 }
 
 // The places that match `query` in Tunisia, best first, at most MAX_RESULTS. TomTom answers first;

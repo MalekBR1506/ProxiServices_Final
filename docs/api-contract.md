@@ -1433,7 +1433,7 @@ is sent to them: nothing about the user.
 With `lat` and `lng` the nearest places come first (a search for "rue de lib" from Tunis shows Tunis
 before Béja or Kebili). The server rounds the point to 2 decimals (about 1 km) and sends only that to the
 services, as a bias (TomTom `lat` and `lon` without a radius, Photon `lat` and `lon`); then it sorts the
-answer by distance. The rounded point is part of the 10-minute cache key. Without them the order is the one
+answer: towns and districts first, then streets and the rest, each group nearest first. The rounded point is part of the 10-minute cache key. Without them the order is the one
 of the service.
 
 Success: `200` with the best places first, at most 8 (an empty `results` list when nothing matches).

@@ -435,6 +435,51 @@ function photonStreets() {
 const names = (places: { name: string }[]) => places.map((place) => place.name);
 
 describe('searchPlaces with a position', () => {
+  it('puts the towns and districts before the streets, each group nearest first', async () => {
+    const street = (name: string, p: { lat: number; lon: number }) => ({
+      type: 'Street',
+      position: p,
+      address: { countryCode: 'TN', streetName: name, municipality: 'Tunis' },
+    });
+    const area = (name: string, p: { lat: number; lon: number }) => ({
+      type: 'Geography',
+      position: p,
+      address: { countryCode: 'TN', neighbourhood: name, municipality: 'Tunis' },
+    });
+    tomtom = {
+      body: {
+        results: [
+          street('Rue Lac near', { lat: 36.81, lon: 10.18 }),
+          area('Lac far', { lat: 36.9, lon: 10.3 }),
+          street('Rue Lac nearer', { lat: 36.807, lon: 10.182 }),
+          area('Lac close', { lat: 36.83, lon: 10.23 }),
+        ],
+      },
+    };
+
+    const places = await searchPlaces('lac', 'fr', tunis);
+
+    // Both districts first (the close one before the far one), then the streets (nearest first).
+    expect(names(places)).toEqual(['Lac close', 'Lac far', 'Rue Lac nearer', 'Rue Lac near']);
+  });
+
+  it('does the same with Photon (a district, a city) when it answers', async () => {
+    vi.stubEnv('TOMTOM_API_KEY', '');
+    photon = {
+      body: {
+        features: [
+          photonFeature({ name: 'Rue Ennasr', type: 'street', city: 'Tunis' }, [10.18, 36.81]),
+          photonFeature({ name: 'Riadh Ennasr', type: 'district', city: 'Ariana' }, [10.16, 36.87]),
+        ],
+      },
+    };
+
+    expect(names(await searchPlaces('ennasr', 'fr', tunis))).toEqual([
+      'Riadh Ennasr',
+      'Rue Ennasr',
+    ]);
+  });
+
   it('sends the position to TomTom as lat and lon, without a radius', async () => {
     tomtom = { body: tomtomStreets() };
 
