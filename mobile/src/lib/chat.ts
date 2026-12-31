@@ -20,6 +20,8 @@ export type BookingStatus =
 // Only what the chat needs from GET /api/bookings/{id}.
 export type ChatBooking = {
   id: string;
+  // "DPN-26-000123": shown in the header of the chat (lib/booking-number.ts).
+  number: string;
   status: BookingStatus;
   client: { name: string };
   provider: { name: string };

@@ -1,5 +1,6 @@
 import Feather from '@expo/vector-icons/Feather';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, FlatList, RefreshControl, ScrollView, Text, View } from 'react-native';
 
 import { ReportRow } from '@/components/reports/ReportRow';
@@ -8,7 +9,8 @@ import { ReportSheet } from '@/components/reports/ReportSheet';
 import { useAdminReports } from '@/components/reports/useAdminReports';
 import { useResolutionTime } from '@/components/reports/useResolutionTime';
 import { useTabBarClearance } from '@/components/navigation/FloatingTabBar';
-import { Button, Card, Chip, Screen, StatTile } from '@/components/ui';
+import { useDebouncedValue } from '@/components/search/useDebouncedValue';
+import { Button, Card, Chip, Screen, StatTile, TextField } from '@/components/ui';
 import {
   chipLabel,
   loadErrorMessage,
@@ -29,7 +31,11 @@ export default function ReportsScreen() {
   const clearance = useTabBarClearance();
   const [filter, setFilter] = useState<ReportFilter>('all');
   const [open, setOpen] = useState<AdminReport | null>(null);
-  const reports = useAdminReports(filter);
+  const { t } = useTranslation();
+  const [typed, setTyped] = useState('');
+  // One request per pause in the typing, not one per letter.
+  const search = useDebouncedValue(typed.trim(), 400);
+  const reports = useAdminReports(filter, search);
   const resolution = useResolutionTime(reports.items);
   // The reference of the relative dates: one value per render, the same for every row.
   const now = new Date();
@@ -44,6 +50,18 @@ export default function ReportsScreen() {
           Signalements
         </Text>
       </View>
+      <TextField
+        label={t('bookingNumber.searchLabel')}
+        placeholder={t('bookingNumber.searchPlaceholder')}
+        value={typed}
+        onChangeText={setTyped}
+        leftIcon="search"
+        autoCapitalize="characters"
+        autoCorrect={false}
+        maxLength={16}
+        returnKeyType="search"
+        testID="reports-search"
+      />
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -95,9 +113,11 @@ export default function ReportsScreen() {
             Aucun signalement
           </Text>
           <Text style={[typography.body, { color: colors.textMuted, textAlign: 'center' }]}>
-            {filter === 'all'
-              ? 'Les problèmes signalés par les clients et les artisans apparaîtront ici.'
-              : 'Aucun signalement dans cette catégorie.'}
+            {search !== ''
+              ? t('bookingNumber.noResult')
+              : filter === 'all'
+                ? 'Les problèmes signalés par les clients et les artisans apparaîtront ici.'
+                : 'Aucun signalement dans cette catégorie.'}
           </Text>
         </View>
       </Card>

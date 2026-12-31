@@ -157,6 +157,12 @@
     "hoursAgo_other": "{{count}} h ago"
   },
   "bookingNumber": {
-    "label": "No. {{number}}"
+    "label": "No. {{number}}",
+    "copy": "Copy",
+    "copied": "Number copied",
+    "copyHint": "Copies the booking number",
+    "searchLabel": "Search a report by booking number",
+    "searchPlaceholder": "Booking number, for example DPN-26-000123",
+    "noResult": "No report for this number."
   }
 }

@@ -18,3 +18,9 @@ export function bookingNumberText(number: string): string {
 export function bookingNumberSpoken(number: string): string {
   return i18n.t('bookingNumber.label', { number: number.replaceAll('-', ' ') });
 }
+
+// The text put in the clipboard: the number alone, without the word before it or the isolate marks, so
+// it can be pasted in a message or a search field.
+export function bookingNumberToCopy(number: string): string {
+  return number.trim();
+}

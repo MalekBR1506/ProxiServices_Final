@@ -3,6 +3,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Linking, I18nManager, Pressable, Text, View } from 'react-native';
 
 import { BookingActions } from '@/components/bookings/BookingActions';
+import { CopyNumberButton } from '@/components/bookings/CopyNumberButton';
 import { useBookingDetail } from '@/components/bookings/useBookingDetail';
 import { MessageButton } from '@/components/chat/MessageButton';
 import { ReportButton } from '@/components/reports/ReportButton';
@@ -143,14 +144,17 @@ export default function BookingDetailScreen() {
             <Text style={[typography.body, { color: colors.textMuted }]} numberOfLines={2}>
               {serviceTitle(booking)}
             </Text>
-            {/* Selectable: the client copies it to quote it to the support. */}
-            <Text
-              selectable
-              style={[typography.small, { color: colors.textMuted }]}
-              testID="booking-number"
-            >
-              {bookingNumberText(booking.number)}
-            </Text>
+            {/* Selectable, and a "Copier" button: the client quotes it to the support. */}
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+              <Text
+                selectable
+                style={[typography.small, { color: colors.textMuted }]}
+                testID="booking-number"
+              >
+                {bookingNumberText(booking.number)}
+              </Text>
+              <CopyNumberButton number={booking.number} />
+            </View>
           </View>
         </View>
         <View style={{ alignSelf: 'flex-start' }}>

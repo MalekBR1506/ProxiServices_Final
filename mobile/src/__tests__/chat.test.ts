@@ -20,6 +20,7 @@ import {
 
 const booking: ChatBooking = {
   id: 'b1',
+  number: 'DPN-26-000123',
   status: 'ACCEPTED',
   client: { name: 'Leila Karoui' },
   provider: { name: 'Sami Trabelsi' },

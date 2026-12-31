@@ -83,10 +83,21 @@ export const myReportsQuerySchema = z.object({
 
 export type MyReportsQuery = z.infer<typeof myReportsQuerySchema>;
 
-// GET /api/admin/reports?status=&page=&limit=
+// GET /api/admin/reports?status=&q=&page=&limit=
 export const adminReportsQuerySchema = z.object({
   status: z
     .enum(REPORT_STATUSES, { error: 'Must be OPEN, IN_REVIEW, RESOLVED or REJECTED' })
+    .optional(),
+  // A part of a booking number ("DPN-26-000123", "26-000123", "000123"): only the reports of the bookings
+  // whose number contains it are listed. A number only has capitals, digits and dashes: any other character
+  // is dropped (so "%" and "_" never act as wildcards of the search), and a search that is empty after that
+  // is no search.
+  q: z
+    .string()
+    .trim()
+    .max(16, 'Must be at most 16 characters')
+    .transform((value) => value.replaceAll(/[^A-Za-z0-9-]/g, ''))
+    .transform((value) => (value === '' ? undefined : value))
     .optional(),
   page: wholeNumber.optional(),
   limit: wholeNumber.pipe(z.number().max(MAX_LIMIT, `Must be at most ${MAX_LIMIT}`)).optional(),

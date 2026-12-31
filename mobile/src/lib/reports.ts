@@ -187,11 +187,14 @@ export type ReportFilter = (typeof REPORT_FILTERS)[number]['value'];
 
 export const REPORTS_PAGE_SIZE = 20;
 
-// The path of one page of the list for a filter.
-export function reportsPath(filter: ReportFilter, page: number): string {
+// The path of one page of the list for a filter. `search` is a part of a booking number ("26-000123"):
+// only the reports of the bookings that match are listed. Blank spaces around it are ignored.
+export function reportsPath(filter: ReportFilter, page: number, search = ''): string {
   const status = REPORT_FILTERS.find((entry) => entry.value === filter)?.status;
   const query = [`page=${page}`, `limit=${REPORTS_PAGE_SIZE}`];
   if (status) query.push(`status=${status}`);
+  const term = search.trim();
+  if (term !== '') query.push(`q=${encodeURIComponent(term)}`);
   return `/api/admin/reports?${query.join('&')}`;
 }
 

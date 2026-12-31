@@ -45,7 +45,7 @@ const INITIAL: ReportsState = {
 // button), the pull to refresh and the change of status. At most ONE list request is running: extra
 // calls are ignored. An answer that arrives after the filter changed (or the screen closed) is dropped,
 // so a slow answer can never show the rows of another filter.
-export function useAdminReports(filter: ReportFilter) {
+export function useAdminReports(filter: ReportFilter, search = '') {
   const [state, setState] = useState<ReportsState>(INITIAL);
   const generation = useRef(0);
   const busy = useRef(false);
@@ -57,9 +57,11 @@ export function useAdminReports(filter: ReportFilter) {
 
   // A new filter starts from nothing: the rows of the old filter must not stay while the new ones load.
   // The counts stay: they do not depend on the filter, so the chips do not blink.
-  const [shownFilter, setShownFilter] = useState(filter);
-  if (shownFilter !== filter) {
-    setShownFilter(filter);
+  // The search counts like a filter: another one starts from nothing too.
+  const key = `${filter}|${search.trim()}`;
+  const [shownFilter, setShownFilter] = useState(key);
+  if (shownFilter !== key) {
+    setShownFilter(key);
     setState((previous) => ({ ...INITIAL, counts: previous.counts }));
   }
 
@@ -69,7 +71,7 @@ export function useAdminReports(filter: ReportFilter) {
       const mine = ++generation.current;
       busy.current = true;
       api
-        .get<AdminReportsPage>(reportsPath(filter, 1))
+        .get<AdminReportsPage>(reportsPath(filter, 1, search))
         .then(
           (body) => {
             if (mine !== generation.current) return;
@@ -103,7 +105,7 @@ export function useAdminReports(filter: ReportFilter) {
           if (mine === generation.current) busy.current = false;
         });
     },
-    [filter],
+    [filter, search],
   );
 
   // The first page of the filter. Closing the screen, or changing the filter, drops the answer that is
@@ -129,7 +131,7 @@ export function useAdminReports(filter: ReportFilter) {
       busy.current = true;
       setState((previous) => ({ ...previous, loadingMore: true, failed: null, errorCode: '' }));
       try {
-        const body = await api.get<AdminReportsPage>(reportsPath(filter, current.page + 1));
+        const body = await api.get<AdminReportsPage>(reportsPath(filter, current.page + 1, search));
         if (mine !== generation.current) return;
         setState((previous) => ({
           ...previous,
@@ -147,7 +149,7 @@ export function useAdminReports(filter: ReportFilter) {
         if (mine === generation.current) busy.current = false;
       }
     },
-    [filter],
+    [filter, search],
   );
 
   const refresh = useCallback(() => {

@@ -157,6 +157,12 @@
     "hoursAgo_other": "il y a {{count}} h"
   },
   "bookingNumber": {
-    "label": "N° {{number}}"
+    "label": "N° {{number}}",
+    "copy": "Copier",
+    "copied": "Numéro copié",
+    "copyHint": "Copie le numéro de réservation",
+    "searchLabel": "Rechercher un signalement par numéro de réservation",
+    "searchPlaceholder": "N° de réservation, par exemple DPN-26-000123",
+    "noResult": "Aucun signalement pour ce numéro."
   }
 }

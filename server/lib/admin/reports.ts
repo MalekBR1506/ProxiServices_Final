@@ -93,7 +93,11 @@ function toAdminReport(row: ReportRow): AdminReport {
 export async function listReports(query: AdminReportsQuery) {
   const page = query.page ?? 1;
   const limit = query.limit ?? DEFAULT_LIMIT;
-  const where: Prisma.ReportWhereInput = query.status ? { status: query.status } : {};
+  const where: Prisma.ReportWhereInput = {
+    ...(query.status ? { status: query.status } : {}),
+    // Case does not matter (the collation of the database ignores it): "dpn-26-1" finds "DPN-26-000123".
+    ...(query.q ? { booking: { number: { contains: query.q } } } : {}),
+  };
 
   const [total, groups, rows] = await Promise.all([
     prisma.report.count({ where }),

@@ -177,6 +177,12 @@
     "hoursAgo_other": "قبل {{count}} ساعة"
   },
   "bookingNumber": {
-    "label": "رقم {{number}}"
+    "label": "رقم {{number}}",
+    "copy": "نسخ",
+    "copied": "تم نسخ الرقم",
+    "copyHint": "ينسخ رقم الحجز",
+    "searchLabel": "البحث عن بلاغ برقم الحجز",
+    "searchPlaceholder": "رقم الحجز",
+    "noResult": "لا يوجد بلاغ بهذا الرقم."
   }
 }
