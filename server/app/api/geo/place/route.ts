@@ -6,7 +6,7 @@ import { rateLimit } from '@/lib/geo/rate-limit';
 import { placeAtSchema } from '@/lib/validation/geo';
 
 // Any logged-in user: the place of a point, for the map picker (the name shown under a pin placed by
-// hand). Answers 200 { place: { name, label, latitude, longitude, kind } | null }: `null` when the
+// hand). Answers 200 { place: { name, label, latitude, longitude, kind, source } | null }: `null` when the
 // point is not in Tunisia or has no named area. See docs/api-contract.md, "Detect a place".
 //  - 400 VALIDATION_ERROR: `lat` or `lng` is missing, not a number or out of range, or `language` is
 //    not fr, en or ar.

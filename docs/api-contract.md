@@ -1438,7 +1438,8 @@ Success: `200` with the best places first, at most 8 (an empty `results` list wh
       "label": "La Marsa, Tunis",
       "latitude": 36.8790882,
       "longitude": 10.327678,
-      "kind": "district"
+      "kind": "district",
+      "source": "tomtom"
     }
   ]
 }
@@ -1450,6 +1451,7 @@ Success: `200` with the best places first, at most 8 (an empty `results` list wh
 | `label`                 | string | The full line under it: the place, its street, district, town and governorate |
 | `latitude`, `longitude` | number | The position, in degrees                                                      |
 | `kind`                  | string | What it is (`house`, `street`, `locality`, `district`, `city`...), or `other` |
+| `source`                | string | The service that gave it: `tomtom` or `photon`. The app shows its credit      |
 
 The names are not translated: they come in their local spelling (often Arabic in Tunisia). French and
 English ask TomTom for French (its English is Arabic written in Latin letters), Arabic asks for Arabic. A
@@ -1465,7 +1467,7 @@ again. A user can search 30 times a minute.
 | 429 `RATE_LIMITED`             | More than 30 searches in a minute: wait the `Retry-After` seconds                                     |
 | 502 `PLACE_SEARCH_UNAVAILABLE` | The search service does not answer (nothing about it is shown)                                        |
 
-Show "© OpenStreetMap contributors" under the results when Photon answered (the licence of the data).
+Show the credit of the `source` under the results: "© TomTom" for `tomtom`, "© OpenStreetMap contributors" for `photon` (the licence of the data). The map itself has no OpenStreetMap tiles.
 
 ### Detect a place
 
@@ -1499,6 +1501,7 @@ user put it).
     "latitude": 36.7468,
     "longitude": 10.3046,
     "kind": "city",
+    "source": "photon",
     "approximate": true
   }
 }

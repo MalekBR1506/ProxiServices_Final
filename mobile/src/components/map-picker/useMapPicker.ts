@@ -177,6 +177,8 @@ export function useMapPicker({
     query: shownQuery,
     online,
     results,
+    // Who gave the place on screen: the suggestions being shown, otherwise the chosen place.
+    source: results[0]?.source ?? value?.source ?? null,
     // The three states of the list under the field.
     searching: searching || waiting,
     failed,

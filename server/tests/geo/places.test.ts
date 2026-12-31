@@ -96,6 +96,7 @@ describe('searchPlaces', () => {
         latitude: 36.8791,
         longitude: 10.3277,
         kind: 'district',
+        source: 'photon',
       },
     ]);
   });
@@ -253,6 +254,7 @@ describe('placeAt', () => {
       latitude: 36.7468,
       longitude: 10.3046,
       kind: 'house',
+      source: 'photon',
       approximate: false,
     });
   });

@@ -376,3 +376,26 @@ describe('placeAt falls back to Photon', () => {
     expect(tomtomCalls()).toHaveLength(0);
   });
 });
+
+describe('the source of an answer', () => {
+  it('says tomtom for TomTom suggestions and photon for the fallback', async () => {
+    tomtom = { body: { results: [hit({ municipality: 'Ariana', countrySubdivision: 'Ariana' })] } };
+    expect((await searchPlaces('ariana', 'fr')).map((place) => place.source)).toEqual(['tomtom']);
+
+    tomtom = { status: 429 };
+    photon = { body: { features: [photonFeature()] } };
+    expect((await searchPlaces('ariana', 'fr')).map((place) => place.source)).toEqual(['photon']);
+  });
+
+  it('says tomtom for a street of TomTom and photon for the area Photon gives', async () => {
+    tomtom = { body: reverseAnswer(street) };
+    expect((await placeAt(36.8065, 10.1815, 'fr'))?.source).toBe('tomtom');
+
+    tomtom = { body: { addresses: [] } };
+    photon = { body: { features: [photonFeature({ name: 'Ezzahra', city: 'Ben Arous' })] } };
+    expect(await placeAt(36.7468, 10.3046, 'fr')).toMatchObject({
+      source: 'photon',
+      approximate: true,
+    });
+  });
+});

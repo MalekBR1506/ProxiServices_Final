@@ -77,13 +77,21 @@ describe('GET /api/geo/search', () => {
     expect(response.headers.get('Cache-Control')).toBe('private, max-age=300');
     expect(await response.json()).toEqual({
       results: [
-        { name: 'La Marsa', label: 'La Marsa, Tunis', latitude: 36.8, longitude: 10, kind: 'city' },
+        {
+          name: 'La Marsa',
+          label: 'La Marsa, Tunis',
+          latitude: 36.8,
+          longitude: 10,
+          kind: 'city',
+          source: 'photon',
+        },
         {
           name: 'La Marsa Plage',
           label: 'La Marsa Plage, Tunis',
           latitude: 36.8,
           longitude: 10.1,
           kind: 'city',
+          source: 'photon',
         },
       ],
     });
@@ -185,6 +193,7 @@ describe('GET /api/geo/search', () => {
           latitude: 36.7468,
           longitude: 10.3046,
           kind: 'city',
+          source: 'photon',
         },
       ],
     });

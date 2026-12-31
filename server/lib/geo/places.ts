@@ -18,6 +18,9 @@ import {
 
 export type PlaceLanguage = 'fr' | 'en' | 'ar';
 
+// Which service gave a place: the app shows its credit ("© TomTom", "© OpenStreetMap contributors").
+export type PlaceSource = 'tomtom' | 'photon';
+
 // One suggestion for the map picker. `name` is the short title, `label` the full line under it.
 export type PlaceResult = {
   name: string;
@@ -25,6 +28,7 @@ export type PlaceResult = {
   latitude: number;
   longitude: number;
   kind: string;
+  source: PlaceSource;
   // Only for the place of a pin (placeAt): true when no street could be named, so the label is just
   // the area and the app asks the person to check the pin.
   approximate?: boolean;
@@ -131,6 +135,7 @@ function toPlace(feature: unknown, language: PlaceLanguage): PlaceResult | null 
     latitude,
     longitude,
     kind: text(props.type) || 'other',
+    source: 'photon',
   };
 }
 
@@ -289,6 +294,7 @@ function placeOfHit(hit: TomTomHit, language: PlaceLanguage): PlaceResult | null
     latitude: hit.latitude,
     longitude: hit.longitude,
     kind: hit.kind,
+    source: 'tomtom',
   };
 }
 

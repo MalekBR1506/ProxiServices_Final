@@ -12,6 +12,9 @@ export const RADIUS_DEFAULT_KM = 10;
 export const QUERY_MIN = 2;
 export const QUERY_MAX = 100;
 
+// The service that gave a place (docs/api-contract.md "Places"): its credit is shown under the map.
+export type PlaceSource = 'tomtom' | 'photon';
+
 // One suggestion of GET /api/geo/search (docs/api-contract.md "Places").
 export type PlaceResult = Readonly<{
   name: string;
@@ -19,6 +22,7 @@ export type PlaceResult = Readonly<{
   latitude: number;
   longitude: number;
   kind: string;
+  source?: PlaceSource;
   // Only for the place of a pin: no street could be named, the label is just the area.
   approximate?: boolean;
 }>;
@@ -27,7 +31,7 @@ export type PlaceResult = Readonly<{
 // from GET /api/geo/place. A pin that was just placed by hand has no label yet; `none` is set when the
 // service found no place under it (the sea, outside Tunisia); `approximate` when only the area is named.
 export type PickedPlace = Coordinates &
-  Readonly<{ label: string | null; approximate?: boolean; none?: boolean }>;
+  Readonly<{ label: string | null; approximate?: boolean; none?: boolean; source?: PlaceSource }>;
 
 // Can this place be used as an address? Only a place with a real name: not a pin in the sea.
 export function isUsablePlace(place: PickedPlace | null): place is PickedPlace & { label: string } {
@@ -81,13 +85,30 @@ export function parseDetectedPlace(data: unknown): PlaceResult | null {
   return isPlaceResult(place) ? place : null;
 }
 
+// The source of a place when the server said one we know; the credit shows nothing otherwise.
+function sourceOf(place: Readonly<{ source?: unknown }>): { source?: PlaceSource } {
+  return place.source === 'tomtom' || place.source === 'photon' ? { source: place.source } : {};
+}
+
+// The key of the credit line for a source: TomTom, or OpenStreetMap for Photon. No source, no line.
+export function creditKey(source: PlaceSource | null | undefined): string | null {
+  if (source === 'tomtom') return 'mapPicker.creditTomtom';
+  if (source === 'photon') return 'mapPicker.credit';
+  return null;
+}
+
 export function pickedFromResult(result: PlaceResult): PickedPlace {
-  return { ...roundCoordinates(result), label: result.label };
+  return { ...roundCoordinates(result), label: result.label, ...sourceOf(result) };
 }
 
 // The pin that was placed by hand, now with the name the server found under it.
 export function namedPin(pin: Coordinates, found: PlaceResult): PickedPlace {
-  return { ...roundCoordinates(pin), label: found.label, approximate: found.approximate === true };
+  return {
+    ...roundCoordinates(pin),
+    label: found.label,
+    approximate: found.approximate === true,
+    ...sourceOf(found),
+  };
 }
 
 // The pin that was placed by hand, where no place was found.

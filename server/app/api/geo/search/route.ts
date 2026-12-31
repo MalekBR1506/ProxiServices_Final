@@ -6,7 +6,7 @@ import { rateLimit } from '@/lib/geo/rate-limit';
 import { placeSearchSchema } from '@/lib/validation/geo';
 
 // Any logged-in user: search a place in Tunisia by its name, for the map picker (the address of a
-// booking, the zone of a provider). Answers 200 { results: [{ name, label, latitude, longitude, kind }] },
+// booking, the zone of a provider). Answers 200 { results: [{ name, label, latitude, longitude, kind, source }] },
 // best first, at most 8, in the language asked (`language`, default fr). See docs/api-contract.md,
 // "Search places".
 //  - 400 VALIDATION_ERROR: `q` is missing, has fewer than 2 or more than 100 characters, or `language`

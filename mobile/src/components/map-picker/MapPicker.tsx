@@ -13,6 +13,7 @@ import { RadiusSlider } from './RadiusSlider';
 import {
   QUERY_MAX,
   circlePoints,
+  creditKey,
   isUsablePlace,
   regionForRadius,
   withAlpha,
@@ -63,6 +64,7 @@ export function MapPicker({
     onChange,
     radiusKm: showRadius ? radiusKm : undefined,
   });
+  const credit = creditKey(picker.source);
 
   const autoStarted = useRef(false);
   const startLocating = picker.findMyPosition;
@@ -281,7 +283,9 @@ export function MapPicker({
         onChange={setMapKind}
         accessibilityLabel={t('mapPicker.mapType')}
       />
-      <Text style={[typography.tiny, { color: colors.textMuted }]}>{t('mapPicker.credit')}</Text>
+      {credit === null ? null : (
+        <Text style={[typography.tiny, { color: colors.textMuted }]}>{t(credit)}</Text>
+      )}
 
       {showRadius ? <RadiusSlider value={radiusKm} onChange={onRadiusChange} /> : null}
 
