@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { placeAt, searchPlaces } from '@/lib/geo/places';
+import { PHOTON_TIMEOUT_MS, placeAt, searchPlaces } from '@/lib/geo/places';
+import { TOMTOM_TIMEOUT_MS } from '@/lib/geo/tomtom';
 
 // No network: `fetch` is replaced. TomTom and Photon get their own answers; the key is a fake value.
 const fetchMock = vi.fn();
@@ -501,5 +502,84 @@ describe('searchPlaces with a position', () => {
 
     expect(places).toHaveLength(8);
     expect(places[0].name).toBe('Rue 0');
+  });
+});
+
+// ---- the wait for a name ----
+
+describe('the wait for a name', () => {
+  it('gives each service 3 seconds, no more', async () => {
+    const timeout = vi.spyOn(AbortSignal, 'timeout');
+    tomtom = { status: 429 };
+    photon = { body: { features: [photonFeature()] } };
+
+    await placeAt(36.7531, 10.2189, 'fr');
+
+    expect(PHOTON_TIMEOUT_MS).toBe(3000);
+    expect(TOMTOM_TIMEOUT_MS).toBe(3000);
+    expect(timeout.mock.calls.length).toBeGreaterThanOrEqual(2);
+    expect(timeout.mock.calls.every(([ms]) => ms === 3000)).toBe(true);
+    timeout.mockRestore();
+  });
+
+  it('asks Photon for the street and for the area together, not one after the other', async () => {
+    vi.stubEnv('TOMTOM_API_KEY', '');
+    const waiting: ((value: unknown) => void)[] = [];
+    fetchMock.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          waiting.push(resolve);
+        }),
+    );
+
+    const answer = placeAt(36.7531, 10.2189, 'fr');
+    await Promise.resolve();
+    await Promise.resolve();
+
+    // Both lookups are already on their way while none has answered.
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    const layers = fetchMock.mock.calls.map(([input]) =>
+      new URL(String(input)).searchParams.getAll('layer').join(','),
+    );
+    expect(layers).toEqual(['house,street', 'locality,district,city']);
+
+    const empty = { ok: true, status: 200, json: async () => ({ features: [] }) };
+    for (const resolve of waiting) resolve(empty);
+    expect(await answer).toBeNull();
+  });
+
+  it('answers the street even when the area lookup fails', async () => {
+    vi.stubEnv('TOMTOM_API_KEY', '');
+    const street = photonFeature(
+      { name: 'Avenue de la République', type: 'street', city: 'Mégrine' },
+      [10.2189, 36.7531],
+    );
+    fetchMock.mockImplementation((input: unknown) => {
+      const layers = new URL(String(input)).searchParams.getAll('layer');
+      return layers.includes('street')
+        ? reply({ body: { features: [street] } })
+        : reply({ error: new TypeError('fetch failed') });
+    });
+
+    const place = await placeAt(36.7531, 10.2189, 'fr');
+
+    expect(place?.name).toBe('Avenue de la République');
+  });
+
+  it('gives the area when there is no street (one wait, not two)', async () => {
+    vi.stubEnv('TOMTOM_API_KEY', '');
+    const area = photonFeature(
+      { name: 'Ezzahra', type: 'city', city: 'Ben Arous' },
+      [10.3046, 36.7468],
+    );
+    fetchMock.mockImplementation((input: unknown) => {
+      const layers = new URL(String(input)).searchParams.getAll('layer');
+      return reply({ body: { features: layers.includes('street') ? [] : [area] } });
+    });
+
+    expect(await placeAt(36.7468, 10.3046, 'fr')).toMatchObject({
+      name: 'Ezzahra',
+      approximate: true,
+    });
   });
 });

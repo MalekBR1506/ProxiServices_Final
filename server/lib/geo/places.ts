@@ -56,7 +56,9 @@ const TUNISIA_BBOX = '7.5,30.2,11.65,37.6';
 const COUNTRY = 'TN';
 const ASK_FOR = 10;
 export const MAX_RESULTS = 8;
-const TIMEOUT_MS = 5000;
+// A service that does not answer in 3 seconds is given up (TomTom: the same, in tomtom.ts), so the worst
+// wait for a name is one slow service, then one more, never several in a row.
+export const PHOTON_TIMEOUT_MS = 3000;
 
 // Photon only translates the names into default, de, en and fr (`lang=ar` is refused with a 400). For
 // Arabic no `lang` is sent: the names come in the local spelling, which is often Arabic in Tunisia.
@@ -176,7 +178,7 @@ async function ask(url: URL): Promise<unknown> {
   try {
     const response = await fetch(url, {
       headers: { Accept: 'application/json', 'User-Agent': 'ProxiService/1.0' },
-      signal: AbortSignal.timeout(TIMEOUT_MS),
+      signal: AbortSignal.timeout(PHOTON_TIMEOUT_MS),
     });
     if (!response.ok) throw new PlaceSearchError(`The place service answered ${response.status}`);
     return await response.json();
@@ -259,7 +261,14 @@ async function placeAtPhoton(
   longitude: number,
   language: PlaceLanguage,
 ): Promise<PlaceResult | null> {
-  for (const feature of await reverse(latitude, longitude, ['house', 'street'], language)) {
+  // The street and the area are asked together: when there is no street the area is already there,
+  // instead of a second wait after the first one.
+  const streetsAsked = reverse(latitude, longitude, ['house', 'street'], language);
+  const areasAsked = reverse(latitude, longitude, ['locality', 'district', 'city'], language);
+  // If the street answer fails or is enough, nobody waits for the area: its error is not "unhandled".
+  areasAsked.catch(() => undefined);
+
+  for (const feature of await streetsAsked) {
     const place = toPlace(feature, language);
     if (place === null) continue;
     if (metresBetween(latitude, longitude, place.latitude, place.longitude) > STREET_RADIUS_M) {
@@ -277,12 +286,7 @@ async function placeAtPhoton(
     return { ...place, name: street, label: joinLabel(label, language), approximate: false };
   }
 
-  for (const feature of await reverse(
-    latitude,
-    longitude,
-    ['locality', 'district', 'city'],
-    language,
-  )) {
+  for (const feature of await areasAsked) {
     const place = toPlace(feature, language);
     if (place === null) continue;
     const properties = (feature as { properties: Properties }).properties;
