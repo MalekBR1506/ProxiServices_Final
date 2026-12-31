@@ -19,6 +19,7 @@ type Report = {
   reporter: { id: string; name: string };
   booking: {
     id: string;
+    number: string;
     status: string;
     scheduledAt: Date;
     client: { id: string; name: string };
@@ -45,10 +46,12 @@ const db = vi.hoisted(() => ({
 }));
 
 const reports = () => db.reports as Report[];
-type Where = { id?: string; status?: string };
+type Where = { id?: string; status?: string; booking?: { number: { contains: string } } };
 const matches = (report: Report, where: Where = {}) =>
   (where.id === undefined || report.id === where.id) &&
-  (where.status === undefined || report.status === where.status);
+  (where.status === undefined || report.status === where.status) &&
+  (where.booking === undefined ||
+    report.booking.number.toLowerCase().includes(where.booking.number.contains.toLowerCase()));
 
 const prismaMock = vi.hoisted(() => ({
   user: { findUnique: vi.fn() },
@@ -177,6 +180,7 @@ function makeReport(number: number, status = 'OPEN', daysAgo = number): Report {
     reporter: { id: 'client-1', name: 'Leila' },
     booking: {
       id: `booking-${number}`,
+      number: `DPN-26-${String(number).padStart(6, '0')}`,
       status: 'ACCEPTED',
       scheduledAt: new Date(NOW + DAY),
       client: { id: 'client-1', name: 'Leila' },
@@ -275,6 +279,7 @@ describe('GET /api/admin/reports', () => {
       reporter: { id: 'client-1', name: 'Leila' },
       booking: {
         id: 'booking-1',
+        number: 'DPN-26-000001',
         status: 'ACCEPTED',
         scheduledAt: new Date(NOW + DAY).toISOString(),
         client: { id: 'client-1', name: 'Leila' },
@@ -336,6 +341,60 @@ describe('GET /api/admin/reports', () => {
       expect(response.status, query).toBe(400);
       expect((await response.json()).error.code).toBe('VALIDATION_ERROR');
     }
+  });
+});
+
+describe('GET /api/admin/reports: the search by booking number', () => {
+  beforeEach(() => {
+    db.reports = [makeReport(1), makeReport(2, 'RESOLVED'), makeReport(12), makeReport(123)];
+  });
+
+  const ids = async (query: string) =>
+    ((await (await list(query)).json()).items as { id: string }[]).map((item) => item.id);
+
+  it('shows the number of the booking in every report', async () => {
+    const { items } = await (await list()).json();
+    expect(items.map((item: { booking: { number: string } }) => item.booking.number)).toEqual([
+      'DPN-26-000001',
+      'DPN-26-000002',
+      'DPN-26-000012',
+      'DPN-26-000123',
+    ]);
+  });
+
+  it('finds a report from the whole number, or from a part of it', async () => {
+    expect(await ids('?q=DPN-26-000002')).toEqual(['report-002']);
+    expect(await ids('?q=26-000123')).toEqual(['report-123']);
+    expect(await ids('?q=000012')).toEqual(['report-012']);
+  });
+
+  it('ignores the case and the spaces around the number', async () => {
+    expect(await ids('?q=%20dpn-26-000002%20')).toEqual(['report-002']);
+  });
+
+  it('lists everything without a search, or with an empty one', async () => {
+    expect(await ids('')).toHaveLength(4);
+    expect(await ids('?q=')).toHaveLength(4);
+    expect(await ids('?q=%20%20')).toHaveLength(4);
+  });
+
+  it('finds nothing for a number that does not exist', async () => {
+    const body = await (await list('?q=DPN-99-000001')).json();
+    expect(body.items).toEqual([]);
+    expect(body.total).toBe(0);
+  });
+
+  it('works with a status filter, and the counts do not depend on the search', async () => {
+    expect(await ids('?q=000002&status=OPEN')).toEqual([]);
+    expect(await ids('?q=000002&status=RESOLVED')).toEqual(['report-002']);
+    const body = await (await list('?q=DPN-26-000002')).json();
+    expect(body.counts).toEqual({ OPEN: 3, IN_REVIEW: 0, RESOLVED: 1, REJECTED: 0 });
+  });
+
+  it('answers 400 for a search that is too long', async () => {
+    const response = await list(`?q=${'1'.repeat(17)}`);
+    expect(response.status).toBe(400);
+    expect((await response.json()).error.fields.q).toBeDefined();
   });
 });
 
