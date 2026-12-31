@@ -188,23 +188,20 @@ export function BookingForm({
             </Text>
           </View>
         )}
-        <View style={{ flexDirection: 'row', gap: spacing.sm }}>
-          <View style={{ flex: 1 }}>
-            <Button
-              label={t('bookingAddress.locate')}
-              variant="secondary"
-              icon="crosshair"
-              onPress={() => openMap(true)}
-            />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Button
-              label={t('bookingAddress.button')}
-              variant="secondary"
-              icon="map"
-              onPress={() => openMap(false)}
-            />
-          </View>
+        {/* One under the other, full width: side by side the labels are cut on a small phone. */}
+        <View style={{ gap: spacing.sm }}>
+          <Button
+            label={t('bookingAddress.locate')}
+            variant="secondary"
+            icon="crosshair"
+            onPress={() => openMap(true)}
+          />
+          <Button
+            label={t('bookingAddress.button')}
+            variant="secondary"
+            icon="map"
+            onPress={() => openMap(false)}
+          />
         </View>
         <FieldError
           message={errorText(strings, 'address', form.errors.address, form.serverErrors.address)}

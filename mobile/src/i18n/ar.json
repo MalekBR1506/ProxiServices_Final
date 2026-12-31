@@ -197,15 +197,17 @@
     "radiusValue": "{{km}} كم",
     "radiusMore": "زيادة المدى",
     "radiusLess": "تقليل المدى",
-    "detecting": "جارٍ تحديد المكان…",
-    "use": "استخدام: {{place}}",
+    "detecting": "جارٍ البحث عن العنوان…",
     "useDisabled": "استخدام هذا العنوان",
     "approximate": "عنوان تقريبي، تحقق من موضع الدبوس.",
     "outside": "اختر مكانًا على اليابسة داخل تونس.",
     "moveHint": "حرّك الدبوس إذا لم يكن هذا عنوانك بالضبط.",
     "mapType": "نوع الخريطة",
     "plan": "خريطة",
-    "satellite": "قمر صناعي"
+    "satellite": "قمر صناعي",
+    "placePin": "ضع الدبوس على مبناك.",
+    "openSettings": "فتح الإعدادات",
+    "chosenPlace": "العنوان المختار"
   },
   "bookingAddress": {
     "button": "اختيار من الخريطة",

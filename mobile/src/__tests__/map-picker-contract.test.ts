@@ -47,7 +47,13 @@ describe('the answer of GET /api/geo/search', () => {
     const [place] = parsePlaces(answer);
     expect(place).toEqual(answer.results[0]);
     const picked = pickedFromResult(place);
-    expect(picked).toEqual({ latitude: 36.7468, longitude: 10.3046, label: 'Ezzahra, Ben Arous' });
+    // A town: its point is the middle of the area, so the pin must still go on the building.
+    expect(picked).toEqual({
+      latitude: 36.7468,
+      longitude: 10.3046,
+      label: 'Ezzahra, Ben Arous',
+      coarse: true,
+    });
     expect(placeText(picked)).toBe('Ezzahra, Ben Arous');
   });
 
@@ -103,8 +109,10 @@ const USED_KEYS = [
   'mapPicker.outside',
   'mapPicker.plan',
   'mapPicker.satellite',
-  'mapPicker.use',
   'mapPicker.useDisabled',
+  'mapPicker.placePin',
+  'mapPicker.openSettings',
+  'mapPicker.chosenPlace',
   'mapPicker.detecting',
   'mapPicker.denied',
   'mapPicker.failed',

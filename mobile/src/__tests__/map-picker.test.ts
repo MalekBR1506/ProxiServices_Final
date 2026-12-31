@@ -7,12 +7,15 @@ import {
   clampRadius,
   emptyPin,
   fractionFromRadius,
+  isCoarseKind,
   isQueryReady,
   isUsablePlace,
+  needsPinOnBuilding,
   namedPin,
   parsePlaces,
   pickedFromPoint,
   pickedFromResult,
+  placeLines,
   placeText,
   radiusFromFraction,
   radiusMeters,
@@ -73,7 +76,13 @@ describe('parsePlaces', () => {
 describe('the chosen place', () => {
   it('keeps the label of a suggestion and rounds the coordinates', () => {
     const place = pickedFromResult({ ...marsa, latitude: 36.87820049, longitude: 10.32469951 });
-    expect(place).toEqual({ latitude: 36.8782, longitude: 10.3247, label: 'La Marsa, Tunis' });
+    expect(place).toEqual({
+      latitude: 36.8782,
+      longitude: 10.3247,
+      label: 'La Marsa, Tunis',
+      // "La Marsa" is a town: the pin must still go on the building.
+      coarse: true,
+    });
     expect(placeText(place)).toBe('La Marsa, Tunis');
   });
 
@@ -197,5 +206,54 @@ describe('the place under a pin placed by hand', () => {
   it('is usable with a name, from a suggestion or from the server', () => {
     expect(isUsablePlace({ ...pin, label: 'La Marsa, Tunis' })).toBe(true);
     expect(isUsablePlace({ ...pin, label: 'La Marsa, Tunis', approximate: true })).toBe(true);
+  });
+});
+
+describe('a district or a town (the pin must go on the building)', () => {
+  const lac = {
+    ...marsa,
+    name: 'Les Berges du Lac 2',
+    label: 'Les Berges du Lac 2, Tunis',
+    kind: 'district',
+  };
+  const street = { ...marsa, name: 'Rue 8', label: 'Rue 8, La Marsa', kind: 'street' };
+
+  it('knows the kinds that name a whole area', () => {
+    for (const kind of ['district', 'city', 'locality', 'suburb', 'town', 'state', ' District ']) {
+      expect(isCoarseKind(kind)).toBe(true);
+    }
+    for (const kind of ['house', 'street', 'other', '']) expect(isCoarseKind(kind)).toBe(false);
+  });
+
+  it('marks the suggestion of a district as coarse, and not the one of a street', () => {
+    expect(pickedFromResult(lac)).toMatchObject({
+      label: 'Les Berges du Lac 2, Tunis',
+      coarse: true,
+    });
+    expect(pickedFromResult(street).coarse).toBeUndefined();
+  });
+
+  it('is not usable as an address until the pin is placed by hand', () => {
+    const coarse = pickedFromResult(lac);
+    expect(isUsablePlace(coarse)).toBe(false);
+    expect(needsPinOnBuilding(coarse)).toBe(true);
+    // The pin the user places has no coarse mark: its own name comes from the server.
+    expect(needsPinOnBuilding(pickedFromPoint(coarse))).toBe(false);
+    expect(isUsablePlace(pickedFromResult(street))).toBe(true);
+    expect(needsPinOnBuilding(null)).toBe(false);
+    expect(needsPinOnBuilding(emptyPin(coarse))).toBe(false);
+  });
+});
+
+describe('placeLines', () => {
+  it('puts the street on the first line and the town below', () => {
+    expect(placeLines('Avenue Farhat Hached, Mégrine, Ben Arous')).toEqual({
+      first: 'Avenue Farhat Hached',
+      second: 'Mégrine, Ben Arous',
+    });
+  });
+
+  it('has only a first line when there is no comma', () => {
+    expect(placeLines(' La Marsa ')).toEqual({ first: 'La Marsa', second: '' });
   });
 });
