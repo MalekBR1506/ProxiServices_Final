@@ -483,7 +483,7 @@ describe('searchPlaces with a position', () => {
   it('sends the position to TomTom as lat and lon, without a radius', async () => {
     tomtom = { body: tomtomStreets() };
 
-    await searchPlaces('rue de lib', 'fr', tunis);
+    await searchPlaces('avenue de la liberté', 'fr', tunis);
 
     const url = tomtomUrl();
     expect(url.searchParams.get('lat')).toBe(String(tunis.latitude));
@@ -494,7 +494,7 @@ describe('searchPlaces with a position', () => {
   it('sends nothing about a position when there is none', async () => {
     tomtom = { body: tomtomStreets() };
 
-    await searchPlaces('rue de lib', 'fr');
+    await searchPlaces('avenue de la liberté', 'fr');
 
     expect(tomtomUrl().searchParams.has('lat')).toBe(false);
     expect(tomtomUrl().searchParams.has('lon')).toBe(false);
