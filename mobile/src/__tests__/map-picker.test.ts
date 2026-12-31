@@ -225,6 +225,18 @@ describe('a district or a town (the pin must go on the building)', () => {
     for (const kind of ['house', 'street', 'other', '']) expect(isCoarseKind(kind)).toBe(false);
   });
 
+  it('knows the TomTom kinds: a Geography is an area, a street, a poi or an address is not', () => {
+    for (const kind of ['geography', 'Geography', 'municipalitysubdivision', 'postalcodearea']) {
+      expect(isCoarseKind(kind)).toBe(true);
+    }
+    for (const kind of ['street', 'poi', 'point address', 'address range', 'cross street']) {
+      expect(isCoarseKind(kind)).toBe(false);
+    }
+    const tomtomLac = { ...lac, kind: 'geography', source: 'tomtom' as const };
+    expect(pickedFromResult(tomtomLac)).toMatchObject({ coarse: true, source: 'tomtom' });
+    expect(needsPinOnBuilding(pickedFromResult(tomtomLac))).toBe(true);
+  });
+
   it('marks the suggestion of a district as coarse, and not the one of a street', () => {
     expect(pickedFromResult(lac)).toMatchObject({
       label: 'Les Berges du Lac 2, Tunis',

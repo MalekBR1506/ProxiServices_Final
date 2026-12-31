@@ -56,6 +56,13 @@ const COARSE_KINDS: readonly string[] = [
   'state',
   'region',
   'country',
+  // TomTom: every "Geography" answer is an area (its entity types are listed too, in case they are sent).
+  'geography',
+  'countrysubdivision',
+  'countrysecondarysubdivision',
+  'countrytertiarysubdivision',
+  'municipalitysubdivision',
+  'postalcodearea',
 ];
 
 export function isCoarseKind(kind: string): boolean {
