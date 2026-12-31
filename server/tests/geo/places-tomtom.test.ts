@@ -90,6 +90,8 @@ describe('searchPlaces with TomTom', () => {
     expect(url.searchParams.get('typeahead')).toBe('true');
     expect(url.searchParams.get('countrySet')).toBe('TN');
     expect(url.searchParams.get('limit')).toBe('10');
+    // No shops, banks or cafés: places, streets and addresses only.
+    expect(url.searchParams.get('idxSet')).toBe('Geo,Str,Xstr,Addr');
     expect(url.searchParams.get('key')).toBe(FAKE_KEY);
     expect(photonCalls()).toHaveLength(0);
   });

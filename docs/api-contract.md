@@ -1418,7 +1418,8 @@ The search of the map picker (the address of a booking, the zone of a provider):
 Tunisia** by their name. The server asks **TomTom** (Search with typeahead, key `TOMTOM_API_KEY` kept on the server) and, when
 TomTom is not set, does not answer in 3 seconds, is over its limit (429), refuses the key or finds nothing,
 it asks [Photon](https://photon.komoot.io) (OpenStreetMap data, no key), limited to a rectangle around
-Tunisia. Only the places whose country is Tunisia are kept. The services are written behind one file
+Tunisia. Only the places whose country is Tunisia are kept. TomTom is asked for towns, districts,
+streets and addresses only (no shops, banks or cafés). The services are written behind one file
 (`server/lib/geo/places.ts`), so another one can be added without changing this route. Only the typed text
 is sent to them: nothing about the user.
 

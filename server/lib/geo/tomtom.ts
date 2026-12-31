@@ -33,6 +33,9 @@ export const TOMTOM_TIMEOUT_MS = 3000;
 // Candidates asked from TomTom: the caller sorts them by distance and keeps the nearest ones.
 export const TOMTOM_CANDIDATES = 10;
 
+// TomTom indexes for the suggestions: geographies (towns, districts), streets, cross streets, address ranges.
+export const TOMTOM_INDEXES = 'Geo,Str,Xstr,Addr';
+
 // The names are not translated by TomTom: it gives the local spelling. English asks for French, because
 // the English of TomTom is Arabic written in Latin letters ("Shari' Jan Jourees").
 const LANGUAGES: Record<TomTomLanguage, string> = { fr: 'fr-FR', en: 'fr-FR', ar: 'ar' };
@@ -128,6 +131,9 @@ export async function tomTomSearch(
   const url = new URL(`${SEARCH_URL}${encodeURIComponent(query)}.json`);
   url.searchParams.set('typeahead', 'true');
   url.searchParams.set('countrySet', 'TN');
+  // Places, streets and addresses only: no shops, banks or cafés. They are many, they carry the words of
+  // a street in their name, and sorted by distance they would push the right place out of the list.
+  url.searchParams.set('idxSet', TOMTOM_INDEXES);
   url.searchParams.set('language', tomTomLanguage(language));
   url.searchParams.set('limit', String(TOMTOM_CANDIDATES));
   // `lat` and `lon` WITHOUT a radius only bias the ranking; with a radius TomTom would cut everything
