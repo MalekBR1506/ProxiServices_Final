@@ -1,0 +1,378 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { placeAt, searchPlaces } from '@/lib/geo/places';
+
+// No network: `fetch` is replaced. TomTom and Photon get their own answers; the key is a fake value.
+const fetchMock = vi.fn();
+vi.stubGlobal('fetch', fetchMock);
+
+const FAKE_KEY = 'fake-key-for-tests';
+
+type Answer = { status?: number; body?: unknown; error?: Error };
+let tomtom: Answer;
+let photon: Answer;
+
+const isTomTom = (input: unknown) => new URL(String(input)).hostname === 'api.tomtom.com';
+const tomtomCalls = () => fetchMock.mock.calls.filter(([input]) => isTomTom(input));
+const photonCalls = () => fetchMock.mock.calls.filter(([input]) => !isTomTom(input));
+
+function reply(answer: Answer) {
+  if (answer.error) return Promise.reject(answer.error);
+  const status = answer.status ?? 200;
+  return Promise.resolve({ ok: status < 400, status, json: async () => answer.body });
+}
+
+beforeEach(() => {
+  vi.stubEnv('TOMTOM_API_KEY', FAKE_KEY);
+  tomtom = { body: { results: [] } };
+  photon = { body: { features: [] } };
+  fetchMock.mockImplementation((input: unknown) => reply(isTomTom(input) ? tomtom : photon));
+});
+
+afterEach(() => {
+  fetchMock.mockReset();
+  vi.unstubAllEnvs();
+});
+
+// ---- answers in the shape of each service ----
+
+function hit(address: Record<string, unknown>, over: Record<string, unknown> = {}) {
+  return {
+    type: 'Geography',
+    position: { lat: 36.8625, lon: 10.1956 },
+    address: { countryCode: 'TN', ...address },
+    ...over,
+  };
+}
+
+function reverseAnswer(
+  address: Record<string, unknown>,
+  position = '36.8065,10.1815',
+  box = { northEast: '36.8070,10.1820', southWest: '36.8060,10.1810' },
+) {
+  return {
+    addresses: [{ position, address: { countryCode: 'TN', boundingBox: box, ...address } }],
+  };
+}
+
+const street = {
+  streetName: 'Avenue Jean Jaurès',
+  municipality: 'Tunis',
+  countrySubdivision: 'Tunis',
+};
+
+function photonFeature(over: Record<string, unknown> = {}, coordinates = [10.3277, 36.8791]) {
+  return {
+    type: 'Feature',
+    geometry: { type: 'Point', coordinates },
+    properties: {
+      name: 'La Marsa',
+      city: 'Tunis',
+      state: 'Gouvernorat Tunis',
+      countrycode: 'TN',
+      type: 'district',
+      ...over,
+    },
+  };
+}
+
+const tomtomUrl = () => new URL(String(tomtomCalls()[0][0]));
+
+describe('searchPlaces with TomTom', () => {
+  it('asks TomTom for the typed words: typeahead, Tunisia, 5 results', async () => {
+    tomtom = { body: { results: [hit({ municipality: 'Ariana', countrySubdivision: 'Ariana' })] } };
+
+    await searchPlaces('Ennasr', 'fr');
+
+    const url = tomtomUrl();
+    expect(decodeURIComponent(url.pathname)).toBe('/search/2/search/Ennasr.json');
+    expect(url.searchParams.get('typeahead')).toBe('true');
+    expect(url.searchParams.get('countrySet')).toBe('TN');
+    expect(url.searchParams.get('limit')).toBe('5');
+    expect(url.searchParams.get('key')).toBe(FAKE_KEY);
+    expect(photonCalls()).toHaveLength(0);
+  });
+
+  it.each([
+    ['fr', 'fr-FR'],
+    ['en', 'fr-FR'],
+    ['ar', 'ar'],
+  ] as const)('asks TomTom in %s with the language %s', async (language, expected) => {
+    await searchPlaces('Marsa', language);
+
+    expect(tomtomUrl().searchParams.get('language')).toBe(expected);
+  });
+
+  it('builds a name and a one-script label without repeating a part', async () => {
+    tomtom = {
+      body: {
+        results: [
+          hit({
+            municipalitySubdivision: 'Ben Arous Est',
+            municipality: 'Ben Arous',
+            countrySubdivision: 'Ben Arous',
+          }),
+          hit(
+            {
+              streetName: 'شارع الحبيب ثامر',
+              municipality: 'Ben Arous',
+              countrySubdivision: 'Ben Arous',
+            },
+            { type: 'Street' },
+          ),
+        ],
+      },
+    };
+
+    const places = await searchPlaces('ben arous', 'fr');
+
+    expect(places[0]).toMatchObject({ name: 'Ben Arous Est', label: 'Ben Arous Est, Ben Arous' });
+    // The Arabic street is the title (kept), the town and governorate come once.
+    expect(places[1].label).toBe('شارع الحبيب ثامر, Ben Arous');
+  });
+
+  it('keeps only Tunisia', async () => {
+    tomtom = {
+      body: {
+        results: [
+          hit({ municipality: 'Annaba', countryCode: 'DZ' }),
+          hit({ municipality: 'Ghardimaou' }, { position: { lat: 36.45, lon: 8.43 } }),
+          hit({ municipality: 'Out of the box' }, { position: { lat: 40.0, lon: 10.0 } }),
+        ],
+      },
+    };
+    photon = { body: { features: [photonFeature()] } };
+
+    const places = await searchPlaces('x', 'fr');
+
+    // Only Ghardimaou is usable, so TomTom answers and Photon is not asked.
+    expect(places.map((place) => place.name)).toEqual(['Ghardimaou']);
+    expect(photonCalls()).toHaveLength(0);
+  });
+
+  it('never gives the key back in a result', async () => {
+    tomtom = { body: { results: [hit({ municipality: 'Ariana' })] } };
+
+    const places = await searchPlaces('ariana', 'fr');
+
+    expect(JSON.stringify(places)).not.toContain(FAKE_KEY);
+  });
+});
+
+describe('searchPlaces falls back to Photon', () => {
+  beforeEach(() => {
+    photon = { body: { features: [photonFeature()] } };
+  });
+
+  it.each([
+    ['answers 500', { status: 500 }],
+    ['is over its limit (429)', { status: 429 }],
+    ['refuses the key (403)', { status: 403 }],
+    ['cannot be reached', { error: new TypeError(`fetch failed for key=${FAKE_KEY}`) }],
+    ['is too slow', { error: new DOMException('timeout', 'TimeoutError') }],
+    ['answers something unexpected', { body: { nothing: true } }],
+  ] as const)('when TomTom %s', async (_name, answer) => {
+    tomtom = answer;
+
+    const places = await searchPlaces('La Marsa', 'fr');
+
+    expect(places.map((place) => place.name)).toEqual(['La Marsa']);
+    expect(tomtomCalls()).toHaveLength(1);
+    expect(photonCalls()).toHaveLength(1);
+  });
+
+  it('when TomTom finds nothing', async () => {
+    tomtom = { body: { results: [] } };
+
+    const places = await searchPlaces('Sahloul', 'fr');
+
+    expect(places).toHaveLength(1);
+    expect(photonCalls()).toHaveLength(1);
+  });
+
+  it('when the key is not set: TomTom is not even called', async () => {
+    vi.stubEnv('TOMTOM_API_KEY', '');
+
+    const places = await searchPlaces('La Marsa', 'fr');
+
+    expect(places).toHaveLength(1);
+    expect(tomtomCalls()).toHaveLength(0);
+  });
+
+  it('gives a PlaceSearchError, without the key, when both services are down', async () => {
+    tomtom = { error: new TypeError(`fetch failed for key=${FAKE_KEY}`) };
+    photon = { status: 500 };
+
+    const error = await searchPlaces('x', 'fr').catch((caught: unknown) => caught);
+
+    expect(error).toBeInstanceOf(Error);
+    expect(String((error as Error).message)).not.toContain(FAKE_KEY);
+    expect(String((error as Error).cause ?? '')).not.toContain(FAKE_KEY);
+  });
+});
+
+describe('placeAt with TomTom', () => {
+  it('names the street first, then the town, in one script', async () => {
+    tomtom = { body: reverseAnswer(street) };
+
+    const place = await placeAt(36.8065, 10.1815, 'fr');
+
+    expect(place).toMatchObject({
+      name: 'Avenue Jean Jaurès',
+      label: 'Avenue Jean Jaurès, Tunis',
+      approximate: false,
+    });
+    expect(photonCalls()).toHaveLength(0);
+  });
+
+  it('does not repeat the town when it is also the governorate', async () => {
+    tomtom = {
+      body: reverseAnswer({
+        streetName: 'Rue El Habib Thameur',
+        municipality: 'Ben Arous',
+        countrySubdivision: 'Ben Arous',
+      }),
+    };
+
+    const place = await placeAt(36.8065, 10.1815, 'fr');
+
+    expect(place?.label).toBe('Rue El Habib Thameur, Ben Arous');
+  });
+
+  it.each([
+    ['fr', 'fr-FR'],
+    ['en', 'fr-FR'],
+    ['ar', 'ar'],
+  ] as const)('asks TomTom in %s with the language %s', async (language, expected) => {
+    tomtom = { body: reverseAnswer(street) };
+
+    await placeAt(36.8065, 10.1815, language);
+
+    expect(tomtomUrl().searchParams.get('language')).toBe(expected);
+    expect(tomtomUrl().pathname).toBe('/search/2/reverseGeocode/36.8065,10.1815.json');
+  });
+
+  it('gives an Arabic street in Arabic, with the Arabic comma', async () => {
+    tomtom = {
+      body: reverseAnswer({
+        streetName: 'نهج الحبيب ثامر',
+        municipality: 'بن عروس',
+        countrySubdivision: 'بن عروس',
+      }),
+    };
+
+    const place = await placeAt(36.8065, 10.1815, 'ar');
+
+    expect(place?.label).toBe('نهج الحبيب ثامر، بن عروس');
+  });
+
+  it('does not use an Arabic street for French: Photon gives the area', async () => {
+    tomtom = {
+      body: reverseAnswer({
+        streetName: 'شارع الاتحاد',
+        municipality: 'Ariana',
+        countrySubdivision: 'Ariana',
+      }),
+    };
+    photon = {
+      body: { features: [photonFeature({ name: 'Ennozha', type: 'district', city: 'Ariana' })] },
+    };
+
+    const place = await placeAt(36.8065, 10.1815, 'fr');
+
+    expect(place).toMatchObject({ name: 'Ennozha', approximate: true });
+  });
+
+  it('refuses a pin in the sea: TomTom knows a ferry line 7 km away, Photon knows no area', async () => {
+    tomtom = {
+      body: reverseAnswer(
+        { streetName: 'Tunis - Marseille', municipality: 'Tunis', countrySubdivision: 'Tunis' },
+        '36.961224,10.421179',
+        { northEast: '37.454136,10.426595', southWest: '36.755201,10.293117' },
+      ),
+    };
+
+    expect(await placeAt(36.95, 10.5, 'fr')).toBeNull();
+    expect(photonCalls().length).toBeGreaterThan(0);
+  });
+
+  it('refuses a pin on the ferry line itself: its box is 78 km, not a street', async () => {
+    tomtom = {
+      body: reverseAnswer(
+        { streetName: 'Tunis - Marseille', municipality: 'Tunis', countrySubdivision: 'Tunis' },
+        '36.95,10.5',
+        { northEast: '37.454136,10.426595', southWest: '36.755201,10.293117' },
+      ),
+    };
+
+    expect(await placeAt(36.95, 10.5, 'fr')).toBeNull();
+  });
+
+  it('refuses a pin in the sea next to a real street 1.9 km away', async () => {
+    tomtom = {
+      body: reverseAnswer(
+        {
+          streetName: 'Avenue Habib Bourguiba',
+          municipality: 'Korba',
+          countrySubdivision: 'Nabeul',
+        },
+        '36.607845,10.881363',
+        { northEast: '36.612088,10.884109', southWest: '36.595396,10.873585' },
+      ),
+    };
+
+    expect(await placeAt(36.6, 10.9, 'fr')).toBeNull();
+  });
+
+  it('refuses a point in Algeria', async () => {
+    tomtom = {
+      body: reverseAnswer({ streetName: 'Rue 1', countryCode: 'DZ' }, '36.9,8.3'),
+    };
+
+    expect(await placeAt(36.9, 8.3, 'fr')).toBeNull();
+  });
+
+  it('refuses when TomTom knows nothing and Photon neither', async () => {
+    tomtom = { body: { addresses: [] } };
+
+    expect(await placeAt(37.45, 9.8, 'fr')).toBeNull();
+  });
+});
+
+describe('placeAt falls back to Photon', () => {
+  beforeEach(() => {
+    photon = {
+      body: {
+        features: [
+          photonFeature(
+            { name: 'Avenue de la République', type: 'street', city: 'Mégrine' },
+            [10.2189, 36.7531],
+          ),
+        ],
+      },
+    };
+  });
+
+  it.each([
+    ['answers 500', { status: 500 }],
+    ['is over its limit (429)', { status: 429 }],
+    ['cannot be reached', { error: new TypeError('fetch failed') }],
+    ['is too slow', { error: new DOMException('timeout', 'TimeoutError') }],
+  ] as const)('when TomTom %s', async (_name, answer) => {
+    tomtom = answer;
+
+    const place = await placeAt(36.7531, 10.2189, 'fr');
+
+    expect(place?.name).toBe('Avenue de la République');
+    expect(photonCalls().length).toBeGreaterThan(0);
+  });
+
+  it('when the key is not set: TomTom is not even called', async () => {
+    vi.stubEnv('TOMTOM_API_KEY', '');
+
+    const place = await placeAt(36.7531, 10.2189, 'fr');
+
+    expect(place?.name).toBe('Avenue de la République');
+    expect(tomtomCalls()).toHaveLength(0);
+  });
+});

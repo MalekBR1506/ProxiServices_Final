@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { MAX_RESULTS, PlaceSearchError, placeAt, searchPlaces } from '@/lib/geo/places';
 
@@ -31,6 +31,11 @@ function answer(features: unknown[], status = 200) {
 }
 
 const askedUrl = () => new URL(String(fetchMock.mock.calls[0][0]));
+
+// These tests are about Photon: TomTom is switched off, whatever the shell has.
+beforeEach(() => {
+  vi.stubEnv('TOMTOM_API_KEY', '');
+});
 
 afterEach(() => {
   fetchMock.mockReset();

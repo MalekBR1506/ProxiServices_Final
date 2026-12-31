@@ -4,6 +4,17 @@
 // Places...), write another `searchPlaces` that returns the same `PlaceResult` list: nothing else changes.
 //
 // The public Photon server is free and shared (fair use). `PHOTON_URL` can point to our own copy later.
+//
+// TomTom comes first (`tomtom.ts`, key `TOMTOM_API_KEY`): better suggestions and street names, and fast.
+// Photon is the fallback when TomTom is not set, fails, is too slow (3 s) or is over its limit.
+
+import {
+  isTomTomEnabled,
+  tomTomReverse,
+  tomTomSearch,
+  TomTomUnavailable,
+  type TomTomHit,
+} from './tomtom';
 
 export type PlaceLanguage = 'fr' | 'en' | 'ar';
 
@@ -159,12 +170,7 @@ async function ask(url: URL): Promise<unknown> {
   }
 }
 
-// The places that match `query` in Tunisia, best first, at most MAX_RESULTS. Throws PlaceSearchError
-// when the service can not answer: the caller decides what to tell the user.
-export async function searchPlaces(
-  query: string,
-  language: PlaceLanguage = 'fr',
-): Promise<PlaceResult[]> {
+async function searchPhoton(query: string, language: PlaceLanguage): Promise<PlaceResult[]> {
   const url = endpoint('search');
   url.searchParams.set('q', query);
   url.searchParams.set('limit', String(ASK_FOR));
@@ -223,10 +229,10 @@ async function reverse(
 // ("Ezzahra, Ben Arous") with `approximate: true`: the app asks the person to check the pin. Null when
 // the point is not in Tunisia or has no named area (the sea, the desert). Throws PlaceSearchError when
 // the service can not answer.
-export async function placeAt(
+async function placeAtPhoton(
   latitude: number,
   longitude: number,
-  language: PlaceLanguage = 'fr',
+  language: PlaceLanguage,
 ): Promise<PlaceResult | null> {
   for (const feature of await reverse(latitude, longitude, ['house', 'street'], language)) {
     const place = toPlace(feature, language);
@@ -259,4 +265,87 @@ export async function placeAt(
     return { ...place, label: joinLabel(label, language), approximate: true };
   }
   return null;
+}
+
+// ---- TomTom first, Photon as the fallback ----
+
+// The rectangle of TUNISIA_BBOX as numbers, for the check of a point.
+const [BOX_WEST, BOX_SOUTH, BOX_EAST, BOX_NORTH] = TUNISIA_BBOX.split(',').map(Number);
+const inTunisiaBox = (latitude: number, longitude: number): boolean =>
+  longitude >= BOX_WEST && longitude <= BOX_EAST && latitude >= BOX_SOUTH && latitude <= BOX_NORTH;
+
+// A street of TomTom is a few hundred metres long. A ferry line ("Tunis - Marseille") or a long road is
+// much bigger: such an answer is not used to name a pin.
+const STREET_MAX_BOX_M = 5000;
+
+// A hit of TomTom -> a place of ours, or null when it is not in Tunisia or has no name. The label has
+// ONE script and no repeated part, like the Photon ones.
+function placeOfHit(hit: TomTomHit, language: PlaceLanguage): PlaceResult | null {
+  if (hit.countryCode !== COUNTRY || !inTunisiaBox(hit.latitude, hit.longitude)) return null;
+  const parts = [hit.title, hit.street, hit.district, hit.town, hit.state];
+  return {
+    name: hit.title,
+    label: joinLabel(inLanguage(parts, language), language),
+    latitude: hit.latitude,
+    longitude: hit.longitude,
+    kind: hit.kind,
+  };
+}
+
+// The places that match `query` in Tunisia, best first, at most MAX_RESULTS. TomTom answers first;
+// Photon answers when TomTom is not set, fails, is too slow, is over its limit or finds nothing. Throws
+// PlaceSearchError when no service can answer: the caller decides what to tell the user.
+export async function searchPlaces(
+  query: string,
+  language: PlaceLanguage = 'fr',
+): Promise<PlaceResult[]> {
+  if (isTomTomEnabled()) {
+    try {
+      const places = (await tomTomSearch(query, language))
+        .map((hit) => placeOfHit(hit, language))
+        .filter((place): place is PlaceResult => place !== null);
+      const found = withoutDuplicates(places).slice(0, MAX_RESULTS);
+      if (found.length > 0) return found;
+    } catch (error) {
+      if (!(error instanceof TomTomUnavailable)) throw error;
+    }
+  }
+  return searchPhoton(query, language);
+}
+
+// What the map picker shows for a pin placed by hand: the street first, then the town and the
+// governorate, in the language asked ("Avenue Farhat Hached, Ben Arous"). TomTom names the street when
+// it is within STREET_RADIUS_M of the pin, is one street (not a ferry line or a long road), is in
+// Tunisia and is written in the script of the language. In every other case Photon answers: the area of
+// the point with `approximate: true`, or null for the sea and what is outside Tunisia. So a pin in the
+// sea is refused, even when TomTom knows a ferry line or a road kilometres away. Photon also answers
+// when TomTom is not set, fails, is too slow or is over its limit. Throws PlaceSearchError when the
+// service that has to answer can not.
+export async function placeAt(
+  latitude: number,
+  longitude: number,
+  language: PlaceLanguage = 'fr',
+): Promise<PlaceResult | null> {
+  if (isTomTomEnabled()) {
+    try {
+      const hit = await tomTomReverse(latitude, longitude, language);
+      const place = hit === null ? null : placeOfHit(hit, language);
+      if (hit !== null && place !== null) {
+        const near =
+          metresBetween(latitude, longitude, hit.latitude, hit.longitude) <= STREET_RADIUS_M;
+        const rightScript =
+          hit.street !== '' && ARABIC_LETTER.test(hit.street) === (language === 'ar');
+        if (near && rightScript && hit.boxMetres <= STREET_MAX_BOX_M) {
+          const label = joinLabel(
+            inLanguage([hit.street, hit.district, hit.town, hit.state], language),
+            language,
+          );
+          return { ...place, name: hit.street, label, approximate: false };
+        }
+      }
+    } catch (error) {
+      if (!(error instanceof TomTomUnavailable)) throw error;
+    }
+  }
+  return placeAtPhoton(latitude, longitude, language);
 }
