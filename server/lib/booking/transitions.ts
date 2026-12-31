@@ -13,8 +13,11 @@ export const TRANSITIONS = [
   { from: 'PENDING', to: 'ACCEPTED', role: 'PROVIDER' },
   { from: 'PENDING', to: 'DECLINED', role: 'PROVIDER' },
   { from: 'PENDING', to: 'CANCELLED', role: 'CLIENT' },
+  { from: 'ACCEPTED', to: 'ON_THE_WAY', role: 'PROVIDER' },
   { from: 'ACCEPTED', to: 'IN_PROGRESS', role: 'PROVIDER' },
   { from: 'ACCEPTED', to: 'CANCELLED', role: 'CLIENT' },
+  { from: 'ON_THE_WAY', to: 'IN_PROGRESS', role: 'PROVIDER' },
+  { from: 'ON_THE_WAY', to: 'CANCELLED', role: 'CLIENT' },
   { from: 'IN_PROGRESS', to: 'COMPLETED', role: 'PROVIDER' },
 ] as const satisfies readonly { from: BookingStatus; to: BookingStatus; role: TransitionRole }[];
 

@@ -41,7 +41,7 @@ export function BookingActions({
   const [sending, setSending] = useState<RequestAnswer | null>(null);
   const [advancing, setAdvancing] = useState(false);
   const action = nextAction(booking.status);
-  const tooEarly = action === 'IN_PROGRESS' && !canStartJob(booking);
+  const tooEarly = (action === 'ON_THE_WAY' || action === 'IN_PROGRESS') && !canStartJob(booking);
 
   const answer = (choice: RequestAnswer) => {
     setSending(choice);

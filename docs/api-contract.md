@@ -385,6 +385,7 @@ Everything is counted by the database. Every key is always present: a value with
       "byStatus": {
         "PENDING": 1,
         "ACCEPTED": 1,
+        "ON_THE_WAY": 0,
         "DECLINED": 1,
         "IN_PROGRESS": 1,
         "COMPLETED": 7,
@@ -411,7 +412,7 @@ Everything is counted by the database. Every key is always present: a value with
 | `users`                       | Accounts by role (`total` is the sum)                                                        |
 | `providers`                   | Provider profiles by validation status                                                       |
 | `reviews`                     | Number of reviews, and the average rating rounded to 1 decimal (`null` when there is none)   |
-| `bookings.byStatus`           | Bookings by status, the six values of `BookingStatus`                                        |
+| `bookings.byStatus`           | Bookings by status, the seven values of `BookingStatus`                                      |
 | `bookings.thisWeek`           | Bookings **made** this week (`createdAt`); it is the last item of `bookingsPerWeek`          |
 | `reports.open`                | Reports still to handle: status `OPEN` or `IN_REVIEW`                                        |
 | `reports.avgResolutionDays`   | Average days from the creation of a closed report to its closing, 1 decimal (`null` if none) |
@@ -756,6 +757,8 @@ Every booking route returns this object.
   "createdAt": "2026-12-01T08:43:00.000Z",
   "updatedAt": "2026-12-01T08:43:00.000Z",
   "acceptedAt": null,
+  "onTheWayAt": null,
+  "etaMinutes": null,
   "startedAt": null,
   "completedAt": null,
   "client": {
@@ -787,7 +790,10 @@ Every booking route returns this object.
 
 - Phone numbers are visible only to the two parties of the booking. The client's phone number is
   sent only after acceptance: `client.phone` is `null` while the booking is `PENDING`, and for a
-  `DECLINED` or `CANCELLED` booking. It is sent for `ACCEPTED`, `IN_PROGRESS` and `COMPLETED`.
+  `DECLINED` or `CANCELLED` booking. It is sent for `ACCEPTED`, `ON_THE_WAY`, `IN_PROGRESS` and
+  `COMPLETED`.
+- `onTheWayAt` is the moment the provider left and `etaMinutes` the minutes they were away then. Both are
+  `null` until the booking is `ON_THE_WAY`, and `etaMinutes` stays `null` without a position.
 
 ### Create a booking
 
@@ -800,6 +806,11 @@ Every booking route returns this object.
 | `scheduledAt` | string | yes      | ISO 8601 date, a bookable slot     |
 | `address`     | string | yes      | 5 to 191 characters                |
 | `description` | string | yes      | The problem, 10 to 1000 characters |
+| `latitude`    | number | no       | Where the client is, -90 to 90     |
+| `longitude`   | number | no       | Where the client is, -180 to 180   |
+
+`latitude` and `longitude` come from the map picker and go together (one without the other is a `400`).
+They give the arrival time when the provider is on the way. They are never in the booking object.
 
 ```json
 {
@@ -817,8 +828,8 @@ Bookable slots, in Tunisia time (`Africa/Tunis`, UTC+1): from today to 28 days a
 included), from 07:00 to 20:00 (both included), every 30 minutes with no seconds, and at least 2
 hours from now.
 
-A time slot is taken when the same provider already has a `PENDING`, `ACCEPTED` or `IN_PROGRESS`
-booking with the same `scheduledAt`. The check and the creation must happen together, so that two
+A time slot is taken when the same provider already has a `PENDING`, `ACCEPTED`, `ON_THE_WAY` or
+`IN_PROGRESS` booking with the same `scheduledAt`. The check and the creation must happen together, so that two
 clients cannot take one slot at the same moment.
 
 | Error                  | When                                                                 |
@@ -839,7 +850,7 @@ Returns only the caller's own bookings, latest `scheduledAt` first.
 
 | Parameter | Type   | Required | Rule                          |
 | --------- | ------ | -------- | ----------------------------- |
-| `status`  | string | no       | One of the six statuses       |
+| `status`  | string | no       | One of the seven statuses     |
 | `page`    | number | no       | See [Pagination](#pagination) |
 | `limit`   | number | no       | See [Pagination](#pagination) |
 
@@ -857,6 +868,8 @@ No request body. Success: `200`.
       "createdAt": "2026-12-01T08:43:00.000Z",
       "updatedAt": "2026-12-01T08:43:00.000Z",
       "acceptedAt": null,
+      "onTheWayAt": null,
+      "etaMinutes": null,
       "startedAt": null,
       "completedAt": null,
       "client": { "id": "cm4us0001", "name": "Leila Karoui", "phone": null },
@@ -899,21 +912,24 @@ No request body. Success: `200` with `{ "booking": <booking object> }`.
 
 `PATCH /api/bookings/{id}/status` (the booking's client or provider)
 
-| Field    | Type   | Required | Rule                                                              |
-| -------- | ------ | -------- | ----------------------------------------------------------------- |
-| `status` | string | yes      | `ACCEPTED`, `DECLINED`, `IN_PROGRESS`, `COMPLETED` or `CANCELLED` |
+| Field       | Type   | Required | Rule                                                                            |
+| ----------- | ------ | -------- | ------------------------------------------------------------------------------- |
+| `status`    | string | yes      | `ACCEPTED`, `ON_THE_WAY`, `DECLINED`, `IN_PROGRESS`, `COMPLETED` or `CANCELLED` |
+| `latitude`  | number | no       | Only for `ON_THE_WAY`: where the provider is, -90 to 90                         |
+| `longitude` | number | no       | Only for `ON_THE_WAY`: where the provider is, -180 to 180                       |
 
 ```json
 { "status": "ACCEPTED" }
 ```
 
-| Requested status | Allowed role | Allowed current status | Date that is set |
-| ---------------- | ------------ | ---------------------- | ---------------- |
-| `ACCEPTED`       | Provider     | `PENDING`              | `acceptedAt`     |
-| `DECLINED`       | Provider     | `PENDING`              | none             |
-| `IN_PROGRESS`    | Provider     | `ACCEPTED`             | `startedAt`      |
-| `COMPLETED`      | Provider     | `IN_PROGRESS`          | `completedAt`    |
-| `CANCELLED`      | Client       | `PENDING`, `ACCEPTED`  | none             |
+| Requested status | Allowed role | Allowed current status              | Date that is set           |
+| ---------------- | ------------ | ----------------------------------- | -------------------------- |
+| `ACCEPTED`       | Provider     | `PENDING`                           | `acceptedAt`               |
+| `DECLINED`       | Provider     | `PENDING`                           | none                       |
+| `ON_THE_WAY`     | Provider     | `ACCEPTED`                          | `onTheWayAt`, `etaMinutes` |
+| `IN_PROGRESS`    | Provider     | `ACCEPTED`, `ON_THE_WAY`            | `startedAt`                |
+| `COMPLETED`      | Provider     | `IN_PROGRESS`                       | `completedAt`              |
+| `CANCELLED`      | Client       | `PENDING`, `ACCEPTED`, `ON_THE_WAY` | none                       |
 
 Success: `200` with `{ "booking": <booking object> }`.
 
@@ -924,7 +940,7 @@ Success: `200` with `{ "booking": <booking object> }`.
 | 403 `FORBIDDEN`          | The role cannot request this status, for example a client sends `ACCEPTED` |
 | 404 `NOT_FOUND`          | The booking does not exist or is not the caller's                          |
 | 409 `INVALID_TRANSITION` | The current status does not allow this change                              |
-| 409 `BOOKING_TOO_EARLY`  | `IN_PROGRESS` before the day of the booking                                |
+| 409 `BOOKING_TOO_EARLY`  | `ON_THE_WAY` or `IN_PROGRESS` before the day of the booking                |
 
 The 409 error of this route also says the status of the booking now (`from`) and the status that was
 asked for (`to`), so the app can tell the user why:
@@ -958,7 +974,7 @@ gets `404`, as for a booking that does not exist.
 | `POST` | `/api/bookings/{id}/messages/read` | The booking's two parties |
 | `GET`  | `/api/messages/unread`             | A client or a provider    |
 
-A message can be **sent** only while the booking is `ACCEPTED` or `IN_PROGRESS`. It can be **read**
+A message can be **sent** only while the booking is `ACCEPTED`, `ON_THE_WAY` or `IN_PROGRESS`. It can be **read**
 in any status, so the history stays after the booking is cancelled or completed.
 
 ### The message object
@@ -996,13 +1012,13 @@ newer ones. `canSend` says if a message can be sent now.
 
 Success: `201` with `{ "message": { ... } }`. The sender is the logged-in user.
 
-| Error                  | When                                              |
-| ---------------------- | ------------------------------------------------- |
-| 400 `VALIDATION_ERROR` | Invalid body                                      |
-| 401 `UNAUTHENTICATED`  | Not logged in                                     |
-| 403 `FORBIDDEN`        | An admin                                          |
-| 404 `NOT_FOUND`        | The booking does not exist or is not the caller's |
-| 409 `CHAT_CLOSED`      | The booking is not `ACCEPTED` or `IN_PROGRESS`    |
+| Error                  | When                                                         |
+| ---------------------- | ------------------------------------------------------------ |
+| 400 `VALIDATION_ERROR` | Invalid body                                                 |
+| 401 `UNAUTHENTICATED`  | Not logged in                                                |
+| 403 `FORBIDDEN`        | An admin                                                     |
+| 404 `NOT_FOUND`        | The booking does not exist or is not the caller's            |
+| 409 `CHAT_CLOSED`      | The booking is not `ACCEPTED`, `ON_THE_WAY` or `IN_PROGRESS` |
 
 ## Reviews
 
@@ -1168,6 +1184,7 @@ local notifications.
 | ----------------------- | --------------- | ------------------------------- |
 | `BOOKING_REQUESTED`     | Provider        | A client creates a booking      |
 | `BOOKING_ACCEPTED`      | Client          | The provider accepts            |
+| `BOOKING_ON_THE_WAY`    | Client          | The provider leaves             |
 | `BOOKING_DECLINED`      | Client          | The provider declines           |
 | `BOOKING_STARTED`       | Client          | The provider starts the work    |
 | `BOOKING_COMPLETED`     | Client          | The provider completes the work |
@@ -1177,7 +1194,7 @@ local notifications.
 | `REPORT_STATUS_CHANGED` | Reporter        | An admin moves their report     |
 
 The app builds the translated text from `type`. `title` and `body` are a French fallback. `data` is
-`{ bookingId }`; for a report it is `{ reportId, bookingId }`, and `title` and `body` depend on the new
+`{ bookingId }` (`{ bookingId, etaMinutes }` for `BOOKING_ON_THE_WAY`, when the time is known); for a report it is `{ reportId, bookingId }`, and `title` and `body` depend on the new
 status (the admin's note is never in them).
 
 ### List my notifications
@@ -1468,12 +1485,12 @@ contract needs and that commit does not have yet:
   one open report per person and booking (checked by the route); indexes on (`reporterId`, `bookingId`), on
   (`status`, `createdAt`) and on `bookingId`. The migration only adds the table.
 
-| Model          | Fields already in the schema                                                                                              | To add                                              |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
-| `Booking`      | `id`, `clientId`, `providerId`, `serviceId?`, `scheduledAt`, `address`, `description`, `status`, `createdAt`, `updatedAt` | `acceptedAt?`, `startedAt?`, `completedAt?`         |
-| `Review`       | `id`, `bookingId` (unique), `clientId`, `providerId`, `rating`, `comment`, `createdAt`                                    | relation `photos`                                   |
-| `ReviewPhoto`  | model does not exist                                                                                                      | `id`, `reviewId`, `data` (`MediumText`), `position` |
-| `Notification` | `id`, `userId`, `type`, `title`, `body`, `data?` (JSON), `readAt?`, `createdAt`                                           | nothing                                             |
+| Model          | Fields already in the schema                                                                                              | To add                                                                                               |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `Booking`      | `id`, `clientId`, `providerId`, `serviceId?`, `scheduledAt`, `address`, `description`, `status`, `createdAt`, `updatedAt` | `acceptedAt?`, `onTheWayAt?`, `startedAt?`, `completedAt?`, `latitude?`, `longitude?`, `etaMinutes?` |
+| `Review`       | `id`, `bookingId` (unique), `clientId`, `providerId`, `rating`, `comment`, `createdAt`                                    | relation `photos`                                                                                    |
+| `ReviewPhoto`  | model does not exist                                                                                                      | `id`, `reviewId`, `data` (`MediumText`), `position`                                                  |
+| `Notification` | `id`, `userId`, `type`, `title`, `body`, `data?` (JSON), `readAt?`, `createdAt`                                           | nothing                                                                                              |
 
-`BookingStatus` has the six values `PENDING`, `ACCEPTED`, `DECLINED`, `IN_PROGRESS`, `COMPLETED` and
-`CANCELLED`.
+`BookingStatus` has the seven values `PENDING`, `ACCEPTED`, `ON_THE_WAY`, `DECLINED`, `IN_PROGRESS`,
+`COMPLETED` and `CANCELLED`.

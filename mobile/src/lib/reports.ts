@@ -86,6 +86,7 @@ export function reportHref(bookingId: string): Href {
 export function canReport(booking: { status: string; acceptedAt?: string | null }): boolean {
   switch (booking.status) {
     case 'ACCEPTED':
+    case 'ON_THE_WAY':
     case 'IN_PROGRESS':
     case 'COMPLETED':
       return true;

@@ -13,6 +13,7 @@ import { bookingWithPartiesSelect, serializeBooking, type BookingObject } from '
 export const BLOCKING_STATUSES = [
   'PENDING',
   'ACCEPTED',
+  'ON_THE_WAY',
   'IN_PROGRESS',
 ] as const satisfies readonly BookingStatus[];
 
@@ -69,6 +70,8 @@ export function createBooking(
         serviceId: input.serviceId ?? null,
         scheduledAt: input.scheduledAt,
         address: input.address,
+        latitude: input.latitude ?? null,
+        longitude: input.longitude ?? null,
         description: input.description,
         status: 'PENDING',
       },

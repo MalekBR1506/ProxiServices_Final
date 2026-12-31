@@ -14,6 +14,8 @@ export const bookingSelect = {
   createdAt: true,
   updatedAt: true,
   acceptedAt: true,
+  onTheWayAt: true,
+  etaMinutes: true,
   startedAt: true,
   completedAt: true,
   client: { select: { id: true, name: true, phone: true } },
@@ -44,6 +46,8 @@ export const bookingWithPartiesSelect = {
   createdAt: true,
   updatedAt: true,
   acceptedAt: true,
+  onTheWayAt: true,
+  etaMinutes: true,
   startedAt: true,
   completedAt: true,
   clientId: true,
@@ -71,6 +75,9 @@ export type BookingObject = {
   createdAt: string;
   updatedAt: string;
   acceptedAt: string | null;
+  // When the provider left, and the minutes they were away then (null without a point).
+  onTheWayAt: string | null;
+  etaMinutes: number | null;
   startedAt: string | null;
   completedAt: string | null;
   // The phone of the client is null until the provider has accepted the booking.
@@ -92,7 +99,12 @@ const iso = (date: Date | null): string | null => (date ? date.toISOString() : n
 const price = (value: Prisma.Decimal | null): string | null => (value ? value.toFixed(3) : null);
 
 // The statuses of a booking the provider has accepted and that still goes on, or is done.
-const SHOWS_CLIENT_PHONE: readonly BookingStatus[] = ['ACCEPTED', 'IN_PROGRESS', 'COMPLETED'];
+const SHOWS_CLIENT_PHONE: readonly BookingStatus[] = [
+  'ACCEPTED',
+  'ON_THE_WAY',
+  'IN_PROGRESS',
+  'COMPLETED',
+];
 
 export function serializeBooking(row: BookingRow): BookingObject {
   return {
@@ -104,6 +116,8 @@ export function serializeBooking(row: BookingRow): BookingObject {
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
     acceptedAt: iso(row.acceptedAt),
+    onTheWayAt: iso(row.onTheWayAt),
+    etaMinutes: row.etaMinutes,
     startedAt: iso(row.startedAt),
     completedAt: iso(row.completedAt),
     client: {

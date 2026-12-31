@@ -13,6 +13,8 @@ type Row = {
   status: string;
   clientId: string;
   acceptedAt: Date | null;
+  onTheWayAt: Date | null;
+  etaMinutes: number | null;
   startedAt: Date | null;
   completedAt: Date | null;
   provider: { id: string; userId: string; [key: string]: unknown };
@@ -80,6 +82,8 @@ function booking(status: string, over: Partial<Row> = {}): Row {
     createdAt: new Date('2026-12-01T08:00:00.000Z'),
     updatedAt: new Date('2026-12-02T08:00:00.000Z'),
     acceptedAt: null,
+    onTheWayAt: null,
+    etaMinutes: null,
     startedAt: null,
     completedAt: null,
     client: { id: 'client-1', name: 'Leila Karoui', phone: '+21620000001' },
@@ -221,6 +225,8 @@ describe('PATCH /api/bookings/[id]/status: the allowed changes', () => {
         createdAt: '2026-12-01T08:00:00.000Z',
         updatedAt: NOW.toISOString(),
         acceptedAt: NOW.toISOString(),
+        onTheWayAt: null,
+        etaMinutes: null,
         startedAt: null,
         completedAt: null,
         client: { id: 'client-1', name: 'Leila Karoui', phone: '+21620000001' },

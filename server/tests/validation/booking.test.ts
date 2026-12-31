@@ -273,10 +273,11 @@ describe('listBookingsQuerySchema', () => {
     expect(listBookingsQuerySchema.safeParse({ status }).success).toBe(true);
   });
 
-  it('knows exactly the six statuses of the lifecycle', () => {
+  it('knows exactly the seven statuses of the lifecycle', () => {
     expect([...BOOKING_STATUSES]).toEqual([
       'PENDING',
       'ACCEPTED',
+      'ON_THE_WAY',
       'DECLINED',
       'IN_PROGRESS',
       'COMPLETED',
@@ -311,16 +312,17 @@ describe('bookingIdSchema', () => {
 });
 
 describe('updateBookingStatusSchema', () => {
-  it.each(['ACCEPTED', 'DECLINED', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED'])(
+  it.each(['ACCEPTED', 'ON_THE_WAY', 'DECLINED', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED'])(
     'accepts %s',
     (status) => {
       expect(updateBookingStatusSchema.parse({ status })).toEqual({ status });
     },
   );
 
-  it('knows the five statuses that can be asked for, and not PENDING', () => {
+  it('knows the six statuses that can be asked for, and not PENDING', () => {
     expect([...REQUESTABLE_STATUSES]).toEqual([
       'ACCEPTED',
+      'ON_THE_WAY',
       'DECLINED',
       'IN_PROGRESS',
       'COMPLETED',

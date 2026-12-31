@@ -8,6 +8,7 @@ How a booking moves from the client's request to the finished job, and who can c
 | ------------- | --------------------------------------------------------------- | ----- |
 | `PENDING`     | The client sent the request; the provider has not answered yet. | No    |
 | `ACCEPTED`    | The provider accepted the request.                              | No    |
+| `ON_THE_WAY`  | The provider left for the client's address.                     | No    |
 | `DECLINED`    | The provider refused the request.                               | Yes   |
 | `IN_PROGRESS` | The provider started the work.                                  | No    |
 | `COMPLETED`   | The provider finished the work.                                 | Yes   |
@@ -23,8 +24,12 @@ stateDiagram-v2
     PENDING --> DECLINED: provider declines
     PENDING --> CANCELLED: client cancels
 
+    ACCEPTED --> ON_THE_WAY: provider leaves
     ACCEPTED --> IN_PROGRESS: provider starts the work
     ACCEPTED --> CANCELLED: client cancels
+
+    ON_THE_WAY --> IN_PROGRESS: provider starts the work
+    ON_THE_WAY --> CANCELLED: client cancels
 
     IN_PROGRESS --> COMPLETED: provider completes the work
 
@@ -38,15 +43,18 @@ stateDiagram-v2
 "Client" means the client who created the booking. "Provider" means the provider the booking was
 sent to.
 
-| From          | To            | Who      | Action               |
-| ------------- | ------------- | -------- | -------------------- |
-| (new booking) | `PENDING`     | Client   | Creates the booking  |
-| `PENDING`     | `ACCEPTED`    | Provider | Accepts the request  |
-| `PENDING`     | `DECLINED`    | Provider | Declines the request |
-| `PENDING`     | `CANCELLED`   | Client   | Cancels the request  |
-| `ACCEPTED`    | `IN_PROGRESS` | Provider | Starts the work      |
-| `ACCEPTED`    | `CANCELLED`   | Client   | Cancels the booking  |
-| `IN_PROGRESS` | `COMPLETED`   | Provider | Marks the work done  |
+| From          | To            | Who      | Action                |
+| ------------- | ------------- | -------- | --------------------- |
+| (new booking) | `PENDING`     | Client   | Creates the booking   |
+| `PENDING`     | `ACCEPTED`    | Provider | Accepts the request   |
+| `PENDING`     | `DECLINED`    | Provider | Declines the request  |
+| `PENDING`     | `CANCELLED`   | Client   | Cancels the request   |
+| `ACCEPTED`    | `ON_THE_WAY`  | Provider | Leaves for the client |
+| `ACCEPTED`    | `IN_PROGRESS` | Provider | Starts the work       |
+| `ACCEPTED`    | `CANCELLED`   | Client   | Cancels the booking   |
+| `ON_THE_WAY`  | `IN_PROGRESS` | Provider | Starts the work       |
+| `ON_THE_WAY`  | `CANCELLED`   | Client   | Cancels the booking   |
+| `IN_PROGRESS` | `COMPLETED`   | Provider | Marks the work done   |
 
 ## Rules
 
@@ -61,8 +69,8 @@ sent to.
 8. A time slot is taken only by the exact same `scheduledAt`: a booking has no duration. For one
    provider, a booking at 09:30 and another at 09:45 are both allowed, even if the first job would
    last longer than 15 minutes.
-9. The provider can start a job (`IN_PROGRESS`) from 00:00 of the day of the booking, Tunisia time
-   (UTC+1), not before. The API answers `409 BOOKING_TOO_EARLY`.
+9. The provider can leave (`ON_THE_WAY`) or start a job (`IN_PROGRESS`) from 00:00 of the day of the
+   booking, Tunisia time (UTC+1), not before. The API answers `409 BOOKING_TOO_EARLY`.
 10. The provider sees the client's phone number only after accepting the request.
 11. A booking can be made from today to 28 days ahead, from 07:00 to 20:00 (both included), every
     30 minutes, at least 2 hours from now, in Tunisia time. This lasts until the availability
@@ -73,13 +81,30 @@ sent to.
 The booking tracking wireframe (screen 7 of the client designs) shows a timeline whose steps do not
 match the statuses one to one. They are labels in the app, not new statuses.
 
-| Timeline step (French) | Booking status                |
-| ---------------------- | ----------------------------- |
-| Demande envoyée        | `PENDING`                     |
-| Acceptée               | `ACCEPTED`                    |
-| En route               | `ACCEPTED` (work not started) |
-| Sur place              | `IN_PROGRESS`                 |
-| Terminé                | `COMPLETED`                   |
+| Timeline step (French) | Booking status |
+| ---------------------- | -------------- |
+| Demande envoyée        | `PENDING`      |
+| Acceptée               | `ACCEPTED`     |
+| En route               | `ON_THE_WAY`   |
+| Sur place              | `IN_PROGRESS`  |
+| Terminé                | `COMPLETED`    |
 
-Nothing in this lifecycle records that the provider has left for the client's address, so the status
-alone cannot tell "Acceptée" and "En route" apart.
+## On the way
+
+The provider taps "Je suis en route" on an accepted booking. The app reads their position once, at
+that moment (there is no location in the background: Expo Go does not allow it), and sends it with
+the status. `ON_THE_WAY` is optional: a provider can still go from `ACCEPTED` straight to
+`IN_PROGRESS`.
+
+The arrival time is `etaMinutes`, computed by the server and stored with the booking:
+
+- the distance is the straight line (haversine, the same code as the search) between the position of
+  the provider and the point of the client, which the client picked on the map when booking
+  (`latitude` and `longitude` of the booking);
+- the average speed is 25 km/h, which includes the traffic of Greater Tunis;
+- the time is rounded up to the minute and is never less than 1 minute.
+
+If the position of the provider is refused, or the booking has no point (an address that was not
+picked on the map), the status still changes and `etaMinutes` is `null`: the client is told "en route"
+without a time. The time is not updated afterwards; the client sees the minutes at the moment the
+provider left.

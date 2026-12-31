@@ -154,6 +154,8 @@ beforeEach(() => {
       id: 'booking-new',
       ...data,
       acceptedAt: null,
+      onTheWayAt: null,
+      etaMinutes: null,
       startedAt: null,
       completedAt: null,
       createdAt: NOW,
@@ -246,6 +248,8 @@ describe('POST /api/bookings: success', () => {
         createdAt: NOW.toISOString(),
         updatedAt: NOW.toISOString(),
         acceptedAt: null,
+        onTheWayAt: null,
+        etaMinutes: null,
         startedAt: null,
         completedAt: null,
         // No phone before the provider accepts.
@@ -282,6 +286,8 @@ describe('POST /api/bookings: success', () => {
       serviceId: 'service-1',
       scheduledAt: new Date(SLOT),
       address: 'Rue de la République',
+      latitude: null,
+      longitude: null,
       description: body.description,
       status: 'PENDING',
     });
@@ -466,7 +472,7 @@ describe('POST /api/bookings: 409 SLOT_TAKEN', () => {
   );
 
   it('lists exactly PENDING, ACCEPTED and IN_PROGRESS as blocking', () => {
-    expect([...BLOCKING_STATUSES]).toEqual(['PENDING', 'ACCEPTED', 'IN_PROGRESS']);
+    expect([...BLOCKING_STATUSES]).toEqual(['PENDING', 'ACCEPTED', 'ON_THE_WAY', 'IN_PROGRESS']);
   });
 
   it.each(['DECLINED', 'CANCELLED', 'COMPLETED'])(

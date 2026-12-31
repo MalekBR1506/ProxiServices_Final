@@ -1,6 +1,7 @@
 import {
   appendBookings,
   canCancel,
+  etaText,
   emptyContent,
   NO_BOOKINGS_EMPTY,
   canReview,
@@ -110,10 +111,53 @@ describe('priceRange', () => {
 describe('STATUS_LABELS', () => {
   it('has a French label for every status', () => {
     expect(Object.keys(STATUS_LABELS).sort()).toEqual(
-      ['ACCEPTED', 'CANCELLED', 'COMPLETED', 'DECLINED', 'IN_PROGRESS', 'PENDING'].sort(),
+      [
+        'ACCEPTED',
+        'CANCELLED',
+        'COMPLETED',
+        'DECLINED',
+        'IN_PROGRESS',
+        'ON_THE_WAY',
+        'PENDING',
+      ].sort(),
     );
     expect(STATUS_LABELS.IN_PROGRESS).toBe('En cours');
+    expect(STATUS_LABELS.ON_THE_WAY).toBe('En route');
   });
+});
+
+describe('etaText', () => {
+  it('gives the estimated minutes of a provider who is on the way', () => {
+    expect(etaText({ status: 'ON_THE_WAY', etaMinutes: 15 })).toBe('Arrivée estimée dans 15 min');
+  });
+
+  it.each([null, undefined, 0, Number.NaN])('gives nothing without a usable time (%s)', (value) => {
+    expect(etaText({ status: 'ON_THE_WAY', etaMinutes: value })).toBeNull();
+  });
+
+  it('gives nothing for another status, even with a time', () => {
+    expect(etaText({ status: 'ACCEPTED', etaMinutes: 15 })).toBeNull();
+    expect(etaText({ status: 'IN_PROGRESS', etaMinutes: 15 })).toBeNull();
+  });
+
+  it('is read by the screen reader after the status', () => {
+    expect(bookingSpoken(booking({ status: 'ON_THE_WAY', etaMinutes: 12 }))).toContain(
+      'En route, Arrivée estimée dans 12 min',
+    );
+  });
+});
+
+describe('the client can cancel', () => {
+  it.each(['PENDING', 'ACCEPTED', 'ON_THE_WAY'] as const)('a booking that is %s', (status) => {
+    expect(canCancel(status)).toBe(true);
+  });
+
+  it.each(['IN_PROGRESS', 'COMPLETED', 'DECLINED', 'CANCELLED'] as const)(
+    'not a booking that is %s',
+    (status) => {
+      expect(canCancel(status)).toBe(false);
+    },
+  );
 });
 
 describe('bookingSpoken', () => {

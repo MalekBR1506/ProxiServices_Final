@@ -175,5 +175,15 @@
     "hoursAgo_few": "قبل {{count}} ساعات",
     "hoursAgo_many": "قبل {{count}} ساعة",
     "hoursAgo_other": "قبل {{count}} ساعة"
+  },
+  "onTheWay": {
+    "button": "أنا في الطريق",
+    "alertTitle": "التوجّه إلى هذا الموعد؟",
+    "success": "تم إعلام الحريف.",
+    "status": "في الطريق",
+    "eta": "الوصول المتوقّع خلال {{minutes}} دقيقة",
+    "etaSpoken": "في الطريق، الوصول المتوقّع خلال {{minutes}} دقيقة",
+    "step": "الحرفي في الطريق",
+    "notification": "الحرفي في الطريق"
   }
 }

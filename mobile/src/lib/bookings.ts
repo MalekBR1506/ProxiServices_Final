@@ -2,13 +2,14 @@ import type { Href } from 'expo-router';
 
 import type { BadgeProps } from '@/components/ui';
 import { errorMessage } from '@/lib/error-messages';
+import i18n from '@/i18n';
 
 // What the client bookings screen needs (docs/api-contract.md, "The booking object" and "List my
 // bookings"): the types of the API, the path of the list and the French texts of a row.
 // The texts live here, in one place, so the language task (R9) can move them to i18n.
 
 export type BookingStatus =
-  'PENDING' | 'ACCEPTED' | 'IN_PROGRESS' | 'COMPLETED' | 'DECLINED' | 'CANCELLED';
+  'PENDING' | 'ACCEPTED' | 'ON_THE_WAY' | 'IN_PROGRESS' | 'COMPLETED' | 'DECLINED' | 'CANCELLED';
 
 export type ClientBooking = {
   id: string;
@@ -17,6 +18,8 @@ export type ClientBooking = {
   scheduledAt: string;
   // Null while the provider has not accepted (canReport reads it).
   acceptedAt?: string | null;
+  // The minutes the provider gave when they left, null without a time (only for ON_THE_WAY).
+  etaMinutes?: number | null;
   address: string;
   description: string;
   provider: { id: string; name: string };
@@ -55,6 +58,10 @@ export function hasMoreBookings(shown: number, total: number): boolean {
 export const STATUS_LABELS: Record<BookingStatus, string> = {
   PENDING: 'En attente',
   ACCEPTED: 'Acceptée',
+  // In the dictionary, so it follows the language of the app.
+  get ON_THE_WAY() {
+    return i18n.t('onTheWay.status');
+  },
   IN_PROGRESS: 'En cours',
   COMPLETED: 'Terminée',
   DECLINED: 'Refusée',
@@ -70,6 +77,7 @@ export const STATUS_BADGES: Record<
 > = {
   PENDING: { variant: 'warning', icon: 'clock' },
   ACCEPTED: { variant: 'good', icon: 'check-circle' },
+  ON_THE_WAY: { variant: 'good', icon: 'navigation' },
   IN_PROGRESS: { variant: 'good', icon: 'tool' },
   COMPLETED: { variant: 'good', icon: 'check-circle' },
   DECLINED: { variant: 'neutral', icon: 'x' },
@@ -86,7 +94,7 @@ export const BOOKING_TABS: readonly { value: BookingTab; label: string }[] = [
 ];
 
 const TAB_STATUSES: Record<BookingTab, readonly BookingStatus[]> = {
-  upcoming: ['PENDING', 'ACCEPTED', 'IN_PROGRESS'],
+  upcoming: ['PENDING', 'ACCEPTED', 'ON_THE_WAY', 'IN_PROGRESS'],
   done: ['COMPLETED'],
   cancelled: ['CANCELLED', 'DECLINED'],
 };
@@ -162,6 +170,18 @@ function formatDinars(value: string | null): string | null {
 }
 
 // What a screen reader says for a row: the provider, the service, when, and the status.
+// "Arrivée estimée dans 15 min" for a provider who is on the way, or null when the status is another
+// one or the provider left without a time (no position, or no point for the client).
+export function etaText(booking: {
+  status: BookingStatus;
+  etaMinutes?: number | null;
+}): string | null {
+  if (booking.status !== 'ON_THE_WAY') return null;
+  const minutes = booking.etaMinutes;
+  if (typeof minutes !== 'number' || !Number.isFinite(minutes) || minutes < 1) return null;
+  return i18n.t('onTheWay.eta', { minutes: Math.round(minutes) });
+}
+
 export function bookingSpoken(booking: ClientBooking): string {
   const price = priceRange(booking);
   return [
@@ -169,6 +189,7 @@ export function bookingSpoken(booking: ClientBooking): string {
     serviceTitle(booking),
     bookingWhen(booking.scheduledAt),
     STATUS_LABELS[booking.status],
+    etaText(booking),
     price,
   ]
     .filter((part): part is string => part !== null && part !== '')
@@ -180,9 +201,9 @@ export const BOOKINGS_FILTER_LABEL = 'Filtrer les réservations';
 
 // ---------- Cancel ----------
 
-// A client can cancel a booking that is still waiting or accepted (docs/bookings.md).
+// A client can cancel a booking that is still waiting, accepted or with the provider on the way (docs/bookings.md).
 export function canCancel(status: BookingStatus): boolean {
-  return status === 'PENDING' || status === 'ACCEPTED';
+  return status === 'PENDING' || status === 'ACCEPTED' || status === 'ON_THE_WAY';
 }
 
 // PATCH /api/bookings/{id}/status

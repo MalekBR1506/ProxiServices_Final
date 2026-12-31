@@ -53,10 +53,11 @@ describe('notify', () => {
 });
 
 describe('the types of the contract', () => {
-  it('are the eight of docs/api-contract.md', () => {
+  it('are the nine of docs/api-contract.md', () => {
     expect([...NOTIFICATION_TYPES]).toEqual([
       'BOOKING_REQUESTED',
       'BOOKING_ACCEPTED',
+      'BOOKING_ON_THE_WAY',
       'BOOKING_DECLINED',
       'BOOKING_STARTED',
       'BOOKING_COMPLETED',
@@ -70,6 +71,7 @@ describe('the types of the contract', () => {
   it('tell the client what the provider did, and the provider when the client cancels', () => {
     expect(STATUS_NOTIFICATIONS).toEqual({
       ACCEPTED: { type: 'BOOKING_ACCEPTED', to: 'client' },
+      ON_THE_WAY: { type: 'BOOKING_ON_THE_WAY', to: 'client' },
       DECLINED: { type: 'BOOKING_DECLINED', to: 'client' },
       IN_PROGRESS: { type: 'BOOKING_STARTED', to: 'client' },
       COMPLETED: { type: 'BOOKING_COMPLETED', to: 'client' },

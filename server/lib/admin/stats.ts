@@ -86,6 +86,7 @@ export async function getAdminStats(now: Date = new Date()): Promise<AdminStats>
       byStatus: {
         PENDING: bookingsWith(BookingStatus.PENDING),
         ACCEPTED: bookingsWith(BookingStatus.ACCEPTED),
+        ON_THE_WAY: bookingsWith(BookingStatus.ON_THE_WAY),
         DECLINED: bookingsWith(BookingStatus.DECLINED),
         IN_PROGRESS: bookingsWith(BookingStatus.IN_PROGRESS),
         COMPLETED: bookingsWith(BookingStatus.COMPLETED),

@@ -52,6 +52,8 @@ function booking(id: string, over: Partial<Row> = {}): Row {
     createdAt: new Date('2026-12-01T08:00:00.000Z'),
     updatedAt: new Date('2026-12-01T08:00:00.000Z'),
     acceptedAt: null,
+    onTheWayAt: null,
+    etaMinutes: null,
     startedAt: null,
     completedAt: null,
     client: { id: 'client-1', name: 'Leila Karoui', phone: '+21620000001' },
@@ -204,6 +206,8 @@ describe('GET /api/bookings: a client', () => {
         createdAt: '2026-12-01T08:00:00.000Z',
         updatedAt: '2026-12-01T08:00:00.000Z',
         acceptedAt: null,
+        onTheWayAt: null,
+        etaMinutes: null,
         startedAt: null,
         completedAt: null,
         // No phone before the provider accepts.
@@ -288,12 +292,17 @@ describe('GET /api/bookings: the status filter', () => {
     expect((await (await asClient()).json()).total).toBe(3);
   });
 
-  it.each(['PENDING', 'ACCEPTED', 'DECLINED', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED'])(
-    'accepts %s',
-    async (status) => {
-      expect((await asClient(`?status=${status}`)).status).toBe(200);
-    },
-  );
+  it.each([
+    'PENDING',
+    'ACCEPTED',
+    'ON_THE_WAY',
+    'DECLINED',
+    'IN_PROGRESS',
+    'COMPLETED',
+    'CANCELLED',
+  ])('accepts %s', async (status) => {
+    expect((await asClient(`?status=${status}`)).status).toBe(200);
+  });
 });
 
 describe('GET /api/bookings: order and pagination', () => {
@@ -375,11 +384,11 @@ describe('GET /api/bookings: order and pagination', () => {
 
 describe('GET /api/bookings: 400 VALIDATION_ERROR', () => {
   it.each([
-    ['an unknown status', '?status=DONE', { status: 'Must be one of the six booking statuses' }],
+    ['an unknown status', '?status=DONE', { status: 'Must be one of the seven booking statuses' }],
     [
       'a status in lowercase',
       '?status=pending',
-      { status: 'Must be one of the six booking statuses' },
+      { status: 'Must be one of the seven booking statuses' },
     ],
     ['page 0', '?page=0', { page: 'Must be an integer of 1 or more' }],
     ['a negative page', '?page=-1', { page: 'Must be an integer of 1 or more' }],

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 
+import { readPositionOnce } from '@/components/bookings/readPosition';
 import { api, ApiError } from '@/lib/api';
 import type { BookingStatus } from '@/lib/bookings';
 import {
@@ -10,7 +11,7 @@ import {
 import {
   answerBody,
   answerPath,
-  jobBody,
+  jobBodyFor,
   type JobAction,
   type RequestAnswer,
 } from '@/lib/provider-bookings';
@@ -87,7 +88,7 @@ export function useBookingDetail(id: string) {
   // Starts or completes: the status is the one the server answers.
   const advance = useCallback(
     async (action: JobAction) => {
-      await api.patch(answerPath(id), jobBody(action));
+      await api.patch(answerPath(id), await jobBodyFor(action, readPositionOnce));
       setVersion((value) => value + 1);
     },
     [id],
