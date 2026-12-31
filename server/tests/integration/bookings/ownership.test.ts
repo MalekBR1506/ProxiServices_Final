@@ -7,7 +7,7 @@ import { GET as listRoute, POST as createRoute } from '@/app/api/bookings/route'
 import { signToken } from '@/lib/auth/session';
 import { prisma } from '@/lib/prisma';
 
-import { createUser, disconnectDb, resetDb } from '../../helpers/db';
+import { createUser, disconnectDb, resetDb, testBookingNumber } from '../../helpers/db';
 
 // Who may see and change a booking (docs/bookings.md, rule 3): only its client and its provider.
 // Two clients and two providers in the real test database (npm run test:integration), so the real
@@ -54,6 +54,7 @@ type World = Awaited<ReturnType<typeof setup>>;
 function createBooking(world: World, status: BookingStatus) {
   return prisma.booking.create({
     data: {
+      number: testBookingNumber(),
       clientId: world.client.user.id,
       providerId: world.provider.profile.id,
       scheduledAt: new Date(),

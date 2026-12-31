@@ -117,6 +117,10 @@ enum BookingStatus {
 
 model Booking {
   id          String        @id @default(cuid())
+  // The number the people quote ("DPN-26-000123", I34): DPN, the two digits of the year of creation (Tunisia
+  // time) and the rank of the booking in that year. Unique, written once when the booking is created
+  // (lib/booking/number.ts), never changed.
+  number      String        @unique @db.VarChar(16)
   clientId    String
   providerId  String
   serviceId   String?
@@ -141,6 +145,15 @@ model Booking {
   @@index([providerId])
   @@index([status])
   @@map("bookings")
+}
+
+// The last booking number given in each year (I34): one row per year, raised inside the transaction that
+// creates a booking, so two bookings never get the same number.
+model BookingCounter {
+  year    Int @id
+  lastSeq Int
+
+  @@map("booking_counters")
 }
 
 // The chat of a booking, between its client and its provider (I16). A message is unread until the

@@ -6,7 +6,7 @@ import { PATCH as statusRoute } from '@/app/api/bookings/[id]/status/route';
 import { signToken } from '@/lib/auth/session';
 import { prisma } from '@/lib/prisma';
 
-import { createUser, disconnectDb, resetDb } from '../../helpers/db';
+import { createUser, disconnectDb, resetDb, testBookingNumber } from '../../helpers/db';
 
 // Every change of status (docs/bookings.md, "Who can do each change"), allowed and forbidden, through
 // the PATCH route with a real token, against the real test database (npm run test:integration). The
@@ -53,6 +53,7 @@ const DAY = 24 * 3600 * 1000;
 function createBooking(world: World, status: BookingStatus) {
   return prisma.booking.create({
     data: {
+      number: testBookingNumber(),
       clientId: world.users.CLIENT.id,
       providerId: world.profile.id,
       scheduledAt: new Date(Date.now() + (status === 'PENDING' ? 10 * DAY : 0)),

@@ -2,6 +2,7 @@ import type Feather from '@expo/vector-icons/Feather';
 import type { Href } from 'expo-router';
 
 import { relativeDate } from './admin-log';
+import { bookingNumberText } from './booking-number';
 
 // The reports about bookings (docs/api-contract.md, "Reports"): types of the answers and the pure
 // helpers of the admin list, the report form and the "Signaler un problème" button. No React here, so everything
@@ -26,6 +27,7 @@ export type AdminReport = {
   reporter: { id: string; name: string };
   booking: {
     id: string;
+    number: string;
     status: string;
     scheduledAt: string;
     client: { id: string; name: string };
@@ -203,9 +205,9 @@ export function chipLabel(filter: ReportFilter, counts: ReportCounts | null): st
 
 // ---------- Rows ----------
 
-// "Réservation #4F2A": the last four characters of the id, in capitals, so a row can be told apart.
-export function bookingRef(bookingId: string): string {
-  return `Réservation #${bookingId.slice(-4).toUpperCase()}`;
+// "N° DPN-26-000123": the number of the booking, the same everywhere in the app.
+export function bookingRef(booking: Pick<AdminReport['booking'], 'number'>): string {
+  return bookingNumberText(booking.number);
 }
 
 // "Leila contre Sami": who wrote the report, against the other person of the booking.
@@ -218,7 +220,7 @@ export function parties(report: Pick<AdminReport, 'reporter' | 'booking'>): stri
 // The second line of a row: the booking and who reports whom. A closed report shows what the admin
 // wrote instead of the parties, when there is a note ("Réservation #0998 · remboursé 40 DT").
 export function rowSubtitle(report: AdminReport): string {
-  const ref = bookingRef(report.booking.id);
+  const ref = bookingRef(report.booking);
   if (isClosed(report.status) && report.adminNote) return `${ref} · ${report.adminNote}`;
   return `${ref} · ${parties(report)}`;
 }

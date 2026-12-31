@@ -20,6 +20,7 @@ import {
 
 const booking = (overrides: Partial<ProviderBooking> = {}): ProviderBooking => ({
   id: 'b1',
+  number: 'DPN-26-000123',
   status: 'PENDING',
   scheduledAt: new Date(2026, 11, 2, 9, 30).toISOString(),
   address: '17 Avenue de la Liberté, Ben Arous',
@@ -83,13 +84,13 @@ describe('clientShortName', () => {
 describe('requestSpoken', () => {
   it('reads the client, the service, when, where, the price and the status', () => {
     expect(requestSpoken(booking())).toBe(
-      'Amine G., Réparation de fuite, mer. 2 déc. · 09:30, 17 Avenue de la Liberté, Ben Arous, 70 DT, En attente',
+      'Amine G., Réparation de fuite, mer. 2 déc. · 09:30, 17 Avenue de la Liberté, Ben Arous, 70 DT, En attente, N° DPN 26 000123',
     );
   });
 
   it('leaves out what is missing', () => {
     expect(requestSpoken(booking({ service: null, scheduledAt: 'bad' }))).toBe(
-      'Amine G., Service à préciser, 17 Avenue de la Liberté, Ben Arous, En attente',
+      'Amine G., Service à préciser, 17 Avenue de la Liberté, Ben Arous, En attente, N° DPN 26 000123',
     );
   });
 });

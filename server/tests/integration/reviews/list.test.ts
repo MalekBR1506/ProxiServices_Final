@@ -3,7 +3,7 @@ import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { GET as listRoute } from '@/app/api/providers/[id]/reviews/route';
 import { prisma } from '@/lib/prisma';
 
-import { createUser, disconnectDb, resetDb } from '../../helpers/db';
+import { createUser, disconnectDb, resetDb, testBookingNumber } from '../../helpers/db';
 
 // The reviews of a provider against the real test database (npm run test:integration): the real
 // ordering, skip and take of MariaDB, which the fake of tests/reviews/list-route.test.ts only imitates.
@@ -30,6 +30,7 @@ async function createReviews(providerId: string, count: number, at: (index: numb
   for (let index = 0; index < count; index += 1) {
     const booking = await prisma.booking.create({
       data: {
+        number: testBookingNumber(),
         clientId: client.id,
         providerId,
         scheduledAt: new Date('2026-11-01T09:00:00.000Z'),

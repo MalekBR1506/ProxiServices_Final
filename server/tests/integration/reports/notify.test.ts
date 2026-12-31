@@ -5,7 +5,7 @@ import { GET } from '@/app/api/notifications/route';
 import { signToken } from '@/lib/auth/session';
 import { prisma } from '@/lib/prisma';
 
-import { createUser, disconnectDb, resetDb } from '../../helpers/db';
+import { createUser, disconnectDb, resetDb, testBookingNumber } from '../../helpers/db';
 
 // An admin moves a report: its author finds a notification in GET /api/notifications.
 
@@ -27,6 +27,7 @@ async function world() {
   });
   const booking = await prisma.booking.create({
     data: {
+      number: testBookingNumber(),
       clientId: client.id,
       providerId: profile.id,
       scheduledAt: new Date('2027-01-05T09:00:00.000Z'),

@@ -26,6 +26,7 @@ import {
 
 const booking = (overrides: Partial<ClientBooking> = {}): ClientBooking => ({
   id: 'b1',
+  number: 'DPN-26-000123',
   status: 'PENDING',
   scheduledAt: new Date(2026, 11, 2, 9, 30).toISOString(),
   address: '12 rue de Marseille, Tunis',
@@ -119,13 +120,13 @@ describe('STATUS_LABELS', () => {
 describe('bookingSpoken', () => {
   it('reads the provider, the service, the date, the status and the price', () => {
     expect(bookingSpoken(booking())).toBe(
-      'Karim Ben Salah, Réparation de fuite, mer. 2 déc. · 09:30, En attente, 45 - 60 DT',
+      'Karim Ben Salah, Réparation de fuite, mer. 2 déc. · 09:30, En attente, 45 - 60 DT, N° DPN 26 000123',
     );
   });
 
   it('leaves out what is missing', () => {
     expect(bookingSpoken(booking({ service: null, scheduledAt: 'bad' }))).toBe(
-      'Karim Ben Salah, Service à préciser, En attente',
+      'Karim Ben Salah, Service à préciser, En attente, N° DPN 26 000123',
     );
   });
 });

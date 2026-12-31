@@ -34,6 +34,7 @@ const reportSelect = {
   booking: {
     select: {
       id: true,
+      number: true,
       status: true,
       scheduledAt: true,
       client: { select: { id: true, name: true } },
@@ -57,6 +58,7 @@ export type AdminReport = {
   reporter: { id: string; name: string };
   booking: {
     id: string;
+    number: string;
     status: ReportRow['booking']['status'];
     scheduledAt: Date;
     client: { id: string; name: string };
@@ -77,6 +79,7 @@ function toAdminReport(row: ReportRow): AdminReport {
     reporter: row.reporter,
     booking: {
       id: row.booking.id,
+      number: row.booking.number,
       status: row.booking.status,
       scheduledAt: row.booking.scheduledAt,
       client: row.booking.client,

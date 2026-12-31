@@ -50,6 +50,7 @@ import {
 } from '@/lib/bookings';
 import { canOpenChat } from '@/lib/chat';
 import { ApiError } from '@/lib/api';
+import { bookingNumberText } from '@/lib/booking-number';
 import { useAuth } from '@/lib/auth';
 import {
   ACCEPT_SUCCESS,
@@ -141,6 +142,14 @@ export default function BookingDetailScreen() {
             </Text>
             <Text style={[typography.body, { color: colors.textMuted }]} numberOfLines={2}>
               {serviceTitle(booking)}
+            </Text>
+            {/* Selectable: the client copies it to quote it to the support. */}
+            <Text
+              selectable
+              style={[typography.small, { color: colors.textMuted }]}
+              testID="booking-number"
+            >
+              {bookingNumberText(booking.number)}
             </Text>
           </View>
         </View>

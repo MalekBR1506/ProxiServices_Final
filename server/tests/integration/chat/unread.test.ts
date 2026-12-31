@@ -6,7 +6,7 @@ import { GET as unread } from '@/app/api/messages/unread/route';
 import { signToken } from '@/lib/auth/session';
 import { prisma } from '@/lib/prisma';
 
-import { createUser, disconnectDb, resetDb } from '../../helpers/db';
+import { createUser, disconnectDb, resetDb, testBookingNumber } from '../../helpers/db';
 
 // Unread messages against the real test database: the grouped count, the ownership filter and the
 // JSON `data` of the notifications.
@@ -30,6 +30,7 @@ async function world() {
   const book = (hour: number) =>
     prisma.booking.create({
       data: {
+        number: testBookingNumber(),
         clientId: client.id,
         providerId: profile.id,
         scheduledAt: new Date(Date.UTC(2027, 0, 5, hour)),

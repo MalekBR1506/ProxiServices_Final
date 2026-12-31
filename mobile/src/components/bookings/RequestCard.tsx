@@ -13,6 +13,7 @@ import {
   STATUS_LABELS,
 } from '@/lib/bookings';
 import { bookingDetailHref, detailAccessibilityLabel } from '@/lib/booking-detail';
+import { bookingNumberText } from '@/lib/booking-number';
 import { canOpenChat } from '@/lib/chat';
 import {
   clientShortName,
@@ -74,6 +75,12 @@ export function RequestCard({
             </Text>
             <Text style={[typography.body, { color: colors.textMuted }]} numberOfLines={2}>
               {serviceTitle(booking)}
+            </Text>
+            <Text
+              style={[typography.small, { color: colors.textMuted }]}
+              testID={`number-${booking.id}`}
+            >
+              {bookingNumberText(booking.number)}
             </Text>
           </View>
           {isRequest ? (

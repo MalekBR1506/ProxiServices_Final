@@ -25,6 +25,7 @@ import {
 } from '@/lib/bookings';
 import { canReport } from '@/lib/reports';
 import { bookingDetailHref } from '@/lib/booking-detail';
+import { bookingNumberText } from '@/lib/booking-number';
 import { canOpenChat } from '@/lib/chat';
 import { useTheme } from '@/lib/theme';
 
@@ -77,6 +78,12 @@ export function BookingRow({ booking, onCancel, reported = false }: BookingRowPr
         </Text>
         <Text style={[typography.small, { color: colors.textMuted }]}>
           {bookingWhen(booking.scheduledAt)}
+        </Text>
+        <Text
+          style={[typography.small, { color: colors.textMuted }]}
+          testID={`number-${booking.id}`}
+        >
+          {bookingNumberText(booking.number)}
         </Text>
         <View
           style={{

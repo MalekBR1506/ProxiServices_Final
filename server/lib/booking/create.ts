@@ -4,6 +4,7 @@ import type { CreateBookingInput } from '@/lib/validation/booking';
 
 import { notifyBookingRequested } from '@/lib/notifications';
 
+import { nextBookingNumber } from './number';
 import { bookingWithPartiesSelect, serializeBooking, type BookingObject } from './serialize';
 
 // Creating a booking (docs/api-contract.md, "Create a booking"; the rules are in docs/bookings.md).
@@ -64,6 +65,7 @@ export function createBooking(
 
     const created = await tx.booking.create({
       data: {
+        number: await nextBookingNumber(tx),
         clientId,
         providerId: input.providerId,
         serviceId: input.serviceId ?? null,

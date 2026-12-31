@@ -7,6 +7,7 @@ import { reviewSelect, serializeReview, type ReviewObject } from '@/lib/review/s
 // provider's user account are not in the list, so they can not leave by mistake.
 export const bookingSelect = {
   id: true,
+  number: true,
   status: true,
   scheduledAt: true,
   address: true,
@@ -37,6 +38,7 @@ export type BookingRow = Prisma.BookingGetPayload<{ select: typeof bookingSelect
 // so these two ids never leave in an answer.
 export const bookingWithPartiesSelect = {
   id: true,
+  number: true,
   status: true,
   scheduledAt: true,
   address: true,
@@ -64,6 +66,8 @@ export const bookingWithPartiesSelect = {
 
 export type BookingObject = {
   id: string;
+  // "DPN-26-000123": the number people quote (lib/booking/number.ts).
+  number: string;
   status: BookingStatus;
   scheduledAt: string;
   address: string;
@@ -97,6 +101,7 @@ const SHOWS_CLIENT_PHONE: readonly BookingStatus[] = ['ACCEPTED', 'IN_PROGRESS',
 export function serializeBooking(row: BookingRow): BookingObject {
   return {
     id: row.id,
+    number: row.number,
     status: row.status,
     scheduledAt: row.scheduledAt.toISOString(),
     address: row.address,

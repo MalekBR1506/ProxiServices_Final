@@ -50,6 +50,7 @@ function makeReport(overrides: Partial<AdminReport> = {}): AdminReport {
     reporter: { id: 'client-1', name: 'Ines R.' },
     booking: {
       id: 'ckx0000000000000000001042',
+      number: 'DPN-26-001042',
       status: 'ACCEPTED',
       scheduledAt: new Date(NOW.getTime() + HOUR).toISOString(),
       client: { id: 'client-1', name: 'Ines R.' },
@@ -157,10 +158,9 @@ describe('filters and paths', () => {
 });
 
 describe('rows', () => {
-  it('shows the last four characters of the booking id in capitals', () => {
-    expect(bookingRef('ckx0000000000000000001042')).toBe('Réservation #1042');
-    expect(bookingRef('abcdef')).toBe('Réservation #CDEF');
-    expect(bookingRef('ab')).toBe('Réservation #AB');
+  it('shows the booking number, not a part of the id', () => {
+    expect(bookingRef({ number: 'DPN-26-001042' })).toBe('N° \u2066DPN-26-001042\u2069');
+    expect(bookingRef({ number: 'DPN-27-000001' })).toBe('N° \u2066DPN-27-000001\u2069');
   });
 
   it('says who reports whom', () => {
@@ -174,17 +174,19 @@ describe('rows', () => {
   });
 
   it('shows the booking and the parties on an open report', () => {
-    expect(rowSubtitle(makeReport())).toBe('Réservation #1042 · Ines R. contre Walid C.');
+    expect(rowSubtitle(makeReport())).toBe(
+      'N° \u2066DPN-26-001042\u2069 · Ines R. contre Walid C.',
+    );
   });
 
   it('shows the note of the admin on a closed report that has one', () => {
     const resolved = makeReport({
       status: 'RESOLVED',
       adminNote: 'remboursé 40 DT',
-      booking: { ...makeReport().booking, id: 'ckx0000000000000000000998' },
+      booking: { ...makeReport().booking, number: 'DPN-26-000998' },
     });
 
-    expect(rowSubtitle(resolved)).toBe('Réservation #0998 · remboursé 40 DT');
+    expect(rowSubtitle(resolved)).toBe('N° \u2066DPN-26-000998\u2069 · remboursé 40 DT');
   });
 
   it('keeps the parties on a closed report without a note, and ignores a note on an open one', () => {
@@ -200,7 +202,7 @@ describe('rows', () => {
 
   it('reads the whole row as one sentence for a screen reader', () => {
     expect(rowSpoken(makeReport(), NOW)).toBe(
-      'Ouvert, Travail mal fait ou non terminé, Réservation #1042 · Ines R. contre Walid C., il y a 2 h',
+      'Ouvert, Travail mal fait ou non terminé, N° \u2066DPN-26-001042\u2069 · Ines R. contre Walid C., il y a 2 h',
     );
   });
 });

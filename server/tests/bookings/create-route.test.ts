@@ -125,7 +125,13 @@ beforeEach(() => {
 
   // The lock of the provider: only an APPROVED provider is found.
   queryRaw.mockReset().mockImplementation(async (strings: TemplateStringsArray, id: string) => {
-    db.calls.push(`lock:${strings.join('?').replaceAll(/\s+/g, ' ').trim()}`);
+    const sql = strings.join('?').replaceAll(/\s+/g, ' ').trim();
+    // The counter of the booking numbers (lib/booking/number.ts): the 123rd booking of the year.
+    if (sql.includes('booking_counters')) {
+      db.calls.push('number-read');
+      return [{ lastSeq: 123 }];
+    }
+    db.calls.push(`lock:${sql}`);
     return db.providers
       .filter((p) => p.id === id && p.status === 'APPROVED')
       .map((p) => ({ id: p.id }));
@@ -175,6 +181,10 @@ beforeEach(() => {
   transaction.mockReset().mockImplementation(async (callback) =>
     callback({
       $queryRaw: queryRaw,
+      $executeRaw: vi.fn(async () => {
+        db.calls.push('number-raise');
+        return 1;
+      }),
       service: { findFirst: serviceFindFirst },
       booking: { findFirst: bookingFindFirst, create: bookingCreate },
       notification: { create: notificationCreate },
@@ -239,6 +249,7 @@ describe('POST /api/bookings: success', () => {
     expect(await response.json()).toEqual({
       booking: {
         id: 'booking-new',
+        number: 'DPN-26-000123',
         status: 'PENDING',
         scheduledAt: SLOT,
         address: 'Rue de la République, Ben Arous',
@@ -277,6 +288,7 @@ describe('POST /api/bookings: success', () => {
 
     expect(bookingCreate).toHaveBeenCalledTimes(1);
     expect(bookingCreate.mock.calls[0][0].data).toEqual({
+      number: 'DPN-26-000123',
       clientId: 'client-1',
       providerId: 'provider-1',
       serviceId: 'service-1',
@@ -501,6 +513,8 @@ describe('POST /api/bookings: the transaction', () => {
       'lock',
       'service',
       'slot',
+      'number-raise',
+      'number-read',
       'create',
       'notify',
     ]);

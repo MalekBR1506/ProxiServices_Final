@@ -4,7 +4,7 @@ import { GET, POST } from '@/app/api/bookings/[id]/messages/route';
 import { signToken } from '@/lib/auth/session';
 import { prisma } from '@/lib/prisma';
 
-import { createUser, disconnectDb, resetDb } from '../../helpers/db';
+import { createUser, disconnectDb, resetDb, testBookingNumber } from '../../helpers/db';
 
 // The chat of a booking against the real test database (npm run test:integration): the real
 // ownership filter, order, `after` cursor, long text and row lock of MariaDB.
@@ -27,6 +27,7 @@ async function world(status: 'ACCEPTED' | 'CANCELLED' = 'ACCEPTED') {
   const { user: outsider } = await createUser({ name: 'Amine Gharbi' });
   const booking = await prisma.booking.create({
     data: {
+      number: testBookingNumber(),
       clientId: client.id,
       providerId: profile.id,
       scheduledAt: new Date('2027-01-05T09:00:00.000Z'),
