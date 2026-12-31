@@ -10,6 +10,8 @@
     "@react-native-community/netinfo": "12.0.1",
     "@sentry/react-native": "~8.28.1",
     "expo": "~58.1.4",
+    "expo-asset": "~58.0.21",
+    "expo-audio": "~58.0.12",
     "expo-blur": "~58.0.7",
     "expo-camera": "~58.0.15",
     "expo-constants": "~58.0.16",

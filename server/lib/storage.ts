@@ -4,8 +4,8 @@ import path from 'node:path';
 
 import { del, put } from '@vercel/blob';
 
-// Storage of uploaded files (profile photos today; review photos of I17 and the files of M24 can use
-// it too). Two functions, the same in every environment:
+// Storage of uploaded files (profile photos, voice messages; review photos of I17 and the files of M24
+// can use it too). Two functions, the same in every environment:
 //
 //   const { url } = await saveFile({ folder: 'avatars', bytes, contentType: 'image/jpeg', origin });
 //   await deleteFile(oldUrl);
@@ -33,11 +33,13 @@ const EXTENSIONS: Record<string, string> = {
   'image/jpeg': 'jpg',
   'image/png': 'png',
   'image/webp': 'webp',
+  // The voice messages of the chat (AAC in an MP4 container).
+  'audio/mp4': 'm4a',
 };
 
 const FOLDER = /^[a-z0-9-]{1,32}$/;
 // A file name made by saveFile: 32 hex characters and a known extension.
-const FILE_NAME = /^[a-f0-9]{32}\.(jpg|png|webp)$/;
+const FILE_NAME = /^[a-f0-9]{32}\.(jpg|png|webp|m4a)$/;
 
 export type SaveFileInput = Readonly<{
   folder: string;

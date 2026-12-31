@@ -35,6 +35,7 @@ export async function DELETE(request: Request) {
     case 'deleted':
       // The profile photo goes too, once the account is erased.
       await deleteFile(result.avatarUrl);
+      await Promise.all(result.voiceUrls.map((url) => deleteFile(url)));
       return authJson({ deleted: true }, 200);
   }
 }

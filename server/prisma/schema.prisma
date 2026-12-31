@@ -151,7 +151,12 @@ model BookingMessage {
   id        String    @id @default(cuid())
   bookingId String
   senderId  String
+  // Empty for a voice message.
   text      String    @db.Text
+  // A voice message (I33): the URL of the file (lib/storage.ts) and its length in milliseconds. Both are
+  // null for a text message.
+  audioUrl  String?   @db.VarChar(500)
+  audioMs   Int?
   createdAt DateTime  @default(now())
   readAt    DateTime?
 

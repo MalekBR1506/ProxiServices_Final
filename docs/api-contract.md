@@ -236,7 +236,7 @@ transaction. If one step fails, nothing is changed.
    notified yet: the notification routes are not written. Past bookings, `IN_PROGRESS` and finished ones
    are kept as they are.
 3. The chat messages and conversations of the user are deleted, and so are the user's own
-   notifications.
+   notifications. The voice messages the user sent in a booking are deleted too, with their sound files.
 4. A provider profile is hidden: `status` becomes `SUSPENDED` (the search only lists `APPROVED`), and
    `bio` and `phone` of the profile become an empty text, and `latitude` and `longitude` become `null`.
    An admin can not approve it again.
@@ -1027,12 +1027,15 @@ in any status, so the history stays after the booking is cancelled or completed.
   "id": "cm4ms0001",
   "senderId": "cm4us0001",
   "text": "J'arrive à 9 h.",
+  "audioUrl": null,
+  "audioMs": null,
   "createdAt": "2026-12-01T08:51:00.000Z",
   "readAt": null
 }
 ```
 
-`senderId` is the id of the user account of the sender.
+`senderId` is the id of the user account of the sender. A **voice message** has an empty `text`, the URL
+of its sound in `audioUrl` and its length in milliseconds in `audioMs`. A text message has both at `null`.
 
 ### List the messages of a booking
 
@@ -1062,6 +1065,29 @@ Success: `201` with `{ "message": { ... } }`. The sender is the logged-in user.
 | 403 `FORBIDDEN`        | An admin                                          |
 | 404 `NOT_FOUND`        | The booking does not exist or is not the caller's |
 | 409 `CHAT_CLOSED`      | The booking is not `ACCEPTED` or `IN_PROGRESS`    |
+
+### Send a voice message
+
+`POST /api/bookings/{id}/messages` as `multipart/form-data` with two fields:
+
+- `audio`: the sound, an MP4/M4A file (AAC) of at most 2 MB. Its type is read from the first bytes of the
+  file, not from its name or its `Content-Type`.
+- `durationMs`: its length in milliseconds, a whole number from 1000 to 60000.
+
+Success: `201` with `{ "message": { ... } }` (see the message object, with `audioUrl` and `audioMs`). The
+sound is stored with the other uploads (folder `voice`). The other party gets the usual "Nouveau message"
+notification, never the sound. The server cannot decode the sound: it trusts `durationMs`, and the size
+limit is the real protection. In production the URL is a public Vercel Blob address with a random name.
+
+| Error                       | When                                                 |
+| --------------------------- | ---------------------------------------------------- |
+| 400 `VALIDATION_ERROR`      | `audio` is missing or `durationMs` is not 1000–60000 |
+| 401 `UNAUTHENTICATED`       | Not logged in                                        |
+| 403 `FORBIDDEN`             | An admin                                             |
+| 404 `NOT_FOUND`             | The booking does not exist or is not the caller's    |
+| 409 `CHAT_CLOSED`           | The booking is not `ACCEPTED` or `IN_PROGRESS`       |
+| 413 `FILE_TOO_LARGE`        | The sound is larger than 2 MB                        |
+| 415 `UNSUPPORTED_FILE_TYPE` | The file is not an MP4/M4A sound                     |
 
 ## Reviews
 

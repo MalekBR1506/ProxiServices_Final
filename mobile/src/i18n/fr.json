@@ -179,5 +179,25 @@
     "adminConfirmTitle": "Retirer la photo de {{name}} ?",
     "adminConfirmText": "Ses initiales seront affichées à la place. Il pourra envoyer une nouvelle photo.",
     "adminRemoved": "Photo retirée"
+  },
+  "voice": {
+    "message": "Message vocal",
+    "record": "Enregistrer un message vocal",
+    "recording": "Enregistrement en cours, {{time}}",
+    "cancel": "Annuler l'enregistrement",
+    "send": "Envoyer le message vocal",
+    "play": "Écouter le message vocal",
+    "pause": "Mettre en pause",
+    "playHint": "Appuyez pour écouter",
+    "pauseHint": "Appuyez pour mettre en pause",
+    "limitReached": "Durée maximale atteinte : 1 minute.",
+    "denied": "Le micro est refusé. Autorisez-le dans les réglages pour envoyer un message vocal.",
+    "openSettings": "Ouvrir les réglages",
+    "close": "Fermer",
+    "tooShort": "Message trop court. Enregistrez au moins une seconde.",
+    "recordFailed": "L'enregistrement n'a pas pu démarrer. Réessayez.",
+    "failed": "Le message vocal n'a pas pu être envoyé. Réessayez.",
+    "tooLarge": "Le message vocal est trop lourd.",
+    "badType": "Ce format audio n'est pas accepté."
   }
 }

@@ -2,11 +2,17 @@
 // helpers of the screen. No React here, so everything is tested in __tests__/chat.test.ts. The texts
 // are French for now: they move to i18n when it is added.
 
+import { formatDuration } from './voice';
+
 export type ChatMessage = {
   id: string;
   // The id of the user account of the sender.
   senderId: string;
+  // Empty for a voice message.
   text: string;
+  // A voice message: the URL of its sound and its length in milliseconds. null for a text message.
+  audioUrl: string | null;
+  audioMs: number | null;
   // ISO date.
   createdAt: string;
   readAt: string | null;
@@ -166,14 +172,23 @@ export function createPoller(
   return { start, stop };
 }
 
-// What a screen reader reads for a bubble.
+export function isVoiceMessage(message: Pick<ChatMessage, 'audioUrl'>): boolean {
+  return message.audioUrl !== null;
+}
+
+// What a screen reader reads for a bubble. `voiceName` is the words "Message vocal" in the language of
+// the app: a voice message reads "<name>, 0:12".
 export function bubbleAccessibilityLabel(
   message: ChatMessage,
   mine: boolean,
   partner: string,
   now: Date = new Date(),
+  voiceName = 'Message vocal',
 ): string {
-  return `${mine ? 'Vous' : partner}, ${messageTime(message.createdAt, now)} : ${message.text}`;
+  const content = isVoiceMessage(message)
+    ? `${voiceName}, ${formatDuration(message.audioMs ?? 0)}`
+    : message.text;
+  return `${mine ? 'Vous' : partner}, ${messageTime(message.createdAt, now)} : ${content}`;
 }
 
 // ---------- Opening the chat ----------

@@ -60,7 +60,14 @@
           "cameraPermission": "ProxiService utilise la caméra pour prendre votre photo de profil.",
           "microphonePermission": false
         }
-      ]
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "ProxiService utilise le micro pour enregistrer vos messages vocaux dans la discussion."
+        }
+      ],
+      "expo-asset"
     ],
     "experiments": {
       "typedRoutes": true,

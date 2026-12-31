@@ -29,6 +29,8 @@ const message = (id: string): ChatMessage => ({
   id,
   senderId: 'u1',
   text: `Texte ${id}`,
+  audioUrl: null,
+  audioMs: null,
   createdAt: new Date(2026, 11, 18, 9, 5).toISOString(),
   readAt: null,
 });
@@ -105,6 +107,13 @@ describe('appendMessages', () => {
 describe('bubbleAccessibilityLabel', () => {
   it('says who wrote it', () => {
     expect(bubbleAccessibilityLabel(message('a'), true, 'Sami', NOW)).toBe('Vous, 09:05 : Texte a');
+    const voice = { ...message('v'), text: '', audioUrl: 'https://x/v.m4a', audioMs: 12_400 };
+    expect(bubbleAccessibilityLabel(voice, false, 'Sami', NOW)).toBe(
+      'Sami, 09:05 : Message vocal, 0:12',
+    );
+    expect(bubbleAccessibilityLabel(voice, true, 'Sami', NOW, 'Voice message')).toBe(
+      'Vous, 09:05 : Voice message, 0:12',
+    );
     expect(bubbleAccessibilityLabel(message('a'), false, 'Sami', NOW)).toBe(
       'Sami, 09:05 : Texte a',
     );

@@ -179,5 +179,25 @@
     "adminConfirmTitle": "Remove the photo of {{name}}?",
     "adminConfirmText": "Their initials will be shown instead. They can send a new photo.",
     "adminRemoved": "Photo removed"
+  },
+  "voice": {
+    "message": "Voice message",
+    "record": "Record a voice message",
+    "recording": "Recording, {{time}}",
+    "cancel": "Cancel the recording",
+    "send": "Send the voice message",
+    "play": "Play the voice message",
+    "pause": "Pause",
+    "playHint": "Tap to listen",
+    "pauseHint": "Tap to pause",
+    "limitReached": "Maximum length reached: 1 minute.",
+    "denied": "The microphone is refused. Allow it in the settings to send a voice message.",
+    "openSettings": "Open the settings",
+    "close": "Close",
+    "tooShort": "Message too short. Record at least one second.",
+    "recordFailed": "The recording could not start. Try again.",
+    "failed": "The voice message could not be sent. Try again.",
+    "tooLarge": "The voice message is too large.",
+    "badType": "This audio format is not accepted."
   }
 }

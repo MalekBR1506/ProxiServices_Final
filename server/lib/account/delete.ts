@@ -19,9 +19,9 @@ export function deletedEmail(id: string): string {
 }
 
 export type DeleteAccountResult =
-  // The account is erased. avatarUrl is the photo it had (null: none): the caller deletes the file
-  // once the transaction is saved (lib/storage.ts).
-  | { kind: 'deleted'; avatarUrl: string | null }
+  // The account is erased. avatarUrl is the photo it had (null: none) and voiceUrls the sounds of its voice
+  // messages: the caller deletes the files once the transaction is saved (lib/storage.ts).
+  | { kind: 'deleted'; avatarUrl: string | null; voiceUrls: string[] }
   // The password is not the one of the account: nothing was changed.
   | { kind: 'wrong-password' }
   // The account does not exist or is already deleted: nothing was changed.
@@ -66,6 +66,14 @@ export function deleteAccount(
       data: { status: 'CANCELLED' },
     });
 
+    // The voice messages of the user are erased (the voice is personal data); their text messages stay in
+    // the chat of the booking, with the name "Utilisateur supprimé".
+    const voices = await tx.bookingMessage.findMany({
+      where: { senderId: user.id, audioUrl: { not: null } },
+      select: { audioUrl: true },
+    });
+    await tx.bookingMessage.deleteMany({ where: { senderId: user.id, audioUrl: { not: null } } });
+
     await tx.chatMessage.deleteMany({ where: { conversation: { userId: user.id } } });
     await tx.chatConversation.deleteMany({ where: { userId: user.id } });
     await tx.notification.deleteMany({ where: { userId: user.id } });
@@ -89,6 +97,12 @@ export function deleteAccount(
         deletedAt: now,
       },
     });
-    return anonymised.count === 0 ? { kind: 'gone' } : { kind: 'deleted', avatarUrl };
+    return anonymised.count === 0
+      ? { kind: 'gone' }
+      : {
+          kind: 'deleted',
+          avatarUrl,
+          voiceUrls: voices.flatMap((voice) => (voice.audioUrl === null ? [] : [voice.audioUrl])),
+        };
   });
 }
