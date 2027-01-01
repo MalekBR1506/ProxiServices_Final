@@ -19,6 +19,9 @@ const db = vi.hoisted(() => ({
   profiles: [] as { status: string }[],
   bookings: [] as { status: string; createdAt: Date }[],
   reviews: [] as { rating: number }[],
+  reports: [] as { status: string }[],
+  // What the average of the closing times answers: seconds as a number, a string or a decimal, or null.
+  closingSeconds: null as unknown,
 }));
 
 function groupCount(rows: Record<string, unknown>[], field: string) {
@@ -43,6 +46,14 @@ const prismaMock = vi.hoisted(() => ({
           (booking) =>
             booking.createdAt >= where.createdAt.gte && booking.createdAt < where.createdAt.lt,
         ).length,
+    ),
+  },
+  // The one raw query of the route: the average time between the creation and the closing of a report.
+  $queryRaw: vi.fn(async () => [{ seconds: db.closingSeconds }]),
+  report: {
+    count: vi.fn(
+      async ({ where }: { where: { status: { in: string[] } } }) =>
+        db.reports.filter((report) => where.status.in.includes(report.status)).length,
     ),
   },
   review: {
@@ -82,6 +93,8 @@ beforeEach(() => {
   db.profiles = [];
   db.bookings = [];
   db.reviews = [];
+  db.reports = [];
+  db.closingSeconds = null;
   for (const mock of [
     prismaMock.user.groupBy,
     prismaMock.providerProfile.groupBy,
@@ -189,6 +202,7 @@ describe('GET /api/admin/stats: the answer', () => {
           CANCELLED: 0,
         },
       },
+      reports: { open: 0, avgResolutionDays: null },
       bookingsPerWeek: [
         '2026-10-19',
         '2026-10-26',
@@ -202,7 +216,7 @@ describe('GET /api/admin/stats: the answer', () => {
     });
   });
 
-  it('has no report key: the Report model does not exist yet (Imen, I18)', async () => {
+  it('has the keys in the documented order, with the reports before the weeks', async () => {
     const { stats: result } = await (await stats(await adminToken())).json();
 
     expect(Object.keys(result)).toEqual([
@@ -210,9 +224,55 @@ describe('GET /api/admin/stats: the answer', () => {
       'providers',
       'reviews',
       'bookings',
+      'reports',
       'bookingsPerWeek',
     ]);
-    expect(JSON.stringify(result)).not.toMatch(/report/i);
+  });
+
+  it('counts as open the reports that are OPEN or IN_REVIEW, and not the closed ones', async () => {
+    db.reports = [
+      { status: 'OPEN' },
+      { status: 'OPEN' },
+      { status: 'IN_REVIEW' },
+      { status: 'RESOLVED' },
+      { status: 'RESOLVED' },
+      { status: 'REJECTED' },
+    ];
+
+    const { stats: result } = await (await stats(await adminToken())).json();
+
+    expect(result.reports).toEqual({ open: 3, avgResolutionDays: null });
+  });
+
+  it('gives the average time to close a report in days with one decimal', async () => {
+    // 1.6 days = 138 240 seconds; the database may answer a number, a string or a decimal object.
+    for (const seconds of [138_240, '138240.0000', { toString: () => '138240' }]) {
+      db.closingSeconds = seconds;
+
+      const { stats: result } = await (await stats(await adminToken())).json();
+
+      expect(result.reports.avgResolutionDays).toBe(1.6);
+    }
+  });
+
+  it('rounds the average to one decimal, and gives 0 for reports closed at once', async () => {
+    db.closingSeconds = 100_000; // 1.157 days
+    expect((await (await stats(await adminToken())).json()).stats.reports.avgResolutionDays).toBe(
+      1.2,
+    );
+
+    db.closingSeconds = 0;
+    expect((await (await stats(await adminToken())).json()).stats.reports.avgResolutionDays).toBe(
+      0,
+    );
+  });
+
+  it('gives null when the average is not a number', async () => {
+    db.closingSeconds = 'not a number';
+
+    const { stats: result } = await (await stats(await adminToken())).json();
+
+    expect(result.reports.avgResolutionDays).toBeNull();
   });
 
   it('counts the users by role', async () => {

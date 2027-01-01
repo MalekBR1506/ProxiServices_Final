@@ -156,6 +156,10 @@
     "hoursAgo_one": "{{count}} h ago",
     "hoursAgo_other": "{{count}} h ago"
   },
+  "searchMap": {
+    "view2d": "2D",
+    "view3d": "3D"
+  },
   "messages": {
     "title": "Messages",
     "search": "Search by name",

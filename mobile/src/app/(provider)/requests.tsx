@@ -1,6 +1,7 @@
 import { ActivityIndicator, RefreshControl, SectionList, Text, View } from 'react-native';
 
 import { RequestCard } from '@/components/bookings/RequestCard';
+import { useOpenReports } from '@/components/reports/useOpenReports';
 import { useProviderBookings } from '@/components/bookings/useProviderBookings';
 import { MessagesButton } from '@/components/chat/MessagesButton';
 import { useTabBarClearance } from '@/components/navigation/FloatingTabBar';
@@ -35,6 +36,7 @@ export default function RequestsScreen() {
   const { colors, typography, spacing } = useTheme();
   const clearance = useTabBarClearance();
   const bookings = useProviderBookings();
+  const reported = useOpenReports();
   const toast = useToast();
 
   // Accepts or declines a request and tells the provider how it went. A request that already changed
@@ -127,7 +129,12 @@ export default function RequestsScreen() {
         sections={sections}
         keyExtractor={(item) => item.id}
         renderItem={({ item }) => (
-          <RequestCard booking={item} onAnswer={answerRequest} onAdvance={advanceJob} />
+          <RequestCard
+            booking={item}
+            onAnswer={answerRequest}
+            onAdvance={advanceJob}
+            reported={reported.has(item.id)}
+          />
         )}
         renderSectionHeader={({ section }) => (
           <Text
