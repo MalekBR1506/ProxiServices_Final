@@ -1,0 +1,545 @@
+diff --git a/mobile/src/__tests__/estimate-wiring.test.ts b/mobile/src/__tests__/estimate-wiring.test.ts
+new file mode 100644
+index 0000000..2bd164c
+--- /dev/null
++++ b/mobile/src/__tests__/estimate-wiring.test.ts
+@@ -0,0 +1,36 @@
++import { answerBody, jobBody } from '@/lib/provider-bookings';
++
++// The bodies of the status calls of a provider with the estimated price (M35) and the final price (M22).
++
++describe('answerBody', () => {
++  it('sends the estimate with ACCEPTED', () => {
++    expect(answerBody('ACCEPTED', { minMillimes: 80_000, maxMillimes: 100_000 })).toEqual({
++      status: 'ACCEPTED',
++      estimate: { minMillimes: 80_000, maxMillimes: 100_000 },
++    });
++  });
++
++  it('sends only the status with DECLINED, even if an estimate is given', () => {
++    expect(answerBody('DECLINED', { minMillimes: 1 })).toEqual({ status: 'DECLINED' });
++    expect(answerBody('DECLINED')).toEqual({ status: 'DECLINED' });
++  });
++});
++
++describe('jobBody', () => {
++  it('sends the final price with COMPLETED, and the reason when there is one', () => {
++    expect(jobBody('COMPLETED', { millimes: 90_000 })).toEqual({
++      status: 'COMPLETED',
++      finalPriceMillimes: 90_000,
++    });
++    expect(jobBody('COMPLETED', { millimes: 150_000, reason: 'Ballon changé' })).toEqual({
++      status: 'COMPLETED',
++      finalPriceMillimes: 150_000,
++      finalPriceReason: 'Ballon changé',
++    });
++  });
++
++  it('sends only the status when the job starts', () => {
++    expect(jobBody('IN_PROGRESS')).toEqual({ status: 'IN_PROGRESS' });
++    expect(jobBody('IN_PROGRESS', { millimes: 1 })).toEqual({ status: 'IN_PROGRESS' });
++  });
++});
+diff --git a/mobile/src/app/(app)/booking/[id].tsx b/mobile/src/app/(app)/booking/[id].tsx
+index 2f350ee..3f9ef55 100644
+--- a/mobile/src/app/(app)/booking/[id].tsx
++++ b/mobile/src/app/(app)/booking/[id].tsx
+@@ -4,6 +4,9 @@ import { Linking, I18nManager, Pressable, Text, View } from 'react-native';
+ 
+ import { BookingActions } from '@/components/bookings/BookingActions';
+ import { useBookingDetail } from '@/components/bookings/useBookingDetail';
++import { EstimateCard } from '@/components/estimate/EstimateCard';
++import { PriceCompare } from '@/components/estimate/PriceCompare';
++import { useEstimateAnswer } from '@/components/estimate/useEstimateAnswer';
+ import { MessageButton } from '@/components/chat/MessageButton';
+ import { ReportButton } from '@/components/reports/ReportButton';
+ import {
+@@ -61,6 +64,7 @@ import {
+   type ProviderBooking,
+   type RequestAnswer,
+ } from '@/lib/provider-bookings';
++import type { EstimateInput } from '@/lib/estimate';
+ import { useOpenReports } from '@/components/reports/useOpenReports';
+ import { canReport } from '@/lib/reports';
+ import { minTouchTarget, useTheme } from '@/lib/theme';
+@@ -76,6 +80,8 @@ export default function BookingDetailScreen() {
+   const { user } = useAuth();
+   const detail = useBookingDetail(id);
+   const reported = useOpenReports();
++  // The client's answer to the estimated price (M35); the booking is read again afterwards.
++  const answerEstimate = useEstimateAnswer(id, detail.reload);
+   const isProvider = user?.role === 'PROVIDER';
+ 
+   const goBack = () =>
+@@ -93,18 +99,26 @@ export default function BookingDetailScreen() {
+   // The moves of a provider: the same texts and the same rules as the list (a booking that already
+   // changed, 409, or is gone, 404, is read again).
+   const code = (error: unknown) => (error instanceof ApiError ? error.code : 'UNKNOWN');
+-  const answerBooking = async (booking: ProviderBooking, choice: RequestAnswer) => {
++  const answerBooking = async (
++    booking: ProviderBooking,
++    choice: RequestAnswer,
++    estimate?: EstimateInput,
++  ) => {
+     try {
+-      await detail.answer(choice, booking.status);
++      await detail.answer(choice, booking.status, estimate);
+       toast.show(choice === 'ACCEPTED' ? ACCEPT_SUCCESS : DECLINE_SUCCESS, 'success');
+     } catch (error) {
+       toast.show(answerErrorMessage(code(error)), 'error');
+       if (code(error) === 'INVALID_TRANSITION' || code(error) === 'NOT_FOUND') detail.reload();
+     }
+   };
+-  const advanceBooking = async (_booking: ProviderBooking, action: JobAction) => {
++  const advanceBooking = async (
++    _booking: ProviderBooking,
++    action: JobAction,
++    final?: { millimes: number; reason?: string },
++  ) => {
+     try {
+-      await detail.advance(action);
++      await detail.advance(action, final);
+       toast.show(JOB_SUCCESS[action], 'success');
+     } catch (error) {
+       toast.show(jobErrorMessage(code(error)), 'error');
+@@ -152,6 +166,15 @@ export default function BookingDetailScreen() {
+           <BookingActions booking={booking} onAnswer={answerBooking} onAdvance={advanceBooking} />
+         ) : null}
+ 
++        {booking.estimate ? (
++          <EstimateCard
++            estimate={booking.estimate}
++            viewer={isProvider ? 'provider' : 'client'}
++            providerName={booking.provider.name}
++            onAnswer={isProvider ? undefined : answerEstimate}
++          />
++        ) : null}
++
+         {canOpenChat(booking) ? <MessageButton bookingId={booking.id} name={other.name} /> : null}
+ 
+         <Card size="sm">
+@@ -197,12 +220,21 @@ export default function BookingDetailScreen() {
+                 {bookingWhen(booking.scheduledAt)}
+               </Text>,
+             )}
+-            {price
++            {booking.finalPriceMillimes != null
+               ? section(
+                   SECTION_PRICE,
+-                  <Text style={[typography.body, { color: colors.text }]}>{price}</Text>,
++                  <PriceCompare
++                    estimate={booking.estimate ?? null}
++                    finalPriceMillimes={booking.finalPriceMillimes}
++                    reason={booking.finalPriceReason}
++                  />,
+                 )
+-              : null}
++              : price
++                ? section(
++                    SECTION_PRICE,
++                    <Text style={[typography.body, { color: colors.text }]}>{price}</Text>,
++                  )
++                : null}
+             {section(
+               SECTION_DESCRIPTION,
+               <Text style={[typography.body, { color: colors.text }]}>{booking.description}</Text>,
+diff --git a/mobile/src/app/(provider)/requests.tsx b/mobile/src/app/(provider)/requests.tsx
+index 7e1c34b..8e6a361 100644
+--- a/mobile/src/app/(provider)/requests.tsx
++++ b/mobile/src/app/(provider)/requests.tsx
+@@ -5,6 +5,7 @@ import { useOpenReports } from '@/components/reports/useOpenReports';
+ import { useProviderBookings } from '@/components/bookings/useProviderBookings';
+ import { useTabBarClearance } from '@/components/navigation/FloatingTabBar';
+ import { EmptyState, ErrorState, LoadingState, Screen, StatRow, useToast } from '@/components/ui';
++import type { EstimateInput } from '@/lib/estimate';
+ import {
+   ACCEPT_SUCCESS,
+   answerErrorMessage,
+@@ -40,9 +41,13 @@ export default function RequestsScreen() {
+ 
+   // Accepts or declines a request and tells the provider how it went. A request that already changed
+   // (409) or is gone (404) is shown again as the server has it.
+-  const answerRequest = async (booking: ProviderBooking, choice: RequestAnswer) => {
++  const answerRequest = async (
++    booking: ProviderBooking,
++    choice: RequestAnswer,
++    estimate?: EstimateInput,
++  ) => {
+     try {
+-      await bookings.answer(booking.id, choice);
++      await bookings.answer(booking.id, choice, estimate);
+       toast.show(choice === 'ACCEPTED' ? ACCEPT_SUCCESS : DECLINE_SUCCESS, 'success');
+     } catch (error) {
+       const code = error instanceof ApiError ? error.code : 'UNKNOWN';
+@@ -53,9 +58,13 @@ export default function RequestsScreen() {
+ 
+   // Starts or completes a job and tells the provider how it went. A job that already changed (409) or
+   // is gone (404) is shown again as the server has it.
+-  const advanceJob = async (booking: ProviderBooking, action: JobAction) => {
++  const advanceJob = async (
++    booking: ProviderBooking,
++    action: JobAction,
++    final?: { millimes: number; reason?: string },
++  ) => {
+     try {
+-      await bookings.advance(booking.id, action);
++      await bookings.advance(booking.id, action, final);
+       toast.show(JOB_SUCCESS[action], 'success');
+     } catch (error) {
+       const code = error instanceof ApiError ? error.code : 'UNKNOWN';
+diff --git a/mobile/src/components/bookings/BookingActions.tsx b/mobile/src/components/bookings/BookingActions.tsx
+index 326bf08..96b260d 100644
+--- a/mobile/src/components/bookings/BookingActions.tsx
++++ b/mobile/src/components/bookings/BookingActions.tsx
+@@ -1,7 +1,12 @@
+ import { useState } from 'react';
++import { useTranslation } from 'react-i18next';
+ import { Alert, Text, View } from 'react-native';
+ 
++import { FinalPriceSheet } from '@/components/earnings/FinalPriceSheet';
++import { EstimateSheet } from '@/components/estimate/EstimateSheet';
+ import { Button } from '@/components/ui';
++import { estimateAllowsStart, type EstimateInput } from '@/lib/estimate';
++import { quoteFieldText } from '@/lib/final-price';
+ import {
+   ACCEPT_LABEL,
+   acceptAccessibilityLabel,
+@@ -25,7 +30,9 @@ import {
+ import { useTheme } from '@/lib/theme';
+ 
+ // The buttons that move a booking on, for a provider: Accepter and Refuser on a new request, Démarrer or
+-// Terminer on a job. A decline, a start and a complete ask for a confirmation first. The same buttons
++// Terminer on a job. Accepter asks for an estimated price (EstimateSheet, M35) and Terminer for the final
++// price (FinalPriceSheet, M22); a decline and a start ask for a confirmation first. A job whose estimate the
++// client has not confirmed can not start. The same buttons
+ // are on the card of the list and on the detail screen.
+ export function BookingActions({
+   booking,
+@@ -33,19 +40,33 @@ export function BookingActions({
+   onAdvance,
+ }: Readonly<{
+   booking: ProviderBooking;
+-  onAnswer: (booking: ProviderBooking, answer: RequestAnswer) => Promise<void>;
+-  onAdvance: (booking: ProviderBooking, action: JobAction) => Promise<void>;
++  onAnswer: (
++    booking: ProviderBooking,
++    answer: RequestAnswer,
++    estimate?: EstimateInput,
++  ) => Promise<void>;
++  onAdvance: (
++    booking: ProviderBooking,
++    action: JobAction,
++    final?: { millimes: number; reason?: string },
++  ) => Promise<void>;
+ }>) {
++  const { t } = useTranslation();
+   const { colors, typography, spacing } = useTheme();
++  // Each sheet is rebuilt every time it opens (the key changes).
++  const [estimateOpen, setEstimateOpen] = useState<number | null>(null);
++  const [finalOpen, setFinalOpen] = useState<number | null>(null);
+   // The answer that is being sent: both buttons wait until the server has answered.
+   const [sending, setSending] = useState<RequestAnswer | null>(null);
+   const [advancing, setAdvancing] = useState(false);
+   const action = nextAction(booking.status);
+   const tooEarly = action === 'IN_PROGRESS' && !canStartJob(booking);
++  // The client has not confirmed the estimated price yet.
++  const waitsForClient = action === 'IN_PROGRESS' && !estimateAllowsStart(booking.estimate);
+ 
+-  const answer = (choice: RequestAnswer) => {
++  const answer = (choice: RequestAnswer, estimate?: EstimateInput) => {
+     setSending(choice);
+-    void onAnswer(booking, choice).finally(() => setSending(null));
++    void onAnswer(booking, choice, estimate).finally(() => setSending(null));
+   };
+ 
+   const confirmDecline = () => {
+@@ -89,9 +110,18 @@ export function BookingActions({
+             accessibilityLabel={acceptAccessibilityLabel(booking)}
+             loading={sending === 'ACCEPTED'}
+             disabled={sending !== null}
+-            onPress={() => answer('ACCEPTED')}
++            onPress={() => setEstimateOpen((previous) => (previous ?? 0) + 1)}
+           />
+         </View>
++        <EstimateSheet
++          visible={estimateOpen !== null}
++          openId={estimateOpen ?? 0}
++          onClose={() => setEstimateOpen(null)}
++          onConfirm={async (estimate) => {
++            setEstimateOpen(null);
++            answer('ACCEPTED', estimate);
++          }}
++        />
+       </View>
+     );
+   }
+@@ -104,14 +134,36 @@ export function BookingActions({
+           variant="primary"
+           accessibilityLabel={jobAccessibilityLabel(booking, action)}
+           loading={advancing}
+-          disabled={advancing || tooEarly}
+-          onPress={() => confirmAdvance(action)}
++          disabled={advancing || tooEarly || waitsForClient}
++          onPress={() =>
++            action === 'COMPLETED'
++              ? setFinalOpen((previous) => (previous ?? 0) + 1)
++              : confirmAdvance(action)
++          }
+         />
+-        {tooEarly ? (
++        {waitsForClient ? (
++          <Text style={[typography.small, { color: colors.textMuted }]}>
++            {t('estimate.card.startWaits')}
++          </Text>
++        ) : tooEarly ? (
+           <Text style={[typography.small, { color: colors.textMuted }]}>
+             {START_TOO_EARLY_HINT}
+           </Text>
+         ) : null}
++        <FinalPriceSheet
++          visible={finalOpen !== null}
++          openId={finalOpen ?? 0}
++          quoteText={quoteFieldText(booking.service)}
++          estimate={booking.estimate}
++          onClose={() => setFinalOpen(null)}
++          onConfirm={async (millimes, reason) => {
++            setFinalOpen(null);
++            setAdvancing(true);
++            await onAdvance(booking, 'COMPLETED', { millimes, reason }).finally(() =>
++              setAdvancing(false),
++            );
++          }}
++        />
+       </View>
+     );
+   }
+diff --git a/mobile/src/components/bookings/RequestCard.tsx b/mobile/src/components/bookings/RequestCard.tsx
+index ec0d69a..8414cd9 100644
+--- a/mobile/src/components/bookings/RequestCard.tsx
++++ b/mobile/src/components/bookings/RequestCard.tsx
+@@ -14,6 +14,7 @@ import {
+ } from '@/lib/bookings';
+ import { bookingDetailHref, detailAccessibilityLabel } from '@/lib/booking-detail';
+ import { canOpenChat } from '@/lib/chat';
++import type { EstimateInput } from '@/lib/estimate';
+ import {
+   clientShortName,
+   FIELD_PRICE,
+@@ -39,8 +40,16 @@ export function RequestCard({
+   reported = false,
+ }: Readonly<{
+   booking: ProviderBooking;
+-  onAnswer: (booking: ProviderBooking, answer: RequestAnswer) => Promise<void>;
+-  onAdvance: (booking: ProviderBooking, action: JobAction) => Promise<void>;
++  onAnswer: (
++    booking: ProviderBooking,
++    answer: RequestAnswer,
++    estimate?: EstimateInput,
++  ) => Promise<void>;
++  onAdvance: (
++    booking: ProviderBooking,
++    action: JobAction,
++    final?: { millimes: number; reason?: string },
++  ) => Promise<void>;
+   reported?: boolean;
+ }>) {
+   const { colors, typography, spacing } = useTheme();
+diff --git a/mobile/src/components/bookings/useBookingDetail.ts b/mobile/src/components/bookings/useBookingDetail.ts
+index 428c9bd..468f602 100644
+--- a/mobile/src/components/bookings/useBookingDetail.ts
++++ b/mobile/src/components/bookings/useBookingDetail.ts
+@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
+ 
+ import { api, ApiError } from '@/lib/api';
+ import type { BookingStatus } from '@/lib/bookings';
++import type { EstimateInput } from '@/lib/estimate';
+ import {
+   bookingDetailPath,
+   type BookingDetail,
+@@ -65,7 +66,7 @@ export function useBookingDetail(id: string) {
+   // Accepts or declines. The status changes at once and goes back to `from` if the server refuses (the
+   // ApiError is thrown, for the screen to show).
+   const answer = useCallback(
+-    async (choice: RequestAnswer, from: BookingStatus) => {
++    async (choice: RequestAnswer, from: BookingStatus, estimate?: EstimateInput) => {
+       const setStatus = (status: BookingStatus) =>
+         setState((previous) =>
+           previous.status === 'ready'
+@@ -74,7 +75,7 @@ export function useBookingDetail(id: string) {
+         );
+       setStatus(choice);
+       try {
+-        await api.patch(answerPath(id), answerBody(choice));
++        await api.patch(answerPath(id), answerBody(choice, estimate));
+         setVersion((value) => value + 1);
+       } catch (error) {
+         setStatus(from);
+@@ -86,8 +87,8 @@ export function useBookingDetail(id: string) {
+ 
+   // Starts or completes: the status is the one the server answers.
+   const advance = useCallback(
+-    async (action: JobAction) => {
+-      await api.patch(answerPath(id), jobBody(action));
++    async (action: JobAction, final?: { millimes: number; reason?: string }) => {
++      await api.patch(answerPath(id), jobBody(action, final));
+       setVersion((value) => value + 1);
+     },
+     [id],
+diff --git a/mobile/src/components/bookings/useProviderBookings.ts b/mobile/src/components/bookings/useProviderBookings.ts
+index 64e3e93..f121180 100644
+--- a/mobile/src/components/bookings/useProviderBookings.ts
++++ b/mobile/src/components/bookings/useProviderBookings.ts
+@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
+ 
+ import { api, ApiError } from '@/lib/api';
+ import { appendBookings, bookingsPath, hasMoreBookings } from '@/lib/bookings';
++import type { Estimate, EstimateInput } from '@/lib/estimate';
+ import {
+   answerBody,
+   answerPath,
+@@ -124,43 +125,55 @@ export function useProviderBookings() {
+ 
+   // Accepts or declines a request (PATCH). The screen changes at once; if the server refuses, the
+   // request comes back as it was and the ApiError is thrown, for the screen to show.
+-  const answer = useCallback(async (id: string, choice: RequestAnswer) => {
+-    setState((previous) => ({ ...previous, items: applyStatus(previous.items, id, choice) }));
+-    try {
+-      const body = await api.patch<{ booking: { id: string; status: ProviderBooking['status'] } }>(
+-        answerPath(id),
+-        answerBody(choice),
+-      );
+-      setState((previous) => ({
+-        ...previous,
+-        items: applyStatus(previous.items, id, body.booking.status),
+-      }));
+-    } catch (error) {
+-      setState((previous) => ({ ...previous, items: applyStatus(previous.items, id, 'PENDING') }));
+-      throw error;
+-    }
+-  }, []);
++  const answer = useCallback(
++    async (id: string, choice: RequestAnswer, estimate?: EstimateInput) => {
++      setState((previous) => ({ ...previous, items: applyStatus(previous.items, id, choice) }));
++      try {
++        const body = await api.patch<{
++          booking: { id: string; status: ProviderBooking['status']; estimate?: Estimate | null };
++        }>(answerPath(id), answerBody(choice, estimate));
++        setState((previous) => ({
++          ...previous,
++          items: applyStatus(previous.items, id, body.booking.status).map((item) =>
++            item.id === id && body.booking.estimate !== undefined
++              ? { ...item, estimate: body.booking.estimate }
++              : item,
++          ),
++        }));
++      } catch (error) {
++        setState((previous) => ({
++          ...previous,
++          items: applyStatus(previous.items, id, 'PENDING'),
++        }));
++        throw error;
++      }
++    },
++    [],
++  );
+ 
+   // Starts or completes a job (PATCH). No guess here: the row takes the status the server answers. A
+   // failure is thrown as the ApiError, for the screen to show.
+-  const advance = useCallback(async (id: string, action: JobAction) => {
+-    const body = await api.patch<{
+-      booking: { id: string; status: ProviderBooking['status']; completedAt?: string | null };
+-    }>(answerPath(id), jobBody(action));
+-    // The status and the end date the server answers: the counters read them.
+-    setState((previous) => ({
+-      ...previous,
+-      items: previous.items.map((item) =>
+-        item.id === id
+-          ? {
+-              ...item,
+-              status: body.booking.status,
+-              completedAt: body.booking.completedAt ?? item.completedAt,
+-            }
+-          : item,
+-      ),
+-    }));
+-  }, []);
++  const advance = useCallback(
++    async (id: string, action: JobAction, final?: { millimes: number; reason?: string }) => {
++      const body = await api.patch<{
++        booking: { id: string; status: ProviderBooking['status']; completedAt?: string | null };
++      }>(answerPath(id), jobBody(action, final));
++      // The status and the end date the server answers: the counters read them.
++      setState((previous) => ({
++        ...previous,
++        items: previous.items.map((item) =>
++          item.id === id
++            ? {
++                ...item,
++                status: body.booking.status,
++                completedAt: body.booking.completedAt ?? item.completedAt,
++              }
++            : item,
++        ),
++      }));
++    },
++    [],
++  );
+ 
+   // The list again from the first page, without the skeleton and without the pull spinner: after a
+   // booking turned out to be different from what the screen showed.
+diff --git a/mobile/src/lib/provider-bookings.ts b/mobile/src/lib/provider-bookings.ts
+index 1850ec6..46fe884 100644
+--- a/mobile/src/lib/provider-bookings.ts
++++ b/mobile/src/lib/provider-bookings.ts
+@@ -12,6 +12,7 @@ import {
+   type ClientBooking,
+ } from '@/lib/bookings';
+ import { errorMessage } from '@/lib/error-messages';
++import { acceptBody, completeBody, type Estimate, type EstimateInput } from '@/lib/estimate';
+ 
+ export type ProviderBooking = {
+   id: string;
+@@ -22,6 +23,11 @@ export type ProviderBooking = {
+   description: string;
+   // ISO date of the end of the job, null until the booking is COMPLETED.
+   completedAt: string | null;
++  // The estimated price (M35), null for a booking accepted before it existed.
++  estimate?: Estimate | null;
++  // Set when the job is completed (M22), with the reason when it is far above the estimate (M35).
++  finalPriceMillimes?: number | null;
++  finalPriceReason?: string | null;
+   // The phone is null when the client deleted their account.
+   client: { id: string; name: string; phone: string | null };
+   // null when the booking was made without a chosen service.
+@@ -101,8 +107,12 @@ export type RequestAnswer = 'ACCEPTED' | 'DECLINED';
+ // PATCH /api/bookings/{id}/status: the same route as the cancel of the client.
+ export const answerPath = cancelPath;
+ 
+-export function answerBody(answer: RequestAnswer): { status: RequestAnswer } {
+-  return { status: answer };
++// Accepting needs the estimated price (M35): the server refuses ACCEPTED without it.
++export function answerBody(
++  answer: RequestAnswer,
++  estimate?: EstimateInput,
++): { status: RequestAnswer; estimate?: EstimateInput } {
++  return answer === 'ACCEPTED' && estimate ? acceptBody(estimate) : { status: answer };
+ }
+ 
+ // The list with one booking in another status. The list it is given is not changed.
+@@ -169,8 +179,14 @@ export function canStartJob(booking: { scheduledAt: string }, now: Date = new Da
+ 
+ export const START_TOO_EARLY_HINT = 'Vous pourrez démarrer le jour du rendez-vous.';
+ 
+-export function jobBody(action: JobAction): { status: JobAction } {
+-  return { status: action };
++// Completing needs the final price, and a reason when it is far above the estimate (M22, M35).
++export function jobBody(
++  action: JobAction,
++  final?: { millimes: number; reason?: string },
++): { status: JobAction; finalPriceMillimes?: number; finalPriceReason?: string } {
++  return action === 'COMPLETED' && final
++    ? completeBody(final.millimes, final.reason)
++    : { status: action };
+ }
+ 
+ export const START_LABEL = 'Démarrer';

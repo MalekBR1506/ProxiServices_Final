@@ -1,0 +1,174 @@
+diff --git a/mobile/src/__tests__/auth-requests.test.ts b/mobile/src/__tests__/auth-requests.test.ts
+index 838ccfc..784943f 100644
+--- a/mobile/src/__tests__/auth-requests.test.ts
++++ b/mobile/src/__tests__/auth-requests.test.ts
+@@ -113,6 +113,7 @@ describe('loginRequest and registerRequest', () => {
+       phone: '22 123 456',
+       password: 'Demo1234',
+       role: 'PROVIDER',
++      acceptTerms: true,
+     });
+   });
+ 
+diff --git a/mobile/src/app/(auth)/register.tsx b/mobile/src/app/(auth)/register.tsx
+index 0b6b8b7..f766af7 100644
+--- a/mobile/src/app/(auth)/register.tsx
++++ b/mobile/src/app/(auth)/register.tsx
+@@ -8,7 +8,7 @@ import { RoleCard } from '@/components/auth/RoleCard';
+ import { authStrings } from '@/components/auth/strings';
+ import { useRegisterForm } from '@/components/auth/useRegisterForm';
+ import { Button, Screen, TextField } from '@/components/ui';
+-import { useTheme } from '@/lib/theme';
++import { minTouchTarget, useTheme } from '@/lib/theme';
+ 
+ const clientPhoto = require('../../../assets/images/role-client.jpg');
+ const providerPhoto = require('../../../assets/images/role-provider.jpg');
+@@ -118,6 +118,37 @@ export default function RegisterScreen() {
+           strengthLabel={form.strengthLabel}
+           {...form.fieldProps('password')}
+         />
++        <Pressable
++          accessibilityRole="checkbox"
++          accessibilityState={{ checked: form.accepted }}
++          accessibilityLabel={authStrings.acceptTerms}
++          onPress={form.toggleAccepted}
++          style={{
++            minHeight: minTouchTarget,
++            flexDirection: 'row',
++            alignItems: 'center',
++            gap: spacing.sm,
++          }}
++        >
++          <Feather
++            name={form.accepted ? 'check-square' : 'square'}
++            size={24}
++            color={form.termsError ? colors.error : colors.text}
++          />
++          <Text style={[typography.body, { color: colors.text, flex: 1 }]}>
++            {authStrings.acceptTerms}
++          </Text>
++        </Pressable>
++        <Pressable
++          accessibilityRole="link"
++          onPress={() => router.push('/legal-public?tab=terms')}
++          style={{ minHeight: minTouchTarget, justifyContent: 'center' }}
++        >
++          <Text style={[typography.bodyStrong, { color: colors.accentText }]}>
++            {authStrings.termsLink}
++          </Text>
++        </Pressable>
++        <FormError message={form.termsError} />
+         <FormError message={form.formError} />
+         <Button
+           label={authStrings.registerSubmit}
+diff --git a/mobile/src/components/auth/requests.ts b/mobile/src/components/auth/requests.ts
+index 4d48576..30137ff 100644
+--- a/mobile/src/components/auth/requests.ts
++++ b/mobile/src/components/auth/requests.ts
+@@ -49,6 +49,8 @@ export function registerRequest(values: RegisterValues, role: Role): Promise<Aut
+     phone: values.phone.trim(),
+     password: values.password,
+     role,
++    // The sign-up screen only sends when the box "J'accepte les conditions..." is ticked (docs/legal).
++    acceptTerms: true,
+   });
+ }
+ 
+diff --git a/mobile/src/components/auth/strings.ts b/mobile/src/components/auth/strings.ts
+index 15ce8a5..309dfbd 100644
+--- a/mobile/src/components/auth/strings.ts
++++ b/mobile/src/components/auth/strings.ts
+@@ -35,6 +35,9 @@ const texts = liveTexts({
+   showPassword: 'auth.showPassword',
+   hidePassword: 'auth.hidePassword',
+   registerSubmit: 'auth.registerSubmit',
++  acceptTerms: 'auth.acceptTerms',
++  termsLink: 'auth.termsLink',
++  termsRequired: 'auth.termsRequired',
+   loginTitle: 'auth.loginTitle',
+   loginLead: 'auth.loginLead',
+   loginPasswordPlaceholder: 'auth.loginPasswordPlaceholder',
+diff --git a/mobile/src/components/auth/useRegisterForm.ts b/mobile/src/components/auth/useRegisterForm.ts
+index 867c564..022729d 100644
+--- a/mobile/src/components/auth/useRegisterForm.ts
++++ b/mobile/src/components/auth/useRegisterForm.ts
+@@ -47,6 +47,8 @@ export function useRegisterForm() {
+   const [role, setRole] = useState<Role>('CLIENT');
+   const [touched, setTouched] = useState(NO_TOUCH);
+   const [submitted, setSubmitted] = useState(false);
++  // The box "J'accepte les conditions et la politique de confidentialité" (docs/legal).
++  const [accepted, setAccepted] = useState(false);
+ 
+   // One useRef per line, at the top level of the hook: the React Compiler caches an object and the
+   // hooks inside it would be skipped on the next render ("Rendered fewer hooks than expected").
+@@ -88,6 +90,7 @@ export function useRegisterForm() {
+       refs[firstInvalid].current?.focus();
+       return;
+     }
++    if (!accepted) return;
+ 
+     setBusy(true);
+     try {
+@@ -124,5 +127,19 @@ export function useRegisterForm() {
+   const strength = password.length > 0 ? passwordStrength(password) : undefined;
+   const strengthLabel = strength ? authStrings.strength[strength as 1 | 2 | 3 | 4] : undefined;
+ 
+-  return { role, setRole, fieldProps, submit, busy, formError, strength, strengthLabel };
++  const termsError = submitted && !accepted ? authStrings.termsRequired : undefined;
++
++  return {
++    role,
++    setRole,
++    fieldProps,
++    submit,
++    busy,
++    formError,
++    strength,
++    strengthLabel,
++    accepted,
++    toggleAccepted: () => setAccepted((current) => !current),
++    termsError,
++  };
+ }
+diff --git a/mobile/src/i18n/ar.json b/mobile/src/i18n/ar.json
+index d147205..75d00f9 100644
+--- a/mobile/src/i18n/ar.json
++++ b/mobile/src/i18n/ar.json
+@@ -76,6 +76,9 @@
+       "4": "كلمة مرور ممتازة"
+     },
+     "registerSubmit": "إنشاء حسابي",
++    "acceptTerms": "أقبل شروط الاستعمال وسياسة الخصوصية",
++    "termsLink": "قراءة الشروط وسياسة الخصوصية",
++    "termsRequired": "يجب قبول الشروط لإنشاء حساب.",
+     "loginTitle": "مرحبًا بعودتك.",
+     "loginLead": "سجّل الدخول لمتابعة حجوزاتك.",
+     "loginPasswordPlaceholder": "كلمة المرور الخاصة بك",
+diff --git a/mobile/src/i18n/en.json b/mobile/src/i18n/en.json
+index 0ff66ce..c800bb6 100644
+--- a/mobile/src/i18n/en.json
++++ b/mobile/src/i18n/en.json
+@@ -76,6 +76,9 @@
+       "4": "Excellent password"
+     },
+     "registerSubmit": "Create my account",
++    "acceptTerms": "I accept the terms of use and the privacy policy",
++    "termsLink": "Read the terms and the privacy policy",
++    "termsRequired": "You must accept the terms to create an account.",
+     "loginTitle": "Welcome back.",
+     "loginLead": "Log in to follow your bookings.",
+     "loginPasswordPlaceholder": "Your password",
+diff --git a/mobile/src/i18n/fr.json b/mobile/src/i18n/fr.json
+index 132bf65..b8fc8a2 100644
+--- a/mobile/src/i18n/fr.json
++++ b/mobile/src/i18n/fr.json
+@@ -76,6 +76,9 @@
+       "4": "Excellent mot de passe"
+     },
+     "registerSubmit": "Créer mon compte",
++    "acceptTerms": "J'accepte les conditions d'utilisation et la politique de confidentialité",
++    "termsLink": "Lire les conditions et la politique de confidentialité",
++    "termsRequired": "Vous devez accepter les conditions pour créer un compte.",
+     "loginTitle": "Bon retour.",
+     "loginLead": "Connectez-vous pour suivre vos réservations.",
+     "loginPasswordPlaceholder": "Votre mot de passe",

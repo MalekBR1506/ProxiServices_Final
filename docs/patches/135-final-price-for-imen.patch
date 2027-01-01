@@ -1,0 +1,230 @@
+diff --git a/mobile/src/app/(app)/booking/[id].tsx b/mobile/src/app/(app)/booking/[id].tsx
+index 2f350ee..7de16f2 100644
+--- a/mobile/src/app/(app)/booking/[id].tsx
++++ b/mobile/src/app/(app)/booking/[id].tsx
+@@ -102,9 +102,13 @@ export default function BookingDetailScreen() {
+       if (code(error) === 'INVALID_TRANSITION' || code(error) === 'NOT_FOUND') detail.reload();
+     }
+   };
+-  const advanceBooking = async (_booking: ProviderBooking, action: JobAction) => {
++  const advanceBooking = async (
++    _booking: ProviderBooking,
++    action: JobAction,
++    finalPriceMillimes?: number,
++  ) => {
+     try {
+-      await detail.advance(action);
++      await detail.advance(action, finalPriceMillimes);
+       toast.show(JOB_SUCCESS[action], 'success');
+     } catch (error) {
+       toast.show(jobErrorMessage(code(error)), 'error');
+diff --git a/mobile/src/app/(provider)/requests.tsx b/mobile/src/app/(provider)/requests.tsx
+index 7e1c34b..883a4d1 100644
+--- a/mobile/src/app/(provider)/requests.tsx
++++ b/mobile/src/app/(provider)/requests.tsx
+@@ -53,9 +53,13 @@ export default function RequestsScreen() {
+ 
+   // Starts or completes a job and tells the provider how it went. A job that already changed (409) or
+   // is gone (404) is shown again as the server has it.
+-  const advanceJob = async (booking: ProviderBooking, action: JobAction) => {
++  const advanceJob = async (
++    booking: ProviderBooking,
++    action: JobAction,
++    finalPriceMillimes?: number,
++  ) => {
+     try {
+-      await bookings.advance(booking.id, action);
++      await bookings.advance(booking.id, action, finalPriceMillimes);
+       toast.show(JOB_SUCCESS[action], 'success');
+     } catch (error) {
+       const code = error instanceof ApiError ? error.code : 'UNKNOWN';
+diff --git a/mobile/src/components/bookings/BookingActions.tsx b/mobile/src/components/bookings/BookingActions.tsx
+index 326bf08..f80a8f5 100644
+--- a/mobile/src/components/bookings/BookingActions.tsx
++++ b/mobile/src/components/bookings/BookingActions.tsx
+@@ -1,7 +1,9 @@
+ import { useState } from 'react';
+ import { Alert, Text, View } from 'react-native';
+ 
++import { FinalPriceSheet } from '@/components/earnings/FinalPriceSheet';
+ import { Button } from '@/components/ui';
++import { quoteFieldText } from '@/lib/final-price';
+ import {
+   ACCEPT_LABEL,
+   acceptAccessibilityLabel,
+@@ -34,12 +36,19 @@ export function BookingActions({
+ }: Readonly<{
+   booking: ProviderBooking;
+   onAnswer: (booking: ProviderBooking, answer: RequestAnswer) => Promise<void>;
+-  onAdvance: (booking: ProviderBooking, action: JobAction) => Promise<void>;
++  onAdvance: (
++    booking: ProviderBooking,
++    action: JobAction,
++    finalPriceMillimes?: number,
++  ) => Promise<void>;
+ }>) {
+   const { colors, typography, spacing } = useTheme();
+   // The answer that is being sent: both buttons wait until the server has answered.
+   const [sending, setSending] = useState<RequestAnswer | null>(null);
+   const [advancing, setAdvancing] = useState(false);
++  // "Terminer" asks for the final price in a sheet; openId rebuilds its form each time it opens.
++  const [priceOpen, setPriceOpen] = useState(false);
++  const [priceOpenId, setPriceOpenId] = useState(0);
+   const action = nextAction(booking.status);
+   const tooEarly = action === 'IN_PROGRESS' && !canStartJob(booking);
+ 
+@@ -56,6 +65,11 @@ export function BookingActions({
+   };
+ 
+   const confirmAdvance = (move: JobAction) => {
++    if (move === 'COMPLETED') {
++      setPriceOpenId((id) => id + 1);
++      setPriceOpen(true);
++      return;
++    }
+     Alert.alert(JOB_ALERT_TITLES[move], jobAlertMessage(booking), [
+       { text: JOB_KEEP_LABEL, style: 'cancel' },
+       {
+@@ -96,6 +110,16 @@ export function BookingActions({
+     );
+   }
+ 
++  const completeWithPrice = async (finalPriceMillimes: number) => {
++    setAdvancing(true);
++    try {
++      await onAdvance(booking, 'COMPLETED', finalPriceMillimes);
++    } finally {
++      setAdvancing(false);
++      setPriceOpen(false);
++    }
++  };
++
+   if (action) {
+     return (
+       <View style={{ marginTop: spacing.md, gap: spacing.sm }}>
+@@ -112,6 +136,13 @@ export function BookingActions({
+             {START_TOO_EARLY_HINT}
+           </Text>
+         ) : null}
++        <FinalPriceSheet
++          visible={priceOpen}
++          openId={priceOpenId}
++          quoteText={quoteFieldText(booking.service)}
++          onClose={() => setPriceOpen(false)}
++          onConfirm={completeWithPrice}
++        />
+       </View>
+     );
+   }
+diff --git a/mobile/src/components/bookings/RequestCard.tsx b/mobile/src/components/bookings/RequestCard.tsx
+index ec0d69a..16e7daf 100644
+--- a/mobile/src/components/bookings/RequestCard.tsx
++++ b/mobile/src/components/bookings/RequestCard.tsx
+@@ -40,7 +40,11 @@ export function RequestCard({
+ }: Readonly<{
+   booking: ProviderBooking;
+   onAnswer: (booking: ProviderBooking, answer: RequestAnswer) => Promise<void>;
+-  onAdvance: (booking: ProviderBooking, action: JobAction) => Promise<void>;
++  onAdvance: (
++    booking: ProviderBooking,
++    action: JobAction,
++    finalPriceMillimes?: number,
++  ) => Promise<void>;
+   reported?: boolean;
+ }>) {
+   const { colors, typography, spacing } = useTheme();
+diff --git a/mobile/src/components/bookings/useBookingDetail.ts b/mobile/src/components/bookings/useBookingDetail.ts
+index 428c9bd..2ff155b 100644
+--- a/mobile/src/components/bookings/useBookingDetail.ts
++++ b/mobile/src/components/bookings/useBookingDetail.ts
+@@ -1,6 +1,7 @@
+ import { useCallback, useEffect, useState } from 'react';
+ 
+ import { api, ApiError } from '@/lib/api';
++import { jobStatusBody } from '@/lib/final-price';
+ import type { BookingStatus } from '@/lib/bookings';
+ import {
+   bookingDetailPath,
+@@ -10,7 +11,6 @@ import {
+ import {
+   answerBody,
+   answerPath,
+-  jobBody,
+   type JobAction,
+   type RequestAnswer,
+ } from '@/lib/provider-bookings';
+@@ -86,8 +86,8 @@ export function useBookingDetail(id: string) {
+ 
+   // Starts or completes: the status is the one the server answers.
+   const advance = useCallback(
+-    async (action: JobAction) => {
+-      await api.patch(answerPath(id), jobBody(action));
++    async (action: JobAction, finalPriceMillimes?: number) => {
++      await api.patch(answerPath(id), jobStatusBody(action, finalPriceMillimes));
+       setVersion((value) => value + 1);
+     },
+     [id],
+diff --git a/mobile/src/components/bookings/useProviderBookings.ts b/mobile/src/components/bookings/useProviderBookings.ts
+index 64e3e93..a9d1e4a 100644
+--- a/mobile/src/components/bookings/useProviderBookings.ts
++++ b/mobile/src/components/bookings/useProviderBookings.ts
+@@ -1,12 +1,12 @@
+ import { useCallback, useEffect, useRef, useState } from 'react';
+ 
+ import { api, ApiError } from '@/lib/api';
++import { jobStatusBody } from '@/lib/final-price';
+ import { appendBookings, bookingsPath, hasMoreBookings } from '@/lib/bookings';
+ import {
+   answerBody,
+   answerPath,
+   applyStatus,
+-  jobBody,
+   type ProviderBooking,
+   type JobAction,
+   type ProviderBookingsPage,
+@@ -143,24 +143,27 @@ export function useProviderBookings() {
+ 
+   // Starts or completes a job (PATCH). No guess here: the row takes the status the server answers. A
+   // failure is thrown as the ApiError, for the screen to show.
+-  const advance = useCallback(async (id: string, action: JobAction) => {
+-    const body = await api.patch<{
+-      booking: { id: string; status: ProviderBooking['status']; completedAt?: string | null };
+-    }>(answerPath(id), jobBody(action));
+-    // The status and the end date the server answers: the counters read them.
+-    setState((previous) => ({
+-      ...previous,
+-      items: previous.items.map((item) =>
+-        item.id === id
+-          ? {
+-              ...item,
+-              status: body.booking.status,
+-              completedAt: body.booking.completedAt ?? item.completedAt,
+-            }
+-          : item,
+-      ),
+-    }));
+-  }, []);
++  const advance = useCallback(
++    async (id: string, action: JobAction, finalPriceMillimes?: number) => {
++      const body = await api.patch<{
++        booking: { id: string; status: ProviderBooking['status']; completedAt?: string | null };
++      }>(answerPath(id), jobStatusBody(action, finalPriceMillimes));
++      // The status and the end date the server answers: the counters read them.
++      setState((previous) => ({
++        ...previous,
++        items: previous.items.map((item) =>
++          item.id === id
++            ? {
++                ...item,
++                status: body.booking.status,
++                completedAt: body.booking.completedAt ?? item.completedAt,
++              }
++            : item,
++        ),
++      }));
++    },
++    [],
++  );
+ 
+   // The list again from the first page, without the skeleton and without the pull spinner: after a
+   // booking turned out to be different from what the screen showed.

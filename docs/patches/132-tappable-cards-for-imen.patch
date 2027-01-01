@@ -1,0 +1,183 @@
+diff --git a/mobile/src/components/bookings/BookingRow.tsx b/mobile/src/components/bookings/BookingRow.tsx
+index 952a0e2..8dea81f 100644
+--- a/mobile/src/components/bookings/BookingRow.tsx
++++ b/mobile/src/components/bookings/BookingRow.tsx
+@@ -1,10 +1,10 @@
+ import { useRouter } from 'expo-router';
+ import { useState } from 'react';
+-import { Alert, Pressable, Text, View } from 'react-native';
++import { Alert, Text, View } from 'react-native';
+ 
+ import { MessageButton } from '@/components/chat/MessageButton';
+ import { ReportButton } from '@/components/reports/ReportButton';
+-import { Badge, Button, Card } from '@/components/ui';
++import { Badge, Button, Card, DetailFooter } from '@/components/ui';
+ import {
+   bookingSpoken,
+   bookingWhen,
+@@ -60,15 +60,9 @@ export function BookingRow({ booking, onCancel, reported = false }: BookingRowPr
+ 
+   return (
+     <Card size="sm" style={{ marginBottom: spacing.md }} testID={`booking-${booking.id}`}>
+-      {/* One reading for the booking itself, and one tap to open its detail; the button below is a
+-          separate stop. */}
+-      <Pressable
+-        accessibilityRole="button"
+-        accessibilityLabel={`${bookingSpoken(booking)}. Voir le détail`}
+-        onPress={() => router.push(bookingDetailHref(booking.id))}
+-        style={{ gap: spacing.xs }}
+-        testID={`open-${booking.id}`}
+-      >
++      {/* One reading for the booking itself. It is not tappable: the card has buttons of its own, so
++          the only way to open the detail is the footer line (no button inside a button). */}
++      <View accessible accessibilityLabel={bookingSpoken(booking)} style={{ gap: spacing.xs }}>
+         <Text style={[typography.bodyStrong, { color: colors.text }]} numberOfLines={2}>
+           {booking.provider.name}
+         </Text>
+@@ -95,7 +89,7 @@ export function BookingRow({ booking, onCancel, reported = false }: BookingRowPr
+             <Text style={[typography.bodyStrong, { color: colors.accentText }]}>{price}</Text>
+           ) : null}
+         </View>
+-      </Pressable>
++      </View>
+       {canOpenChat(booking) ? (
+         <MessageButton
+           bookingId={booking.id}
+@@ -135,6 +129,11 @@ export function BookingRow({ booking, onCancel, reported = false }: BookingRowPr
+           style={{ marginTop: spacing.md }}
+         />
+       ) : null}
++      <DetailFooter
++        accessibilityLabel={`Voir le détail de la réservation avec ${booking.provider.name}`}
++        onPress={() => router.push(bookingDetailHref(booking.id))}
++        testID={`open-${booking.id}`}
++      />
+     </Card>
+   );
+ }
+diff --git a/mobile/src/components/bookings/RequestCard.tsx b/mobile/src/components/bookings/RequestCard.tsx
+index ec0d69a..e7d9683 100644
+--- a/mobile/src/components/bookings/RequestCard.tsx
++++ b/mobile/src/components/bookings/RequestCard.tsx
+@@ -1,10 +1,10 @@
+ import { useRouter } from 'expo-router';
+-import { Pressable, StyleSheet, Text, View } from 'react-native';
++import { StyleSheet, Text, View } from 'react-native';
+ 
+ import { BookingActions } from '@/components/bookings/BookingActions';
+ import { MessageButton } from '@/components/chat/MessageButton';
+ import { ReportButton } from '@/components/reports/ReportButton';
+-import { Avatar, Badge, Card } from '@/components/ui';
++import { Avatar, Badge, Card, DetailFooter } from '@/components/ui';
+ import {
+   bookingWhen,
+   priceRange,
+@@ -30,8 +30,9 @@ import { useTheme } from '@/lib/theme';
+ 
+ // One request or job of the provider (docs/design/screens/15-provider-requests.png): the client, the
+ // service, a badge ("Nouveau" for a request, the status for a job), and when, the price and where.
+-// Tapping the top of the card opens the detail of the booking; the buttons under it (BookingActions)
+-// answer a request or move a job on.
++// The footer line "Voir le détail" opens the detail of the booking (the top of the card is not
++// tappable, so there is no button inside a button); the buttons (BookingActions) answer a request or
++// move a job on.
+ export function RequestCard({
+   booking,
+   onAnswer,
+@@ -58,14 +59,9 @@ export function RequestCard({
+ 
+   return (
+     <Card size="sm" style={{ marginBottom: spacing.md }} testID={`request-${booking.id}`}>
+-      {/* One reading for the whole top of the card, and one tap to open the detail; the buttons below
+-          are separate stops. */}
+-      <Pressable
+-        accessibilityRole="button"
+-        accessibilityLabel={`${requestSpoken(booking)}. ${detailAccessibilityLabel(booking)}`}
+-        onPress={() => router.push(bookingDetailHref(booking.id))}
+-        style={{ gap: spacing.md }}
+-      >
++      {/* One reading for the whole top of the card; the buttons below and the footer line are separate
++          stops. */}
++      <View accessible accessibilityLabel={requestSpoken(booking)} style={{ gap: spacing.md }}>
+         <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+           <Avatar name={booking.client.name} size="md" />
+           <View style={{ flex: 1, gap: spacing.xs }}>
+@@ -95,7 +91,7 @@ export function RequestCard({
+           {price ? field(FIELD_PRICE, price) : null}
+           {field(FIELD_WHERE, booking.address, true)}
+         </View>
+-      </Pressable>
++      </View>
+       <BookingActions booking={booking} onAnswer={onAnswer} onAdvance={onAdvance} />
+       {canOpenChat(booking) ? (
+         <MessageButton
+@@ -112,6 +108,11 @@ export function RequestCard({
+           style={{ marginTop: spacing.md }}
+         />
+       ) : null}
++      <DetailFooter
++        accessibilityLabel={detailAccessibilityLabel(booking)}
++        onPress={() => router.push(bookingDetailHref(booking.id))}
++        testID={`open-${booking.id}`}
++      />
+     </Card>
+   );
+ }
+diff --git a/mobile/src/components/notifications/NotificationRow.tsx b/mobile/src/components/notifications/NotificationRow.tsx
+index 3ef6c69..2c7a89f 100644
+--- a/mobile/src/components/notifications/NotificationRow.tsx
++++ b/mobile/src/components/notifications/NotificationRow.tsx
+@@ -1,7 +1,7 @@
+ import Feather from '@expo/vector-icons/Feather';
+ import { Text, View } from 'react-native';
+ 
+-import { Card } from '@/components/ui';
++import { PressableCard } from '@/components/ui';
+ import { relativeDate } from '@/lib/admin-log';
+ import {
+   describeNotification,
+@@ -25,7 +25,7 @@ export function NotificationRow({
+   const when = relativeDate(item.createdAt, now);
+ 
+   return (
+-    <Card
++    <PressableCard
+       size="sm"
+       onPress={onPress}
+       accessibilityLabel={rowAccessibilityLabel(item, when)}
+@@ -77,6 +77,6 @@ export function NotificationRow({
+           />
+         ) : null}
+       </View>
+-    </Card>
++    </PressableCard>
+   );
+ }
+diff --git a/mobile/src/components/reports/ReportRow.tsx b/mobile/src/components/reports/ReportRow.tsx
+index 125d0dd..a36044a 100644
+--- a/mobile/src/components/reports/ReportRow.tsx
++++ b/mobile/src/components/reports/ReportRow.tsx
+@@ -1,6 +1,8 @@
+-import { Pressable, Text, View } from 'react-native';
++import Feather from '@expo/vector-icons/Feather';
++import { I18nManager, Pressable, Text, View } from 'react-native';
+ 
+ import { Badge } from '@/components/ui';
++import { chevronName } from '@/lib/affordance';
+ import {
+   describeStatus,
+   reasonLabel,
+@@ -39,7 +41,12 @@ export function ReportRow({
+     >
+       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+         <Badge label={look.label} variant={look.variant} icon={look.icon} />
+-        <Text style={[typography.small, { color: colors.textMuted }]}>{rowDate(report, now)}</Text>
++        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
++          <Text style={[typography.small, { color: colors.textMuted }]}>
++            {rowDate(report, now)}
++          </Text>
++          <Feather name={chevronName(I18nManager.isRTL)} size={22} color={colors.textMuted} />
++        </View>
+       </View>
+       <Text style={[typography.heading, { color: colors.text }]}>{reasonLabel(report.reason)}</Text>
+       <Text numberOfLines={2} style={[typography.body, { color: colors.textMuted }]}>
