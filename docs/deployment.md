@@ -1,12 +1,15 @@
 # Deployment (M13): steps for Malek
 
-Preparation only. Nothing is deployed, no account exists yet, no package was added. The plan:
+How the project is deployed, and the steps for Malek. The real setup today:
 
-- **Server** (`server/`, Next.js API): on Vercel, with a hosted MariaDB.
+- **Server** (`server/`, Next.js API): on Vercel, already connected to GitHub. **Production is the `develop`
+  branch**: every merge into `develop` deploys the API by itself (`https://depanini-api.vercel.app`), and every
+  PR gets its own **preview** deployment (the "Vercel" check of the PR). The database is a hosted MariaDB. You
+  do not need the manual workflow `deploy-server.yml` for this (see step 8).
 - **Mobile**: nobody installs a build. The team opens the app in **Expo Go** from an **EAS Update** on the
   channel `preview`, so Rania and Imen do not need your laptop.
 
-Files added by this task: `mobile/eas.json`, `runtimeVersion` in `mobile/app.json`, `server/vercel.json`.
+Files of this setup: `mobile/eas.json`, `runtimeVersion` in `mobile/app.json`, `server/vercel.json`.
 Check the current screens and prices of each service while you do the steps: they change.
 
 ## 1. Accounts to create (you)
@@ -40,7 +43,23 @@ DATABASE_URL="mysql://USER:PASSWORD@HOST:3306/proxiservice" npx prisma migrate d
 Never run `prisma migrate dev` or `prisma db seed` against this database. The seed makes demo accounts with the
 password `Demo1234`: do not seed a real database. For a demo for the team, create the accounts by hand in the
 app, or seed a second, separate "demo" database. After every merged PR that adds a migration, run `migrate
-deploy` again before (or just after) the deploy.
+deploy` again, in the order of the next section.
+
+### The order for a PR with a migration
+
+Vercel deploys by itself when a PR is merged into `develop`. Code that reads a new column would be live before
+the column exists, and the hosted API would fail until the migration runs. So the team follows this order, every
+time a PR has a migration (the PR description says so):
+
+1. **Backup** the hosted database (`mysqldump`, saved outside the repository).
+2. Run `npx prisma migrate deploy` against the hosted database, **from the branch of the PR** (so that it has the
+   migration files). A new nullable column or a new table does not break the code that is live.
+3. **Merge** the PR. Vercel deploys, and the new code finds its columns.
+4. Check `https://depanini-api.vercel.app/api/health`.
+
+A migration that removes or renames a column or changes its type is different: the live code stops working the
+moment it runs. Ask Rania first and plan it as two PRs (add, then remove later). PRs of the same wave are
+deployed one by one, each with its own migration before its merge.
 
 ## 3. The server on Vercel
 
@@ -52,9 +71,8 @@ build`. Leave the Project Settings overrides empty.
 5. **Environment Variables** (Settings): add the variables of step 4 for **Production** and **Preview**.
    `DATABASE_URL` must be there for the build too (Prisma reads it when it loads its config).
 6. **Deploy**. Then check `https://<your-project>.vercel.app/api/health`: it answers `{ "ok": true }`.
-7. Production branch: leave it on `main`. Until `main` has the code, deploy with the preview of a PR, or set the
-   production branch to `develop` for the demo (Settings, Git). Do not push to `main` or `develop` yourself:
-   merge PRs as usual.
+7. Production branch: **`develop`** (Settings, Git). PRs get a preview deployment, a merge into `develop`
+   deploys Production. Do not push to `main` or `develop` yourself: merge PRs as usual.
 
 If the first request after a pause is slow, that is the serverless start. If many requests fail with "too many
 connections", the provider limits connections: lower the limit of the pool or take a plan with more.
@@ -74,7 +92,7 @@ Values below are **fake**. Real values go only in Vercel (Settings, Environment 
 
 #### Optional: TLS and pool size of the database
 
-Added by M39 (`fix/db-production-settings`, not on `develop` until it merges). They only apply once it is merged; until then they are ignored.
+Added by M39 (#158, merged into `develop`).
 
 | Name                  | Required | Fake value  | Real value                                                                                                                                                                        |
 | --------------------- | -------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -156,7 +174,8 @@ The command prints a link and a QR code.
 
 After each merge on `develop` that changes the app, publish a new update with the `update` command above: the
 phones get it the next time they open the app. A change of the **server** needs a new Vercel deploy (automatic
-on a push to the production branch) and, when there is a migration, `migrate deploy` first.
+on a merge into `develop`) and, when there is a migration, `migrate deploy` **before the merge** (see "The order
+for a PR with a migration" in step 2).
 
 ## 7. Checklist before telling the team
 
@@ -166,9 +185,12 @@ on a push to the production branch) and, when there is a migration, `migrate dep
 - [ ] `JWT_SECRET` of production is not the one of development.
 - [ ] The demo seed was **not** run on the production database.
 
-## 8. The two manual workflows
+## 8. The two manual workflows (optional)
 
-Both are in `.github/workflows/`, start only with **Run workflow** (GitHub, Actions) and never by a push or
+**`deploy-server.yml` is optional and not needed**: Vercel already deploys every PR and every merge into `develop`
+by itself, and running it as well would deploy the same code twice. Keep it only for a deploy that does not come
+from a push (for example a redeploy with new variables); otherwise ignore it. `publish-app.yml` is the only way
+the app update is published. Both are in `.github/workflows/`, start only with **Run workflow** (GitHub, Actions) and never by a push or
 a PR. If a secret is missing they end in success with a yellow warning that names it, and do nothing.
 
 | Workflow            | Secrets                                              | Also needed                                           | Does                                                                      |

@@ -113,8 +113,9 @@ scope.
 ## Ouvrir l'app avec Expo Go
 
 For teammates and testers who do not run the project on their own laptop: the app is published as an
-**EAS Update** on the channel `preview`, and the API runs on Vercel. Nothing is published yet: the steps
-that need an account of the owner (Malek) are marked **TODO**. The details are in
+**EAS Update** on the channel `preview`, and the API runs on Vercel: it deploys by itself, Production is the
+`develop` branch and every PR gets a preview. The app update is not published yet: the steps that need an
+account of the owner (Malek) are marked **TODO**. The details are in
 [docs/deployment.md](docs/deployment.md).
 
 1. Install **Expo Go** on your phone (Android: Play Store, iPhone: App Store). Any network works.
@@ -130,9 +131,10 @@ Publishing (owner only, once the accounts exist):
   decide about `expo-updates` (ask first, see docs/deployment.md step 5), add the secret `EXPO_TOKEN` to the
   repository, then run the workflow **Publish app update (manual)** (GitHub, Actions). It prints the link and
   the QR code.
-- **TODO (Malek):** create the Vercel project and the production database, add the secrets `VERCEL_TOKEN`,
-  `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID`, then run **Deploy server (manual)**. The live API is `https://depanini-api.vercel.app`: it is already in `mobile/eas.json` for builds. Set
+- The API is already online (`https://depanini-api.vercel.app`, deployed by Vercel): **Deploy server (manual)**
+  is optional and not needed. The address is already in `mobile/eas.json` for builds. **TODO (Malek):** set
   `EXPO_PUBLIC_API_URL` of the `preview` environment on expo.dev to the same address for updates.
+- A PR with a migration: backup, `migrate deploy`, then merge (see docs/deployment.md, step 2).
 
 Both workflows only run when started by hand, and end with a warning (not an error) when a secret is
 missing. For a local run on your own Wi-Fi, use the section above.
