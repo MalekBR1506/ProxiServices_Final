@@ -5,7 +5,7 @@ import * as SecureStore from 'expo-secure-store';
 //
 // Kept in expo-secure-store (the Keychain on iOS, the Keystore on Android), never in AsyncStorage:
 //  - the token (the proof of login), and
-//  - the safe user ({ id, name, email, phone, role, createdAt }), in a separate key, so the app can
+//  - the safe user ({ id, name, email, phone, role, avatarUrl, createdAt }), in a separate key, so the app can
 //    show who is logged in at once, even without network. It never contains a password.
 // There is no logout route on the server (stateless JWT): logging out only deletes both from here.
 
@@ -18,6 +18,9 @@ export type User = {
   email: string;
   phone: string;
   role: Role;
+  // The URL of the profile photo, null without one (the app shows the initials). Missing in a user
+  // cached by an older version of the app: read it as null.
+  avatarUrl?: string | null;
   createdAt: string;
 };
 
@@ -36,14 +39,17 @@ export function isUser(value: unknown): value is User {
     typeof user.email === 'string' &&
     typeof user.phone === 'string' &&
     (user.role === 'CLIENT' || user.role === 'PROVIDER' || user.role === 'ADMIN') &&
+    (user.avatarUrl === undefined ||
+      user.avatarUrl === null ||
+      typeof user.avatarUrl === 'string') &&
     typeof user.createdAt === 'string'
   );
 }
 
-// The six safe fields only: whatever else is in the object is not written to the phone.
-function toSafeUser(user: User): User {
+// The safe fields only: whatever else is in the object is not written to the phone.
+export function toSafeUser(user: User): User {
   const { id, name, email, phone, role, createdAt } = user;
-  return { id, name, email, phone, role, createdAt };
+  return { id, name, email, phone, role, avatarUrl: user.avatarUrl ?? null, createdAt };
 }
 
 export async function saveSession(token: string, user: User): Promise<void> {

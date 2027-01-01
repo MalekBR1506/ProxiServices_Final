@@ -41,6 +41,8 @@ export type PublicProvider = {
   // The id of the provider profile.
   id: string;
   name: string;
+  // The profile photo, or null (the page shows the initials). Missing from an older server.
+  avatarUrl?: string | null;
   bio: string;
   delegation: string;
   latitude: number | null;

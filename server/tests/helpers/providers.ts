@@ -34,7 +34,7 @@ export type ProviderRow = {
   longitude: number | null;
   ratingAvg: number;
   ratingCount: number;
-  user: { name: string };
+  user: { name: string; avatarUrl: string | null };
   categories: CategoryRow[];
   services: ServiceRow[];
   status: ProviderStatus;
@@ -77,6 +77,8 @@ export function createCategory(slug: string): CategoryRow {
 export type CreateProviderOptions = Readonly<{
   id?: string;
   name?: string;
+  /** The profile photo of the account. Without it: null (no photo). */
+  avatarUrl?: string | null;
   delegation?: string;
   lat?: number | null;
   lng?: number | null;
@@ -100,7 +102,7 @@ export function createProvider(options: CreateProviderOptions = {}): ProviderRow
     longitude: options.lng ?? null,
     ratingAvg: options.rating ?? 4,
     ratingCount: options.ratingCount ?? 3,
-    user: { name: options.name ?? `Provider ${id}` },
+    user: { name: options.name ?? `Provider ${id}`, avatarUrl: options.avatarUrl ?? null },
     categories: (options.categories ?? ['plumbing']).map(createCategory),
     services: options.services ? [...options.services] : [createService()],
     status: options.status ?? 'APPROVED',

@@ -7,9 +7,9 @@ import { useTheme } from '@/lib/theme';
 import { providerStats } from './stats';
 import type { ProviderStrings } from './strings';
 
-// Avatar (initials: the API has no photo), the "verified" line with the trade, the name, the
-// delegation and the stats row (docs/design/screens/04-provider.png, without the photo and the facts
-// the API does not have).
+// The face of the provider (the initials without a photo, or when it can not be loaded), the
+// "verified" line with the trade, the name, the delegation and the stats row
+// (docs/design/screens/04-provider.png, without the facts the API does not have).
 export function ProviderHeader({
   provider,
   strings,
@@ -19,7 +19,13 @@ export function ProviderHeader({
 
   return (
     <View style={{ gap: spacing.lg }}>
-      <Avatar name={provider.name} size="xl" arched />
+      <Avatar
+        key={provider.avatarUrl ?? 'initials'}
+        name={provider.name}
+        source={provider.avatarUrl}
+        size="xl"
+        arched
+      />
       <Badge
         variant="trade"
         icon="shield"

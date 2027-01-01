@@ -120,6 +120,7 @@ describe('POST /api/auth/register: success', () => {
     // The database is asked for the safe fields only.
     expect(select).not.toHaveProperty('passwordHash');
     expect(Object.keys(select).sort()).toEqual([
+      'avatarUrl',
       'createdAt',
       'email',
       'id',

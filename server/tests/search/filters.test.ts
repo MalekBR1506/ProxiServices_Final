@@ -52,6 +52,20 @@ describe('GET /api/providers: category filter', () => {
     expect(ids(body).sort()).toEqual(['both', 'electrician']);
   });
 
+  it('gives each item the photo of the provider, or null without one', async () => {
+    findMany.mockImplementation(
+      fakeFindMany([
+        createProvider({ id: 'with', avatarUrl: 'https://cdn.test/avatars/a.jpg' }),
+        createProvider({ id: 'without' }),
+      ]),
+    );
+    const { body } = await search('');
+    const photos = Object.fromEntries(
+      body.items.map((item: { id: string; avatarUrl: string | null }) => [item.id, item.avatarUrl]),
+    );
+    expect(photos).toEqual({ with: 'https://cdn.test/avatars/a.jpg', without: null });
+  });
+
   it('returns every listed provider without a category', async () => {
     const { body } = await search('');
     expect(ids(body)).toHaveLength(3);
