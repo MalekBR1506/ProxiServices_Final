@@ -30,3 +30,17 @@ export function invalidTransition(action: ProviderAction, status: ProviderStatus
     409,
   );
 }
+
+// 409: the provider has not verified their email yet (POST /api/auth/verify-email), so an admin can not
+// approve them. The same code as the other conflicts of this route would hide the reason.
+export function emailNotVerified(): Response {
+  return authJson(
+    {
+      error: {
+        code: 'EMAIL_NOT_VERIFIED',
+        message: 'The email of this provider is not verified yet.',
+      },
+    },
+    409,
+  );
+}

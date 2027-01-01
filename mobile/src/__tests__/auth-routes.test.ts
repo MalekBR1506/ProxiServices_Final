@@ -42,6 +42,7 @@ describe('homeHref: the first screen', () => {
   it('is always in a group that the user may open (no redirect loop)', () => {
     const groupOf = {
       '/login': 'auth',
+      '/verify-email': 'verify',
       '/home': 'client',
       '/requests': 'provider',
       '/overview': 'admin',
@@ -121,6 +122,7 @@ describe('canOpenGroup: who may open what', () => {
       'admin',
       'admin-screens',
       'app',
+      'verify',
     ]);
   });
 });
@@ -184,5 +186,20 @@ describe('the folder src/app', () => {
   it('keeps the UI kit preview in (app): closed when logged out', () => {
     expect(fs.existsSync('src/app/(app)/ui-kit.tsx')).toBe(true);
     expect(fs.existsSync('src/app/ui-kit.tsx')).toBe(false);
+  });
+});
+
+describe('an email that is not verified', () => {
+  const unverified: User = { ...client, emailVerified: false };
+
+  it('opens the code screen and nothing else', () => {
+    expect(opened(unverified)).toEqual(['verify']);
+    expect(opened({ ...provider, emailVerified: false })).toEqual(['verify']);
+    expect(homeHref(unverified)).toBe('/verify-email');
+  });
+
+  it('closes the code screen once verified, or when the field is not known', () => {
+    expect(canOpenGroup({ ...client, emailVerified: true }, 'verify')).toBe(false);
+    expect(canOpenGroup(client, 'verify')).toBe(false);
   });
 });

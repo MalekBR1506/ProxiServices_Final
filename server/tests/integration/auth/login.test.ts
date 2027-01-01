@@ -14,7 +14,8 @@ import { createUser, disconnectDb, resetDb, TEST_PASSWORD } from '../../helpers/
 // There is no logout route: logging out only deletes the token on the phone (docs/api-contract.md).
 // What logging out relies on is that a request without a token is refused, tested at the end.
 
-const SAFE_USER_FIELDS = ['createdAt', 'email', 'id', 'name', 'phone', 'role'];
+// The safe fields of the user, and emailVerified (a boolean: the date of the verification never leaves).
+const SAFE_USER_FIELDS = ['createdAt', 'email', 'emailVerified', 'id', 'name', 'phone', 'role'];
 
 const INVALID_CREDENTIALS = {
   error: { code: 'INVALID_CREDENTIALS', message: 'Wrong email or password.' },

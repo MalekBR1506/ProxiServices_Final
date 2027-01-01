@@ -120,7 +120,10 @@
       "passwordRequired": "اختر كلمة مرور",
       "passwordNoLetter": "أضف حرفًا واحدًا على الأقل",
       "passwordNoDigit": "أضف رقمًا واحدًا على الأقل"
-    }
+    },
+    "confirmLabel": "تأكيد كلمة المرور",
+    "mismatch": "كلمتا المرور غير متطابقتين",
+    "samePassword": "اختر كلمة مرور مختلفة"
   },
   "admin": {
     "summary": "الملخص",

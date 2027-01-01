@@ -10,5 +10,5 @@ export type { CurrentUser } from './current-user';
 export { requireRole, requireUser } from './guards';
 export type { Authenticated } from './guards';
 export { hashPassword, verifyPassword } from './password';
-export { signToken, verifyToken } from './session';
+export { shouldRenew, signToken, verifyToken, verifyTokenWithAge } from './session';
 export type { Session } from './session';

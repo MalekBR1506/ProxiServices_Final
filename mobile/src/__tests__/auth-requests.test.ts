@@ -113,6 +113,8 @@ describe('loginRequest and registerRequest', () => {
       phone: '22 123 456',
       password: 'Demo1234',
       role: 'PROVIDER',
+      // The language of the verification email.
+      language: 'fr',
     });
   });
 

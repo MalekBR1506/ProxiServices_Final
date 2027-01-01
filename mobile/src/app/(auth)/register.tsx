@@ -5,7 +5,7 @@ import { I18nManager, Pressable, Text, View } from 'react-native';
 
 import { FormError } from '@/components/auth/FormError';
 import { RoleCard } from '@/components/auth/RoleCard';
-import { authStrings } from '@/components/auth/strings';
+import { authStrings, passwordFieldStrings } from '@/components/auth/strings';
 import { useRegisterForm } from '@/components/auth/useRegisterForm';
 import { Button, Screen, TextField } from '@/components/ui';
 import { useTheme } from '@/lib/theme';
@@ -116,13 +116,25 @@ export default function RegisterScreen() {
           textContentType="newPassword"
           strength={form.strength}
           strengthLabel={form.strengthLabel}
-          {...form.fieldProps('password')}
+          {...form.fieldProps('password', 'confirmation')}
+        />
+        <TextField
+          label={passwordFieldStrings.confirmLabel}
+          secure
+          showPasswordLabel={authStrings.showPassword}
+          hidePasswordLabel={authStrings.hidePassword}
+          autoCapitalize="none"
+          autoCorrect={false}
+          autoComplete="new-password"
+          textContentType="newPassword"
+          {...form.confirmationProps}
         />
         <FormError message={form.formError} />
         <Button
           label={authStrings.registerSubmit}
           onPress={form.submit}
           loading={form.busy}
+          disabled={!form.canSubmit}
           style={{ marginTop: spacing.sm }}
         />
       </View>

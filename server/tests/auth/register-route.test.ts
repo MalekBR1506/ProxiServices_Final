@@ -1,21 +1,39 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { POST } from '@/app/api/auth/register/route';
+import { verifyCode } from '@/lib/auth/code';
 import { verifyPassword } from '@/lib/auth/password';
 import { verifyToken } from '@/lib/auth/session';
+import { sendCode } from '@/lib/mail';
 
 // No database: Prisma is replaced by a small fake. `store` is the users table. The fake transaction
 // really rolls back: when its callback throws, what it created is removed.
 type Row = Record<string, unknown>;
-const { findUnique, create, transaction, store } = vi.hoisted(() => ({
-  findUnique: vi.fn(),
-  create: vi.fn(),
-  transaction: vi.fn(),
-  store: [] as Record<string, unknown>[],
-}));
+const { findUnique, create, transaction, store, codes, codeCreate, codeDelete, afterQueue } =
+  vi.hoisted(() => ({
+    findUnique: vi.fn(),
+    create: vi.fn(),
+    transaction: vi.fn(),
+    store: [] as Record<string, unknown>[],
+    // The verification codes that were stored, and the work that runs after the answer.
+    codes: [] as Record<string, unknown>[],
+    codeCreate: vi.fn(),
+    codeDelete: vi.fn(),
+    afterQueue: [] as Array<() => unknown>,
+  }));
 vi.mock('@/lib/prisma', () => ({
-  prisma: { user: { findUnique }, $transaction: transaction },
+  prisma: {
+    user: { findUnique },
+    verificationCode: { create: codeCreate, deleteMany: codeDelete },
+    $transaction: transaction,
+  },
 }));
+vi.mock('next/server', () => ({ after: (callback: () => unknown) => afterQueue.push(callback) }));
+vi.mock('@/lib/mail', () => ({ sendCode: vi.fn(), CODE_VALID_MINUTES: 15 }));
+
+async function runAfter() {
+  for (const callback of afterQueue.splice(0)) await callback();
+}
 
 const SECRET = 'test-secret-for-register-route-tests-0123456789';
 const CREATED_AT = new Date('2026-12-03T10:00:00Z');
@@ -42,6 +60,14 @@ function register(body: unknown): Promise<Response> {
 beforeEach(() => {
   vi.stubEnv('JWT_SECRET', SECRET);
   store.length = 0;
+  codes.length = 0;
+  afterQueue.length = 0;
+  codeCreate.mockReset().mockImplementation(async ({ data }) => {
+    codes.push({ id: `code-${codes.length + 1}`, attempts: 0, usedAt: null, ...data });
+    return data;
+  });
+  codeDelete.mockReset().mockResolvedValue({ count: 0 });
+  vi.mocked(sendCode).mockReset().mockResolvedValue(undefined);
   findUnique.mockReset().mockResolvedValue(null);
   create.mockReset().mockImplementation(async ({ data, select }) => {
     // The whole row, passwordHash included; Prisma only returns what `select` asks for.
@@ -53,6 +79,7 @@ beforeEach(() => {
       passwordHash: data.passwordHash,
       role: data.role,
       createdAt: CREATED_AT,
+      emailVerifiedAt: null,
       updatedAt: CREATED_AT,
     };
     store.push(row);
@@ -63,6 +90,8 @@ beforeEach(() => {
     );
   });
   transaction.mockReset().mockImplementation(async (callback) => {
+    // The code is created with a list of queries; the account with a function.
+    if (Array.isArray(callback)) return Promise.all(callback);
     const before = store.length;
     try {
       return await callback({ user: { create } });
@@ -93,6 +122,8 @@ describe('POST /api/auth/register: success', () => {
       phone: '+21622123456',
       role: 'CLIENT',
       createdAt: '2026-12-03T10:00:00.000Z',
+      // A new account starts with an email that is not verified: a code is sent to it.
+      emailVerified: false,
     });
     // Neither the field name nor the hash itself appears anywhere in the response.
     expect(text).not.toContain('passwordHash');
@@ -122,6 +153,7 @@ describe('POST /api/auth/register: success', () => {
     expect(Object.keys(select).sort()).toEqual([
       'createdAt',
       'email',
+      'emailVerifiedAt',
       'id',
       'name',
       'phone',
@@ -173,6 +205,108 @@ describe('POST /api/auth/register: success', () => {
       'role',
     ]);
     expect(create.mock.calls[0][0].data.passwordHash).not.toBe('x');
+  });
+});
+
+describe('POST /api/auth/register: the email verification code', () => {
+  it('stores a code for the new user, as a hash, to verify the email: EMAIL_VERIFY, 15 minutes', async () => {
+    const before = Date.now();
+
+    await register(clientBody);
+
+    expect(codes).toHaveLength(1);
+    expect(codes[0]).toMatchObject({ userId: 'user-new', purpose: 'EMAIL_VERIFY', attempts: 0 });
+    const expiresAt = (codes[0].expiresAt as Date).getTime();
+    expect(expiresAt).toBeGreaterThanOrEqual(before + 15 * 60 * 1000);
+    expect(expiresAt).toBeLessThanOrEqual(Date.now() + 15 * 60 * 1000);
+    expect(codes[0].codeHash).toMatch(/^[0-9a-f]{64}$/);
+  });
+
+  it('sends the code AFTER the answer, to the lowercased email, in French by default', async () => {
+    const response = await register({ ...clientBody, email: ' T1@Test.TN ' });
+
+    expect(response.status).toBe(201);
+    expect(sendCode).not.toHaveBeenCalled(); // the answer did not wait for the email
+    await runAfter();
+
+    expect(sendCode).toHaveBeenCalledWith(
+      't1@test.tn',
+      expect.stringMatching(/^\d{6}$/),
+      'EMAIL_VERIFY',
+      'fr',
+    );
+  });
+
+  it('sends the code that was stored: its hash matches, and the code is not stored', async () => {
+    await register(clientBody);
+    await runAfter();
+
+    const code = vi.mocked(sendCode).mock.calls[0][1];
+    expect(verifyCode('user-new', 'EMAIL_VERIFY', code, codes[0].codeHash as string)).toBe(true);
+    expect(JSON.stringify(codes)).not.toContain(code);
+  });
+
+  it('sends the code in the language of the app, and refuses a language that does not exist', async () => {
+    await register({ ...clientBody, language: 'ar' });
+    await runAfter();
+    expect(vi.mocked(sendCode).mock.calls[0][3]).toBe('ar');
+
+    const bad = await register({ ...clientBody, email: 't2@test.tn', language: 'de' });
+    expect(bad.status).toBe(400);
+    expect((await bad.json()).error.fields).toEqual({ language: 'Must be fr, ar or en' });
+  });
+
+  it('sends a code to a provider too', async () => {
+    await register({ ...clientBody, role: 'PROVIDER' });
+    await runAfter();
+
+    expect(sendCode).toHaveBeenCalledTimes(1);
+    expect(codes).toHaveLength(1);
+  });
+
+  it('does not create or send anything when the sign-up is refused', async () => {
+    findUnique.mockResolvedValue({ id: 'someone' });
+    expect((await register(clientBody)).status).toBe(409);
+    expect((await register({ ...clientBody, email: 'bad' })).status).toBe(400);
+    await runAfter();
+
+    expect(codes).toHaveLength(0);
+    expect(sendCode).not.toHaveBeenCalled();
+  });
+
+  it('still answers 201 when the email can not be sent, and logs the problem without the code', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.mocked(sendCode).mockRejectedValue(new Error('Invalid login: 535 not accepted'));
+
+    const response = await register(clientBody);
+    await runAfter();
+
+    expect(response.status).toBe(201);
+    expect(store).toHaveLength(1); // the account exists
+    expect(log).toHaveBeenCalledTimes(1);
+    expect(JSON.stringify(log.mock.calls)).toContain('Invalid login');
+    expect(JSON.stringify(log.mock.calls)).not.toMatch(/\d{6}/);
+    log.mockRestore();
+  });
+
+  it('still answers 201 when the code can not be created: the account exists, the user can ask again', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    codeCreate.mockRejectedValue(new Error('database is down'));
+
+    const response = await register(clientBody);
+    await runAfter();
+
+    expect(response.status).toBe(201);
+    expect(store).toHaveLength(1);
+    expect(sendCode).not.toHaveBeenCalled();
+    expect(log).toHaveBeenCalledTimes(1);
+    log.mockRestore();
+  });
+
+  it('starts the account with an email that is not verified', async () => {
+    const body = await (await register(clientBody)).json();
+
+    expect(body.user.emailVerified).toBe(false);
   });
 });
 

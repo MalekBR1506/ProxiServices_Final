@@ -151,13 +151,13 @@ describe('the role comes from the database, not from the token', () => {
 });
 
 describe('an expired token', () => {
-  it('lasts 7 days from the login', async () => {
+  it('lasts 30 days from the login', async () => {
     const { user } = await createUser();
     const token = await login(user.email);
 
     const { iat, exp } = decodeJwt(token);
 
-    expect(exp! - iat!).toBe(7 * DAY);
+    expect(exp! - iat!).toBe(30 * DAY);
   });
 
   it('is refused, even for a user who still exists', async () => {

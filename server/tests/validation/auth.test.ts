@@ -24,7 +24,8 @@ async function fieldsOf(schema: typeof registerSchema | typeof loginSchema, inpu
 
 describe('registerSchema: valid input', () => {
   it('accepts a client and a provider', () => {
-    expect(registerSchema.parse(valid)).toEqual(valid);
+    // The language of the verification email is French when the app does not say.
+    expect(registerSchema.parse(valid)).toEqual({ ...valid, language: 'fr' });
     expect(registerSchema.parse({ ...valid, role: 'PROVIDER' }).role).toBe('PROVIDER');
   });
 
@@ -95,7 +96,14 @@ describe('registerSchema: valid input', () => {
       createdAt: '2020-01-01',
     });
 
-    expect(Object.keys(parsed).sort()).toEqual(['email', 'name', 'password', 'phone', 'role']);
+    expect(Object.keys(parsed).sort()).toEqual([
+      'email',
+      'language',
+      'name',
+      'password',
+      'phone',
+      'role',
+    ]);
   });
 });
 
