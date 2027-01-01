@@ -1,11 +1,10 @@
 import 'dotenv/config';
 
-import { PrismaMariaDb } from '@prisma/adapter-mariadb';
-
 import bcrypt from 'bcryptjs';
 
 import { PrismaClient, ProviderStatus, Role } from '../app/generated/prisma/client';
 import { categories } from './data/categories';
+import { createDatabaseAdapter } from '../lib/db-settings';
 import { delegations } from './data/delegations';
 import { createSampleBookings } from './data/sample-bookings';
 import { createSampleProviders, serviceTemplates } from './data/sample-providers';
@@ -16,7 +15,7 @@ if (!url) {
   throw new Error('DATABASE_URL is not set (see server/.env.example)');
 }
 
-const prisma = new PrismaClient({ adapter: new PrismaMariaDb(url) });
+const prisma = new PrismaClient({ adapter: createDatabaseAdapter(url) });
 
 async function main() {
   console.log(`Loaded ${delegations.length} delegations`);
