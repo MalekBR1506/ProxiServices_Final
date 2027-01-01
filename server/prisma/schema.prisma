@@ -70,9 +70,9 @@ model ProviderProfile {
   bookings           Booking[]
   reviews            Review[]
   favourites         Favourite[]
+  setup              ProviderSetup?
   weeklyAvailability WeeklyAvailability[]
   timeOffs           TimeOff[]
-  setup              ProviderSetup?
 
   @@index([latitude, longitude])
   @@index([delegation])

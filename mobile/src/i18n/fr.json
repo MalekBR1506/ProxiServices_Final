@@ -264,5 +264,9 @@
       "requiredMissing": "Il manque des informations obligatoires"
     },
     "retry": "Réessayer"
+  },
+  "searchMap": {
+    "view2d": "2D",
+    "view3d": "3D"
   }
 }

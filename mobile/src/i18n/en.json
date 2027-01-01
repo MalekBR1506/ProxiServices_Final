@@ -264,5 +264,9 @@
       "requiredMissing": "Some required information is missing"
     },
     "retry": "Try again"
+  },
+  "searchMap": {
+    "view2d": "2D",
+    "view3d": "3D"
   }
 }
