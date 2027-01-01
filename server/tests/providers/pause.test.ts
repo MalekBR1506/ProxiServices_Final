@@ -31,6 +31,30 @@ describe('isPaused', () => {
     expect(isPaused('2026-12-21 10:00:00.000', NOW)).toBe(false);
     expect(isPaused('not a date', NOW)).toBe(false);
   });
+
+  // The column holds UTC. A string without a time zone must not be read in the local time of the
+  // server (Rania's laptop is in Tunis, UTC+1): the pause would end one hour early or late.
+  it.each(['Africa/Tunis', 'America/New_York', 'UTC'])(
+    'reads a string without a time zone as UTC, also when the server is in %s',
+    (zone) => {
+      const saved = process.env.TZ;
+      process.env.TZ = zone;
+      try {
+        expect(isPaused('2026-12-22 10:30:00.000', NOW)).toBe(true);
+        expect(isPaused('2026-12-22 09:30:00.000', NOW)).toBe(false);
+        expect(isPaused('2026-12-22T10:30:00', NOW)).toBe(true);
+        expect(isPaused('2026-12-22 10:00:00', NOW)).toBe(false);
+      } finally {
+        if (saved === undefined) delete process.env.TZ;
+        else process.env.TZ = saved;
+      }
+    },
+  );
+
+  it('keeps the time zone of a string that has one', () => {
+    expect(isPaused('2026-12-22T10:30:00.000Z', NOW)).toBe(true);
+    expect(isPaused('2026-12-22T11:30:00.000+02:00', NOW)).toBe(false);
+  });
 });
 
 describe('pauseObject', () => {

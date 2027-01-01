@@ -13,10 +13,20 @@ import { prisma } from '@/lib/prisma';
 // The latest moment a DATETIME(3) column of MariaDB can hold: a pause with no end date.
 export const PAUSED_UNTIL_BACK = new Date('9999-12-31T23:59:59.000Z');
 
+// A DATETIME read as text, like `2026-12-23 10:00:00.000`: no time zone in it.
+const DATABASE_DATETIME = /^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}(\.\d{1,6})?$/;
+
+// A date that a raw SQL query gave as a string. The column holds UTC (what Prisma writes), but
+// `new Date('2026-12-23 10:00:00')` would read a string without a time zone in the local time of the
+// server (one hour off in Tunis): such a string is read as UTC.
+function fromDatabaseText(text: string): Date {
+  return new Date(DATABASE_DATETIME.test(text) ? `${text.replace(' ', 'T')}Z` : text);
+}
+
 // True while the pause is running. A raw SQL query can give the column as a string: it is read too.
 export function isPaused(pausedUntil: Date | string | null | undefined, now: Date): boolean {
   if (pausedUntil === null || pausedUntil === undefined) return false;
-  const until = pausedUntil instanceof Date ? pausedUntil : new Date(pausedUntil);
+  const until = pausedUntil instanceof Date ? pausedUntil : fromDatabaseText(pausedUntil);
   return !Number.isNaN(until.getTime()) && until.getTime() > now.getTime();
 }
 
