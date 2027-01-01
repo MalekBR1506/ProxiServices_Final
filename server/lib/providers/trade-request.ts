@@ -66,14 +66,25 @@ export async function listTradeRequests(userId: string): Promise<ListTradeReques
   return { kind: 'ok', tradeRequests: rows.map(toObject) };
 }
 
+// The most PENDING requests one provider can have at the same time, so one provider cannot flood the
+// admin list. A request that was accepted or refused does not count.
+export const MAX_PENDING_TRADE_REQUESTS = 5;
+
 export type CreateTradeRequestResult =
   | { kind: 'created'; tradeRequest: TradeRequestObject }
   | { kind: 'not-found' }
   // The text is already the name (French, Arabic or English) of a trade of the list.
   | { kind: 'existing-trade' }
   // The provider already has a PENDING request with this text.
-  | { kind: 'duplicate' };
+  | { kind: 'duplicate' }
+  // The provider already has MAX_PENDING_TRADE_REQUESTS PENDING requests.
+  | { kind: 'too-many' };
 
+// The check of the pending requests and the creation happen in ONE transaction, and the first thing it
+// does is to lock the row of the provider (SELECT ... FOR UPDATE), like lib/booking/create.ts. Two taps
+// that arrive at the same moment are therefore handled one after the other: the second one waits, then
+// sees the request of the first and gets the 409. The lock is taken first on purpose: the first plain
+// read of a transaction fixes what it can see (MariaDB, REPEATABLE READ), so it must come after the wait.
 export async function createTradeRequest(
   userId: string,
   input: { text: string },
@@ -83,27 +94,32 @@ export async function createTradeRequest(
 
   const wanted = normalizeTradeText(input.text);
 
-  const [categories, pending] = await Promise.all([
-    prisma.category.findMany({ select: { nameFr: true, nameAr: true, nameEn: true } }),
-    prisma.tradeRequest.findMany({
-      where: { providerId, status: 'PENDING' },
-      select: { text: true },
-    }),
-  ]);
-
+  const categories = await prisma.category.findMany({
+    select: { nameFr: true, nameAr: true, nameEn: true },
+  });
   const isExisting = categories.some((category) =>
     [category.nameFr, category.nameAr, category.nameEn].some(
       (name) => normalizeTradeText(name) === wanted,
     ),
   );
   if (isExisting) return { kind: 'existing-trade' };
-  if (pending.some((request) => normalizeTradeText(request.text) === wanted)) {
-    return { kind: 'duplicate' };
-  }
 
-  const row = await prisma.tradeRequest.create({
-    data: { providerId, text: input.text },
-    select: tradeRequestSelect,
+  return prisma.$transaction(async (tx): Promise<CreateTradeRequestResult> => {
+    await tx.$queryRaw`SELECT id FROM provider_profiles WHERE id = ${providerId} FOR UPDATE`;
+
+    const pending = await tx.tradeRequest.findMany({
+      where: { providerId, status: 'PENDING' },
+      select: { text: true },
+    });
+    if (pending.some((request) => normalizeTradeText(request.text) === wanted)) {
+      return { kind: 'duplicate' };
+    }
+    if (pending.length >= MAX_PENDING_TRADE_REQUESTS) return { kind: 'too-many' };
+
+    const row = await tx.tradeRequest.create({
+      data: { providerId, text: input.text },
+      select: tradeRequestSelect,
+    });
+    return { kind: 'created', tradeRequest: toObject(row) };
   });
-  return { kind: 'created', tradeRequest: toObject(row) };
 }

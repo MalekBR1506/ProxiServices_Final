@@ -1513,20 +1513,24 @@ of these routes. Every answer is `Cache-Control: no-store`.
   | ------ | ------ | -------------------------------------- |
   | `text` | string | Required. 3 to 60 characters (trimmed) |
 
-  The text is refused with `400` (`fields.text`) when it is already the name of a trade of the list, in
-  French, Arabic or English, ignoring upper and lower case: the app tells the provider to pick it from
+  The text is refused with `409 TRADE_ALREADY_LISTED` when it is already the name of a trade of the list,
+  in French, Arabic or English, ignoring upper and lower case: the app tells the provider to pick it from
   the list. The text is stored as it was typed (trimmed).
 
-| Error                      | When                                                                                                    |
-| -------------------------- | ------------------------------------------------------------------------------------------------------- |
-| 400 `VALIDATION_ERROR`     | `POST` only: `text` breaks a rule, is already a trade (`fields.text`), or the body is not a JSON object |
-| 401 `UNAUTHENTICATED`      | No token, or an invalid or expired token                                                                |
-| 403 `FORBIDDEN`            | The caller is not a provider                                                                            |
-| 404 `NOT_FOUND`            | The provider has no profile (an account made by hand)                                                   |
-| 409 `TRADE_REQUEST_EXISTS` | `POST` only: the provider already has a `PENDING` request with the same text (ignoring case)            |
+| Error                         | When                                                                                               |
+| ----------------------------- | -------------------------------------------------------------------------------------------------- |
+| 400 `VALIDATION_ERROR`        | `POST` only: `text` breaks a rule (`fields.text`), or the body is not a JSON object                |
+| 401 `UNAUTHENTICATED`         | No token, or an invalid or expired token                                                           |
+| 403 `FORBIDDEN`               | The caller is not a provider                                                                       |
+| 404 `NOT_FOUND`               | The provider has no profile (an account made by hand)                                              |
+| 409 `TRADE_ALREADY_LISTED`    | `POST` only: `text` is already the name of a trade of the list                                     |
+| 409 `TRADE_REQUEST_EXISTS`    | `POST` only: the provider already has a `PENDING` request with the same text (ignoring case)       |
+| 409 `TOO_MANY_TRADE_REQUESTS` | `POST` only: the provider already has 5 `PENDING` requests (accepted or refused ones do not count) |
 
-A request that was refused does not block a new one with the same text. There is no limit on the number
-of requests.
+A request that was refused does not block a new one with the same text. A provider has at most 5
+`PENDING` requests at a time. The check and the creation run in one transaction that first locks the row
+of the provider, so two taps at the same moment never create two requests with the same text, and never
+go over the limit.
 
 ## Chat
 

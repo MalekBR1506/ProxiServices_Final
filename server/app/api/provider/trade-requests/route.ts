@@ -5,10 +5,15 @@ import { authJson } from '@/lib/auth/responses';
 import {
   profileNotFound,
   existingTrade,
+  tooManyTradeRequests,
   tradeRequestExists,
   withNoStore,
 } from '@/lib/providers/responses';
-import { createTradeRequest, listTradeRequests } from '@/lib/providers/trade-request';
+import {
+  createTradeRequest,
+  listTradeRequests,
+  MAX_PENDING_TRADE_REQUESTS,
+} from '@/lib/providers/trade-request';
 import { tradeRequestSchema } from '@/lib/validation/trade-request';
 
 // Provider route: the trade requests of the logged-in provider, the newest first. Answers
@@ -25,9 +30,10 @@ export async function GET(request: Request) {
 
 // Provider route: asks for a trade that is not in the list. The provider is never taken from the body.
 // Answers 201 { tradeRequest } with the status PENDING.
-//  - 400 VALIDATION_ERROR: `text` is missing or is not 3 to 60 characters, the body is not a JSON object,
-//    or `text` is already the name of a trade (`fields.text`).
+//  - 400 VALIDATION_ERROR: `text` is missing or is not 3 to 60 characters, or the body is not a JSON object.
+//  - 409 TRADE_ALREADY_LISTED: `text` is already the name of a trade of the list.
 //  - 409 TRADE_REQUEST_EXISTS: the provider already has a PENDING request with the same text.
+//  - 409 TOO_MANY_TRADE_REQUESTS: the provider already has 5 PENDING requests.
 export async function POST(request: Request) {
   const auth = await requireRole(request, 'PROVIDER');
   if (auth instanceof Response) return auth;
@@ -48,5 +54,7 @@ export async function POST(request: Request) {
       return existingTrade();
     case 'duplicate':
       return tradeRequestExists();
+    case 'too-many':
+      return tooManyTradeRequests(MAX_PENDING_TRADE_REQUESTS);
   }
 }
