@@ -1,5 +1,7 @@
 import type { ProviderReview } from '@/lib/providers';
 
+import type { ProviderStrings } from './strings';
+
 // The reviews of the provider page, page by page (docs/api-contract.md, "List a provider's reviews").
 export const REVIEWS_PAGE = 3;
 
@@ -25,4 +27,24 @@ export function mergeReviews(
 
 export function hasMoreReviews(loadedPages: number, total: number): boolean {
   return loadedPages * REVIEWS_PAGE < total;
+}
+
+// A reply longer than this many lines is cut, and a tap shows all of it.
+export const REPLY_COLLAPSED_LINES = 4;
+
+// What a screen reader says for a card: the author, the rating, the date, the comment, and the reply of the
+// provider (with its date) when there is one.
+export function reviewSpoken(review: ProviderReview, strings: ProviderStrings): string {
+  const date = strings.reviewDate(review.createdAt);
+  const said = `${review.authorName}, ${strings.ratingOutOf(String(review.rating))}, ${date}. ${review.comment}`;
+  if (review.reply === null) return said;
+  const replyDate = review.replyAt === null ? '' : strings.reviewDate(review.replyAt);
+  const title = [strings.replyTitle, replyDate].filter(Boolean).join(', ');
+  return `${said}. ${title}: ${review.reply}`;
+}
+
+// "Réponse de l'artisan · 9 déc. 2026": the title and the date of the first reply, when it is known.
+export function replyHeading(review: ProviderReview, strings: ProviderStrings): string {
+  const date = review.replyAt === null ? '' : strings.reviewDate(review.replyAt);
+  return [strings.replyTitle, date].filter(Boolean).join(' · ');
 }

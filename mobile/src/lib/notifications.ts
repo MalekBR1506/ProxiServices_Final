@@ -55,6 +55,7 @@ const KNOWN_TYPES: Record<string, TypeLook> = {
   BOOKING_COMPLETED: { title: 'Intervention terminée', icon: 'check' },
   BOOKING_CANCELLED: { title: 'Réservation annulée', icon: 'slash' },
   REVIEW_RECEIVED: { title: 'Nouvel avis', icon: 'star' },
+  REVIEW_REPLIED: { title: 'Réponse à votre avis', icon: 'message-square' },
   MESSAGE_RECEIVED: { title: 'Nouveau message', icon: 'message-circle' },
 };
 

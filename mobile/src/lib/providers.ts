@@ -32,6 +32,9 @@ export type ProviderReview = {
   authorName: string;
   // ISO date, UTC.
   createdAt: string;
+  // The public reply of the provider and the date of its first version, null until there is one.
+  reply: string | null;
+  replyAt: string | null;
 };
 
 // How many reviews gave this number of stars.
