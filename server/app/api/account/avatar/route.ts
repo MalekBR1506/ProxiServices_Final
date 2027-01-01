@@ -34,7 +34,9 @@ export async function PUT(request: Request) {
     return auth;
   }
 
-  // Refuse a body that is clearly too big before reading it.
+  // Refuse a body that is clearly too big before reading it. A body sent without Content-Length (or
+  // with a false one) is still read in memory by formData() before the size check below: today the
+  // request limit of Vercel (4.5 MB) caps it. Read the stream with a limit if that ever changes.
   const length = Number(request.headers.get('content-length'));
   if (Number.isFinite(length) && length > AVATAR_MAX_BYTES + ENVELOPE_BYTES) {
     return fileTooLarge();
@@ -59,12 +61,7 @@ export async function PUT(request: Request) {
     return check.problem === 'too-large' ? fileTooLarge() : unsupportedType();
   }
 
-  const avatarUrl = await replaceAvatar(
-    auth.user.id,
-    bytes,
-    check.contentType,
-    new URL(request.url).origin,
-  );
+  const avatarUrl = await replaceAvatar(auth.user.id, bytes, check.contentType);
   return avatarUrl === null ? unauthenticated() : authJson({ avatarUrl }, 200);
 }
 

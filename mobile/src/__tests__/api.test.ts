@@ -1,4 +1,4 @@
-import { api, ApiError, configureApi } from '@/lib/api';
+import { api, ApiError, configureApi, mediaUrl } from '@/lib/api';
 
 const API = 'http://192.168.1.20:3000';
 const fetchMock = jest.fn();
@@ -359,5 +359,26 @@ describe('a 401 and the login', () => {
     answer(401, unauthenticated);
 
     expect((await failure(api.get('/api/auth/me'))).code).toBe('UNAUTHENTICATED');
+  });
+});
+
+describe('mediaUrl (the address of a stored photo)', () => {
+  it('puts the API address in front of a path without a host (development storage)', () => {
+    expect(mediaUrl('/api/uploads/avatars/abc.jpg')).toBe(`${API}/api/uploads/avatars/abc.jpg`);
+  });
+
+  it('keeps a full URL (Vercel Blob in production, an old saved address)', () => {
+    const blob = 'https://x.public.blob.vercel-storage.com/avatars/abc.jpg';
+    expect(mediaUrl(blob)).toBe(blob);
+    expect(mediaUrl('http://192.168.1.5:3000/api/uploads/avatars/abc.jpg')).toBe(
+      'http://192.168.1.5:3000/api/uploads/avatars/abc.jpg',
+    );
+  });
+
+  it('gives null for no photo, and the path as it is without an API address', () => {
+    expect(mediaUrl(null)).toBeNull();
+    expect(mediaUrl('')).toBeNull();
+    delete process.env.EXPO_PUBLIC_API_URL;
+    expect(mediaUrl('/api/uploads/avatars/abc.jpg')).toBe('/api/uploads/avatars/abc.jpg');
   });
 });

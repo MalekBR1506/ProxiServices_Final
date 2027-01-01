@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Avatar, type AvatarSize } from '@/components/ui';
+import { mediaUrl } from '@/lib/api';
 import { useTheme } from '@/lib/theme';
 
 // The photo area of a provider card (search row, editorial card): the face of the provider, filling
@@ -26,7 +27,7 @@ export function ProviderFace({
   if (avatarUrl && !failed) {
     return (
       <Image
-        source={{ uri: avatarUrl }}
+        source={{ uri: mediaUrl(avatarUrl) ?? undefined }}
         contentFit="cover"
         transition={search.row.imageFade}
         cachePolicy="memory-disk"

@@ -209,5 +209,9 @@
     "emptyTitle": "Pas encore de photo",
     "emptyText": "Ajoutez des photos avant / après en terminant un travail.",
     "emptyAction": "Voir mes demandes"
+  },
+  "searchMap": {
+    "view2d": "2D",
+    "view3d": "3D"
   }
 }

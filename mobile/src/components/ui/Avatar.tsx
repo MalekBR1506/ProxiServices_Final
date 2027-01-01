@@ -2,6 +2,7 @@ import { Image, type ImageSource } from 'expo-image';
 import { useState } from 'react';
 import { Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
+import { mediaUrl } from '@/lib/api';
 import { useTheme } from '@/lib/theme';
 
 export type AvatarSize = 'sm' | 'md' | 'lg' | 'xl';
@@ -64,7 +65,7 @@ export function Avatar({ name, source, size = 'md', arched = false, style, testI
     >
       {showPhoto ? (
         <Image
-          source={source as ImageSource | string}
+          source={typeof source === 'string' ? mediaUrl(source) : (source as ImageSource)}
           contentFit="cover"
           accessibilityIgnoresInvertColors
           onError={() => setFailed(true)}

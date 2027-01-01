@@ -209,5 +209,9 @@
     "emptyTitle": "No photo yet",
     "emptyText": "Add before / after photos when you finish a job.",
     "emptyAction": "See my requests"
+  },
+  "searchMap": {
+    "view2d": "2D",
+    "view3d": "3D"
   }
 }

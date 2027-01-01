@@ -184,6 +184,17 @@ async function request<T = unknown>(path: string, options: ApiOptions = {}): Pro
   throw error;
 }
 
+// The address of a file the server stores (a profile photo). In development the server gives a path
+// without a host ("/api/uploads/avatars/<name>.jpg", server/lib/storage.ts): it is loaded from the
+// API address of the app, so a photo keeps working when the laptop gets another address. A full URL
+// (Vercel Blob in production) is used as it is.
+export function mediaUrl(url: string | null | undefined): string | null {
+  if (!url) return null;
+  if (!url.startsWith('/') || url.startsWith('//')) return url;
+  const apiUrl = getApiUrl();
+  return apiUrl ? `${apiUrl}${url}` : url;
+}
+
 type Extra = Omit<ApiOptions, 'method' | 'body'>;
 
 export const api = Object.assign(request, {

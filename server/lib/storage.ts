@@ -7,7 +7,7 @@ import { del, put } from '@vercel/blob';
 // Storage of uploaded files (profile photos today; review photos of I17 and the files of M24 can use
 // it too). Two functions, the same in every environment:
 //
-//   const { url } = await saveFile({ folder: 'avatars', bytes, contentType: 'image/jpeg', origin });
+//   const { url } = await saveFile({ folder: 'avatars', bytes, contentType: 'image/jpeg' });
 //   await deleteFile(oldUrl);
 //
 // - `folder` groups the files ("avatars", "reviews"...): lower-case letters, digits and "-" only.
@@ -23,9 +23,10 @@ import { del, put } from '@vercel/blob';
 //   environment variable BLOB_READ_WRITE_TOKEN (its name only is in .env.example). Without it,
 //   saveFile throws: no file is stored anywhere else by mistake.
 // - Otherwise (development, tests): the folder server/.uploads (git-ignored, or UPLOADS_DIR), served
-//   by GET /api/uploads/{folder}/{file} (development only). `origin` is the start of the URL the phone
-//   used to reach the server (new URL(request.url).origin), so the app can load the file from the
-//   same address.
+//   by GET /api/uploads/{folder}/{file} (development only). The URL is a path without a host
+//   ("/api/uploads/avatars/<name>.jpg"): the app puts its own API address in front of it
+//   (mediaUrl in mobile/src/lib/api.ts). The laptop address changes from one network to the next, so
+//   a stored "http://192.168.x.x:3000/..." would stop loading.
 
 export const LOCAL_ROUTE = '/api/uploads';
 
@@ -43,8 +44,6 @@ export type SaveFileInput = Readonly<{
   folder: string;
   bytes: Uint8Array;
   contentType: string;
-  // For the development storage: the origin of the request ("http://192.168.1.20:3000").
-  origin?: string;
 }>;
 
 function usesBlob(): boolean {
@@ -85,7 +84,6 @@ export async function saveFile({
   folder,
   bytes,
   contentType,
-  origin,
 }: SaveFileInput): Promise<{ url: string }> {
   const extension = EXTENSIONS[contentType];
   if (!extension) throw new Error(`saveFile: unsupported content type ${contentType}`);
@@ -104,7 +102,7 @@ export async function saveFile({
   const dir = path.join(localDir(), folder);
   await mkdir(dir, { recursive: true });
   await writeFile(path.join(dir, name), bytes);
-  return { url: `${origin ?? ''}${LOCAL_ROUTE}/${folder}/${name}` };
+  return { url: `${LOCAL_ROUTE}/${folder}/${name}` };
 }
 
 // Removes a file stored by saveFile. Never throws (see the top of the file).
