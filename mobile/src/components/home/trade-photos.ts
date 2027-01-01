@@ -15,5 +15,5 @@ const photos: Record<string, ImageSource> = {
 };
 
 export function tradePhoto(slug: string): ImageSource | null {
-  return photos[slug] ?? null;
+  return Object.prototype.hasOwnProperty.call(photos, slug) ? photos[slug] : null;
 }
