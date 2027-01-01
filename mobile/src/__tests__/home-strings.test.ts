@@ -50,6 +50,19 @@ describe('the trust section', () => {
       expect(text).not.toMatch(/[0-9\u0660-\u0669]/);
     }
   });
+
+  it.each(locales)('promises no identity or diploma check in %s: nobody checks them', (locale) => {
+    const { trustTitle, trustLead, trustIdentity, trustReviews, trustPrice } =
+      homeStringsByLocale[locale];
+    for (const text of [trustTitle, trustLead, trustIdentity, trustReviews, trustPrice]) {
+      expect(text).not.toMatch(/identit|dipl[oô]m|contrôl|الهوية|الشهادات/i);
+    }
+  });
+
+  it('uses the wording the team chose', () => {
+    expect(homeStringsByLocale.fr.trustIdentity).toBe('Artisans approuvés un par un');
+    expect(homeStringsByLocale.fr.trustReviews).toBe('Avis de vrais clients');
+  });
 });
 
 describe('the home texts', () => {

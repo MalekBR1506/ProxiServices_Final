@@ -19,7 +19,9 @@ export type HomeStrings = {
   trustTitle: string;
   trustLead: string;
   // Three promises of the trust section. They are sentences, never numbers: the app does not show
-  // figures it cannot count.
+  // figures it cannot count. They only say what the app really does: an admin approves every
+  // provider before search lists them, and only the client of a completed booking can review.
+  // Nobody checks an identity document or a diploma.
   trustIdentity: string;
   trustReviews: string;
   trustPrice: string;
@@ -40,9 +42,9 @@ export const homeStringsByLocale: Record<AppLocale, HomeStrings> = {
     assistantSoon: "L'assistant arrive bientôt.",
     trustTitle: 'Vérifiés un par un.',
     trustLead:
-      'Identité, diplômes et avis contrôlés avant la première mission. Le prix est annoncé avant la visite.',
-    trustIdentity: 'Identité contrôlée',
-    trustReviews: 'Avis contrôlés',
+      "Chaque artisan est approuvé par notre équipe avant d'apparaître. Seul un client dont la mission est terminée peut laisser un avis. Le prix est annoncé avant la visite.",
+    trustIdentity: 'Artisans approuvés un par un',
+    trustReviews: 'Avis de vrais clients',
     trustPrice: 'Prix annoncé avant la visite',
   },
   en: {
@@ -58,9 +60,9 @@ export const homeStringsByLocale: Record<AppLocale, HomeStrings> = {
     assistantSoon: 'The assistant is coming soon.',
     trustTitle: 'Checked one by one.',
     trustLead:
-      'Identity, diplomas and reviews are checked before the first job. The price is announced before the visit.',
-    trustIdentity: 'Identity checked',
-    trustReviews: 'Reviews checked',
+      'Each artisan is approved by our team before being listed. Only a client whose job is finished can leave a review. The price is announced before the visit.',
+    trustIdentity: 'Artisans approved one by one',
+    trustReviews: 'Reviews from real clients',
     trustPrice: 'Price announced before the visit',
   },
   ar: {
@@ -75,9 +77,10 @@ export const homeStringsByLocale: Record<AppLocale, HomeStrings> = {
     assistantHint: 'يفتح المساعد',
     assistantSoon: 'المساعد قريبًا.',
     trustTitle: 'تم التحقق منهم واحدًا واحدًا.',
-    trustLead: 'يتم التحقق من الهوية والشهادات والتقييمات قبل أول مهمة. ويُعلَن السعر قبل الزيارة.',
-    trustIdentity: 'التحقق من الهوية',
-    trustReviews: 'التحقق من التقييمات',
+    trustLead:
+      'يوافق فريقنا على كل حرفي قبل ظهوره. ولا يترك تقييمًا إلا عميل انتهت مهمته. ويُعلَن السعر قبل الزيارة.',
+    trustIdentity: 'حرفيون مقبولون واحدًا واحدًا',
+    trustReviews: 'تقييمات من عملاء حقيقيين',
     trustPrice: 'السعر معلن قبل الزيارة',
   },
 };
