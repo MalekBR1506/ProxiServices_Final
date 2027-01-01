@@ -277,6 +277,10 @@ In development `avatarUrl` is a path without a host (`/api/uploads/avatars/<file
 own API address (`EXPO_PUBLIC_API_URL`) in front of it, so a saved photo keeps loading when the laptop
 gets another address. In production it is the full Vercel Blob URL.
 
+The photo files are **public**: anyone who has the URL can open it (the names are random, 128 bits,
+so they can not be guessed). That is what a provider photo needs, and it is also true for the photo
+of a client. The privacy text should say it.
+
 `DELETE /api/account/avatar`: removes the photo. Success: `200` with `{ "avatarUrl": null }`, also
 when there was no photo.
 
