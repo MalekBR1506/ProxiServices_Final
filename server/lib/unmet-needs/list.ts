@@ -37,6 +37,8 @@ function sampleTexts(rows: readonly Row[]): string[] {
 export function groupNeeds(rows: readonly Row[]): NeedGroup[] {
   const groups = new Map<string, { rows: Row[]; places: Map<string, number> }>();
   for (const row of rows) {
+    // The needs of a deleted account have no keyword any more: they are not a group to show.
+    if (row.keyword === '') continue;
     const group = groups.get(row.keyword) ?? {
       rows: [],
       places: new Map<string, number>(),

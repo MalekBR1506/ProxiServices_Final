@@ -58,6 +58,10 @@ const STOP_WORDS = new Set(
     'qui',
     'que',
     'pour',
+    'chez',
+    'dans',
+    'sur',
+    'rue',
     'mon',
     'mes',
     'svp',
@@ -77,6 +81,7 @@ const STOP_WORDS = new Set(
     'nhabb',
     'n7abb',
     'nlawej',
+    '3la',
     'nlawwej',
     'nlawaj',
     '3andi',
@@ -159,15 +164,19 @@ const STOP_WORDS = new Set(
   ].map(normalizeText),
 );
 
-// What the need is about: the keyword of the chatbot when it gave one, otherwise the normalized text
-// without the stop words. If nothing is left (the client only wrote "je cherche"), the whole normalized
-// text is the keyword, so the need is never lost.
+// What the need is about: the keyword of the chatbot when it gave one, otherwise the trade word of the
+// text: the first word left once the stop words are removed ("plombier chez Sami rue de Marseille" gives
+// "plombier"). Only one word is kept, so a name or a street that follows the trade never ends up in the
+// keyword (it is shown to the admin as the name of the group). If nothing is left (the client only wrote
+// "je cherche"), the first word of the text is used, so the need is never lost.
 export function needKeyword(text: string, chatbotKeyword?: string | null): string {
   const given = chatbotKeyword ? normalizeNeed(chatbotKeyword) : '';
   if (given !== '') return given.slice(0, KEYWORD_MAX_LENGTH).trim();
 
-  const normalized = normalizeNeed(text);
-  const kept = normalized.split(' ').filter((word) => word !== '' && !STOP_WORDS.has(word));
-  const keyword = kept.length > 0 ? kept.join(' ') : normalized;
+  const words = normalizeNeed(text)
+    .split(' ')
+    .filter((word) => word !== '');
+  const kept = words.filter((word) => !STOP_WORDS.has(word));
+  const keyword = kept[0] ?? words[0] ?? '';
   return keyword.slice(0, KEYWORD_MAX_LENGTH).trim();
 }

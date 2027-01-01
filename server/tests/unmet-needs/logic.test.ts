@@ -98,10 +98,15 @@ describe('groupNeeds', () => {
     createdAt: new Date(Date.UTC(2026, 11, day)),
   });
 
-  it('counts a need whose text was erased, but never shows an empty sample', () => {
-    const erased = { ...row('Maçon', 'OPEN', 3), text: '' };
-    const [group] = groupNeeds([row('Maçon', 'OPEN', 1), row('macon', 'OPEN', 2), erased]);
-    expect(group.count).toBe(3);
+  it('leaves out a need whose text and keyword were erased (deleted account)', () => {
+    const erased = { ...row('Maçon', 'OPEN', 3), text: '', keyword: '' };
+    const [group, ...others] = groupNeeds([
+      row('Maçon', 'OPEN', 1),
+      row('macon', 'OPEN', 2),
+      erased,
+    ]);
+    expect(others).toEqual([]);
+    expect(group.count).toBe(2);
     expect(group.samples).not.toContain('');
     expect(group.samples.length).toBeGreaterThan(0);
   });
@@ -170,12 +175,13 @@ describe('needKeyword', () => {
   it.each([
     ['je cherche un pisciniste', 'pisciniste'],
     ["j'ai besoin d'un plombier", 'plombier'],
-    ["Je cherche une femme de ménage pour l'été", 'femme menage ete'],
+    ["Je cherche une femme de ménage pour l'été", 'femme'],
+    ['plombier chez Sami rue de Marseille', 'plombier'],
     ['i want a magician', 'magician'],
     ['I need someone for my roof', 'roof'],
     ['n7eb 7added', '7added'],
-    ['nheb nlawej 3la bannay', '3la bannay'],
-    ['l kouba ma t7elch', 'kouba ma t7elch'],
+    ['nheb nlawej 3la bannay', 'bannay'],
+    ['l kouba ma t7elch', 'kouba'],
     ['نحب بنّاي', 'بناي'],
   ])('takes the keyword of "%s"', (text, keyword) => {
     expect(needKeyword(text)).toBe(keyword);
@@ -185,8 +191,8 @@ describe('needKeyword', () => {
     expect(needKeyword('n7eb zrrrb4a')).toBe('zrrrb4a');
   });
 
-  it('keeps the whole text when only stop words are left', () => {
-    expect(needKeyword('je cherche')).toBe('je cherche');
+  it('keeps the first word when only stop words are left', () => {
+    expect(needKeyword('je cherche')).toBe('je');
   });
 
   it('uses the keyword of the chatbot when it gives one', () => {

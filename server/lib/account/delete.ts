@@ -71,9 +71,12 @@ export function deleteAccount(
     await tx.notification.deleteMany({ where: { userId: user.id } });
     // The favourites of the user: the cascade does not fire, the user row stays.
     await tx.favourite.deleteMany({ where: { userId: user.id } });
-    // The words of the client are personal data; the keyword, the governorate and the date are not, and
-    // they keep the count of the admin list.
-    await tx.unmetNeed.updateMany({ where: { clientId: user.id }, data: { text: '' } });
+    // The words of the client are personal data, and so is the keyword when it came from them: both are
+    // erased. The governorate and the date are not personal and stay.
+    await tx.unmetNeed.updateMany({
+      where: { clientId: user.id },
+      data: { text: '', keyword: '' },
+    });
 
     await tx.providerProfile.updateMany({
       where: { userId: user.id },

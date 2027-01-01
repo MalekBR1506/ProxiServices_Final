@@ -91,7 +91,9 @@ active account. This keeps the bookings and the reviews that other people rely o
   the latitude and longitude of its profile (where it works);
 - the chat messages and conversations of the user, the notifications of the user and the favourites of the user.
 
-**Unmet needs:** `unmet_needs.text` holds the client's own words. When the account is deleted, `lib/account/delete.ts` replaces the text of every need of the user by an empty text. The row stays (keyword, governorate, status, date) so the admin list keeps its anonymous count per keyword; an empty text is never shown as a sample.
+**Unmet needs:** `unmet_needs.text` holds the client's own words, and `keyword` the trade word taken from them (one word). When the account is deleted, `lib/account/delete.ts` replaces the text **and the keyword** of every need of the user by an empty text. The row stays (governorate, status, date), and the admin list leaves it out because it has no keyword.
+
+Limits of the unmet needs, fine for now: `listNeedGroups` reads every row (no page), `coverNeeds` reads every OPEN need inside a transaction, and the rate limit of `POST /api/needs` is kept in memory, so on Vercel each instance counts on its own. To revisit if the table grows.
 
 **Kept:**
 
@@ -145,15 +147,15 @@ does not fire and the `TradeRequest` rows of a deleted provider stay in the tabl
 An unmet need is something a client looked for and the app could not give (M31). It is the table
 `unmet_needs` (migration `20261223100100_add_unmet_needs`, model `UnmetNeed`, enum `UnmetNeedStatus`):
 
-| Field         | Meaning                                                                                                                                    |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `id`          | cuid                                                                                                                                       |
-| `clientId`    | the `User.id` of the client who asked                                                                                                      |
-| `text`        | what the client wrote, as written (200 characters at most)                                                                                 |
-| `keyword`     | what the need is about, it groups the same need: the chatbot's keyword, or the normalized text without stop words (100 characters at most) |
-| `governorate` | optional, one of the 24 governorates in French (checked by the API)                                                                        |
-| `status`      | `OPEN` (default) or `COVERED`                                                                                                              |
-| `createdAt`   | set by the database                                                                                                                        |
+| Field         | Meaning                                                                                                                                                               |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`          | cuid                                                                                                                                                                  |
+| `clientId`    | the `User.id` of the client who asked                                                                                                                                 |
+| `text`        | what the client wrote, as written (200 characters at most)                                                                                                            |
+| `keyword`     | what the need is about, it groups the same need: the chatbot's keyword, or the trade word of the text (the first word without the stop words; 100 characters at most) |
+| `governorate` | optional, one of the 24 governorates in French (checked by the API)                                                                                                   |
+| `status`      | `OPEN` (default) or `COVERED`                                                                                                                                         |
+| `createdAt`   | set by the database                                                                                                                                                   |
 
 There is an index on `(status, keyword)` and one on `clientId`. The foreign key to `users` is
 `ON DELETE CASCADE`. A need becomes `COVERED` when an admin accepts a trade request that creates a

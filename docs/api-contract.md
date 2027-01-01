@@ -232,8 +232,8 @@ transaction. If one step fails, nothing is changed.
    notified yet: the notification routes are not written. Past bookings, `IN_PROGRESS` and finished ones
    are kept as they are.
 3. The chat messages and conversations of the user are deleted, and so are the user's own
-   notifications. The text of the unmet needs of the user is erased (an empty text): the rows stay, so
-   the admin list of needs keeps its anonymous count per keyword.
+   notifications. The text and the keyword of the unmet needs of the user are erased (empty): the rows stay
+   (governorate, status, date) but the admin list of needs no longer shows them.
 4. A provider profile is hidden: `status` becomes `SUSPENDED` (the search only lists `APPROVED`), and
    `bio` and `phone` of the profile become an empty text, and `latitude` and `longitude` become `null`.
    An admin can not approve it again.
@@ -286,9 +286,10 @@ or `IN_PROGRESS` booking. The answer never says who booked.
 ```
 
 `text` is required, 1 to 200 characters, kept as written. `keyword` is optional (1 to 100 characters): the word
-the chatbot found. Without it the server takes the normalized text (no case, no accents) **without the stop
-words** of French, derja and English ("je", "un", "cherche", "besoin", "n7eb", "i want", "a"...), and keeps the
-spelling of the client. If only stop words are left, the whole normalized text is the keyword. `governorate` is
+the chatbot found. Without it the server takes the **trade word** of the text: the first word (no case, no accents) left once the stop
+words of French, derja and English are removed ("je", "un", "cherche", "besoin", "n7eb", "chez", "rue", "i want"...),
+with the spelling of the client. Only one word is kept, so a name or a street never becomes the name of a group. If
+only stop words are left, the first word of the text is the keyword. `governorate` is
 optional (`null` allowed): one of the 24 governorates, written in French ("Tunis",
 "Ariana", "Ben Arous", "Manouba", "Nabeul", "Zaghouan", "Bizerte", "Béja", "Jendouba", "Le Kef", "Siliana",
 "Sousse", "Monastir", "Mahdia", "Sfax", "Kairouan", "Kasserine", "Sidi Bouzid", "Gabès", "Médenine",

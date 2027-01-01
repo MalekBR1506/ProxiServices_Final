@@ -235,12 +235,12 @@ describe('DELETE /api/account: a client', () => {
     });
   });
 
-  it('erases the text of the unmet needs of the user, and only theirs', async () => {
+  it('erases the text and the keyword of the unmet needs of the user, and only theirs', async () => {
     await del(await token('client-1'));
 
     expect(calls.find((call) => call.name === 'unmetNeed.updateMany')?.args).toEqual({
       where: { clientId: 'client-1' },
-      data: { text: '' },
+      data: { text: '', keyword: '' },
     });
   });
 

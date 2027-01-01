@@ -160,7 +160,7 @@ describe('GET /api/admin/needs', () => {
 });
 
 describe('deleting the account of a client', () => {
-  it('erases the text of their needs and keeps the anonymous count per keyword', async () => {
+  it('erases the text and the keyword of their needs and hides them from the admin list', async () => {
     const { user, password } = await createUser({ role: 'CLIENT' });
     const other = await createUser({ role: 'CLIENT' });
     const admin = await tokenOf('ADMIN');
@@ -179,13 +179,14 @@ describe('deleting the account of a client', () => {
     const mine = await prisma.unmetNeed.findMany({ where: { clientId: user.id } });
     expect(mine).toHaveLength(2);
     expect(mine.every((need) => need.text === '')).toBe(true);
-    expect(mine.every((need) => need.keyword === 'macon')).toBe(true);
+    expect(mine.every((need) => need.keyword === '')).toBe(true);
+    expect(mine.every((need) => need.governorate === 'Ariana')).toBe(true);
     const theirs = await prisma.unmetNeed.findMany({ where: { clientId: other.user.id } });
     expect(theirs[0].text).toBe('Maçon pro');
 
     const body = await (await listAsAdmin(admin.token)).json();
     expect(body.items).toHaveLength(1);
-    expect(body.items[0]).toMatchObject({ keyword: 'macon', count: 3 });
+    expect(body.items[0]).toMatchObject({ keyword: 'macon', count: 1 });
     expect(body.items[0].samples).toEqual(['Maçon pro']);
     expect(JSON.stringify(body)).not.toContain('Maçon"');
   });
