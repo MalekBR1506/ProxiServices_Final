@@ -179,5 +179,9 @@
     "adminConfirmTitle": "Retirer la photo de {{name}} ?",
     "adminConfirmText": "Ses initiales seront affichées à la place. Il pourra envoyer une nouvelle photo.",
     "adminRemoved": "Photo retirée"
+  },
+  "searchMap": {
+    "view2d": "2D",
+    "view3d": "3D"
   }
 }
