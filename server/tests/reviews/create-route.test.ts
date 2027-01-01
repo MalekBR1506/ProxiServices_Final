@@ -17,6 +17,8 @@ type ReviewRow = {
   rating: number;
   comment: string;
   createdAt: Date;
+  reply: string | null;
+  replyAt: Date | null;
 };
 
 type ProviderRow = { id: string; ratingAvg: number; ratingCount: number };
@@ -150,6 +152,8 @@ beforeEach(() => {
     const row: ReviewRow = {
       id: `review-${db.reviews.length + 1}`,
       createdAt: new Date(),
+      reply: null,
+      replyAt: null,
       ...data,
     };
     db.reviews.push(row);
@@ -196,6 +200,8 @@ describe('POST /api/bookings/[id]/review: the review is created', () => {
         authorName: 'Leila K.',
         photos: [],
         createdAt: NOW.toISOString(),
+        reply: null,
+        replyAt: null,
       },
     });
     expect(db.reviews).toHaveLength(1);
@@ -320,6 +326,8 @@ describe('POST /api/bookings/[id]/review: 409', () => {
       rating: 3,
       comment: 'Premier.',
       createdAt: NOW,
+      reply: null,
+      replyAt: null,
     });
     bookingFindFirst.mockResolvedValueOnce({
       status: 'COMPLETED',
@@ -420,6 +428,8 @@ describe('POST /api/bookings/[id]/review: the rating of the provider', () => {
         rating: 2,
         comment: 'a',
         createdAt: NOW,
+        reply: null,
+        replyAt: null,
       },
       {
         id: 'old-2',
@@ -429,6 +439,8 @@ describe('POST /api/bookings/[id]/review: the rating of the provider', () => {
         rating: 4,
         comment: 'b',
         createdAt: NOW,
+        reply: null,
+        replyAt: null,
       },
     );
 

@@ -1206,13 +1206,17 @@ Success: `201` with `{ "message": { ... } }`. The sender is the logged-in user.
 
 ## Reviews
 
-| Method | Path                          | Who can call it      |
-| ------ | ----------------------------- | -------------------- |
-| `POST` | `/api/bookings/{id}/review`   | The booking's client |
-| `GET`  | `/api/providers/{id}/reviews` | Anyone (no login)    |
-| `GET`  | `/api/reviews/{id}`           | Anyone (no login)    |
+| Method  | Path                          | Who can call it            |
+| ------- | ----------------------------- | -------------------------- |
+| `POST`  | `/api/bookings/{id}/review`   | The booking's client       |
+| `GET`   | `/api/providers/{id}/reviews` | Anyone (no login)          |
+| `GET`   | `/api/reviews/{id}`           | Anyone (no login)          |
+| `POST`  | `/api/reviews/{id}/reply`     | The provider of the review |
+| `PATCH` | `/api/reviews/{id}/reply`     | The provider of the review |
 
-A booking has at most one review. A review cannot be changed or deleted.
+A booking has at most one review. The rating and the comment of a review cannot be changed or deleted. The
+provider can add one public reply to it, and change that reply for 24 hours
+([Reply to a review](#reply-to-a-review)).
 
 ### The review object
 
@@ -1224,9 +1228,14 @@ A booking has at most one review. A review cannot be changed or deleted.
   "comment": "Travail rapide et propre.",
   "authorName": "Leila K.",
   "photos": [{ "id": "cm4ph0001" }],
-  "createdAt": "2026-12-08T12:00:00.000Z"
+  "createdAt": "2026-12-08T12:00:00.000Z",
+  "reply": "Merci Leila, à bientôt !",
+  "replyAt": "2026-12-09T09:30:00.000Z"
 }
 ```
+
+`reply` is the public answer of the provider, and `replyAt` is the time of the **first** reply (it does not
+move when the reply is changed). Both are `null` until the provider replies.
 
 `authorName` is the client's first name and the first letter of their last name. `photos` keeps the
 order in which they were sent. It holds only the photo IDs: the image data is returned only by
@@ -1265,6 +1274,37 @@ and `ratingCount` at the same time.
 | 404 `NOT_FOUND`             | The booking does not exist or is not the caller's |
 | 409 `BOOKING_NOT_COMPLETED` | The booking is not `COMPLETED`                    |
 | 409 `REVIEW_ALREADY_EXISTS` | The booking already has a review                  |
+
+### Reply to a review
+
+`POST /api/reviews/{id}/reply` (the provider the review is about). `{id}` is the id of the review, as in the
+review object.
+
+| Field   | Type   | Required | Rule                                       |
+| ------- | ------ | -------- | ------------------------------------------ |
+| `reply` | string | yes      | 2 to 500 characters, spaces around removed |
+
+```json
+{ "reply": "Merci Leila, à bientôt !" }
+```
+
+Success: `201` with `{ "review": <review object> }`, with `reply` and `replyAt` filled. A review has **one**
+reply. The client who wrote the review gets a `REVIEW_REPLIED` notification (see
+[Notifications](#notifications)), saved in the same transaction as the reply.
+
+`PATCH /api/reviews/{id}/reply` (the same provider) has the same body and changes the reply, during the
+**24 hours after the first reply**. Success: `200` with `{ "review": <review object> }`. `replyAt` does not move
+and nobody is notified again.
+
+| Error                      | When                                                    |
+| -------------------------- | ------------------------------------------------------- |
+| 400 `VALIDATION_ERROR`     | The reply is missing, shorter than 2 or longer than 500 |
+| 401 `UNAUTHENTICATED`      | Not logged in                                           |
+| 403 `FORBIDDEN`            | The user is not a provider                              |
+| 404 `NOT_FOUND`            | The review does not exist or is not about the caller    |
+| 409 `REPLY_ALREADY_EXISTS` | `POST`: the review already has a reply                  |
+| 409 `REPLY_NOT_FOUND`      | `PATCH`: the review has no reply yet                    |
+| 409 `REPLY_EDIT_EXPIRED`   | `PATCH`: the first reply is more than 24 hours old      |
 
 ### List a provider's reviews
 
@@ -1364,21 +1404,23 @@ not listed.
 Only the server creates notifications. The app reads them from these routes and can show them as
 local notifications.
 
-| `type`                  | Sent to         | When                            |
-| ----------------------- | --------------- | ------------------------------- |
-| `BOOKING_REQUESTED`     | Provider        | A client creates a booking      |
-| `BOOKING_ACCEPTED`      | Client          | The provider accepts            |
-| `BOOKING_DECLINED`      | Client          | The provider declines           |
-| `BOOKING_STARTED`       | Client          | The provider starts the work    |
-| `BOOKING_COMPLETED`     | Client          | The provider completes the work |
-| `BOOKING_CANCELLED`     | Provider        | The client cancels              |
-| `REVIEW_RECEIVED`       | Provider        | The client posts a review       |
-| `MESSAGE_RECEIVED`      | The other party | A chat message is sent          |
-| `REPORT_STATUS_CHANGED` | Reporter        | An admin moves their report     |
+| `type`                  | Sent to         | When                                 |
+| ----------------------- | --------------- | ------------------------------------ |
+| `BOOKING_REQUESTED`     | Provider        | A client creates a booking           |
+| `BOOKING_ACCEPTED`      | Client          | The provider accepts                 |
+| `BOOKING_DECLINED`      | Client          | The provider declines                |
+| `BOOKING_STARTED`       | Client          | The provider starts the work         |
+| `BOOKING_COMPLETED`     | Client          | The provider completes the work      |
+| `BOOKING_CANCELLED`     | Provider        | The client cancels                   |
+| `REVIEW_RECEIVED`       | Provider        | The client posts a review            |
+| `REVIEW_REPLIED`        | Client          | The provider replies to their review |
+| `MESSAGE_RECEIVED`      | The other party | A chat message is sent               |
+| `REPORT_STATUS_CHANGED` | Reporter        | An admin moves their report          |
 
 The app builds the translated text from `type`. `title` and `body` are a French fallback. `data` is
 `{ bookingId }`; for a report it is `{ reportId, bookingId }`, and `title` and `body` depend on the new
-status (the admin's note is never in them).
+status (the admin's note is never in them). For a reply to a review it is `{ bookingId, providerId }`: the
+app opens the public page of the provider.
 
 ### List my notifications
 
