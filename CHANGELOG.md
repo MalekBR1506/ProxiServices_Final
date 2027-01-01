@@ -4,6 +4,23 @@ All notable changes to ProxiService are written here, newest version first. The 
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Each line ends with the number of its pull
 request.
 
+## [Unreleased]
+
+Changes that are written in an open pull request and not yet merged into `develop`.
+
+### Added
+
+- Deployment: the API runs on Vercel, with a guide and manual deploy workflows (#139).
+- Dispute rules for the admin: warnings with automatic steps (a warning, a 3 month ranking penalty date,
+  a 7 day suspension, a suspension until lifted), and the booking evidence for a report (#155).
+- A new provider is guided by a set-up wizard (trades, zone, weekly hours, photo and bio, services and
+  prices), with a profile checklist and an empty state for each step (#156).
+- Proprietary license, all rights reserved (#157).
+
+### Changed
+
+- The mobile preview and production builds use the live API (#139).
+
 ## [0.1.0] - unreleased
 
 First version of the app, built in phase 1: a mobile app (Expo) and an API (Next.js, Prisma, MariaDB)
@@ -33,15 +50,13 @@ for local services in Greater Tunis.
 - Screen states (loading, empty, error) and an offline banner (#76).
 - AI chatbot design: how the assistant understands the problem and finds the trade (#63).
 - CI for the app and the server, commit rules, pull request templates and the project skills (#3).
+- Interactive provider map: providers on a map next to the list (#104).
+- Provider availability: weekly hours, days off, an agenda and free slots for booking (#120).
+- AI chatbot API: the assistant finds the trade and suggests providers (#69).
+- Smart ranking of providers in the search (#82).
+- Loading skeletons and smoother transitions on the main lists (#87).
+- Optional TLS and connection pool size for the hosted database (#158).
 - Tests: authentication, provider and search routes, bookings and reviews (#73, #103, #112).
-- 24 December: the API runs on Vercel at https://depanini-api.vercel.app, with the database hosted on Railway
-  (MariaDB 11.8). The deployment guide and the manual deploy workflows are in #139.
-- 24 December: dispute rules for the admin, warnings with automatic steps (a warning, a 3 month ranking penalty date,
-  a 7 day suspension, a suspension until lifted), and the booking evidence for a report (#155).
-- 24 December: a new provider is guided by a set-up wizard (trades, zone, weekly hours, photo and bio,
-  services and prices), with a profile checklist and an empty state for each step (#156).
-- 24 December: optional TLS and connection pool size for the hosted database (#158).
-- 24 December: proprietary license, all rights reserved (#157).
 
 ### Changed
 
@@ -49,7 +64,6 @@ for local services in Greater Tunis.
 - The client phone number is hidden until the provider accepts, and a job cannot be started early (#105).
 - CI: new Expo patch versions no longer fail the build, utf8mb4 and Prisma generate are set up in CI, and
   the project runs on Node 24 (#78, #80, #86, #92).
-- 24 December: the mobile preview and production builds use the live API https://depanini-api.vercel.app (#139).
 
 ### Fixed
 
