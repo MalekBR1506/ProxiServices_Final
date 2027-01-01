@@ -281,5 +281,9 @@
       "failed": "The share sheet could not open."
     },
     "seeAll": "See their work"
+  },
+  "searchMap": {
+    "view2d": "2D",
+    "view3d": "3D"
   }
 }

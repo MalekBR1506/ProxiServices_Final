@@ -281,5 +281,9 @@
       "failed": "Le partage n'a pas pu s'ouvrir."
     },
     "seeAll": "Voir ses réalisations"
+  },
+  "searchMap": {
+    "view2d": "2D",
+    "view3d": "3D"
   }
 }
