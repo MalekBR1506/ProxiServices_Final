@@ -22,7 +22,9 @@
     "retry": "Réessayer",
     "back": "Retour",
     "cancel": "Annuler",
-    "close": "Fermer"
+    "close": "Fermer",
+    "seeDetail": "Voir le détail",
+    "open": "Ouvrir"
   },
   "states": {
     "loading": "Chargement"

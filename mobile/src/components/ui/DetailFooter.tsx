@@ -1,14 +1,15 @@
 import Feather from '@expo/vector-icons/Feather';
+import { useTranslation } from 'react-i18next';
 import { I18nManager, Pressable, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { chevronName, DETAIL_FOOTER_LABEL, tappableAccessibility } from '@/lib/affordance';
+import { chevronName, tappableAccessibility } from '@/lib/affordance';
 import { minTouchTarget, useTheme } from '@/lib/theme';
 
 export type DetailFooterProps = Readonly<{
   onPress: () => void;
   // What a screen reader says: it names what opens ("Voir le détail de la réservation de Amine").
   accessibilityLabel: string;
-  // The visible words; "Voir le détail" by default.
+  // The visible words; "Voir le détail" (in the language of the app) by default.
   label?: string;
   style?: StyleProp<ViewStyle>;
   testID?: string;
@@ -20,10 +21,11 @@ export type DetailFooterProps = Readonly<{
 export function DetailFooter({
   onPress,
   accessibilityLabel,
-  label = DETAIL_FOOTER_LABEL,
+  label,
   style,
   testID,
 }: DetailFooterProps) {
+  const { t } = useTranslation();
   const { colors, typography, spacing, radius } = useTheme();
 
   return (
@@ -49,7 +51,9 @@ export function DetailFooter({
           pressed ? { backgroundColor: colors.surfaceAlt } : null,
         ]}
       >
-        <Text style={[typography.bodyStrong, { color: colors.accentText }]}>{label}</Text>
+        <Text style={[typography.bodyStrong, { color: colors.accentText }]}>
+          {label ?? t('buttons.seeDetail')}
+        </Text>
         <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           <Feather name={chevronName(I18nManager.isRTL)} size={22} color={colors.accentText} />
         </View>

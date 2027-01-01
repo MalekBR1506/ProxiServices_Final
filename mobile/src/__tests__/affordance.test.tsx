@@ -4,13 +4,23 @@ import { DetailFooter } from '@/components/ui/DetailFooter';
 import { PressableCard } from '@/components/ui/PressableCard';
 import {
   chevronName,
-  DETAIL_FOOTER_LABEL,
   rowLabel,
   TAPPABLE_MIN_HEIGHT,
   tappableAccessibility,
 } from '@/lib/affordance';
 
+import fr from '@/i18n/fr.json';
+
 jest.mock('@/components/ui/Card', () => ({ Card: 'Card' }));
+jest.mock('@/i18n', () => ({
+  __esModule: true,
+  default: { t: (key: string) => (key === 'buttons.open' ? 'Ouvrir' : key) },
+}));
+jest.mock('react-i18next', () => ({
+  useTranslation: () => ({
+    t: (key: string) => (key === 'buttons.seeDetail' ? 'Voir le détail' : key),
+  }),
+}));
 jest.mock('@/lib/theme', () => ({
   minTouchTarget: 48,
   useTheme: () => ({
@@ -43,8 +53,14 @@ describe('tappableAccessibility', () => {
     expect(tappableAccessibility('Plomberie', '   ')).not.toHaveProperty('accessibilityHint');
   });
 
-  it('refuses a blank label: a button without a name is a bug', () => {
-    expect(() => tappableAccessibility('  ')).toThrow(/accessibilityLabel/);
+  it('does not crash on a blank label: it warns and falls back to a generic label', () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+
+    expect(() => tappableAccessibility('  ')).not.toThrow();
+    expect(tappableAccessibility('  ').accessibilityLabel).toBe('Ouvrir');
+    expect(warn).toHaveBeenCalledWith(expect.stringMatching(/accessibilityLabel/));
+
+    warn.mockRestore();
   });
 });
 
@@ -120,8 +136,12 @@ describe('DetailFooter', () => {
     return { onPress, hairline, button };
   };
 
-  it('says "Voir le détail" by default, in French', () => {
-    expect(DETAIL_FOOTER_LABEL).toBe('Voir le détail');
+  it('says "Voir le détail" by default, read with t so it follows the language', () => {
+    const { button } = render();
+    const text = button.props.children as ReactElement<{ children: unknown }>[];
+
+    expect(text[0]?.props.children).toBe(fr.buttons.seeDetail);
+    expect(fr.buttons.seeDetail).toBe('Voir le détail');
   });
 
   it('is one button that opens the detail, with the label of what it opens', () => {
@@ -140,9 +160,14 @@ describe('DetailFooter', () => {
     expect(hairline.props).toMatchObject({ importantForAccessibility: 'no' });
   });
 
-  it('refuses a blank label', () => {
-    expect(() => DetailFooter({ onPress: jest.fn(), accessibilityLabel: ' ' })).toThrow(
-      /accessibilityLabel/,
-    );
+  it('falls back to a generic label when the label is blank', () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const footer = DetailFooter({ onPress: jest.fn(), accessibilityLabel: ' ' }) as ReactElement<{
+      children: FooterChild[];
+    }>;
+
+    expect(footer.props.children[1]?.props.accessibilityLabel).toBe('Ouvrir');
+
+    warn.mockRestore();
   });
 });

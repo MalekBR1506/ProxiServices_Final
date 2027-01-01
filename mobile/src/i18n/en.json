@@ -22,7 +22,9 @@
     "retry": "Try again",
     "back": "Back",
     "cancel": "Cancel",
-    "close": "Close"
+    "close": "Close",
+    "seeDetail": "See the details",
+    "open": "Open"
   },
   "states": {
     "loading": "Loading"
