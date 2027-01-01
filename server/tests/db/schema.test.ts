@@ -323,3 +323,58 @@ describe('the migration add_favourite', () => {
     );
   });
 });
+
+describe('the migration add_availability', () => {
+  const folder = readdirSync(new URL('../../prisma/migrations/', import.meta.url)).find((name) =>
+    name.endsWith('_add_availability'),
+  );
+  const sql = folder
+    ? readFileSync(
+        new URL(`../../prisma/migrations/${folder}/migration.sql`, import.meta.url),
+        'utf8',
+      )
+    : '';
+
+  it('exists and is dated after the trade request migration', () => {
+    expect(folder).toBeDefined();
+    expect(folder! > '20261218190000').toBe(true);
+  });
+
+  it('creates weekly_availabilities with minutes since midnight', () => {
+    expect(sql).toMatch(/CREATE TABLE `weekly_availabilities`/);
+    for (const column of ['id', 'providerId', 'weekday', 'startMinute', 'endMinute']) {
+      expect(sql, column).toContain('`' + column + '`');
+    }
+    expect(sql).toMatch(/`startMinute` INTEGER NOT NULL/);
+  });
+
+  it('creates time_offs with a date range and an optional reason', () => {
+    expect(sql).toMatch(/CREATE TABLE `time_offs`/);
+    expect(sql).toMatch(/`from` DATETIME\(3\) NOT NULL/);
+    expect(sql).toMatch(/`to` DATETIME\(3\) NOT NULL/);
+    expect(sql).toMatch(/`reason` TEXT NULL/);
+  });
+
+  it.each(['weekly_availabilities', 'time_offs'])(
+    '%s has an index on providerId and goes with the provider profile',
+    (table) => {
+      expect(sql).toContain(`INDEX \`${table}_providerId_idx\`(\`providerId\`)`);
+      expect(sql).toContain(
+        `\`${table}_providerId_fkey\` FOREIGN KEY (\`providerId\`) REFERENCES \`provider_profiles\`(\`id\`) ON DELETE CASCADE`,
+      );
+    },
+  );
+
+  it('only creates the two tables and their foreign keys, and changes no data', () => {
+    const statements = sql
+      .replace(/^--.*$/gm, '')
+      .split(';')
+      .map((statement) => statement.trim())
+      .filter((statement) => statement !== '');
+
+    expect(statements).toHaveLength(4);
+    expect(statements.filter((statement) => statement.startsWith('CREATE TABLE'))).toHaveLength(2);
+    expect(statements.filter((statement) => statement.startsWith('ALTER TABLE'))).toHaveLength(2);
+    expect(sql).not.toMatch(/\b(INSERT|TRUNCATE|DROP|RENAME|MODIFY)\b|^UPDATE |^DELETE /im);
+  });
+});

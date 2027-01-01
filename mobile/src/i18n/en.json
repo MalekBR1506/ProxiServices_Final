@@ -167,5 +167,9 @@
       "body": "In one hour, at {{time}}, with {{who}}.",
       "bodyAlone": "In one hour, at {{time}}."
     }
+  },
+  "searchMap": {
+    "view2d": "2D",
+    "view3d": "3D"
   }
 }
