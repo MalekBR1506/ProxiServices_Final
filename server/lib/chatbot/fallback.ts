@@ -427,8 +427,8 @@ const TRADE_NAMES: Record<CategorySlug, Record<Script, string>> = {
     fr: 'déménagement',
     en: 'moving',
     ar: 'الترحيل',
-    derjaAr: 'التنقيل',
-    derjaLatin: 'tan9il',
+    derjaAr: 'نقل الأثاث',
+    derjaLatin: 'na9l el atheth',
   },
   'satellite-tv': {
     fr: 'télévision par satellite',
@@ -596,7 +596,7 @@ function providerNameArabic(category: CategorySlug, subject: string): string {
     case 'masonry':
       return 'هذوما البنّايين القراب ليك';
     case 'tiling':
-      return 'هذوما الكارّوجية القراب ليك';
+      return 'هذوما الكارلورات القراب ليك';
     case 'heating':
       return 'هذوما صلّاحين الشوفاج القراب ليك';
     case 'ironwork':
@@ -604,7 +604,7 @@ function providerNameArabic(category: CategorySlug, subject: string): string {
     case 'aluminium-joinery':
       return 'هذوما صلّاحين الألومينيوم القراب ليك';
     case 'moving':
-      return 'هذوما شركات التنقيل القراب ليك';
+      return 'هذوما شركات نقل الأثاث القراب ليك';
     case 'satellite-tv':
       return 'هذوما صلّاحين الريسيفور القراب ليك';
   }
