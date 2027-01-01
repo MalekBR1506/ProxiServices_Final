@@ -162,5 +162,9 @@
       "topRated": "Très bien noté",
       "availableToday": "Dispo aujourd'hui"
     }
+  },
+  "searchMap": {
+    "view2d": "2D",
+    "view3d": "3D"
   }
 }

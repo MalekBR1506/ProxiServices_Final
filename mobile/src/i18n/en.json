@@ -162,5 +162,9 @@
       "topRated": "Top rated",
       "availableToday": "Available today"
     }
+  },
+  "searchMap": {
+    "view2d": "2D",
+    "view3d": "3D"
   }
 }
