@@ -32,7 +32,6 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     kind: kind.data.kind,
     bytes: upload.bytes,
     contentType: upload.contentType,
-    origin: new URL(request.url).origin,
   });
   switch (result.kind) {
     case 'created':

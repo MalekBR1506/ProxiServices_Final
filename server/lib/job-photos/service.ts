@@ -82,7 +82,7 @@ export type AddResult = { kind: 'created'; photo: JobPhotoObject } | Refusal | {
 export async function addJobPhoto(
   userId: string,
   bookingId: string,
-  input: { kind: JobPhotoKind; bytes: Uint8Array; contentType: string; origin: string },
+  input: { kind: JobPhotoKind; bytes: Uint8Array; contentType: string },
 ): Promise<AddResult> {
   const before = await prisma.booking.findUnique({
     where: { id: bookingId },
@@ -96,7 +96,6 @@ export async function addJobPhoto(
     folder: JOB_PHOTO_FOLDER,
     bytes: input.bytes,
     contentType: input.contentType,
-    origin: input.origin,
   });
 
   let result: AddResult;

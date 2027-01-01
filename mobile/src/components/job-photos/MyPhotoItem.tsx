@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Switch, Text, View } from 'react-native';
 
 import { Badge, useToast } from '@/components/ui';
+import { mediaUrl } from '@/lib/api';
 import {
   jobPhotoErrorKey,
   kindLabelKey,
@@ -44,7 +45,7 @@ export function MyPhotoItem({ photo }: Readonly<{ photo: MyJobPhoto }>) {
       style={{ flexDirection: 'row', gap: spacing.md, paddingVertical: spacing.sm }}
     >
       <Image
-        source={{ uri: photo.url }}
+        source={{ uri: mediaUrl(photo.url) ?? undefined }}
         contentFit="cover"
         accessibilityLabel={t('jobPhotos.photoLabel', { kind })}
         style={{

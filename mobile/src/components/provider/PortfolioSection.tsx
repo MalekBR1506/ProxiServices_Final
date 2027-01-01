@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Text, useWindowDimensions, View } from 'react-native';
 
 import { Badge } from '@/components/ui';
+import { mediaUrl } from '@/lib/api';
 import { kindLabelKey, readPortfolio } from '@/lib/job-photos';
 import { useTheme } from '@/lib/theme';
 
@@ -27,7 +28,7 @@ export function PortfolioSection({ portfolio }: Readonly<{ portfolio: unknown }>
         {photos.map((photo) => (
           <View key={photo.id} style={{ width: side }}>
             <Image
-              source={{ uri: photo.url }}
+              source={{ uri: mediaUrl(photo.url) ?? undefined }}
               contentFit="cover"
               accessibilityLabel={t('jobPhotos.photoLabel', { kind: t(kindLabelKey(photo.kind)) })}
               style={{

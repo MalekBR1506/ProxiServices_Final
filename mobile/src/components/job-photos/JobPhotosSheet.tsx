@@ -8,6 +8,7 @@ import { Linking, Pressable, Text, View } from 'react-native';
 
 import { FaceCamera, type Picture } from '@/components/account/FaceCamera';
 import { Badge, Button, SegmentedControl, Sheet, useToast } from '@/components/ui';
+import { mediaUrl } from '@/lib/api';
 import {
   deleteJobPhoto,
   jobPhotoErrorKey,
@@ -132,7 +133,7 @@ export function JobPhotosSheet({
               {photos.map((photo) => (
                 <View key={photo.id} style={{ gap: spacing.xs, alignItems: 'center' }}>
                   <Image
-                    source={{ uri: photo.url }}
+                    source={{ uri: mediaUrl(photo.url) ?? undefined }}
                     contentFit="cover"
                     accessibilityLabel={t('jobPhotos.photoLabel', {
                       kind: t(kindLabelKey(photo.kind)),
