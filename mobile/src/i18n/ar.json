@@ -422,5 +422,9 @@
       "durationHours": "{{hours}} س",
       "durationHoursMinutes": "{{hours}} س {{minutes}} د"
     }
+  },
+  "searchMap": {
+    "view2d": "ثنائي الأبعاد",
+    "view3d": "ثلاثي الأبعاد"
   }
 }
