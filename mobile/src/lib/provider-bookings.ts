@@ -164,6 +164,14 @@ export function arrivalOptions(now: Date): ArrivalOption[] {
 
 export const arrivalConfirmLabel = (time: string): string => i18n.t('urgent.confirm', { time });
 
+// Does the row change before the server has answered? An accept or a decline does, so the screen feels
+// fast and comes back if the server refuses. An urgent accept does NOT: it can be refused because the
+// arrival time is taken (409 SLOT_TAKEN), and the row must stay PENDING so the arrival sheet, which is
+// only shown for a pending request, stays on the screen and can show that error.
+export function changesBeforeAnswer(choice: RequestAnswer, arrivalAt?: string): boolean {
+  return !(choice === 'ACCEPTED' && arrivalAt !== undefined);
+}
+
 // The list with one booking in another status. The list it is given is not changed.
 export function applyStatus<T extends { id: string; status: BookingStatus }>(
   items: T[],
