@@ -17,7 +17,9 @@ import { findDelegation, GOVERNORATE_CODES } from '../../prisma/data/delegations
 //  - From the position (latitude + longitude) when one is sent: the nearest reference point of
 //    lib/geo (approximate near a border). The route already refused a position outside Tunisia.
 //  - Otherwise from the old `delegation` field (one of the 27 delegations of Greater Tunis), still
-//    accepted until the apps send a position. The validation already checked the name.
+//    accepted until the apps send a position. The validation already checked the name. The pin
+//    moves to the centre of the delegation too (like the all_tunisia_positions migration), so the
+//    position never points to another place than the area.
 function placeFields(input: ProfileUpdateInput) {
   if (input.latitude !== undefined && input.longitude !== undefined) {
     const point: Point = { latitude: input.latitude, longitude: input.longitude };
@@ -28,7 +30,12 @@ function placeFields(input: ProfileUpdateInput) {
     const delegation = findDelegation(input.delegation);
     return delegation === undefined
       ? {}
-      : { area: delegation.name, governorate: GOVERNORATE_CODES[delegation.governorate] };
+      : {
+          area: delegation.name,
+          governorate: GOVERNORATE_CODES[delegation.governorate],
+          latitude: delegation.latitude,
+          longitude: delegation.longitude,
+        };
   }
   return {};
 }

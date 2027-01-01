@@ -546,6 +546,17 @@ describe('PUT /api/provider/profile: the position, the governorate and the area'
     expect(profileOf('profile-1')).toMatchObject({ governorate: 'GABES', area: 'Gabès' });
   });
 
+  it('moves the pin to the centre of the delegation when only the old delegation is sent', async () => {
+    await put({ delegation: 'La Marsa' });
+
+    expect(profileOf('profile-1')).toMatchObject({
+      governorate: 'TUNIS',
+      area: 'La Marsa',
+      latitude: 36.8791,
+      longitude: 10.3277,
+    });
+  });
+
   it('never takes a governorate or an area from the body', async () => {
     await put({ bio: 'ok', governorate: 'SFAX', area: 'Sfax' });
 

@@ -701,8 +701,9 @@ after the update.
 - The phone is saved as `+216` and the 8 digits, on the account and on the profile (they never
   disagree).
 - The position is the provider's base. The server sets `governorate` and `area` from it. Without a
-  position, the old `delegation` still sets them (that delegation and its governorate). When both are
-  sent, the position wins.
+  position, the old `delegation` still sets them (that delegation and its governorate) and moves
+  `latitude` / `longitude` to the centre of that delegation, so the pin always matches the area. When
+  both are sent, the position wins.
 - A provider can **never** change `status`, `ratingAvg`, `ratingCount`, `userId`, `governorate` or
   `area` here: they are not
   part of the route, so they are ignored if they are sent.
