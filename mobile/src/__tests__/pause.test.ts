@@ -1,5 +1,6 @@
 import {
   isPausedNow,
+  lastPausedDay,
   PAUSE_PRESETS,
   pauseStatusText,
   pauseUntil,
@@ -11,18 +12,22 @@ import { isProviderPaused } from '@/lib/providers';
 const NOW = new Date(2026, 11, 22, 15, 40, 0);
 
 describe('pauseUntil (the presets, no date picker)', () => {
-  it('"Jusqu\'à demain" ends when tomorrow starts, at midnight on the phone', () => {
-    expect(pauseUntil('tomorrow', NOW)).toBe(new Date(2026, 11, 23).toISOString());
+  it('"Jusqu\'à demain" lasts the whole of tomorrow: it ends at midnight after tomorrow', () => {
+    expect(pauseUntil('tomorrow', NOW)).toBe(new Date(2026, 11, 24).toISOString());
+    // Chosen at 23:50, it still lasts a whole day, not ten minutes.
+    expect(pauseUntil('tomorrow', new Date(2026, 11, 22, 23, 50))).toBe(
+      new Date(2026, 11, 24).toISOString(),
+    );
   });
 
-  it('3 days and 1 week end at the start of that day', () => {
-    expect(pauseUntil('threeDays', NOW)).toBe(new Date(2026, 11, 25).toISOString());
-    expect(pauseUntil('week', NOW)).toBe(new Date(2026, 11, 29).toISOString());
+  it('3 days and 1 week end at the end of the last day', () => {
+    expect(pauseUntil('threeDays', NOW)).toBe(new Date(2026, 11, 26).toISOString());
+    expect(pauseUntil('week', NOW)).toBe(new Date(2026, 11, 30).toISOString());
   });
 
   it('goes over the end of the month and of the year', () => {
     expect(pauseUntil('week', new Date(2026, 11, 28, 9, 0))).toBe(
-      new Date(2027, 0, 4).toISOString(),
+      new Date(2027, 0, 5).toISOString(),
     );
   });
 
@@ -32,6 +37,22 @@ describe('pauseUntil (the presets, no date picker)', () => {
 
   it('offers the four choices, "until I come back" last', () => {
     expect(PAUSE_PRESETS).toEqual(['tomorrow', 'threeDays', 'week', 'untilBack']);
+  });
+});
+
+describe('lastPausedDay (the date under the switch)', () => {
+  it('shows the last day of the pause: a pause that ends at midnight belongs to the day before', () => {
+    const last = new Date(lastPausedDay(new Date(2026, 11, 24).toISOString()));
+    expect([last.getFullYear(), last.getMonth(), last.getDate()]).toEqual([2026, 11, 23]);
+  });
+
+  it('keeps the day of an end date that is not at midnight', () => {
+    const last = new Date(lastPausedDay(new Date(2026, 11, 24, 15, 0).toISOString()));
+    expect(last.getDate()).toBe(24);
+  });
+
+  it('gives back a text that is not a date as it is', () => {
+    expect(lastPausedDay('soon')).toBe('soon');
   });
 });
 

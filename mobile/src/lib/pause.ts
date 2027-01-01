@@ -21,13 +21,20 @@ const PRESET_DAYS: Record<Exclude<PausePreset, 'untilBack'>, number> = {
   week: 7,
 };
 
-// The end of the pause for a preset, as the ISO date to send: the start of the day (midnight on the
-// phone) 1, 3 or 7 days after `now`, so "Jusqu'à demain" ends when tomorrow starts. null for "Jusqu'à
-// mon retour": the pause lasts until the provider switches back.
+// The end of the pause for a preset, as the ISO date to send: the end of the day (midnight on the
+// phone) 1, 3 or 7 days after `now`, so "Jusqu'à demain" lasts the whole of tomorrow. null for
+// "Jusqu'à mon retour": the pause lasts until the provider switches back.
 export function pauseUntil(preset: PausePreset, now: Date): string | null {
   if (preset === 'untilBack') return null;
-  const end = new Date(now.getFullYear(), now.getMonth(), now.getDate() + PRESET_DAYS[preset]);
+  const end = new Date(now.getFullYear(), now.getMonth(), now.getDate() + PRESET_DAYS[preset] + 1);
   return end.toISOString();
+}
+
+// The last day of a pause, to show "En pause jusqu'au 23 déc." with the 23rd included: a pause that
+// ends at midnight belongs to the day before.
+export function lastPausedDay(until: string): string {
+  const end = new Date(until).getTime();
+  return Number.isNaN(end) ? until : new Date(end - 1).toISOString();
 }
 
 // The state a client of the app shows: a pause whose end date has passed is over (the server says so

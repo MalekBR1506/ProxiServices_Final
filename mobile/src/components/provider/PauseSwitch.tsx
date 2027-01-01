@@ -5,7 +5,13 @@ import { Pressable, Switch, Text, View, type StyleProp, type ViewStyle } from 'r
 import { Button, Card, Sheet, useToast } from '@/components/ui';
 import { ApiError } from '@/lib/api';
 import { formatDate } from '@/lib/format';
-import { isPausedNow, PAUSE_PRESETS, pauseStatusText, type PausePreset } from '@/lib/pause';
+import {
+  isPausedNow,
+  lastPausedDay,
+  PAUSE_PRESETS,
+  pauseStatusText,
+  type PausePreset,
+} from '@/lib/pause';
 import { minTouchTarget, useTheme } from '@/lib/theme';
 
 import { usePause } from './usePause';
@@ -25,7 +31,7 @@ export function PauseSwitch({ style }: Readonly<{ style?: StyleProp<ViewStyle> }
   const status = pause === null ? null : pauseStatusText(pause, now);
   let statusLine = loadFailed ? t('pause.failed') : '';
   if (status !== null && status.key === 'pause.pausedUntil') {
-    statusLine = t('pause.pausedUntil', { date: formatDate(status.until) });
+    statusLine = t('pause.pausedUntil', { date: formatDate(lastPausedDay(status.until)) });
   } else if (status !== null) {
     statusLine = t(status.key);
   }
