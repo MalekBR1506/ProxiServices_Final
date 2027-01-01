@@ -144,7 +144,11 @@ above.
   | `list_bookings`    | Your bookings, optionally by status (needs your token) | `GET /api/bookings`       |
 
 - **Variables** (names only, never write a value in a file):
-  - `PROXISERVICE_API_URL`: the API to read. Default `http://localhost:3000`.
+  - `PROXISERVICE_API_URL`: the API to read. Default `http://localhost:3000`. Only this computer
+    (`localhost`, `127.0.0.1`) or a private network address (`192.168.x.x`, `10.x.x.x`,
+    `172.16-31.x.x`) is accepted: with any other host the server refuses to start, so your token can
+    not be sent to the production API or to the internet. `PROXISERVICE_ALLOW_ANY_HOST=1` lifts that
+    check; use it only on purpose, never for production.
   - `PROXISERVICE_TOKEN`: your login token, only for `list_bookings`. Without it, `list_bookings`
     answers that it needs a login, and the two other tools still work.
 

@@ -8,7 +8,10 @@ API. It is a bonus task (R16).
 - Read-only: it only calls `GET` routes of our API. It never opens the database and never writes.
 - It must never be connected to the production API or database. Use your local server.
 - No secret is stored here. Two environment variables, read when the program starts:
-  - `PROXISERVICE_API_URL`: the API to read (default `http://localhost:3000`).
+  - `PROXISERVICE_API_URL`: the API to read (default `http://localhost:3000`). Only `localhost`,
+    `127.x.x.x`, `::1` and private network addresses (`192.168.x.x`, `10.x.x.x`, `172.16-31.x.x`)
+    are accepted; another host stops the server at start, unless `PROXISERVICE_ALLOW_ANY_HOST=1`
+    (on purpose only, never for production).
   - `PROXISERVICE_TOKEN`: your login token, only for `list_bookings`. Set it in your own terminal
     when you start the server. Never write it in a file, a config, a log, a test or a message.
 
