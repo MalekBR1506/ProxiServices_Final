@@ -3,10 +3,12 @@ import { prisma } from '@/lib/prisma';
 
 import { haversineKm, type Point } from './distance';
 import { listedWhere } from './listed';
+import type { RankingReason } from './ranking';
 import type { ProvidersQuery } from './params';
 import {
   defaultSort,
   lowestPriceMin,
+  PAGE_SIZE,
   paginate,
   platformPrior,
   type Rankable,
@@ -100,14 +102,49 @@ function textSearch(q: string): Prisma.ProviderProfileWhereInput {
   };
 }
 
-type Candidate = Rankable & { item: ReturnType<typeof toItem> };
+// The columns that the filter and the sort need: the position, the rating and the lowest price. The
+// texts, the categories and the services are only read for the providers of the page.
+const rankSelect = {
+  id: true,
+  latitude: true,
+  longitude: true,
+  ratingAvg: true,
+  ratingCount: true,
+  services: { select: { priceMin: true } },
+} satisfies Prisma.ProviderProfileSelect;
 
-export async function searchProviders(query: ProvidersQuery) {
+// The order of sort=rating (byRating in sort.ts) written for the database: best rating, most reviews,
+// then id. The ids are cuids or seed ids (lowercase letters, digits and "-"), which the collation of
+// the column (utf8mb4_unicode_ci) orders like JavaScript does.
+const RATING_ORDER = [
+  { ratingAvg: 'desc' },
+  { ratingCount: 'desc' },
+  { id: 'asc' },
+] satisfies Prisma.ProviderProfileOrderByWithRelationInput[];
+
+// One provider of the answer: `distanceKm` when a point was sent, `reasons` with sort=best.
+type Item = ReturnType<typeof toItem>;
+type ItemWithDistance = Item | (Item & { distanceKm: number });
+export type SearchItem = ItemWithDistance | (ItemWithDistance & { reasons: RankingReason[] });
+
+export type SearchResult = {
+  items: SearchItem[];
+  page: number;
+  total: number;
+  hasMore: boolean;
+};
+
+function withDistance(item: Item, distance: number | null): ItemWithDistance {
+  return distance === null ? item : { ...item, distanceKm: Math.round(distance * 10) / 10 };
+}
+
+export async function searchProviders(query: ProvidersQuery): Promise<SearchResult> {
   const point =
     query.lat !== undefined && query.lng !== undefined
       ? { latitude: query.lat, longitude: query.lng }
       : null;
   const radiusKm = query.radius ?? DEFAULT_RADIUS_KM;
+  const page = query.page ?? 1;
 
   // Only the providers that are listed (listed.ts), then the filters.
   const where: Prisma.ProviderProfileWhereInput = {
@@ -117,45 +154,78 @@ export async function searchProviders(query: ProvidersQuery) {
     ...(query.q ? textSearch(query.q) : {}),
     ...(point ? boundingBox(point, radiusKm) : {}),
   };
-  const providers = await prisma.providerProfile.findMany({ where, select: providerSelect });
+  const sort = query.sort ?? defaultSort(point !== null);
+
+  // Without a point, sort=rating is an order of columns: the database sorts and gives one page. The
+  // total is the number of ids that match (one light column, not the texts and services of everyone).
+  if (!point && sort === 'rating') {
+    const [rows, ids] = await Promise.all([
+      prisma.providerProfile.findMany({
+        where,
+        select: providerSelect,
+        orderBy: RATING_ORDER,
+        skip: (page - 1) * PAGE_SIZE,
+        take: PAGE_SIZE,
+      }),
+      prisma.providerProfile.findMany({ where, select: { id: true } }),
+    ]);
+    const total = ids.length;
+    return { items: rows.map(toItem), page, total, hasMore: page * PAGE_SIZE < total };
+  }
+
+  // Otherwise the order needs every candidate: the exact distance (the box is a square, the radius a
+  // circle), the lowest price of the services, or the score of sort=best with the average rating of the
+  // providers found. So the light columns of every candidate, then the full rows of one page only.
+  // No limit on the number of candidates: it would change the order and the totals.
+  const rows = await prisma.providerProfile.findMany({ where, select: rankSelect });
 
   // 1. Filter (and measure the distance when there is a point).
-  const candidates = providers.flatMap((provider): Candidate[] => {
-    const item = toItem(provider);
+  const candidates = rows.flatMap((row): Rankable[] => {
     const candidate = {
-      item,
-      id: item.id,
-      ratingAvg: item.ratingAvg,
-      ratingCount: item.ratingCount,
-      lowestPriceMin: lowestPriceMin(item.services),
+      id: row.id,
+      ratingAvg: row.ratingAvg,
+      ratingCount: row.ratingCount,
+      lowestPriceMin: lowestPriceMin(
+        row.services.map((service) => ({ priceMin: service.priceMin?.toNumber() ?? null })),
+      ),
     };
 
     if (!point) {
       return [{ ...candidate, distance: null }];
     }
     // Providers without coordinates are left out when a point is given.
-    if (item.latitude === null || item.longitude === null) {
+    if (row.latitude === null || row.longitude === null) {
       return [];
     }
-    const distance = haversineKm(point, { latitude: item.latitude, longitude: item.longitude });
+    const distance = haversineKm(point, { latitude: row.latitude, longitude: row.longitude });
     return distance <= radiusKm ? [{ ...candidate, distance }] : [];
   });
 
   // 2. Sort, 3. paginate.
-  const sort = query.sort ?? defaultSort(point !== null);
   // The prior of the rating (sort=best) is the average of the providers found.
-  const sorted = sortProviders(candidates, sort, { priorMean: platformPrior(candidates) });
-  const { items: pageItems, ...pagination } = paginate(sorted, query.page ?? 1);
+  const sorted: (Rankable & { reasons?: RankingReason[] })[] = sortProviders(candidates, sort, {
+    priorMean: platformPrior(candidates),
+  });
+  const { items: pageCandidates, ...pagination } = paginate(sorted, page);
+
+  // 4. The full rows of the page, put back in the order of the page. `where` is asked again, so a
+  // provider that stopped being listed in between is never shown.
+  const details =
+    pageCandidates.length === 0
+      ? []
+      : await prisma.providerProfile.findMany({
+          where: { ...where, id: { in: pageCandidates.map((candidate) => candidate.id) } },
+          select: providerSelect,
+        });
+  const byId = new Map(details.map((row) => [row.id, toItem(row)]));
 
   return {
-    items: pageItems.map((candidate) => {
-      const { item, distance } = candidate;
-      const withDistance =
-        distance === null ? item : { ...item, distanceKm: Math.round(distance * 10) / 10 };
+    items: pageCandidates.flatMap((candidate): SearchItem[] => {
+      const item = byId.get(candidate.id);
+      if (!item) return [];
+      const shown = withDistance(item, candidate.distance);
       // With sort=best each provider says why it is there: the app shows it as a short label.
-      return 'reasons' in candidate
-        ? { ...withDistance, reasons: candidate.reasons }
-        : withDistance;
+      return candidate.reasons === undefined ? [shown] : [{ ...shown, reasons: candidate.reasons }];
     }),
     ...pagination,
   };
