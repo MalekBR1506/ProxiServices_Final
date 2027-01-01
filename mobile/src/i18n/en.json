@@ -143,6 +143,110 @@
         "generic": "The history could not be loaded."
       },
       "by": "by {{name}}"
+    },
+    "overview": {
+      "statsTitle": "Key figures",
+      "loading": "Loading the figures",
+      "tiles": {
+        "users": "Users",
+        "pendingProviders": "Providers to approve",
+        "bookingsThisWeek": "Bookings this week",
+        "openReports": "Open reports"
+      },
+      "toHandle": "To handle",
+      "chart": {
+        "title": "Bookings per week",
+        "empty": "No booking in the last 8 weeks.",
+        "bookings_one": "{{value}} booking",
+        "bookings_other": "{{value}} bookings",
+        "weekOf": "week of {{date}}",
+        "showFigures": "Show the figures",
+        "hideFigures": "Hide the figures",
+        "summary": {
+          "up": "{{title}}, from {{min}} to {{max}}, going up",
+          "down": "{{title}}, from {{min}} to {{max}}, going down",
+          "flat": "{{title}}, from {{min}} to {{max}}, steady"
+        }
+      }
+    },
+    "providers": {
+      "filterLabel": "Provider status",
+      "filters": {
+        "PENDING": "To approve",
+        "APPROVED": "Approved",
+        "SUSPENDED": "Suspended"
+      },
+      "status": {
+        "PENDING": "Pending",
+        "APPROVED": "Approved",
+        "SUSPENDED": "Suspended"
+      },
+      "loading": "Loading the providers",
+      "loadingMore": "Loading more",
+      "empty": {
+        "PENDING": "No provider to approve",
+        "APPROVED": "No approved provider",
+        "SUSPENDED": "No suspended provider"
+      },
+      "emptyText": "Pull down to refresh the list.",
+      "services_one": "{{value}} service",
+      "services_other": "{{value}} services",
+      "registered": "joined {{date}}",
+      "actions": {
+        "approve": "Approve",
+        "reinstate": "Reinstate",
+        "reject": "Reject",
+        "suspend": "Suspend"
+      },
+      "confirm": {
+        "approve": {
+          "title": "Approve this provider?",
+          "message": "{{name}} will be listed in the search and can receive bookings."
+        },
+        "reinstate": {
+          "title": "Reinstate this provider?",
+          "message": "{{name}} will be able to log in again and will be listed in the search."
+        },
+        "reject": {
+          "title": "Reject this provider?",
+          "message": "{{name}} will not be able to log in and will not be listed in the search."
+        },
+        "suspend": {
+          "title": "Suspend this provider?",
+          "message": "{{name}} will not be able to log in and will leave the search."
+        }
+      },
+      "done": {
+        "approve": "{{name}} is approved.",
+        "reinstate": "{{name}} is reinstated.",
+        "reject": "{{name}} is rejected.",
+        "suspend": "{{name}} is suspended."
+      },
+      "errors": {
+        "emailNotVerified": "This provider has not verified their e-mail address yet: they can not be approved.",
+        "invalidTransition": "The status of this provider has already changed. The list is refreshed.",
+        "notFound": "This provider no longer exists. The list is refreshed.",
+        "forbidden": "Only an admin can do this."
+      }
+    },
+    "search": {
+      "label": "Search",
+      "providersPlaceholder": "Name, e-mail, phone, delegation, trade",
+      "reportsPlaceholder": "Name, description, booking number",
+      "trade": "Trade",
+      "allTrades": "All trades",
+      "reason": "Reason",
+      "allReasons": "All reasons",
+      "reasons": {
+        "NO_SHOW": "Did not come to the appointment",
+        "QUALITY": "Poor or unfinished work",
+        "PRICE": "Price different from the quote",
+        "BEHAVIOUR": "Inappropriate behaviour",
+        "OTHER": "Other problem"
+      },
+      "noResult": "No result",
+      "noResultText": "Try another word or remove the filter.",
+      "clear": "Clear the search"
     }
   },
   "units": {

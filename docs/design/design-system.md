@@ -80,6 +80,7 @@ Two families: **Bricolage Grotesque** (headings, numbers, prices) and **Manrope*
 | `button` | Manrope | 800 | 16 | 0 |
 | `small` | Manrope | 600 | 13 / 19 | 0 |
 | `tiny` | Manrope | 700 | 11-12 | 0 |
+| `micro` | Manrope | 600 | 10 | 0 (chart axis values and labels only) |
 | `logo` | Bricolage Grotesque | 600 | 14 | 4 (spaced capitals, logo only) |
 
 No all-caps labels anywhere except the logo. Where the table gives no line height or spacing, the design does not specify one: do not invent it.
