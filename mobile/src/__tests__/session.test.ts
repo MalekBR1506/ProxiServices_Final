@@ -29,6 +29,7 @@ const user: User = {
   email: 'client@proxiservice.tn',
   phone: '+21622123456',
   role: 'CLIENT',
+  avatarUrl: null,
   createdAt: '2026-12-01T10:00:00.000Z',
 };
 const freshUser: User = { ...user, name: 'Amine G.' };
@@ -90,6 +91,7 @@ describe('saveSession and loadStoredSession', () => {
     ['not an object', '"text"'],
     ['a missing field', JSON.stringify({ id: 'user-1', name: 'Amine' })],
     ['an unknown role', JSON.stringify({ ...user, role: 'SUPERUSER' })],
+    ['an avatarUrl that is not a text', JSON.stringify({ ...user, avatarUrl: 42 })],
   ])('keeps the token and ignores a cached user with %s', async (_label, cached) => {
     mockStore.set(TOKEN_KEY, 'token-123');
     mockStore.set(USER_KEY, cached);
@@ -97,14 +99,31 @@ describe('saveSession and loadStoredSession', () => {
     expect(await loadStoredSession()).toEqual({ token: 'token-123', user: null });
   });
 
-  it('only writes the six safe fields of the user', async () => {
+  it('reads a user cached by an older app, without avatarUrl, and writes it back with null', async () => {
+    const { avatarUrl: _absent, ...older } = user;
+    mockStore.set(TOKEN_KEY, 'token-123');
+    mockStore.set(USER_KEY, JSON.stringify(older));
+
+    expect(await loadStoredSession()).toEqual({ token: 'token-123', user: older });
+    await saveSession('token-123', older);
+    expect(JSON.parse(mockStore.get(USER_KEY) as string)).toEqual({ ...older, avatarUrl: null });
+  });
+
+  it('keeps the URL of the profile photo', async () => {
+    const withPhoto = { ...user, avatarUrl: 'https://cdn.test/avatars/a.jpg' };
+    await saveSession('token-123', withPhoto);
+
+    expect(await loadStoredSession()).toEqual({ token: 'token-123', user: withPhoto });
+  });
+
+  it('only writes the seven safe fields of the user', async () => {
     await saveSession('token-123', {
       ...user,
       passwordHash: 'must-not-be-stored',
     } as unknown as User);
 
     expect(Object.keys(JSON.parse(mockStore.get(USER_KEY) as string)).sort()).toEqual(
-      ['createdAt', 'email', 'id', 'name', 'phone', 'role'].sort(),
+      ['avatarUrl', 'createdAt', 'email', 'id', 'name', 'phone', 'role'].sort(),
     );
   });
 });

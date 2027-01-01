@@ -38,6 +38,7 @@ beforeEach(() => {
       name: 'Amine Gharbi',
       email: 'client@proxiservice.tn',
       phone: '+21622123456',
+      avatarUrl: null,
       passwordHash: storedHash,
       role: 'CLIENT',
       createdAt: new Date('2026-12-01T10:00:00Z'),
@@ -48,6 +49,7 @@ beforeEach(() => {
       name: 'Sami Trabelsi',
       email: 'provider@proxiservice.tn',
       phone: '+21698765432',
+      avatarUrl: '/api/uploads/avatars/sami.jpg',
       passwordHash: storedHash,
       role: 'PROVIDER',
       createdAt: new Date('2026-12-01T10:00:00Z'),
@@ -105,6 +107,7 @@ describe('POST /api/auth/login: success', () => {
       email: 'client@proxiservice.tn',
       phone: '+21622123456',
       role: 'CLIENT',
+      avatarUrl: null,
       createdAt: '2026-12-01T10:00:00.000Z',
     });
     expect(text).not.toContain('passwordHash');
@@ -275,6 +278,7 @@ describe('POST /api/auth/login: a provider that an admin suspended (403 ACCOUNT_
     const body = await (await loginProvider()).json();
 
     expect(Object.keys(body.user).sort()).toEqual([
+      'avatarUrl',
       'createdAt',
       'email',
       'id',

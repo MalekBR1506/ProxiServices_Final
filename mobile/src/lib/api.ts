@@ -6,7 +6,8 @@ import { getApiUrl } from './session';
 //   const booking = await api.post<Booking>('/api/bookings', { providerId, scheduledAt, address });
 //
 //  - The base URL is EXPO_PUBLIC_API_URL (mobile/.env, see .env.example).
-//  - JSON in and out. The Bearer token is added when someone is logged in.
+//  - JSON in and out (a FormData body is sent as multipart/form-data, for uploads:
+//    api.put('/api/account/avatar', form)). The Bearer token is added when someone is logged in.
 //  - A failure is always an ApiError, never a bare fetch error. The server sends
 //    { error: { code, message, fields? } } (docs/api-contract.md, "Errors"). The `message` is in
 //    English and for developers: the app shows its own French, Arabic or English text, chosen from
@@ -63,7 +64,7 @@ export type ApiMethod = 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
 
 export type ApiOptions = {
   method?: ApiMethod;
-  // Sent as JSON.
+  // Sent as JSON, or as multipart/form-data when it is a FormData (an upload).
   body?: unknown;
   // To cancel a call (for example when a screen closes). A cancelled call throws the AbortError.
   signal?: AbortSignal;
@@ -105,7 +106,9 @@ async function request<T = unknown>(path: string, options: ApiOptions = {}): Pro
   const token = bridge?.getToken() ?? null;
   const headers: Record<string, string> = { Accept: 'application/json' };
   if (token) headers.Authorization = `Bearer ${token}`;
-  if (options.body !== undefined) headers['Content-Type'] = 'application/json';
+  const isForm = typeof FormData !== 'undefined' && options.body instanceof FormData;
+  // A FormData gets its Content-Type (with the boundary) from fetch itself.
+  if (options.body !== undefined && !isForm) headers['Content-Type'] = 'application/json';
 
   const url = `${apiUrl}${path.startsWith('/') ? path : `/${path}`}`;
   let response: Response;
@@ -114,7 +117,12 @@ async function request<T = unknown>(path: string, options: ApiOptions = {}): Pro
     response = await fetch(url, {
       method: options.method ?? 'GET',
       headers,
-      body: options.body === undefined ? undefined : JSON.stringify(options.body),
+      body:
+        options.body === undefined
+          ? undefined
+          : isForm
+            ? (options.body as FormData)
+            : JSON.stringify(options.body),
       signal: options.signal,
     });
     text = await response.text();

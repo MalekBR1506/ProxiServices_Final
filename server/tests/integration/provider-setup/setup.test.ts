@@ -12,10 +12,12 @@ import { createUser, disconnectDb, resetDb } from '../../helpers/db';
 beforeEach(resetDb);
 afterAll(disconnectDb);
 
-async function provider() {
+// A provider with no zone, no trade and no hours yet, so nothing counts as already done (see
+// withExistingData in lib/provider-setup/rules.ts); `delegation` gives a zone.
+async function provider(delegation = '') {
   const { user } = await createUser({ role: 'PROVIDER' });
   const profile = await prisma.providerProfile.create({
-    data: { userId: user.id, bio: 'Plombier.', phone: '+21698765432', delegation: 'Ben Arous' },
+    data: { userId: user.id, bio: 'Plombier.', phone: '+21698765432', delegation },
   });
   const token = await signToken({ userId: user.id, role: 'PROVIDER' });
   return { user, profile, token };
@@ -107,6 +109,70 @@ describe('/api/provider/setup (real database)', () => {
     const b = await provider();
     await patch(a.token, { steps: { trades: 'DONE' } });
     expect((await (await get(b.token)).json()).setup.requiredDone).toBe(0);
+  });
+
+  it('treats a provider with a trade, a zone and hours as set up, with no row', async () => {
+    const { token, profile } = await provider('Ben Arous');
+    const category = await prisma.category.create({
+      data: {
+        slug: 'plumbing',
+        nameFr: 'Plomberie',
+        nameAr: 'سباكة',
+        nameEn: 'Plumbing',
+        icon: 'water',
+      },
+    });
+    await prisma.providerProfile.update({
+      where: { id: profile.id },
+      data: { categories: { connect: { id: category.id } } },
+    });
+    await prisma.weeklyAvailability.create({
+      data: { providerId: profile.id, weekday: 1, startMinute: 540, endMinute: 1080 },
+    });
+
+    const { setup } = await (await get(token)).json();
+
+    expect(setup.setupComplete).toBe(true);
+    expect(setup.requiredDone).toBe(3);
+    expect(setup.steps.map((step: { status: string }) => step.status)).toEqual([
+      'DONE',
+      'DONE',
+      'DONE',
+      'PENDING',
+      'PENDING',
+    ]);
+    expect(await prisma.providerSetup.count()).toBe(0);
+  });
+
+  it('only asks for what is missing: with a trade and a zone, the hours come next', async () => {
+    const { token, profile } = await provider('La Marsa');
+    const category = await prisma.category.create({
+      data: {
+        slug: 'plumbing',
+        nameFr: 'Plomberie',
+        nameAr: 'سباكة',
+        nameEn: 'Plumbing',
+        icon: 'water',
+      },
+    });
+    await prisma.providerProfile.update({
+      where: { id: profile.id },
+      data: { categories: { connect: { id: category.id } } },
+    });
+
+    const { setup } = await (await get(token)).json();
+
+    expect(setup.setupComplete).toBe(false);
+    expect(setup.requiredDone).toBe(2);
+    expect(setup.currentStep).toBe('AVAILABILITY');
+    expect(
+      (await (await patch(token, { steps: { photoBio: 'SKIPPED' } })).json()).setup.requiredDone,
+    ).toBe(2);
+  });
+
+  it('a provider with no trade, no zone and no hours is not set up', async () => {
+    const { token } = await provider('');
+    expect((await (await get(token)).json()).setup.setupComplete).toBe(false);
   });
 
   it('deletes the progress with the provider profile', async () => {

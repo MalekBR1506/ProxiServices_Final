@@ -44,7 +44,13 @@ export function AccountSection({
       {user && identity ? (
         <Card>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-            <Avatar name={user.name} size="lg" />
+            {/* A new key when the photo changes: a photo that failed before is tried again. */}
+            <Avatar
+              key={user.avatarUrl ?? 'initials'}
+              name={user.name}
+              source={user.avatarUrl}
+              size="lg"
+            />
             <View style={{ flex: 1, gap: auth.titleGap / 2 }}>
               <Text numberOfLines={1} style={[typography.heading, { color: colors.text }]}>
                 {user.name}

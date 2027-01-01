@@ -17,6 +17,10 @@ const { calls, db } = vi.hoisted(() => ({
   db: { users: [] as Row[] },
 }));
 
+// The files are not touched: deleteFile is recorded only.
+const { deleteFile } = vi.hoisted(() => ({ deleteFile: vi.fn(async () => undefined) }));
+vi.mock('@/lib/storage', () => ({ deleteFile }));
+
 vi.mock('@/lib/prisma', () => {
   const record = (name: string, result: unknown = { count: 1 }) =>
     vi.fn(async (args: unknown) => {
@@ -96,6 +100,7 @@ const names = () => calls.map((call) => call.name);
 beforeEach(async () => {
   vi.stubEnv('JWT_SECRET', SECRET);
   calls.length = 0;
+  deleteFile.mockClear();
   const hash = await hashPassword('Demo1234');
   db.users = [
     user('client-1', 'CLIENT', hash),
@@ -239,6 +244,24 @@ describe('DELETE /api/account: a client', () => {
     const row = db.users[0];
     expect(row.passwordHash).toMatch(/^[0-9a-f]{64}$/);
     expect(await verifyPassword('Demo1234', String(row.passwordHash))).toBe(false);
+  });
+
+  it('removes the profile photo: avatarUrl cleared, then the file deleted', async () => {
+    db.users[0].avatarUrl = '/api/uploads/avatars/0123456789abcdef0123456789abcdef.jpg';
+    await del(await token('client-1'));
+
+    expect(db.users[0].avatarUrl).toBeNull();
+    expect(deleteFile).toHaveBeenCalledWith(
+      '/api/uploads/avatars/0123456789abcdef0123456789abcdef.jpg',
+    );
+  });
+
+  it('deletes no file for a wrong password', async () => {
+    db.users[0].avatarUrl = '/api/uploads/avatars/0123456789abcdef0123456789abcdef.jpg';
+    await del(await token('client-1'), { password: 'Wrong1234' });
+
+    expect(db.users[0].avatarUrl).not.toBeNull();
+    expect(deleteFile).not.toHaveBeenCalled();
   });
 });
 

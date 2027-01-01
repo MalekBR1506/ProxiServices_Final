@@ -3,6 +3,7 @@ import { useRouter } from 'expo-router';
 import { Text, View } from 'react-native';
 
 import { Avatar, Badge, Button, Card, ErrorState, LoadingState } from '@/components/ui';
+import { useAuth } from '@/lib/auth';
 import { useTheme } from '@/lib/theme';
 
 import { bioText, categoryLabel, profileStrings, type ProviderProfile } from './profile';
@@ -10,7 +11,7 @@ import { editStrings } from './profile-edit';
 import { RefreshNotice } from './RefreshNotice';
 import type { ProviderProfileHook } from './useProviderProfile';
 
-// The profile of the provider on the Profil tab: avatar with the initials, name, delegation, bio and
+// The profile of the provider on the Profil tab: avatar (the photo of the account, or the initials), name, delegation, bio and
 // the categories as badges. Loaded from GET /api/provider/profile, with a loading state and an error
 // state with a retry button. The hook is called by the screen (it needs the pull to refresh of the
 // Screen); after a failed pull the card stays and a line above it says why.
@@ -35,13 +36,19 @@ export function ProfileSection({ profile }: Readonly<{ profile: ProviderProfileH
 function ProfileCard({ profile }: Readonly<{ profile: ProviderProfile }>) {
   const router = useRouter();
   const { colors, typography, spacing } = useTheme();
+  const { user } = useAuth();
   const bio = bioText(profile);
 
   return (
     <Card testID="provider-profile">
       <View style={{ gap: spacing.lg }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-          <Avatar name={profile.name} size="lg" />
+          <Avatar
+            key={user?.avatarUrl ?? 'initials'}
+            name={profile.name}
+            source={user?.avatarUrl}
+            size="lg"
+          />
           <View style={{ flex: 1, gap: spacing.xs }}>
             <Text numberOfLines={2} style={[typography.heading, { color: colors.text }]}>
               {profile.name}

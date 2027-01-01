@@ -18,6 +18,7 @@ const row = {
   phone: '+21622123456',
   passwordHash: '$2a$10$' + 'x'.repeat(53),
   role: 'CLIENT',
+  avatarUrl: null,
   createdAt: new Date('2026-12-01T10:00:00Z'),
   updatedAt: new Date('2026-12-01T10:00:00Z'),
 };
@@ -66,6 +67,7 @@ describe('getCurrentUser', () => {
       email: 'client@proxiservice.tn',
       phone: '+21622123456',
       role: 'CLIENT',
+      avatarUrl: null,
       createdAt: new Date('2026-12-01T10:00:00Z'),
     });
     expect(user).not.toHaveProperty('passwordHash');
@@ -83,6 +85,7 @@ describe('getCurrentUser', () => {
     expect(where).toEqual({ id: 'user-123' });
     expect(select).not.toHaveProperty('passwordHash');
     expect(Object.keys(userFields).sort()).toEqual([
+      'avatarUrl',
       'createdAt',
       'email',
       'id',
@@ -200,10 +203,11 @@ describe('getCurrentUser: providers and their status', () => {
     expect((await getCurrentUser(requestWith(`Bearer ${token}`)))?.id).toBe('user-123');
   });
 
-  it('never returns the provider profile: only the six safe fields, even for a provider', async () => {
+  it('never returns the provider profile: only the seven safe fields, even for a provider', async () => {
     const user = await userWithStatus('APPROVED');
 
     expect(Object.keys(user ?? {}).sort()).toEqual([
+      'avatarUrl',
       'createdAt',
       'email',
       'id',
