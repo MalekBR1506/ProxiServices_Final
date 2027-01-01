@@ -35,13 +35,30 @@ export function serviceNotFound(): Response {
   return authJson({ error: { code: 'NOT_FOUND', message: 'Service not found.' } }, 404);
 }
 
-// 400: the text of a trade request is already the name of a trade of the list (`fields.text`), so the
-// app can tell the provider to pick it from the list.
+// 409: the text of a trade request is already the name of a trade of the list. It has its own code, so
+// the app can tell the provider to pick it from the list without reading a validation error.
 export function existingTrade(): Response {
-  return withNoStore(
-    validationErrorResponse({
-      text: 'This trade is already in the list: pick it from the list.',
-    }),
+  return authJson(
+    {
+      error: {
+        code: 'TRADE_ALREADY_LISTED',
+        message: 'This trade is already in the list: pick it from the list.',
+      },
+    },
+    409,
+  );
+}
+
+// 409: the provider already has the most PENDING trade requests allowed (MAX_PENDING_TRADE_REQUESTS).
+export function tooManyTradeRequests(max: number): Response {
+  return authJson(
+    {
+      error: {
+        code: 'TOO_MANY_TRADE_REQUESTS',
+        message: `You already have ${max} pending trade requests: wait for an answer first.`,
+      },
+    },
+    409,
   );
 }
 

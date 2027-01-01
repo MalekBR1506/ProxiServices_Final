@@ -1,3 +1,4 @@
+import i18n from '@/i18n';
 import { api, ApiError } from '@/lib/api';
 import { errorMessage } from '@/lib/error-messages';
 
@@ -22,6 +23,8 @@ export type TradeRequest = Readonly<{
 
 export const TRADE_TEXT_MIN = 3;
 export const TRADE_TEXT_MAX = 60;
+// The most PENDING requests a provider can have at a time (MAX_PENDING_TRADE_REQUESTS on the server).
+export const MAX_PENDING_TRADE_REQUESTS = 5;
 
 export const tradeRequestStrings = {
   other: 'Autre',
@@ -109,13 +112,22 @@ export function loadErrorMessage(error: unknown): string {
   return errorMessage(error instanceof ApiError ? error.code : undefined);
 }
 
-// The message of a failed send, in French: a 400 on `text` means the text is already a trade of the
-// list (the length is checked before sending), a 409 a request that is already waiting.
+// The message of a failed send. Each refusal of the server has its own code:
+//  - TRADE_ALREADY_LISTED: the text is already a trade of the list;
+//  - TRADE_REQUEST_EXISTS: a request with this text is already waiting;
+//  - TOO_MANY_TRADE_REQUESTS: the provider already has the most requests waiting (in the three
+//    languages of the app, from the dictionaries);
+//  - VALIDATION_ERROR on `text`: the text breaks a rule of the server (the length is also checked before
+//    sending, so this should not happen).
 export function sendErrorMessage(error: unknown): string {
   if (error instanceof ApiError) {
+    if (error.code === 'TRADE_ALREADY_LISTED') return tradeRequestStrings.alreadyInList;
     if (error.code === 'TRADE_REQUEST_EXISTS') return tradeRequestStrings.alreadyPending;
+    if (error.code === 'TOO_MANY_TRADE_REQUESTS') {
+      return i18n.t('tradeRequests.tooMany', { max: MAX_PENDING_TRADE_REQUESTS });
+    }
     if (error.code === 'VALIDATION_ERROR' && error.fields?.text !== undefined) {
-      return tradeRequestStrings.alreadyInList;
+      return tradeRequestStrings.textLength;
     }
   }
   return loadErrorMessage(error);

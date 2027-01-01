@@ -45,9 +45,62 @@ export const CATEGORY_KEYWORDS: Record<CategorySlug, Record<KeywordGroup, string
       'water heater',
       'clogged',
     ],
-    ar: ['سباكة', 'سباك', 'حنفية', 'تسرب', 'تسريب', 'ماسورة', 'مواسير', 'مجاري', 'حوض', 'مغسلة'],
-    derjaAr: ['روبيني', 'روبينيه', 'حنفية', 'يقطر', 'سباك', 'مسدود', 'تسرب'],
-    derjaLatin: ['robini', 'robinet', 'sabbak', 'sbak', 'sebbak', 'yet9ter', 'tsarrab', 'msaded'],
+    ar: [
+      'سباكة',
+      'سباك',
+      'حنفية',
+      'تسرب',
+      'تسريب',
+      'ماسورة',
+      'مواسير',
+      'مجاري',
+      'حوض',
+      'مغسلة',
+      'ماء',
+    ],
+    derjaAr: [
+      'روبيني',
+      'روبينيه',
+      'حنفية',
+      'يقطر',
+      'سباك',
+      'بلومبري',
+      'بلومبي',
+      'البلومبي',
+      'سبالة',
+      'يشرشر',
+      'مسدود',
+      'تسرب',
+      // Derja chosen by Malek: water (ماء, ماي), it overflows (فايض), a blocked drain (مبلوكية, ما حبش يهبط).
+      'ماء',
+      'ماي',
+      'فايض',
+      'مبلوكية',
+      'ما حبش يهبط',
+    ],
+    derjaLatin: [
+      'robini',
+      'robinet',
+      'sabbak',
+      'sabbela',
+      // Old words for a leak: not written any more by the bot, but a client may still write them.
+      'ycharcher',
+      'yetna9a9',
+      // Derja chosen by Malek: water, it overflows, it drips, a blocked drain.
+      'mee',
+      'fayedh',
+      'y9atter',
+      'mtblokia',
+      'ma7abch yahbt',
+      'sbak',
+      'sebbak',
+      'sabak',
+      'plombi',
+      'plomberi',
+      'yet9ter',
+      'tsarrab',
+      'msaded',
+    ],
   },
   electricity: {
     fr: [
@@ -75,46 +128,134 @@ export const CATEGORY_KEYWORDS: Record<CategorySlug, Record<KeywordGroup, string
       'wire',
       'power outage',
       'light bulb',
+      'lights',
+      'lighting',
       'short circuit',
     ],
     ar: ['كهرباء', 'كهربائي', 'كهربجي', 'تيار', 'سلك', 'اسلاك', 'قاطع', 'مأخذ'],
-    derjaAr: ['كهربا', 'كهرابا', 'ضو', 'ضوء', 'فيشة', 'كوران', 'سلك'],
-    derjaLatin: ['kahraba', 'kahrba', 'kahrbaji', 'dhaw', 'dhou', 'kouran', 'courant'],
+    derjaAr: ['كهربا', 'كهرابا', 'ضو', 'ضوء', 'فيشة', 'كوران', 'سلك', 'اليكتريسيان', 'يكتريسيان'],
+    derjaLatin: [
+      'kahraba',
+      'kahrba',
+      'kahrbaji',
+      'kahrabji',
+      'trisian',
+      'trissian',
+      'tricien',
+      'dhaw',
+      'dhou',
+      'kouran',
+      'courant',
+    ],
   },
   'ac-repair': {
     fr: ['climatiseur', 'climatisation', 'clim', 'split', 'climatiseurs'],
     en: ['air conditioner', 'air conditioning', 'aircon', 'hvac', 'ac'],
     ar: ['مكيف', 'مكيفات', 'تكييف', 'مكيف هواء'],
     derjaAr: ['كليم', 'كليماتيزور', 'كليمه', 'مكيف'],
-    derjaLatin: ['clim', 'klim', 'klima', 'climatiseur', 'mkayef', 'mkayf'],
+    derjaLatin: [
+      'clim',
+      'klim',
+      'klima',
+      'climatiseur',
+      'klimatizour',
+      'klimatizor',
+      'climatizour',
+      'mkayef',
+      'mkayf',
+    ],
   },
   carpentry: {
     fr: ['menuiserie', 'menuisier', 'placard', 'parquet', 'etagere', 'meuble', 'charpente'],
-    en: ['carpenter', 'carpentry', 'woodwork', 'wardrobe', 'cupboard', 'shelf', 'furniture'],
+    en: [
+      'carpenter',
+      'carpentry',
+      'woodwork',
+      'wooden',
+      'wood',
+      'wardrobe',
+      'cupboard',
+      'shelf',
+      'furniture',
+    ],
     ar: ['نجارة', 'نجار', 'خشب', 'خزانة', 'أثاث', 'باركي'],
     derjaAr: ['نجار', 'خشب', 'دولاب', 'بيبان'],
-    derjaLatin: ['njar', 'najjar', 'nejjar', 'khchab', 'dolab', 'armoire'],
+    derjaLatin: [
+      'njar',
+      'najjar',
+      'nejjar',
+      'nejar',
+      'nejjara',
+      'njara',
+      // Objects of carpentry that the reply names: a window, a board.
+      'chobbek',
+      'chebbek',
+      'lou7',
+      'khchab',
+      'khachab',
+      'dolab',
+      'armoire',
+    ],
   },
   painting: {
     fr: ['peinture', 'peintre', 'peindre', 'repeindre', 'ravalement'],
     en: ['paint', 'painter', 'painting', 'repaint'],
     ar: ['دهان', 'دهن', 'طلاء', 'صباغة', 'صباغ'],
-    derjaAr: ['صباغ', 'صباغة', 'دهن', 'نصبغو'],
-    derjaLatin: ['sabagh', 'sabbagh', 'sebbagh', 'sibagha', 'sebagha'],
+    derjaAr: ['صباغ', 'صباغة', 'دهن', 'تدهن', 'ندهن', 'نصبغو', 'نصبغ', 'تصبغ'],
+    derjaLatin: [
+      'sabagh',
+      'sabbagh',
+      'sebbagh',
+      'sbagh',
+      'sibagha',
+      'sebagha',
+      'sbigha',
+      'sbagha',
+      'dohn',
+      'tedhen',
+      'nedhen',
+      'dahhen',
+      'dahhena',
+      'nsabbagh',
+      'nsabagh',
+      'nsebbagh',
+    ],
   },
   cleaning: {
     fr: ['nettoyage', 'nettoyer', 'menage', 'femme de menage', 'vitres', 'desinfection'],
     en: ['cleaning', 'cleaner', 'clean', 'housekeeping', 'maid', 'disinfection'],
     ar: ['تنظيف', 'نظافة', 'منظف', 'تعقيم'],
-    derjaAr: ['تنظيف', 'نضافة', 'ميناج', 'منيج'],
-    derjaLatin: ['tandhif', 'nadhafa', 'nadhfa', 'tnadhef', 'menage'],
+    derjaAr: ['تنظيف', 'نضافة', 'ميناج', 'منيج', 'تنظف', 'تنظفلي', 'ننظف'],
+    derjaLatin: [
+      'tandhif',
+      'tnadhif',
+      'nadhafa',
+      'nadhfa',
+      'nedhafa',
+      'tnadhef',
+      'tnadhfli',
+      'nnadhef',
+      'menage',
+    ],
   },
   locksmith: {
     fr: ['serrurerie', 'serrurier', 'serrure', 'cle', 'cles', 'cadenas', 'verrou'],
     en: ['locksmith', 'lock', 'locked', 'key', 'keys', 'padlock', 'deadbolt'],
-    ar: ['حدادة', 'قفل', 'اقفال', 'مفتاح', 'مفاتيح'],
-    derjaAr: ['قفل', 'مفتاح', 'مفاتيح'],
-    derjaLatin: ['serrure', '9fal', 'mfatih', 'meftah', 'cle'],
+    ar: ['قفل', 'اقفال', 'مفتاح', 'مفاتيح', 'الباب مسكر', 'مفتاح ضاع'],
+    derjaAr: ['قفل', 'مفتاح', 'مفاتيح', 'سرورة', 'سرورات', 'الكوب', 'كوبة', 'ساروت', 'سيرور'],
+    derjaLatin: [
+      'serrure',
+      'serrourou',
+      'serourou',
+      'serrouri',
+      '9fal',
+      'kouba',
+      'kweb',
+      '9fel',
+      'mfatih',
+      'meftah',
+      'cle',
+    ],
   },
   appliances: {
     fr: [
@@ -146,8 +287,19 @@ export const CATEGORY_KEYWORDS: Record<CategorySlug, Record<KeywordGroup, string
       'cooker',
     ],
     ar: ['غسالة', 'ثلاجة', 'فرن', 'ميكروويف', 'مجمد', 'اجهزة منزلية'],
-    derjaAr: ['غسالة', 'ثلاجة', 'براد', 'فريجو', 'فريجيدار', 'فرن'],
-    derjaLatin: ['ghassala', 'ghassela', 'ghassla', 'frigo', 'frigidaire', 'thallaja', 'tallaja'],
+    derjaAr: ['غسالة', 'ثلاجة', 'براد', 'فريجو', 'فريجيدار', 'فرن', 'إلكترومينجي'],
+    derjaLatin: [
+      'ghassala',
+      'ghassela',
+      'ghassla',
+      'ghasala',
+      'frigo',
+      'frigidaire',
+      'frigidar',
+      'thallaja',
+      'tallaja',
+      'tellaja',
+    ],
   },
   // The trades added with the trade requests (R21, M25). Only words that are certain: French and English
   // words, standard Arabic, and the French words that derja uses as they are. The derja words
@@ -183,7 +335,7 @@ export const CATEGORY_KEYWORDS: Record<CategorySlug, Record<KeywordGroup, string
   heating: {
     fr: ['chauffage', 'chauffagiste', 'radiateur', 'chaudiere', 'thermostat', 'chauffage central'],
     en: ['heating', 'radiator', 'boiler', 'central heating'],
-    ar: ['تدفئة', 'مدفئة', 'مشعاع', 'سخان'],
+    ar: ['تدفئة', 'مدفئة', 'مشعاع', 'سخان', 'سخان الماء'],
     derjaAr: ['شوفاج', 'سخان'],
     derjaLatin: ['chauffage', 'sakhan'],
   },
@@ -199,7 +351,7 @@ export const CATEGORY_KEYWORDS: Record<CategorySlug, Record<KeywordGroup, string
       'rampe en fer',
     ],
     en: ['ironwork', 'welding', 'welder', 'gate', 'railing', 'wrought iron'],
-    ar: ['اشغال الحديد', 'لحام', 'لحّام', 'بوابة', 'درابزين', 'باب حديد', 'شباك حديد'],
+    ar: ['حدادة', 'اشغال الحديد', 'لحام', 'لحّام', 'بوابة', 'درابزين', 'باب حديد', 'شباك حديد'],
     derjaAr: ['حدّاد'],
     derjaLatin: ['7added'],
   },
@@ -332,7 +484,32 @@ function arabicWordMatches(word: string, keyword: string): boolean {
 // A Latin keyword matches a whole word, with an optional plural: "prise" matches "prises" but not
 // "surprise".
 function latinWordMatches(word: string, keyword: string): boolean {
-  return word === keyword || word === `${keyword}s` || word === `${keyword}x`;
+  if (word === keyword || word === `${keyword}s` || word === `${keyword}x`) {
+    return true;
+  }
+  // One typo in a long word ("plombié", "peintrure"). Short words must be exact: "tap" and "tab" are
+  // two words.
+  return keyword.length >= 7 && word.length >= 6 && oneEditApart(word, keyword);
+}
+
+// True when the two words differ by one inserted, removed, replaced letter or two swapped letters.
+function oneEditApart(a: string, b: string): boolean {
+  if (Math.abs(a.length - b.length) > 1) {
+    return false;
+  }
+  let i = 0;
+  while (i < a.length && i < b.length && a[i] === b[i]) {
+    i += 1;
+  }
+  if (i === a.length || i === b.length) {
+    return true;
+  }
+  if (a.length === b.length) {
+    const restEqual = a.slice(i + 1) === b.slice(i + 1);
+    const swapped = a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2);
+    return restEqual || swapped;
+  }
+  return a.length > b.length ? a.slice(i + 1) === b.slice(i) : a.slice(i) === b.slice(i + 1);
 }
 
 type PreparedKeyword = { slug: CategorySlug; keyword: string; arabic: boolean; phrase: boolean };
@@ -351,10 +528,11 @@ const PREPARED_KEYWORDS: PreparedKeyword[] = CATEGORY_SLUGS.flatMap((slug) => {
 
 export type CategoryMatch = { slug: CategorySlug; score: number };
 
-// The categories whose keywords appear in a message, best first. The score is the number of
-// different keywords found. A message with no keyword gives an empty list. Equal scores keep the
-// order of CATEGORY_SLUGS, so the result is always the same.
-export function matchCategories(text: string): CategoryMatch[] {
+type RankedMatch = CategoryMatch & { longest: number; exact: number };
+
+// The categories whose keywords appear in a message. `score` is the number of different keywords found,
+// `longest` the number of words of the longest keyword found ("نقل اثاث" is 2 words, "اثاث" is 1).
+function rankCategories(text: string): RankedMatch[] {
   const normalized = normalizeText(text);
   if (normalized === '') {
     return [];
@@ -362,6 +540,8 @@ export function matchCategories(text: string): CategoryMatch[] {
   const words = normalized.split(' ');
   const padded = ` ${normalized} `;
   const scores = new Map<CategorySlug, number>();
+  const longest = new Map<CategorySlug, number>();
+  const exact = new Map<CategorySlug, number>();
 
   for (const { slug, keyword, arabic, phrase } of PREPARED_KEYWORDS) {
     const found = phrase
@@ -371,20 +551,43 @@ export function matchCategories(text: string): CategoryMatch[] {
         );
     if (found) {
       scores.set(slug, (scores.get(slug) ?? 0) + 1);
+      longest.set(slug, Math.max(longest.get(slug) ?? 0, keyword.split(' ').length));
+      // A keyword found with one typo counts less than one found as written.
+      const written =
+        phrase ||
+        arabic ||
+        words.some((word) => word === keyword || word === `${keyword}s` || word === `${keyword}x`);
+      if (written) exact.set(slug, (exact.get(slug) ?? 0) + 1);
     }
   }
 
   return CATEGORY_SLUGS.flatMap((slug) => {
     const score = scores.get(slug);
-    return score === undefined ? [] : [{ slug, score }];
-  }).sort((a, b) => b.score - a.score);
+    return score === undefined
+      ? []
+      : [{ slug, score, longest: longest.get(slug) ?? 1, exact: exact.get(slug) ?? 0 }];
+  }).sort((a, b) => b.score - a.score || b.longest - a.longest || b.exact - a.exact);
+}
+
+// The categories whose keywords appear in a message, best first. The score is the number of
+// different keywords found; when two categories have the same score, the one with the longer keyword
+// comes first ("نقل اثاث" is moving, "اثاث" alone is carpentry). A message with no keyword gives an empty
+// list. Then the one with more keywords written as they are (not with a typo). Other equal results keep the order of CATEGORY_SLUGS, so the result is always the same.
+export function matchCategories(text: string): CategoryMatch[] {
+  return rankCategories(text).map(({ slug, score }) => ({ slug, score }));
 }
 
 // The category of a message, or null when there is none or when two categories are equally likely
 // (the fallback then asks the client for more details instead of guessing).
 export function findCategory(text: string): CategorySlug | null {
-  const [best, second] = matchCategories(text);
-  if (!best || (second && second.score === best.score)) {
+  const [best, second] = rankCategories(text);
+  if (
+    !best ||
+    (second &&
+      second.score === best.score &&
+      second.longest === best.longest &&
+      second.exact === best.exact)
+  ) {
     return null;
   }
   return best.slug;

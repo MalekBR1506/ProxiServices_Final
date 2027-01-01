@@ -124,6 +124,39 @@ describe('matchCategories: every category in every language', () => {
   });
 });
 
+// Spellings of the trades in derja in Latin letters, as people write them (one message per spelling).
+describe('findCategory: spellings of derja in Latin letters', () => {
+  it.each([
+    ['n7eb plombi', 'plumbing'],
+    ['n7eb plomberi', 'plumbing'],
+    ['n7eb sabak lel 7amam', 'plumbing'],
+    ['n7eb trisian', 'electricity'],
+    ['n7eb trissian lel dar', 'electricity'],
+    ['n7eb tricien', 'electricity'],
+    ['3andi kahrabji', 'electricity'],
+    ['3andi mochkla fel klimatizour', 'ac-repair'],
+    ['el klimatizor ma yberedch', 'ac-repair'],
+    ['el climatizour khrab', 'ac-repair'],
+    ['n7eb nejar', 'carpentry'],
+    ['n7eb khachab', 'carpentry'],
+    ['n7eb sbigha lel salon', 'painting'],
+    ['n7eb sbagha', 'painting'],
+    ['n7eb sbagh', 'painting'],
+    ['n7eb sebagha', 'painting'],
+    ['n7eb tnadhif lel dar', 'cleaning'],
+    ['n7eb nedhafa', 'cleaning'],
+    ['n7eb serrourou', 'locksmith'],
+    ['n7eb serourou', 'locksmith'],
+    ['n7eb serrouri', 'locksmith'],
+    ['nsit el 9fel', 'locksmith'],
+    ['el ghasala ma tkhdemch', 'appliances'],
+    ['el frigidar khrab', 'appliances'],
+    ['el tellaja ma tbarrédch', 'appliances'],
+  ])('%s → %s', (message, expected) => {
+    expect(findCategory(message)).toBe(expected);
+  });
+});
+
 describe('matchCategories: the example messages of docs/chatbot.md', () => {
   it.each([
     ["J'ai une fuite d'eau sous l'évier, ça coule partout", 'plumbing'],
@@ -256,5 +289,42 @@ describe('matchCategories: the trades of the trade requests', () => {
 
   it('leaves the water heater to plumbing, as before', () => {
     expect(findCategory('Mon chauffe eau fuit')).toBe('plumbing');
+  });
+});
+
+describe('one typo in a long word', () => {
+  it('finds the trade of a word with one wrong letter', () => {
+    expect(findCategory('plombié urgent')).toBe('plumbing');
+    expect(findCategory('peintrure du salon')).toBe('painting');
+  });
+
+  it('keeps short words exact', () => {
+    expect(findCategory('tab')).toBeNull();
+  });
+});
+
+describe('keywords that several trades could claim', () => {
+  it('sends حدادة to ironwork, not to the locksmith', () => {
+    expect(findCategory('حدادة')).toBe('ironwork');
+  });
+
+  it('finds the locksmith by its own words', () => {
+    expect(findCategory('قفل')).toBe('locksmith');
+    expect(findCategory('مفتاح')).toBe('locksmith');
+    expect(findCategory('الباب مسكّر')).toBe('locksmith');
+    expect(findCategory('مفتاح ضاع')).toBe('locksmith');
+  });
+
+  it('lets the longer phrase win: نقل أثاث is moving, أثاث alone is carpentry', () => {
+    expect(findCategory('نقل أثاث')).toBe('moving');
+    expect(findCategory('أثاث')).toBe('carpentry');
+  });
+
+  it('lets a keyword written as it is beat one found with a typo', () => {
+    expect(findCategory('n7eb 7added lel chebabek')).toBe('ironwork');
+  });
+
+  it('knows the water heater in Arabic as heating', () => {
+    expect(findCategory('سخان الماء معطل')).toBe('heating');
   });
 });
