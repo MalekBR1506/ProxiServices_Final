@@ -251,5 +251,9 @@
       "reason": "Reason for the difference"
     },
     "cancelled": "Cancelled: estimate refused"
+  },
+  "searchMap": {
+    "view2d": "2D",
+    "view3d": "3D"
   }
 }

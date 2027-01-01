@@ -251,5 +251,9 @@
       "reason": "Raison de l’écart"
     },
     "cancelled": "Annulée : estimation refusée"
+  },
+  "searchMap": {
+    "view2d": "2D",
+    "view3d": "3D"
   }
 }

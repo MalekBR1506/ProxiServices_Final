@@ -16,8 +16,23 @@ export type ScreenStrings = {
   viewMap: string;
   count: Record<PluralForm, string>;
   inDelegation: string;
-  mapTitle: string;
-  mapText: string;
+  map: {
+    label: string;
+    rating: string;
+    noReviews: string;
+    viewProfile: string;
+    openProfile: string;
+    onMap: string;
+    missing: string;
+    nearMe: string;
+    nearMeLoading: string;
+    nearDenied: string;
+    nearBlocked: string;
+    nearFailed: string;
+    tiltTo3d: string;
+    tiltTo2d: string;
+    cluster: string;
+  };
   loading: string;
   emptyTitle: string;
   emptyText: string;
@@ -74,8 +89,23 @@ export const searchScreenStrings: Record<AppLocale, ScreenStrings> = {
       other: '{n} artisans',
     },
     inDelegation: 'à {delegation}',
-    mapTitle: 'Carte bientôt disponible',
-    mapText: 'Utilisez la liste pour le moment.',
+    map: {
+      label: 'Carte des artisans',
+      rating: '{rating} · {n} avis',
+      noReviews: 'Pas encore d’avis',
+      viewProfile: 'Voir le profil',
+      openProfile: 'Ouvrir le profil de {name}',
+      onMap: '{count} sur la carte',
+      missing: 'dont {n} sans position',
+      nearMe: 'Près de moi',
+      nearMeLoading: 'Recherche de votre position…',
+      nearDenied: 'Position refusée : la carte reste utilisable.',
+      nearBlocked: 'Position bloquée : activez-la dans les réglages pour utiliser « Près de moi ».',
+      nearFailed: 'Votre position est introuvable pour le moment.',
+      tiltTo3d: 'Vue 3D',
+      tiltTo2d: 'Vue 2D',
+      cluster: '{n} artisans groupés, toucher pour zoomer',
+    },
     loading: 'Recherche en cours',
     emptyTitle: 'Aucun artisan trouvé',
     emptyText: 'Essayez d’autres mots ou retirez un filtre.',
@@ -130,8 +160,23 @@ export const searchScreenStrings: Record<AppLocale, ScreenStrings> = {
       other: '{n} artisans',
     },
     inDelegation: 'in {delegation}',
-    mapTitle: 'Map coming soon',
-    mapText: 'Use the list for now.',
+    map: {
+      label: 'Map of artisans',
+      rating: '{rating} · {n} reviews',
+      noReviews: 'No reviews yet',
+      viewProfile: 'View profile',
+      openProfile: 'Open the profile of {name}',
+      onMap: '{count} on the map',
+      missing: '{n} without a position',
+      nearMe: 'Near me',
+      nearMeLoading: 'Finding your position…',
+      nearDenied: 'Position refused: the map still works.',
+      nearBlocked: 'Position blocked: turn it on in the settings to use “Near me”.',
+      nearFailed: 'Your position cannot be found right now.',
+      tiltTo3d: '3D view',
+      tiltTo2d: '2D view',
+      cluster: '{n} artisans grouped, tap to zoom in',
+    },
     loading: 'Searching',
     emptyTitle: 'No artisans found',
     emptyText: 'Try other words or remove a filter.',
@@ -186,8 +231,23 @@ export const searchScreenStrings: Record<AppLocale, ScreenStrings> = {
       other: '{n} حرفيًا',
     },
     inDelegation: 'في {delegation}',
-    mapTitle: 'الخريطة قريبًا',
-    mapText: 'استعمل القائمة في الوقت الحالي.',
+    map: {
+      label: 'خريطة الحرفيين',
+      rating: '{rating} · {n} تقييم',
+      noReviews: 'لا توجد تقييمات بعد',
+      viewProfile: 'عرض الملف',
+      openProfile: 'فتح ملف {name}',
+      onMap: '{count} على الخريطة',
+      missing: 'منها {n} بدون موقع',
+      nearMe: 'بالقرب مني',
+      nearMeLoading: 'جارٍ تحديد موقعك…',
+      nearDenied: 'تم رفض الموقع: الخريطة تعمل مع ذلك.',
+      nearBlocked: 'الموقع محظور: فعّله من الإعدادات لاستعمال «بالقرب مني».',
+      nearFailed: 'تعذّر تحديد موقعك حاليًا.',
+      tiltTo3d: 'عرض 3D',
+      tiltTo2d: 'عرض 2D',
+      cluster: '{n} حرفيين مجمّعين، المس للتكبير',
+    },
     loading: 'جارٍ البحث',
     emptyTitle: 'لم يتم العثور على حرفيين',
     emptyText: 'جرّب كلمات أخرى أو أزل أحد المرشحات.',
