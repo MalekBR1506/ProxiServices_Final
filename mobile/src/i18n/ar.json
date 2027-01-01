@@ -176,6 +176,10 @@
     "hoursAgo_many": "قبل {{count}} ساعة",
     "hoursAgo_other": "قبل {{count}} ساعة"
   },
+  "searchMap": {
+    "view2d": "ثنائي الأبعاد",
+    "view3d": "ثلاثي الأبعاد"
+  },
   "mapPicker": {
     "searchLabel": "البحث عن مكان",
     "searchPlaceholder": "ابحث عن عنوان أو مكان",

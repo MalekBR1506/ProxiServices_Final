@@ -156,6 +156,10 @@
     "hoursAgo_one": "il y a {{count}} h",
     "hoursAgo_other": "il y a {{count}} h"
   },
+  "searchMap": {
+    "view2d": "2D",
+    "view3d": "3D"
+  },
   "mapPicker": {
     "searchLabel": "Rechercher un lieu",
     "searchPlaceholder": "Rechercher une adresse ou un lieu",
