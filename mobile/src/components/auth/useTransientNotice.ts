@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-export const NOTICE_MS = 5000;
+export const NOTICE_MS = 8000;
 
 // A good news that goes away by itself ("Un nouveau code vous a été envoyé.").
 export function useTransientNotice() {

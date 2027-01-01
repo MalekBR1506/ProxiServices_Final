@@ -43,6 +43,13 @@ export default function VerifyEmailScreen() {
         />
         {form.sentAt !== null ? <CodeTimer key={form.sentAt} sentAt={form.sentAt} /> : null}
         <Button label={verifyStrings.submit} loading={form.verifying} onPress={form.submit} />
+        <Button
+          label={resendLabel}
+          variant="ghost"
+          loading={form.resending}
+          disabled={form.secondsLeft > 0 || form.verifying}
+          onPress={form.resend}
+        />
         {form.notice ? (
           <Text
             accessibilityRole="alert"
@@ -52,13 +59,6 @@ export default function VerifyEmailScreen() {
             {form.notice}
           </Text>
         ) : null}
-        <Button
-          label={resendLabel}
-          variant="ghost"
-          loading={form.resending}
-          disabled={form.secondsLeft > 0 || form.verifying}
-          onPress={form.resend}
-        />
         <Button label={verifyStrings.logout} variant="ghost" onPress={() => void signOut()} />
       </View>
     </Screen>
