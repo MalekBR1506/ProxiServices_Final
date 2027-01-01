@@ -252,6 +252,40 @@
     },
     "cancelled": "Cancelled: estimate refused"
   },
+  "receipt": {
+    "title": "Receipt",
+    "back": "Back",
+    "tabs": "Receipt copy",
+    "copyClient": "Client copy",
+    "copyProvider": "Provider copy",
+    "number": "Receipt no. {{number}}",
+    "issuedOn": "Issued on {{date}}",
+    "reason": "Reason for the difference: {{reason}}",
+    "loading": "Loading the receipt",
+    "errorTitle": "Could not load",
+    "errorMessage": "The receipt could not be loaded.",
+    "retry": "Try again",
+    "open": "View the receipt",
+    "openLabel": "View the receipt of this job",
+    "pdf": {
+      "share": "Share the receipt (PDF)",
+      "shareLabel": "Create a PDF of the receipt and share it",
+      "error": "The PDF could not be created. Try again.",
+      "unavailable": "Sharing is not available on this phone.",
+      "dialogTitle": "Receipt of your job",
+      "footer": "This receipt was created with Depanini."
+    },
+    "rows": {
+      "client": "Client",
+      "provider": "Provider",
+      "trade": "Trade",
+      "area": "Area",
+      "services": "Service",
+      "visit": "Visit date",
+      "estimate": "Estimate",
+      "final": "Final price"
+    }
+  },
   "searchMap": {
     "view2d": "2D",
     "view3d": "3D"

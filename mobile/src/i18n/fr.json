@@ -252,6 +252,40 @@
     },
     "cancelled": "Annulée : estimation refusée"
   },
+  "receipt": {
+    "title": "Reçu",
+    "back": "Retour",
+    "tabs": "Copie du reçu",
+    "copyClient": "Copie client",
+    "copyProvider": "Copie artisan",
+    "number": "Reçu n° {{number}}",
+    "issuedOn": "Émis le {{date}}",
+    "reason": "Raison de l’écart : {{reason}}",
+    "loading": "Chargement du reçu",
+    "errorTitle": "Chargement impossible",
+    "errorMessage": "Le reçu n’a pas pu être chargé.",
+    "retry": "Réessayer",
+    "open": "Voir le reçu",
+    "openLabel": "Voir le reçu de ce travail",
+    "pdf": {
+      "share": "Partager le reçu (PDF)",
+      "shareLabel": "Créer un PDF du reçu et le partager",
+      "error": "Le PDF n’a pas pu être créé. Réessayez.",
+      "unavailable": "Le partage n’est pas disponible sur ce téléphone.",
+      "dialogTitle": "Reçu de votre intervention",
+      "footer": "Ce reçu a été créé avec Depanini."
+    },
+    "rows": {
+      "client": "Client",
+      "provider": "Artisan",
+      "trade": "Métier",
+      "area": "Zone",
+      "services": "Service",
+      "visit": "Date du rendez-vous",
+      "estimate": "Estimation",
+      "final": "Prix final"
+    }
+  },
   "searchMap": {
     "view2d": "2D",
     "view3d": "3D"
