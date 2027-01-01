@@ -269,6 +269,27 @@ or `IN_PROGRESS` booking. The answer never says who booked.
 | 400 `VALIDATION_ERROR` | `day` is missing or is not a date                |
 | 404 `NOT_FOUND`        | The provider does not exist or is not `APPROVED` |
 
+## Search order
+
+`GET /api/providers?sort=distance|rating|price|best` (no login). Without `sort` the order is the nearest
+first when `lat` and `lng` are sent, otherwise the best rated first.
+
+`sort=best` is the **smart ranking** (M16): a score from 0 to 1, the best first, equal scores by id so
+the order never changes between two calls. It adds up distance (0.35, closer is better, 0 at 30 km),
+rating (0.40), then three optional signals (response time 0.10, available today 0.10, completion rate
+0.05). A value we do not have (no `lat` and `lng`, no data yet) is left out and the other weights are
+scaled up: missing data is neither a bonus nor a penalty. The rating is a Bayesian average (5 imaginary
+reviews at the average of the providers found, or at 4.0 when they have fewer than 50 reviews together), so one 5-star review does not beat forty reviews
+at 4.8. `sort=best` works without `lat` and `lng`.
+
+With `sort=best` each item also has `reasons`, a list of `near` (3 km or less), `top_rated` (4.5 or more
+with at least 5 reviews) and `available_today`. The app turns them into short labels. The response
+time, availability and completion rate are not read from the database yet, so for now the score is made
+of distance and rating.
+
+A badge bonus is ready in `server/lib/search/ranking.ts` (`badgeBonus`, 0.05 at most) and is **off**: its
+default is 0 and nothing sets it.
+
 ## Public provider
 
 | Method | Path                  | Who can call it   |
