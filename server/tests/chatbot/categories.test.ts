@@ -302,3 +302,29 @@ describe('one typo in a long word', () => {
     expect(findCategory('tab')).toBeNull();
   });
 });
+
+describe('keywords that several trades could claim', () => {
+  it('sends حدادة to ironwork, not to the locksmith', () => {
+    expect(findCategory('حدادة')).toBe('ironwork');
+  });
+
+  it('finds the locksmith by its own words', () => {
+    expect(findCategory('قفل')).toBe('locksmith');
+    expect(findCategory('مفتاح')).toBe('locksmith');
+    expect(findCategory('الباب مسكّر')).toBe('locksmith');
+    expect(findCategory('مفتاح ضاع')).toBe('locksmith');
+  });
+
+  it('lets the longer phrase win: نقل أثاث is moving, أثاث alone is carpentry', () => {
+    expect(findCategory('نقل أثاث')).toBe('moving');
+    expect(findCategory('أثاث')).toBe('carpentry');
+  });
+
+  it('lets a keyword written as it is beat one found with a typo', () => {
+    expect(findCategory('n7eb 7added lel chebabek')).toBe('ironwork');
+  });
+
+  it('knows the water heater in Arabic as heating', () => {
+    expect(findCategory('سخان الماء معطل')).toBe('heating');
+  });
+});

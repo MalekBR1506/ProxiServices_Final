@@ -16,6 +16,7 @@ import { CATEGORY_SLUGS } from '../../lib/chatbot/types';
 const row = (slug: string) => ({ slug, nameFr: slug, nameAr: slug, nameEn: slug });
 const ANSWER = {
   reply: 'Je vous montre les fontainiers.',
+  safety: 'ok',
   category: 'well-drilling',
   urgency: 'normal',
   action: 'suggest_providers',

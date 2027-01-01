@@ -241,19 +241,8 @@ export const CATEGORY_KEYWORDS: Record<CategorySlug, Record<KeywordGroup, string
   locksmith: {
     fr: ['serrurerie', 'serrurier', 'serrure', 'cle', 'cles', 'cadenas', 'verrou'],
     en: ['locksmith', 'lock', 'locked', 'key', 'keys', 'padlock', 'deadbolt'],
-    ar: ['حدادة', 'حداد', 'قفل', 'اقفال', 'مفتاح', 'مفاتيح'],
-    derjaAr: [
-      'قفل',
-      'مفتاح',
-      'مفاتيح',
-      'حداد',
-      'سرورة',
-      'سرورات',
-      'الكوب',
-      'كوبة',
-      'ساروت',
-      'سيرور',
-    ],
+    ar: ['قفل', 'اقفال', 'مفتاح', 'مفاتيح', 'الباب مسكر', 'مفتاح ضاع'],
+    derjaAr: ['قفل', 'مفتاح', 'مفاتيح', 'سرورة', 'سرورات', 'الكوب', 'كوبة', 'ساروت', 'سيرور'],
     derjaLatin: [
       'serrure',
       'serrourou',
@@ -346,7 +335,7 @@ export const CATEGORY_KEYWORDS: Record<CategorySlug, Record<KeywordGroup, string
   heating: {
     fr: ['chauffage', 'chauffagiste', 'radiateur', 'chaudiere', 'thermostat', 'chauffage central'],
     en: ['heating', 'radiator', 'boiler', 'central heating'],
-    ar: ['تدفئة', 'مدفئة', 'مشعاع', 'سخان'],
+    ar: ['تدفئة', 'مدفئة', 'مشعاع', 'سخان', 'سخان الماء'],
     derjaAr: ['شوفاج', 'سخان'],
     derjaLatin: ['chauffage', 'sakhan'],
   },
@@ -362,7 +351,7 @@ export const CATEGORY_KEYWORDS: Record<CategorySlug, Record<KeywordGroup, string
       'rampe en fer',
     ],
     en: ['ironwork', 'welding', 'welder', 'gate', 'railing', 'wrought iron'],
-    ar: ['اشغال الحديد', 'لحام', 'لحّام', 'بوابة', 'درابزين', 'باب حديد', 'شباك حديد'],
+    ar: ['حدادة', 'اشغال الحديد', 'لحام', 'لحّام', 'بوابة', 'درابزين', 'باب حديد', 'شباك حديد'],
     derjaAr: ['حدّاد'],
     derjaLatin: ['7added'],
   },
@@ -539,10 +528,11 @@ const PREPARED_KEYWORDS: PreparedKeyword[] = CATEGORY_SLUGS.flatMap((slug) => {
 
 export type CategoryMatch = { slug: CategorySlug; score: number };
 
-// The categories whose keywords appear in a message, best first. The score is the number of
-// different keywords found. A message with no keyword gives an empty list. Equal scores keep the
-// order of CATEGORY_SLUGS, so the result is always the same.
-export function matchCategories(text: string): CategoryMatch[] {
+type RankedMatch = CategoryMatch & { longest: number; exact: number };
+
+// The categories whose keywords appear in a message. `score` is the number of different keywords found,
+// `longest` the number of words of the longest keyword found ("نقل اثاث" is 2 words, "اثاث" is 1).
+function rankCategories(text: string): RankedMatch[] {
   const normalized = normalizeText(text);
   if (normalized === '') {
     return [];
@@ -550,6 +540,8 @@ export function matchCategories(text: string): CategoryMatch[] {
   const words = normalized.split(' ');
   const padded = ` ${normalized} `;
   const scores = new Map<CategorySlug, number>();
+  const longest = new Map<CategorySlug, number>();
+  const exact = new Map<CategorySlug, number>();
 
   for (const { slug, keyword, arabic, phrase } of PREPARED_KEYWORDS) {
     const found = phrase
@@ -559,20 +551,43 @@ export function matchCategories(text: string): CategoryMatch[] {
         );
     if (found) {
       scores.set(slug, (scores.get(slug) ?? 0) + 1);
+      longest.set(slug, Math.max(longest.get(slug) ?? 0, keyword.split(' ').length));
+      // A keyword found with one typo counts less than one found as written.
+      const written =
+        phrase ||
+        arabic ||
+        words.some((word) => word === keyword || word === `${keyword}s` || word === `${keyword}x`);
+      if (written) exact.set(slug, (exact.get(slug) ?? 0) + 1);
     }
   }
 
   return CATEGORY_SLUGS.flatMap((slug) => {
     const score = scores.get(slug);
-    return score === undefined ? [] : [{ slug, score }];
-  }).sort((a, b) => b.score - a.score);
+    return score === undefined
+      ? []
+      : [{ slug, score, longest: longest.get(slug) ?? 1, exact: exact.get(slug) ?? 0 }];
+  }).sort((a, b) => b.score - a.score || b.longest - a.longest || b.exact - a.exact);
+}
+
+// The categories whose keywords appear in a message, best first. The score is the number of
+// different keywords found; when two categories have the same score, the one with the longer keyword
+// comes first ("نقل اثاث" is moving, "اثاث" alone is carpentry). A message with no keyword gives an empty
+// list. Then the one with more keywords written as they are (not with a typo). Other equal results keep the order of CATEGORY_SLUGS, so the result is always the same.
+export function matchCategories(text: string): CategoryMatch[] {
+  return rankCategories(text).map(({ slug, score }) => ({ slug, score }));
 }
 
 // The category of a message, or null when there is none or when two categories are equally likely
 // (the fallback then asks the client for more details instead of guessing).
 export function findCategory(text: string): CategorySlug | null {
-  const [best, second] = matchCategories(text);
-  if (!best || (second && second.score === best.score)) {
+  const [best, second] = rankCategories(text);
+  if (
+    !best ||
+    (second &&
+      second.score === best.score &&
+      second.longest === best.longest &&
+      second.exact === best.exact)
+  ) {
     return null;
   }
   return best.slug;
