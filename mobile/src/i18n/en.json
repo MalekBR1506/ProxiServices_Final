@@ -22,7 +22,9 @@
     "retry": "Try again",
     "back": "Back",
     "cancel": "Cancel",
-    "close": "Close"
+    "close": "Close",
+    "seeDetail": "See the details",
+    "open": "Open"
   },
   "states": {
     "loading": "Loading"
@@ -114,6 +116,7 @@
     "summary": "Summary",
     "history": {
       "title": "Action history",
+      "hint": "Opens the list of what the administrators did",
       "emptyTitle": "No actions yet",
       "emptyText": "Administrator actions will appear here.",
       "loading": "Loading the history",

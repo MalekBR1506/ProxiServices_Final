@@ -22,7 +22,9 @@
     "retry": "Réessayer",
     "back": "Retour",
     "cancel": "Annuler",
-    "close": "Fermer"
+    "close": "Fermer",
+    "seeDetail": "Voir le détail",
+    "open": "Ouvrir"
   },
   "states": {
     "loading": "Chargement"
@@ -114,6 +116,7 @@
     "summary": "Résumé",
     "history": {
       "title": "Historique des actions",
+      "hint": "Ouvre la liste de ce que les administrateurs ont fait",
       "emptyTitle": "Aucune action pour l'instant",
       "emptyText": "Les actions des administrateurs apparaîtront ici.",
       "loading": "Chargement de l'historique",
