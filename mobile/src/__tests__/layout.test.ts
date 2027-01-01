@@ -46,6 +46,28 @@ describe('fitWordFontSize', () => {
     expect(fitWordFontSize('éééééé', 100, 20, 10, 1)).toBe(16);
   });
 
+  it('chooses a smaller size when the phone draws the text bigger (font scale 1.3)', () => {
+    const scaled = fitWordFontSize(
+      'Électroménager',
+      CARD_TEXT_WIDTH,
+      trades.nameFontSize,
+      1,
+      BOLD_LETTER_WIDTH,
+      1.3,
+    );
+    expect(scaled).toBeLessThan(fitCard('Électroménager'));
+    expect('Électroménager'.length * scaled * 1.3 * BOLD_LETTER_WIDTH).toBeLessThanOrEqual(
+      CARD_TEXT_WIDTH,
+    );
+    // A scale of 1, or no usable scale, changes nothing.
+    expect(fitWordFontSize('Électroménager', CARD_TEXT_WIDTH, 15, 1, BOLD_LETTER_WIDTH, 1)).toBe(
+      fitWordFontSize('Électroménager', CARD_TEXT_WIDTH, 15, 1),
+    );
+    expect(fitWordFontSize('Électroménager', CARD_TEXT_WIDTH, 15, 1, BOLD_LETTER_WIDTH, 0)).toBe(
+      fitWordFontSize('Électroménager', CARD_TEXT_WIDTH, 15, 1),
+    );
+  });
+
   it('never goes under the minimum, and keeps the size for an empty text or no room', () => {
     expect(fitWordFontSize('a'.repeat(60), CARD_TEXT_WIDTH, 15, 12)).toBe(12);
     expect(fitWordFontSize('', CARD_TEXT_WIDTH, 15, 12)).toBe(15);

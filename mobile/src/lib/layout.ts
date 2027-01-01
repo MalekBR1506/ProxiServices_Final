@@ -7,16 +7,20 @@ export const BOLD_LETTER_WIDTH = 0.64;
 
 // The font size at which the longest word of `text` fits in `width` points, so a word is never broken
 // in the middle ("Électroménag / er"). It stays `size` when the word fits, and never goes under `min`.
+// `fontScale` is the text size the user chose in the phone settings (useWindowDimensions().fontScale):
+// the phone draws the letters that much bigger, so the size is chosen for the bigger letters.
 export function fitWordFontSize(
   text: string,
   width: number,
   size: number,
   min: number,
   letterWidth: number = BOLD_LETTER_WIDTH,
+  fontScale: number = 1,
 ): number {
   const longest = Math.max(0, ...text.split(/\s+/).map((word) => [...word].length));
   if (longest === 0 || width <= 0) return size;
-  const fitting = Math.floor(width / (longest * letterWidth));
+  const scale = fontScale > 0 ? fontScale : 1;
+  const fitting = Math.floor(width / (longest * letterWidth * scale));
   return Math.max(min, Math.min(size, fitting));
 }
 
