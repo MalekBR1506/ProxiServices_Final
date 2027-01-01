@@ -192,5 +192,9 @@
       "zero": "The price must be more than 0.",
       "tooBig": "The price cannot be more than 100 000 DT."
     }
+  },
+  "searchMap": {
+    "view2d": "2D",
+    "view3d": "3D"
   }
 }
