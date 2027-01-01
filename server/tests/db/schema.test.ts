@@ -378,3 +378,29 @@ describe('the migration add_availability', () => {
     expect(sql).not.toMatch(/\b(INSERT|TRUNCATE|DROP|RENAME|MODIFY)\b|^UPDATE |^DELETE /im);
   });
 });
+
+describe('the migration add_review_reply (I23)', () => {
+  const folder = readdirSync(new URL('../../prisma/migrations/', import.meta.url)).find((name) =>
+    name.endsWith('_add_review_reply'),
+  );
+  const sql = folder
+    ? readFileSync(
+        new URL(`../../prisma/migrations/${folder}/migration.sql`, import.meta.url),
+        'utf8',
+      )
+    : '';
+
+  it('exists', () => {
+    expect(folder).toBeDefined();
+  });
+
+  it('adds the reply and its time to the reviews, both optional', () => {
+    expect(sql).toMatch(/ALTER TABLE \`reviews\`/);
+    expect(sql).toMatch(/ADD COLUMN \`reply\` TEXT NULL/);
+    expect(sql).toMatch(/ADD COLUMN \`replyAt\` DATETIME\(3\) NULL/);
+  });
+
+  it('changes nothing else', () => {
+    expect(sql).not.toMatch(/DROP|MODIFY|CREATE TABLE|RENAME/);
+  });
+});

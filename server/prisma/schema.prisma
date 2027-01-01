@@ -164,13 +164,17 @@ model BookingMessage {
 }
 
 model Review {
-  id         String   @id @default(cuid())
-  bookingId  String   @unique
+  id         String    @id @default(cuid())
+  bookingId  String    @unique
   clientId   String
   providerId String
   rating     Int
-  comment    String   @db.Text
-  createdAt  DateTime @default(now())
+  comment    String    @db.Text
+  createdAt  DateTime  @default(now())
+  // The public reply of the provider (2 to 500 characters, checked by the API), null until there is one.
+  // `replyAt` is the time of the first reply: the 24 hours to edit it count from there.
+  reply      String?   @db.Text
+  replyAt    DateTime?
 
   booking  Booking         @relation(fields: [bookingId], references: [id], onDelete: Restrict)
   client   User            @relation(fields: [clientId], references: [id], onDelete: Restrict)

@@ -130,6 +130,14 @@ Two tables hold when a provider can work (migration `20261222110000_add_availabi
 Both have a `providerId` (the `ProviderProfile.id`) with an index and a foreign key `ON DELETE CASCADE`,
 like the services. The minutes are in the time zone of Tunis (`Africa/Tunis`), not in UTC, and `weekday` 0 is Sunday. The free slots route (`GET /api/providers/{id}/slots`) uses them; `POST /api/bookings` does not check them yet.
 
+## Reviews: the reply of the provider
+
+The table `reviews` has two optional columns for the public reply of the provider: `reply` (`TEXT`, 2 to 500
+characters, checked by the API, not by the database) and `replyAt` (`DATETIME(3)`). Both are `NULL` until the
+provider replies, so every existing review stays valid. There is one reply per review (it is a column of the
+review, not a table). `replyAt` is the time of the **first** reply: the 24 hours during which the provider can
+edit it count from there.
+
 ## Reset the database
 
 To delete everything and start again from the migrations (all data is lost):
