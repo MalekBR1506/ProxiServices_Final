@@ -4,7 +4,14 @@ import { prisma } from '@/lib/prisma';
 import { haversineKm, type Point } from './distance';
 import { listedWhere } from './listed';
 import type { ProvidersQuery } from './params';
-import { defaultSort, lowestPriceMin, paginate, type Rankable, sortProviders } from './sort';
+import {
+  defaultSort,
+  lowestPriceMin,
+  paginate,
+  platformPrior,
+  type Rankable,
+  sortProviders,
+} from './sort';
 import { escapeLike } from './text';
 
 export const DEFAULT_RADIUS_KM = 10;
@@ -135,13 +142,21 @@ export async function searchProviders(query: ProvidersQuery) {
   });
 
   // 2. Sort, 3. paginate.
-  const sorted = sortProviders(candidates, query.sort ?? defaultSort(point !== null));
+  const sort = query.sort ?? defaultSort(point !== null);
+  // The prior of the rating (sort=best) is the average of the providers found.
+  const sorted = sortProviders(candidates, sort, { priorMean: platformPrior(candidates) });
   const { items: pageItems, ...pagination } = paginate(sorted, query.page ?? 1);
 
   return {
-    items: pageItems.map(({ item, distance }) =>
-      distance === null ? item : { ...item, distanceKm: Math.round(distance * 10) / 10 },
-    ),
+    items: pageItems.map((candidate) => {
+      const { item, distance } = candidate;
+      const withDistance =
+        distance === null ? item : { ...item, distanceKm: Math.round(distance * 10) / 10 };
+      // With sort=best each provider says why it is there: the app shows it as a short label.
+      return 'reasons' in candidate
+        ? { ...withDistance, reasons: candidate.reasons }
+        : withDistance;
+    }),
     ...pagination,
   };
 }
