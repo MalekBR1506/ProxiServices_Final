@@ -1,10 +1,12 @@
+import { useTranslation } from 'react-i18next';
 import { Pressable, Text, View } from 'react-native';
 
+import { textsWith } from '@/i18n/live';
 import { dayLevel, monthCells, type DayLevel } from '@/lib/agenda';
 import { dayLabel } from '@/lib/schedule';
 import { minTouchTarget, radius, useTheme, withAlpha } from '@/lib/theme';
 
-import { agendaStrings } from './agenda';
+import { agendaKeys, agendaStrings, weekdayLetters } from './agenda';
 
 // What a day is drawn with: the colour of its number of bookings, from the tokens of the theme
 // (accent is the terracotta). A time off is the grey tone (surfaceAlt) and wins over the colour.
@@ -36,6 +38,7 @@ export function AgendaGrid({
   onSelect: (day: string) => void;
 }>) {
   const { colors, typography, spacing } = useTheme();
+  const { t } = useTranslation();
   const palette = useDayColors();
   const cells = monthCells(month);
   const rows = Array.from({ length: cells.length / 7 }, (_, row) =>
@@ -45,7 +48,7 @@ export function AgendaGrid({
   return (
     <View style={{ gap: spacing.xs }} testID="agenda-grid">
       <View style={{ flexDirection: 'row' }} importantForAccessibility="no-hide-descendants">
-        {agendaStrings.weekdays.map((letter, index) => (
+        {weekdayLetters(t).map((letter, index) => (
           <Text
             key={index}
             style={[typography.small, { flex: 1, textAlign: 'center', color: colors.textMuted }]}
@@ -68,7 +71,7 @@ export function AgendaGrid({
                 key={day}
                 testID={`day-${day}`}
                 accessibilityRole="button"
-                accessibilityLabel={agendaStrings.cellLabel(dayLabel(day), count, timeOff)}
+                accessibilityLabel={agendaStrings.cellLabel(dayLabel(day, t), count, timeOff, t)}
                 accessibilityState={{ selected: isSelected }}
                 onPress={() => onSelect(day)}
                 style={{
@@ -99,17 +102,19 @@ export function AgendaGrid({
 // The legend under the grid: the four tones and what they mean.
 export function AgendaLegend() {
   const { colors, typography, spacing } = useTheme();
+  const { t } = useTranslation();
+  const texts = textsWith(t, agendaKeys);
   const palette = useDayColors();
   const items = [
-    { label: agendaStrings.legendLight, background: palette.levels[1].background },
-    { label: agendaStrings.legendMedium, background: palette.levels[2].background },
-    { label: agendaStrings.legendStrong, background: palette.levels[3].background },
-    { label: agendaStrings.legendTimeOff, background: palette.timeOff.background },
+    { label: texts.legendLight, background: palette.levels[1].background },
+    { label: texts.legendMedium, background: palette.levels[2].background },
+    { label: texts.legendStrong, background: palette.levels[3].background },
+    { label: texts.legendTimeOff, background: palette.timeOff.background },
   ];
   return (
     <View
       accessible
-      accessibilityLabel={`${agendaStrings.legendTitle} : ${items.map((item) => item.label).join(', ')}`}
+      accessibilityLabel={`${texts.legendTitle} : ${items.map((item) => item.label).join(', ')}`}
       style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md }}
     >
       {items.map((item) => (

@@ -1,3 +1,4 @@
+import { appT, type Translate } from '@/i18n/live';
 import {
   addDays,
   formatMinutes,
@@ -11,25 +12,12 @@ import {
 // text "YYYY-MM"; a day is "YYYY-MM-DD". Every day and every hour is read in the time of TUNIS (see
 // lib/schedule.ts), never in the zone of the phone.
 
-const MONTH_NAMES = [
-  'Janvier',
-  'Février',
-  'Mars',
-  'Avril',
-  'Mai',
-  'Juin',
-  'Juillet',
-  'Août',
-  'Septembre',
-  'Octobre',
-  'Novembre',
-  'Décembre',
-] as const;
-
-// "2026-12" -> "Décembre 2026".
-export function monthLabel(month: string): string {
+// "2026-12" -> "Décembre 2026" ("December 2026", "ديسمبر 2026"). The month names are in the dictionaries
+// (provider.dates.months); a component passes the `t` of useTranslation().
+export function monthLabel(month: string, t: Translate = appT): string {
   const [year, number] = month.split('-').map(Number);
-  return `${MONTH_NAMES[number - 1] ?? ''} ${year}`;
+  const name = number >= 1 && number <= 12 ? t(`provider.dates.months.${number}`) : '';
+  return `${name} ${year}`;
 }
 
 // The month of today in Tunis.

@@ -9,6 +9,11 @@ function read(t: TFunction, entry: Entry): string {
   return typeof entry === 'string' ? t(entry) : t(entry[0], entry[1]);
 }
 
+// How a helper reads one text. A component passes the `t` of useTranslation(), so that React Compiler
+// sees the language change; other code uses `appT`, the current language of the app.
+export type Translate = TFunction;
+export const appT: Translate = i18n.t;
+
 // The same texts for a React component, read with the `t` of useTranslation():
 //   const { t } = useTranslation();
 //   const s = textsWith(t, deleteKeys);

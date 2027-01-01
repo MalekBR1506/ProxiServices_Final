@@ -17,6 +17,7 @@ screens) are not in `develop` yet, so they are not in this list.
 | 2     | Rania    |     8 |     130 | done: in `fr.json`, `en.json` and `ar.json`         |
 | 2     | Rania    |     1 | (table) | done: the provider page follows the language picker |
 | 3     | Imen     |     6 |      73 | done: the report screens (see "Step 3")             |
+| 4     | Rania    |    11 |     124 | done: the Calendrier tab of #120 (see "Step 4")     |
 | later | Imen     |    14 |     146 | to do, each file is in an open PR (section 1)       |
 | later | Malek    |     1 |       5 | to do, the file is in PR #120 (section 1)           |
 
@@ -446,3 +447,13 @@ Error messages for developers in `lib/api.ts` (English, not shown as is), "must 
 `EXPO_PUBLIC_API_URL`, route-group names, theme gradients and shadows, the app name "ProxiService", the
 internal key `auth.requestErrors.field.name`, the tab-bar titles of `(client)/_layout.tsx` (already fr/en/ar),
 and tests.
+
+## Step 4: the Calendrier tab
+
+The Calendrier tab of a provider came with PR #120, after the list was made. Its texts are now in the
+dictionaries: `provider.calendar` (hours and days off, 49 texts), `provider.agenda` (the month, the day
+and the statuses, 29 texts) and `provider.dates` (the names of the days and months, 46 texts). The month
+names in Arabic are the ones used in Tunisia (جانفي، فيفري... ديسمبر), the same as the provider page. The
+numbers, the years and the hours keep Latin digits. The files: `components/provider/calendar.ts`,
+`components/provider/agenda.ts`, `lib/schedule.ts`, `lib/agenda.ts` and the six components and the screen
+that show them. Tested in `__tests__/provider-calendar-i18n.test.ts`.

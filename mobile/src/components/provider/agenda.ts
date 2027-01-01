@@ -1,8 +1,10 @@
+import { appT, liveTexts, type Translate } from '@/i18n/live';
 import { api, ApiError } from '@/lib/api';
 import { errorMessage } from '@/lib/error-messages';
+import { WEEK_ORDER } from '@/lib/schedule';
 
 // The month agenda of a provider (GET /api/provider/agenda, docs/api-contract.md "Provider agenda"):
-// the request, the French texts and the errors, without React, tested in __tests__/provider-agenda.test.ts.
+// the request, the texts and the errors, without React, tested in __tests__/provider-agenda.test.ts.
 // The calendar logic is in lib/agenda.ts.
 
 export type BookingStatus =
@@ -20,38 +22,54 @@ export type AgendaBooking = Readonly<{
 export type AgendaDay = Readonly<{ date: string; count: number; bookings: AgendaBooking[] }>;
 export type Agenda = Readonly<{ month: string; timeZone: string; days: AgendaDay[] }>;
 
-export const agendaStrings = {
-  title: 'Agenda',
-  previous: 'Mois précédent',
-  next: 'Mois suivant',
-  weekdays: ['L', 'M', 'M', 'J', 'V', 'S', 'D'],
-  loading: "Chargement de l'agenda",
-  errorTitle: "L'agenda n'a pas pu être chargé",
-  retry: 'Réessayer',
-  failed: "L'agenda n'a pas pu être actualisé.",
-  timeOffsFailed: 'Les jours de congé ne sont pas à jour.',
-  legendTitle: 'Légende',
-  legendLight: '1 à 2',
-  legendMedium: '3 à 4',
-  legendStrong: '5 et plus',
-  legendTimeOff: 'Congé',
-  noBooking: 'Aucune réservation',
-  timeOffDay: 'Jour de congé',
-  noService: 'Service non précisé',
-  phone: 'Tél.',
-  bookingsOf: (day: string) => `Réservations du ${day}`,
-  cellLabel: (day: string, count: number, timeOff: boolean) =>
-    `${day} : ${count === 0 ? 'aucune réservation' : count === 1 ? '1 réservation' : `${count} réservations`}${timeOff ? ', jour de congé' : ''}`,
+// The texts of the agenda, in the dictionaries (provider.agenda in fr/ar/en.json). A component reads them
+// with the `t` of useTranslation() (textsWith(t, agendaKeys)); the code here and the tests read
+// agendaStrings, which looks up the current language each time.
+export const agendaKeys = {
+  title: 'provider.agenda.title',
+  previous: 'provider.agenda.previous',
+  next: 'provider.agenda.next',
+  loading: 'provider.agenda.loading',
+  errorTitle: 'provider.agenda.errorTitle',
+  retry: 'provider.agenda.retry',
+  failed: 'provider.agenda.failed',
+  timeOffsFailed: 'provider.agenda.timeOffsFailed',
+  legendTitle: 'provider.agenda.legendTitle',
+  legendLight: 'provider.agenda.legendLight',
+  legendMedium: 'provider.agenda.legendMedium',
+  legendStrong: 'provider.agenda.legendStrong',
+  legendTimeOff: 'provider.agenda.legendTimeOff',
+  noBooking: 'provider.agenda.noBooking',
+  timeOffDay: 'provider.agenda.timeOffDay',
+  noService: 'provider.agenda.noService',
+  phone: 'provider.agenda.phone',
 } as const;
 
-export const statusLabels: Record<BookingStatus, string> = {
-  PENDING: 'En attente',
-  ACCEPTED: 'Acceptée',
-  DECLINED: 'Refusée',
-  IN_PROGRESS: 'En cours',
-  COMPLETED: 'Terminée',
-  CANCELLED: 'Annulée',
+export const agendaStrings = Object.assign(liveTexts(agendaKeys), {
+  bookingsOf: (day: string, t: Translate = appT) => t('provider.agenda.bookingsOf', { day }),
+  // "lun. 21 déc. 2026 : 3 réservations, jour de congé": what a screen reader says for a day.
+  cellLabel: (day: string, count: number, timeOff: boolean, t: Translate = appT) => {
+    const bookings =
+      count === 0 ? t('provider.agenda.cellNone') : t('provider.agenda.bookingCount', { count });
+    return t(timeOff ? 'provider.agenda.cellTimeOff' : 'provider.agenda.cell', { day, bookings });
+  },
+});
+
+// The header of the grid, Monday first: "L M M J V S D" (the letters are in provider.dates).
+export function weekdayLetters(t: Translate = appT): string[] {
+  return WEEK_ORDER.map((weekday) => t(`provider.dates.weekdayLetters.${weekday}`));
+}
+
+export const statusKeys: Record<BookingStatus, string> = {
+  PENDING: 'provider.agenda.status.PENDING',
+  ACCEPTED: 'provider.agenda.status.ACCEPTED',
+  DECLINED: 'provider.agenda.status.DECLINED',
+  IN_PROGRESS: 'provider.agenda.status.IN_PROGRESS',
+  COMPLETED: 'provider.agenda.status.COMPLETED',
+  CANCELLED: 'provider.agenda.status.CANCELLED',
 };
+
+export const statusLabels: Record<BookingStatus, string> = liveTexts(statusKeys);
 
 const STATUSES = Object.keys(statusLabels);
 

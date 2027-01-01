@@ -6,6 +6,8 @@
 // strings in UTC; a whole day off runs from midnight in Tunis to midnight in Tunis. The zone is read
 // through Intl (no fixed "+01:00").
 
+import { appT, type Translate } from '@/i18n/live';
+
 export const TIME_ZONE = 'Africa/Tunis';
 
 const MINUTES_PER_DAY = 1440;
@@ -19,33 +21,19 @@ export const DEFAULT_END = 1020; // 17:00
 // The week is shown from Monday to Sunday.
 export const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0] as const;
 
-const DAY_NAMES = [
-  'Dimanche',
-  'Lundi',
-  'Mardi',
-  'Mercredi',
-  'Jeudi',
-  'Vendredi',
-  'Samedi',
-] as const;
-const DAY_SHORT = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'] as const;
-const MONTH_SHORT = [
-  'janv.',
-  'févr.',
-  'mars',
-  'avr.',
-  'mai',
-  'juin',
-  'juil.',
-  'août',
-  'sept.',
-  'oct.',
-  'nov.',
-  'déc.',
-] as const;
+// The names of the days and months come from the dictionaries (provider.dates in fr/ar/en.json), in
+// the language of the app. A component passes the `t` of useTranslation() so that they change with the
+// language; the numbers and the hours stay in Latin digits in every language.
+export function dayName(weekday: number, t: Translate = appT): string {
+  return weekday >= 0 && weekday <= 6 ? t(`provider.dates.weekdays.${weekday}`) : '';
+}
 
-export function dayName(weekday: number): string {
-  return DAY_NAMES[weekday] ?? '';
+// The short name of a day (weekday 0 is Sunday) and of a month (1 is January).
+function dayShort(weekday: number, t: Translate): string {
+  return t(`provider.dates.weekdaysShort.${weekday}`);
+}
+export function monthShort(month: number, t: Translate = appT): string {
+  return t(`provider.dates.monthsShort.${month}`);
 }
 
 // ---------- the hours of the week ----------
@@ -195,11 +183,11 @@ export function daysFrom(from: string, count: number): string[] {
   return Array.from({ length: count }, (_, index) => addDays(from, index));
 }
 
-// "2026-12-21" -> "lun. 21 déc. 2026".
-export function dayLabel(date: string): string {
+// "2026-12-21" -> "lun. 21 déc. 2026" ("Mon 21 Dec 2026", "الإثنين 21 ديسمبر 2026").
+export function dayLabel(date: string, t: Translate = appT): string {
   const [year, month, day] = date.split('-').map(Number);
   const weekday = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
-  return `${DAY_SHORT[weekday]} ${day} ${MONTH_SHORT[month - 1]} ${year}`;
+  return `${dayShort(weekday, t)} ${day} ${monthShort(month, t)} ${year}`;
 }
 
 // ---------- the days off ----------
@@ -218,7 +206,7 @@ export function wholeDaysRange(firstDay: string, lastDay: string): { from: strin
 // How a time off reads in the list, in the time of Tunis: "lun. 21 déc. 2026" for one whole day,
 // "lun. 21 déc. 2026 → mer. 23 déc. 2026" for several, and with the hours when it does not start and end
 // at midnight ("lun. 21 déc. 2026 09:00 → lun. 21 déc. 2026 12:00").
-export function describeTimeOff(from: string, to: string): string {
+export function describeTimeOff(from: string, to: string, t: Translate = appT): string {
   const start = tunisParts(new Date(from));
   const end = tunisParts(new Date(to));
   const startDate = dateText(start.year, start.month, start.day);
@@ -229,8 +217,11 @@ export function describeTimeOff(from: string, to: string): string {
   if (wholeDays) {
     const lastDay = addDays(endDate, -1);
     return lastDay <= startDate
-      ? dayLabel(startDate)
-      : `${dayLabel(startDate)} → ${dayLabel(lastDay)}`;
+      ? dayLabel(startDate, t)
+      : t('provider.dates.range', { from: dayLabel(startDate, t), to: dayLabel(lastDay, t) });
   }
-  return `${dayLabel(startDate)} ${formatMinutes(start.minuteOfDay)} → ${dayLabel(endDate)} ${formatMinutes(end.minuteOfDay)}`;
+  return t('provider.dates.range', {
+    from: `${dayLabel(startDate, t)} ${formatMinutes(start.minuteOfDay)}`,
+    to: `${dayLabel(endDate, t)} ${formatMinutes(end.minuteOfDay)}`,
+  });
 }

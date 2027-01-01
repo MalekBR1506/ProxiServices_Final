@@ -1,12 +1,13 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { RefreshControl, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { agendaStrings } from '@/components/provider/agenda';
+import { agendaKeys } from '@/components/provider/agenda';
 import { AgendaSection } from '@/components/provider/AgendaSection';
 import { AvailabilitySection } from '@/components/provider/AvailabilitySection';
 import {
-  calendarStrings,
+  calendarKeys,
   fetchAvailability,
   fetchTimeOffs,
   loadErrorMessage,
@@ -20,7 +21,9 @@ import { TimeOffSection } from '@/components/provider/TimeOffSection';
 import { useAgenda } from '@/components/provider/useAgenda';
 import { useRemote } from '@/components/provider/useRemote';
 import { Screen, SegmentedControl } from '@/components/ui';
+import { textsWith } from '@/i18n/live';
 import { currentMonth, defaultSelectedDay } from '@/lib/agenda';
+import { useAppLocale } from '@/lib/locale';
 import { useTheme } from '@/lib/theme';
 
 // Calendrier tab of a provider, in two sections chosen with the switch under the title:
@@ -33,22 +36,26 @@ import { useTheme } from '@/lib/theme';
 // reloads everything quietly.
 export default function CalendarScreen() {
   const { colors, typography, spacing } = useTheme();
+  const { t } = useTranslation();
+  const calendarTexts = textsWith(t, calendarKeys);
+  const agendaTexts = textsWith(t, agendaKeys);
+  const locale = useAppLocale();
   const insets = useSafeAreaInsets();
   const [section, setSection] = useState<CalendarSection>('agenda');
   const [month, setMonth] = useState(() => currentMonth(new Date()));
   const [selected, setSelected] = useState<string | null>(() =>
     defaultSelectedDay(currentMonth(new Date()), new Date()),
   );
-  const agenda = useAgenda(month, agendaStrings.failed);
+  const agenda = useAgenda(month, agendaTexts.failed);
   const availability = useRemote(fetchAvailability, loadErrorMessage);
   const timeOffs = useRemote(fetchTimeOffs, loadErrorMessage, true);
-  const tabTexts = calendarTabTexts();
+  const tabTexts = calendarTabTexts(locale);
 
   const refresh = async () => {
     await Promise.all([
       agenda.refresh(),
-      availability.refresh(calendarStrings.hoursFailed),
-      timeOffs.refresh(calendarStrings.offFailed),
+      availability.refresh(calendarTexts.hoursFailed),
+      timeOffs.refresh(calendarTexts.offFailed),
     ]);
   };
 
@@ -73,7 +80,7 @@ export default function CalendarScreen() {
       }
     >
       <Text accessibilityRole="header" style={[typography.title, { color: colors.text }]}>
-        {calendarStrings.title}
+        {calendarTexts.title}
       </Text>
       <SegmentedControl
         options={options}
@@ -94,13 +101,13 @@ export default function CalendarScreen() {
       <View style={{ display: section === 'availability' ? 'flex' : 'none', gap: spacing.lg }}>
         <View style={{ gap: spacing.md }}>
           <Text accessibilityRole="header" style={[typography.bodyStrong, { color: colors.text }]}>
-            {calendarStrings.hoursTitle}
+            {calendarTexts.hoursTitle}
           </Text>
           <AvailabilitySection availability={availability} />
         </View>
         <View style={{ gap: spacing.md }}>
           <Text accessibilityRole="header" style={[typography.bodyStrong, { color: colors.text }]}>
-            {calendarStrings.offTitle}
+            {calendarTexts.offTitle}
           </Text>
           <TimeOffSection timeOffs={timeOffs} />
         </View>

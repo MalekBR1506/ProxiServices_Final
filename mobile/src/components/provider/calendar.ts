@@ -1,3 +1,4 @@
+import { appT, liveTexts, type Translate } from '@/i18n/live';
 import { api, ApiError } from '@/lib/api';
 import { errorMessage } from '@/lib/error-messages';
 import {
@@ -10,65 +11,71 @@ import {
 
 // The Calendrier tab of a provider: the weekly hours (/api/provider/availability) and the days off
 // (/api/provider/time-off), docs/api-contract.md "Provider availability" and "Provider time off". The
-// requests, the form of a day off, the French texts and the errors, without React, tested in
+// requests, the form of a day off, the texts and the errors, without React, tested in
 // __tests__/provider-calendar.test.ts. The pure date logic is in lib/schedule.ts.
 
 export const REASON_MAX = 200;
 // How many days ahead a day off can start.
 export const DAYS_AHEAD = 180;
 
-export const calendarStrings = {
-  title: 'Calendrier',
-  hoursTitle: 'Horaires de la semaine',
-  hoursHint: 'Heure de Tunis. Les clients ne peuvent réserver que dans ces horaires.',
-  loading: 'Chargement de votre calendrier',
-  errorTitle: 'Calendrier indisponible',
-  open: 'Ouvert',
-  closed: 'Fermé',
-  from: 'De',
-  to: 'À',
-  startSheet: (day: string) => `${day} : heure de début`,
-  endSheet: (day: string) => `${day} : heure de fin`,
-  close: 'Fermer',
-  save: 'Enregistrer les horaires',
-  saved: 'Horaires enregistrés.',
-  unsaved: 'Modifications non enregistrées',
-  endAfterStart: "L'heure de fin doit être après l'heure de début.",
-  fixBeforeSaving: 'Corrigez les horaires en rouge avant d’enregistrer.',
-  invalidWeek: 'Ces horaires ne sont pas valides. Corrigez-les et réessayez.',
-  forbidden: 'Seul un artisan peut gérer son calendrier.',
-  profileNotFound: 'Votre profil artisan est introuvable. Contactez le support.',
-  noHoursNotice: 'Sans horaires, les clients ne peuvent pas réserver auprès de vous.',
-
-  offTitle: 'Jours de congé',
-  offAdd: 'Ajouter un congé',
-  offEmptyTitle: 'Aucun congé prévu',
-  offEmptyMessage: 'Ajoutez les jours où vous n’êtes pas disponible.',
-  offAddTitle: 'Nouveau congé',
-  offFirstDay: 'Premier jour',
-  offLastDay: 'Dernier jour',
-  offDayPlaceholder: 'Choisir un jour',
-  offFirstSheet: 'Premier jour de congé',
-  offLastSheet: 'Dernier jour de congé',
-  offReason: 'Motif (facultatif)',
-  offReasonPlaceholder: 'Vacances',
-  offSave: 'Ajouter le congé',
-  offCancel: 'Annuler',
-  offAdded: 'Congé ajouté.',
-  offDeleted: 'Congé supprimé.',
-  offDelete: 'Supprimer',
-  offConfirmTitle: 'Supprimer ce congé ?',
-  offConfirmMessage: (label: string) => `Le congé « ${label} » sera supprimé.`,
-  offConfirmDelete: 'Supprimer',
-  offConfirmCancel: 'Annuler',
-  offFirstRequired: 'Choisissez le premier jour.',
-  offLastRequired: 'Choisissez le dernier jour.',
-  offLastBeforeFirst: 'Le dernier jour doit être le même jour ou après le premier.',
-  offReasonTooLong: `Le motif ne peut pas dépasser ${REASON_MAX} caractères.`,
-  offNotFound: "Ce congé n'existe plus. La liste va se recharger.",
-  offFailed: "La liste des congés n'a pas pu être actualisée.",
-  hoursFailed: "Les horaires n'ont pas pu être actualisés.",
+// The texts of the Calendrier tab, in the dictionaries (provider.calendar in fr/ar/en.json). A component
+// reads them with the `t` of useTranslation() (textsWith(t, calendarKeys)); the code here and the tests
+// read calendarStrings, which looks up the current language each time.
+export const calendarKeys = {
+  title: 'provider.calendar.title',
+  hoursTitle: 'provider.calendar.hoursTitle',
+  hoursHint: 'provider.calendar.hoursHint',
+  loading: 'provider.calendar.loading',
+  errorTitle: 'provider.calendar.errorTitle',
+  open: 'provider.calendar.open',
+  closed: 'provider.calendar.closed',
+  from: 'provider.calendar.from',
+  to: 'provider.calendar.to',
+  close: 'provider.calendar.close',
+  save: 'provider.calendar.save',
+  saved: 'provider.calendar.saved',
+  unsaved: 'provider.calendar.unsaved',
+  endAfterStart: 'provider.calendar.endAfterStart',
+  fixBeforeSaving: 'provider.calendar.fixBeforeSaving',
+  invalidWeek: 'provider.calendar.invalidWeek',
+  forbidden: 'provider.calendar.forbidden',
+  profileNotFound: 'provider.calendar.profileNotFound',
+  noHoursNotice: 'provider.calendar.noHoursNotice',
+  offTitle: 'provider.calendar.offTitle',
+  offAdd: 'provider.calendar.offAdd',
+  offEmptyTitle: 'provider.calendar.offEmptyTitle',
+  offEmptyMessage: 'provider.calendar.offEmptyMessage',
+  offAddTitle: 'provider.calendar.offAddTitle',
+  offFirstDay: 'provider.calendar.offFirstDay',
+  offLastDay: 'provider.calendar.offLastDay',
+  offDayPlaceholder: 'provider.calendar.offDayPlaceholder',
+  offFirstSheet: 'provider.calendar.offFirstSheet',
+  offLastSheet: 'provider.calendar.offLastSheet',
+  offReason: 'provider.calendar.offReason',
+  offReasonPlaceholder: 'provider.calendar.offReasonPlaceholder',
+  offSave: 'provider.calendar.offSave',
+  offCancel: 'provider.calendar.offCancel',
+  offAdded: 'provider.calendar.offAdded',
+  offDeleted: 'provider.calendar.offDeleted',
+  offDelete: 'provider.calendar.offDelete',
+  offConfirmTitle: 'provider.calendar.offConfirmTitle',
+  offConfirmDelete: 'provider.calendar.offConfirmDelete',
+  offConfirmCancel: 'provider.calendar.offConfirmCancel',
+  offFirstRequired: 'provider.calendar.offFirstRequired',
+  offLastRequired: 'provider.calendar.offLastRequired',
+  offLastBeforeFirst: 'provider.calendar.offLastBeforeFirst',
+  offReasonTooLong: ['provider.calendar.offReasonTooLong', { max: REASON_MAX }],
+  offNotFound: 'provider.calendar.offNotFound',
+  offFailed: 'provider.calendar.offFailed',
+  hoursFailed: 'provider.calendar.hoursFailed',
 } as const;
+
+export const calendarStrings = Object.assign(liveTexts(calendarKeys), {
+  startSheet: (day: string, t: Translate = appT) => t('provider.calendar.startSheet', { day }),
+  endSheet: (day: string, t: Translate = appT) => t('provider.calendar.endSheet', { day }),
+  offConfirmMessage: (label: string, t: Translate = appT) =>
+    t('provider.calendar.offConfirmMessage', { label }),
+});
 
 // ---------- the answers of the API ----------
 
