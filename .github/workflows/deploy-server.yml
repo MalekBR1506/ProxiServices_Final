@@ -65,14 +65,14 @@ jobs:
         working-directory: .
         run: |
           if [ "${{ inputs.target }}" = "production" ]; then env=production; else env=preview; fi
-          npx --yes vercel@latest pull --yes --environment="$env" --token="$VERCEL_TOKEN"
+          npx --yes vercel@69.12.0 pull --yes --environment="$env" --token="$VERCEL_TOKEN"
 
       - name: Build
         if: steps.check.outputs.ready == 'true'
         working-directory: .
         run: |
           if [ "${{ inputs.target }}" = "production" ]; then flag="--prod"; else flag=""; fi
-          npx --yes vercel@latest build $flag --token="$VERCEL_TOKEN"
+          npx --yes vercel@69.12.0 build $flag --token="$VERCEL_TOKEN"
 
       - name: Deploy
         if: steps.check.outputs.ready == 'true'
@@ -80,7 +80,7 @@ jobs:
         working-directory: .
         run: |
           if [ "${{ inputs.target }}" = "production" ]; then flag="--prod"; else flag=""; fi
-          url=$(npx --yes vercel@latest deploy --prebuilt $flag --token="$VERCEL_TOKEN")
+          url=$(npx --yes vercel@69.12.0 deploy --prebuilt $flag --token="$VERCEL_TOKEN")
           echo "url=$url" >> "$GITHUB_OUTPUT"
 
       - name: Summary

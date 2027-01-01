@@ -69,7 +69,7 @@ jobs:
         env:
           MESSAGE: ${{ inputs.message }}
         run: |
-          npx --yes eas-cli@latest update --channel preview --environment preview \
+          npx --yes eas-cli@28.5.0 update --channel preview --environment preview \
             --message "$MESSAGE" --non-interactive --json > update.json
           node -e '
             const list = JSON.parse(require("fs").readFileSync("update.json", "utf8"));

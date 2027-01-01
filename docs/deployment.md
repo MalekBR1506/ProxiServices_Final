@@ -132,13 +132,13 @@ secret in them. They are set on expo.dev (step 5), not in git.
 `app.json` has `runtimeVersion` with the policy `appVersion`: an update only reaches apps with the same
 `version`.
 
-Do this once, from `mobile/`, with the EAS CLI (you decide how to run it: `npx eas-cli@latest ...` needs no
-global install):
+Do this once, from `mobile/`, with the EAS CLI (you decide how to run it: `npx eas-cli@28.5.0 ...` needs no
+global install; the version is fixed on purpose, update it by hand when you want a newer one, and use the same number in `.github/workflows/publish-app.yml`):
 
 ```bash
-npx eas-cli@latest login
-npx eas-cli@latest init                 # creates the project on expo.dev, writes extra.eas.projectId in app.json
-npx eas-cli@latest update:configure     # writes updates.url in app.json
+npx eas-cli@28.5.0 login
+npx eas-cli@28.5.0 init                 # creates the project on expo.dev, writes extra.eas.projectId in app.json
+npx eas-cli@28.5.0 update:configure     # writes updates.url in app.json
 ```
 
 `update:configure` also asks to install **`expo-updates`**. The rule of the project is "ask before adding a
@@ -152,14 +152,14 @@ on expo.dev. So for **updates**, put the address in the `preview` environment of
 (Project, Environment variables) or with the CLI:
 
 ```bash
-npx eas-cli@latest env:create --name EXPO_PUBLIC_API_URL --value https://depanini-api.vercel.app --environment preview --visibility plaintext
+npx eas-cli@28.5.0 env:create --name EXPO_PUBLIC_API_URL --value https://depanini-api.vercel.app --environment preview --visibility plaintext
 ```
 
 Publish an update:
 
 ```bash
 cd mobile
-npx eas-cli@latest update --channel preview --environment preview --message "first preview"
+npx eas-cli@28.5.0 update --channel preview --environment preview --message "first preview"
 ```
 
 The command prints a link and a QR code.
