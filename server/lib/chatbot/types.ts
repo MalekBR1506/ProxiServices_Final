@@ -62,7 +62,7 @@ export const MAX_NEED_LENGTH = 100;
 // The schema of an answer for a given list of slugs. The static list (CATEGORY_SLUGS) is the one of the
 // seed; a list read from the database (lib/chatbot/trades.ts) also holds the trades that an admin
 // created after accepting a trade request.
-export function makeChatReplySchema(slugs: readonly [string, ...string[]]) {
+export function makeChatReplySchema<const S extends readonly [string, ...string[]]>(slugs: S) {
   return (
     z
       .object({

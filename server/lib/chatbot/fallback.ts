@@ -379,6 +379,64 @@ const TRADE_NAMES: Record<CategorySlug, Record<Script, string>> = {
     derjaAr: 'الإلكترومينجي',
     derjaLatin: 'electromenager',
   },
+  // The eight trades of the trade requests. Their derja words are the ones validated by Malek for the
+  // keywords (categories.ts); the names around them follow the pattern of the first eight trades.
+  gardening: {
+    fr: 'jardinage',
+    en: 'gardening',
+    ar: 'البستنة',
+    derjaAr: 'الجنينة',
+    derjaLatin: 'jnina',
+  },
+  masonry: {
+    fr: 'maçonnerie',
+    en: 'masonry',
+    ar: 'البناء',
+    derjaAr: 'البنّاي',
+    derjaLatin: 'banney',
+  },
+  tiling: {
+    fr: 'carrelage',
+    en: 'tiling',
+    ar: 'التبليط',
+    derjaAr: 'الكارو',
+    derjaLatin: 'carro',
+  },
+  heating: {
+    fr: 'chauffage',
+    en: 'heating',
+    ar: 'التدفئة',
+    derjaAr: 'الشوفاج',
+    derjaLatin: 'chauffage',
+  },
+  ironwork: {
+    fr: 'ferronnerie',
+    en: 'ironwork',
+    ar: 'أشغال الحديد',
+    derjaAr: 'الحدّاد',
+    derjaLatin: '7added',
+  },
+  'aluminium-joinery': {
+    fr: 'menuiserie aluminium',
+    en: 'aluminium joinery',
+    ar: 'نجارة الألمنيوم',
+    derjaAr: 'الألومينيوم',
+    derjaLatin: 'aluminium',
+  },
+  moving: {
+    fr: 'déménagement',
+    en: 'moving',
+    ar: 'الترحيل',
+    derjaAr: 'التنقيل',
+    derjaLatin: 'tan9il',
+  },
+  'satellite-tv': {
+    fr: 'télévision par satellite',
+    en: 'satellite TV',
+    ar: 'التلفزيون الفضائي',
+    derjaAr: 'الريسيفور',
+    derjaLatin: 'parabole',
+  },
 };
 
 // A problem with the tap, the sink or the drain is "fl sabbela" / "فل سبّالة" (never the default word of a
@@ -495,6 +553,22 @@ function providerNameLatin(category: CategorySlug, subject: string): string {
       return 'salle7in l kweb elli 9rab lik';
     case 'appliances':
       return `salle7in l ${namedWord(APPLIANCE_OBJECTS.derjaLatin, subject) ?? 'electromenager'} elli 9rab lik`;
+    case 'gardening':
+      return 'el jardiniers elli 9rab lik';
+    case 'masonry':
+      return 'el banney elli 9rab lik';
+    case 'tiling':
+      return 'el carreleurs elli 9rab lik';
+    case 'heating':
+      return 'salle7in l chauffage elli 9rab lik';
+    case 'ironwork':
+      return 'el 7addadin elli 9rab lik';
+    case 'aluminium-joinery':
+      return 'el aluminium elli 9rab lik';
+    case 'moving':
+      return 'el demenageurs elli 9rab lik';
+    case 'satellite-tv':
+      return 'salle7in l parabole elli 9rab lik';
   }
 }
 
@@ -517,6 +591,22 @@ function providerNameArabic(category: CategorySlug, subject: string): string {
       return 'هذوما صلّاحين الكوب القراب ليك';
     case 'appliances':
       return `هذوما صلّاحين ${namedWord(APPLIANCE_OBJECTS.derjaAr, subject) ?? 'الإلكترومينجي'} القراب ليك`;
+    case 'gardening':
+      return 'هذوما البستانية القراب ليك';
+    case 'masonry':
+      return 'هذوما البنّايين القراب ليك';
+    case 'tiling':
+      return 'هذوما الكارّوجية القراب ليك';
+    case 'heating':
+      return 'هذوما صلّاحين الشوفاج القراب ليك';
+    case 'ironwork':
+      return 'هذوما الحدّادين القراب ليك';
+    case 'aluminium-joinery':
+      return 'هذوما صلّاحين الألومينيوم القراب ليك';
+    case 'moving':
+      return 'هذوما شركات التنقيل القراب ليك';
+    case 'satellite-tv':
+      return 'هذوما صلّاحين الريسيفور القراب ليك';
   }
 }
 
