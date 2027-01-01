@@ -294,5 +294,16 @@
     "minutesAgo_other": "{{count}} min ago",
     "hoursAgo_one": "{{count}} h ago",
     "hoursAgo_other": "{{count}} h ago"
+  },
+  "search": {
+    "ranking": {
+      "near": "Nearby",
+      "topRated": "Top rated",
+      "availableToday": "Available today"
+    }
+  },
+  "searchMap": {
+    "view2d": "2D",
+    "view3d": "3D"
   }
 }
