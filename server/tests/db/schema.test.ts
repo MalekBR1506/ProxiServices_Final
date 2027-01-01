@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import {
   AdminActionType,
   AdminTargetType,
+  BookingStatus,
   ProviderStatus,
   Role,
 } from '../../app/generated/prisma/client';
@@ -33,6 +34,37 @@ describe('the enums of the schema', () => {
 
   it('AdminTargetType has the three things an admin can act on', () => {
     expect(Object.values(AdminTargetType)).toEqual(['PROVIDER', 'REPORT', 'CHAT_MESSAGE']);
+  });
+});
+
+describe('the booking statuses', () => {
+  const all = [
+    'PENDING',
+    'ACCEPTED',
+    'ON_THE_WAY',
+    'DECLINED',
+    'IN_PROGRESS',
+    'COMPLETED',
+    'CANCELLED',
+    'EXPIRED',
+  ];
+
+  it('the schema has all 8 statuses', () => {
+    expect(Object.values(BookingStatus).sort()).toEqual([...all].sort());
+  });
+
+  // Each migration that changes the enum rewrites the whole list: the last one decides which
+  // values exist, so it must name all of them (#108 adds EXPIRED, #160 adds ON_THE_WAY).
+  it('the migrations that rewrite the status column list all 8 statuses', () => {
+    const root = new URL('../../prisma/migrations/', import.meta.url);
+    const lists = readdirSync(root)
+      .filter((name) => name !== 'migration_lock.toml')
+      .map((name) => readFileSync(new URL(name + '/migration.sql', root), 'utf8'))
+      .flatMap((sql) => sql.match(/MODIFY `status` ENUM\(([^)]*)\)/g) ?? []);
+    expect(lists.length).toBeGreaterThan(0);
+    const last = lists[lists.length - 1]!;
+    const values = [...last.matchAll(/'([A-Z_]+)'/g)].map((m) => m[1]);
+    expect([...values].sort()).toEqual([...all].sort());
   });
 });
 

@@ -389,7 +389,8 @@ Everything is counted by the database. Every key is always present: a value with
         "DECLINED": 1,
         "IN_PROGRESS": 1,
         "COMPLETED": 7,
-        "CANCELLED": 1
+        "CANCELLED": 1,
+        "EXPIRED": 0
       }
     },
     "reports": { "open": 2, "avgResolutionDays": 1.6 },
@@ -412,7 +413,7 @@ Everything is counted by the database. Every key is always present: a value with
 | `users`                       | Accounts by role (`total` is the sum)                                                        |
 | `providers`                   | Provider profiles by validation status                                                       |
 | `reviews`                     | Number of reviews, and the average rating rounded to 1 decimal (`null` when there is none)   |
-| `bookings.byStatus`           | Bookings by status, the seven values of `BookingStatus`                                      |
+| `bookings.byStatus`           | Bookings by status, the eight values of `BookingStatus`                                      |
 | `bookings.thisWeek`           | Bookings **made** this week (`createdAt`); it is the last item of `bookingsPerWeek`          |
 | `reports.open`                | Reports still to handle: status `OPEN` or `IN_REVIEW`                                        |
 | `reports.avgResolutionDays`   | Average days from the creation of a closed report to its closing, 1 decimal (`null` if none) |

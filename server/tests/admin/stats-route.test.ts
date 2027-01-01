@@ -201,6 +201,7 @@ describe('GET /api/admin/stats: the answer', () => {
           IN_PROGRESS: 0,
           COMPLETED: 0,
           CANCELLED: 0,
+          EXPIRED: 0,
         },
       },
       reports: { open: 0, avgResolutionDays: null },
@@ -319,6 +320,7 @@ describe('GET /api/admin/stats: the answer', () => {
       IN_PROGRESS: 0,
       COMPLETED: 1,
       CANCELLED: 1,
+      EXPIRED: 0,
     });
   });
 
