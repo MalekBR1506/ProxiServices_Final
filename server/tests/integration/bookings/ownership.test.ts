@@ -28,7 +28,8 @@ async function createProvider(name: string) {
       userId: user.id,
       bio: 'Plombier.',
       phone: '+21698765432',
-      delegation: 'Ben Arous',
+      area: 'Ben Arous',
+      governorate: 'BEN_AROUS',
       status: 'APPROVED',
     },
   });
