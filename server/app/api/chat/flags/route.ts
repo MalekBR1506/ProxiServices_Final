@@ -4,11 +4,9 @@ import { readJsonObject } from '@/lib/auth/request';
 import { authJson } from '@/lib/auth/responses';
 import { rateLimit, rateLimited } from '@/lib/rate-limit';
 import { createChatFlag } from '@/lib/chat-flags/flags';
+import { CHAT_FLAG_LIMIT } from '@/lib/chat-flags/limit';
 import { alreadyFlagged, answerNotFound, withNoStore } from '@/lib/chat-flags/responses';
 import { createChatFlagSchema } from '@/lib/validation/chat-flag';
-
-// 30 flags per hour for each user: a real person flags a few answers, a script does not.
-export const CHAT_FLAG_LIMIT = { limit: 30, windowMs: 60 * 60 * 1000 } as const;
 
 // A logged-in user flags one answer of the chatbot. Body { messageId | answer, reason, comment? }: the
 // answer is given by its id or by its text (one of the two). Answers 201 { flag }, 400, 401, 404 (the

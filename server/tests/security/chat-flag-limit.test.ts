@@ -7,7 +7,8 @@ vi.mock('@/lib/auth', () => ({
 }));
 vi.mock('@/lib/chat-flags/flags', () => ({ createChatFlag: mockCreate }));
 
-import { CHAT_FLAG_LIMIT, POST } from '@/app/api/chat/flags/route';
+import { POST } from '@/app/api/chat/flags/route';
+import { CHAT_FLAG_LIMIT } from '@/lib/chat-flags/limit';
 
 function request(): Request {
   return new Request('http://localhost/api/chat/flags', {
