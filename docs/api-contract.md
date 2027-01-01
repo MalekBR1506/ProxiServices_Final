@@ -1079,6 +1079,13 @@ sound is stored with the other uploads (folder `voice`). The other party gets th
 notification, never the sound. The server cannot decode the sound: it trusts `durationMs`, and the size
 limit is the real protection. In production the URL is a public Vercel Blob address with a random name.
 
+**Deployment note:** in production (`NODE_ENV=production`) the sounds, like the profile photos, are stored in
+Vercel Blob, so the server needs the environment variable `BLOB_READ_WRITE_TOKEN` (Vercel: Storage, then the
+Blob store, then its read-write token; set it in the project's environment variables and redeploy). When it is
+missing, `saveFile` throws before anything is saved: the request answers `500`, **no message is created and no
+file is stored anywhere else**, and the app shows "The voice message could not be sent. Try again." (`voice.failed`).
+Text messages are not affected. In development no token is needed (the sounds go to `server/.uploads`).
+
 | Error                       | When                                                 |
 | --------------------------- | ---------------------------------------------------- |
 | 400 `VALIDATION_ERROR`      | `audio` is missing or `durationMs` is not 1000–60000 |
