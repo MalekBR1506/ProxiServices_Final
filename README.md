@@ -19,16 +19,20 @@ What works on `develop` today:
   (`/api/provider/profile`, `/api/provider/services`); bookings (create, list, detail, status
   changes with a transition map and client cancel); reviews (`/api/bookings/{id}/review`,
   `/api/providers/{id}/reviews`); favourites (`/api/favourites`); notifications (list and mark as
-  read); admin routes (stats, provider list, approve or suspend a provider, admin action log).
-- **Database:** Prisma schema with 4 migrations (initial schema, admin role and provider status,
-  admin action log, favourites) and a seed with demo accounts and sample data.
+  read); in-app chat between a client and a provider (`/api/bookings/{id}/messages`); reports of a
+  problem (`/api/reports`); admin routes (stats, provider list, approve or suspend a
+  provider, admin action log).
+- **Database:** the Prisma schema, its migrations (all in `server/prisma/migrations`) and a seed
+  with demo accounts and sample data.
 - **Tests:** Vitest unit tests (auth, validation, bookings, search, admin, reviews, favourites,
   notifications, chatbot prompt helpers) and integration tests against a real `_test` database
   (auth routes, database helpers).
 - **Mobile:** login and register screens, session kept with `expo-secure-store`, one tab bar per
   role (client, provider, admin) with the account section and logout, the home and search screens,
-  the public provider screen, the provider profile screen and its edit form, favourites, the
-  notifications screen (local notifications), the admin action history, the UI kit (dev screen),
+  the public provider screen, the provider profile screen and its edit form, the booking request
+  (#100), the client bookings (#95) and provider requests (#96) screens, the booking detail, the
+  chat (#99), the report of a problem (#93), the review screen, favourites, the notifications
+  screen (local notifications), the admin action history, the UI kit (dev screen),
   loading / empty / error states, error boundaries and an offline banner. Some tabs are still
   placeholders.
 - **CI** (GitHub Actions): server checks with a MariaDB container (lint, typecheck, migrations,
@@ -66,14 +70,17 @@ mobile/                    Expo app (all app code is in mobile/src/, the @/ alia
     (provider)/            provider tabs: requests, agenda, services, account
     (admin)/               admin tabs: overview, providers, reports
     (admin-screens)/       admin screens on top of the tabs: action history
-    (app)/                 other logged-in screens: ui-kit (dev only)
+    (app)/                 other logged-in screens: booking (new, detail), chat, review, report,
+                           provider (public page), favourites, profile-edit, delete-account,
+                           pick-location, ui-kit (dev only)
   src/components/ui/       UI kit: Button, Card, TextField, Sheet, Toast, states, OfflineBanner...
   src/components/          auth, admin and navigation components
   src/lib/                 theme, API client, auth and session, connectivity, error messages
   src/__tests__/           Jest tests
-  src/i18n/                fr.json, ar.json, en.json (planned)
+  src/i18n/                fr.json, ar.json, en.json and the language picker
 server/                    Next.js API
-  app/api/                 route handlers: health, auth, categories, providers, bookings, admin
+  app/api/                 route handlers: health, auth, categories, providers, bookings, chat,
+                           reports, reviews, favourites, notifications, admin
   lib/                     prisma client, auth/, admin/, booking/, search/, validation/, chatbot/
   prisma/                  schema.prisma, migrations/, seed.ts and the seed data
   tests/                   Vitest unit tests; tests/integration/ uses a real test database
@@ -243,21 +250,23 @@ Each `.env` file is local and never committed. Copy it from the `.env.example` n
 
 ### Server: `server/.env`
 
-| Variable       | Required          | What it does                                                                                   |
-| -------------- | ----------------- | ---------------------------------------------------------------------------------------------- |
-| `DATABASE_URL` | Yes               | Address of the MariaDB database. XAMPP default: `mysql://root:@localhost:3306/proxiservice`.   |
-| `JWT_SECRET`   | Yes               | Signs the login tokens (valid 7 days). At least 32 characters. Changing it logs everybody out. |
-| `LLM_API_KEY`  | No (not used yet) | Key of the AI provider of the chatbot, which is not on `develop` yet. Leave it empty.          |
+| Variable       | Required          | What it does                                                                                                                                        |
+| -------------- | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL` | Yes               | Address of the MariaDB database. XAMPP default: `mysql://root:@localhost:3306/proxiservice`.                                                        |
+| `JWT_SECRET`   | Yes               | Signs the login tokens (how long they last is in [the API contract](docs/api-contract.md)). At least 32 characters. Changing it logs everybody out. |
+| `LLM_API_KEY`  | No (not used yet) | Key of the AI provider of the chatbot, which is not on `develop` yet. Leave it empty.                                                               |
+| `SENTRY_DSN`   | No                | Address of the Sentry project of the server. Empty = Sentry is off (see [Error reporting](#error-reporting-sentry)).                                |
 
 ### App: `mobile/.env`
 
 Everything starting with `EXPO_PUBLIC_` is bundled into the app and readable by anyone who has it:
 never put a secret there. Restart with `npx expo start -c` after a change.
 
-| Variable                 | Required | What it does                                                                                                                                         |
-| ------------------------ | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `EXPO_PUBLIC_API_URL`    | Yes      | Address of the API: `http://<your-laptop-wifi-ip>:3000`.                                                                                             |
-| `EXPO_PUBLIC_DEV_LOCALE` | No       | Development only: forces the language (`fr`, `ar` or `en`). In Expo Go it changes the text, not the right-to-left layout: use a phone set to Arabic. |
+| Variable                 | Required | What it does                                                                                                                                                        |
+| ------------------------ | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `EXPO_PUBLIC_API_URL`    | Yes      | Address of the API: `http://<your-laptop-wifi-ip>:3000`.                                                                                                            |
+| `EXPO_PUBLIC_SENTRY_DSN` | No       | Address of the Sentry project of the app. Empty = Sentry is off (see [Error reporting](#error-reporting-sentry)). It is public, like every `EXPO_PUBLIC_` variable. |
+| `EXPO_PUBLIC_DEV_LOCALE` | No       | Development only: forces the language (`fr`, `ar` or `en`). In Expo Go it changes the text, not the right-to-left layout: use a phone set to Arabic.                |
 
 ### Integration tests: `server/.env.test`
 

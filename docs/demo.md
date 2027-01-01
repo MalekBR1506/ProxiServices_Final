@@ -72,7 +72,7 @@ and show it when it arrives.
 - **Without it:** open **Chercher**, pick the plumbing trade and show the results sorted by rating.
   (**Today**)
 
-### 3. The client books (Needs #100)
+### 3. The client books (**Today**)
 
 - **Account:** client. In **Chercher**, open **Sami Trabelsi**, then tap **Réserver**.
 - **Do:** choose a service, **today** and a later time, give an address, describe the problem, tap
@@ -91,7 +91,7 @@ and show it when it arrives.
 - **Then on the client's phone:** open **Alertes**: "Réservation acceptée" arrives within 30
   seconds. Do not wait for it.
 
-### 5. They chat (Needs #99)
+### 5. They chat (**Today**)
 
 - **Account:** client. Tap **Message** on the accepted booking, and send `Je serai là à partir de 17 h`.
 - **Account:** provider. Tap **Message** on the same job and answer `Très bien, à tout à l'heure`.
@@ -119,7 +119,7 @@ and show it when it arrives.
 - **Say:** "Admins approve or suspend providers, and every action is logged."
 - **Screens to approve providers and read the statistics: Not built** (task R13). The server routes
   exist.
-- **Reports of a problem: Needs #93** for the client side.
+- **Reports of a problem (**Today**)** for the client side: **Signaler un problème** on a booking.
 
 ## End
 
