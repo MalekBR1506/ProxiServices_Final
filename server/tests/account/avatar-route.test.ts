@@ -137,11 +137,8 @@ describe('PUT /api/account/avatar', () => {
       expect(response.status).toBe(200);
       expect(response.headers.get('Cache-Control')).toBe('no-store');
       const { avatarUrl } = await response.json();
-      expect(avatarUrl).toMatch(
-        new RegExp(
-          `^http://192\\.168\\.1\\.20:3000/api/uploads/avatars/[a-f0-9]{32}\\.${extension}$`,
-        ),
-      );
+      // In development the URL has no host: the laptop address changes, the app adds its own.
+      expect(avatarUrl).toMatch(new RegExp(`^/api/uploads/avatars/[a-f0-9]{32}\\.${extension}$`));
       expect(db.users[0].avatarUrl).toBe(avatarUrl);
     }
     // Each new photo deleted the one before: one file left.

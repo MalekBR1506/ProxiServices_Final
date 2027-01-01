@@ -27,7 +27,6 @@ export async function replaceAvatar(
   userId: string,
   bytes: Uint8Array,
   contentType: string,
-  origin: string,
 ): Promise<string | null> {
   const before = await prisma.user.findUnique({
     where: { id: userId },
@@ -35,7 +34,7 @@ export async function replaceAvatar(
   });
   if (before === null) return null;
 
-  const { url } = await saveFile({ folder: AVATAR_FOLDER, bytes, contentType, origin });
+  const { url } = await saveFile({ folder: AVATAR_FOLDER, bytes, contentType });
   try {
     await prisma.user.update({ where: { id: userId }, data: { avatarUrl: url } });
   } catch (error) {

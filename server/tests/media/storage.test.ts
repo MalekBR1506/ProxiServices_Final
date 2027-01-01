@@ -31,16 +31,10 @@ function routeParams(folder: string, file: string) {
 }
 
 describe('saveFile in development', () => {
-  it('writes the bytes to the local folder under a random name', async () => {
-    const { url } = await saveFile({
-      folder: 'avatars',
-      bytes: BYTES,
-      contentType: 'image/jpeg',
-      origin: 'http://192.168.1.20:3000',
-    });
-    expect(url).toMatch(
-      /^http:\/\/192\.168\.1\.20:3000\/api\/uploads\/avatars\/[a-f0-9]{32}\.jpg$/,
-    );
+  it('writes the bytes to the local folder under a random name, with a URL without a host', async () => {
+    const { url } = await saveFile({ folder: 'avatars', bytes: BYTES, contentType: 'image/jpeg' });
+    // No "http://192.168.x.x:3000": the laptop address changes, the app adds its own API address.
+    expect(url).toMatch(/^\/api\/uploads\/avatars\/[a-f0-9]{32}\.jpg$/);
     const local = localPathOf(url);
     expect(local).not.toBeNull();
     expect(new Uint8Array(await readFile(local as string))).toEqual(BYTES);

@@ -273,6 +273,10 @@ Success: `200` with `{ "avatarUrl": "https://..." }`. The file is stored by `ser
 `GET /api/uploads/avatars/<file>`), `avatarUrl` of the user points to it, then the old photo file is
 deleted. If the database can not be updated, the new file is deleted and the old photo stays.
 
+In development `avatarUrl` is a path without a host (`/api/uploads/avatars/<file>`): the app puts its
+own API address (`EXPO_PUBLIC_API_URL`) in front of it, so a saved photo keeps loading when the laptop
+gets another address. In production it is the full Vercel Blob URL.
+
 `DELETE /api/account/avatar`: removes the photo. Success: `200` with `{ "avatarUrl": null }`, also
 when there was no photo.
 
@@ -288,7 +292,7 @@ Test with curl (development):
 ```bash
 curl -X PUT http://localhost:3000/api/account/avatar \
   -H "Authorization: Bearer <token>" -F "photo=@face.jpg"
-# {"avatarUrl":"http://localhost:3000/api/uploads/avatars/<32 hex>.jpg"}
+# {"avatarUrl":"/api/uploads/avatars/<32 hex>.jpg"}
 ```
 
 ## Taken slots

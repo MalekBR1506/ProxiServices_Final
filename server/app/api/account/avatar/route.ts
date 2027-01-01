@@ -59,12 +59,7 @@ export async function PUT(request: Request) {
     return check.problem === 'too-large' ? fileTooLarge() : unsupportedType();
   }
 
-  const avatarUrl = await replaceAvatar(
-    auth.user.id,
-    bytes,
-    check.contentType,
-    new URL(request.url).origin,
-  );
+  const avatarUrl = await replaceAvatar(auth.user.id, bytes, check.contentType);
   return avatarUrl === null ? unauthenticated() : authJson({ avatarUrl }, 200);
 }
 
