@@ -10,6 +10,8 @@ export { Chip } from './Chip';
 export type { ChipProps } from './Chip';
 export { Screen } from './Screen';
 export type { ScreenProps } from './Screen';
+export { Skeleton, SkeletonBlock } from './Skeleton';
+export type { SkeletonBlockProps, SkeletonProps } from './Skeleton';
 export { SegmentedControl } from './SegmentedControl';
 export type { SegmentedControlProps, SegmentedOption } from './SegmentedControl';
 export { Select } from './Select';
