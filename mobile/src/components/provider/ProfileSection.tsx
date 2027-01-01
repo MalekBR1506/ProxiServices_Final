@@ -1,5 +1,6 @@
 import Feather from '@expo/vector-icons/Feather';
 import { useRouter } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 
 import { Avatar, Badge, Button, Card, ErrorState, LoadingState } from '@/components/ui';
@@ -33,6 +34,7 @@ export function ProfileSection({ profile }: Readonly<{ profile: ProviderProfileH
 }
 
 function ProfileCard({ profile }: Readonly<{ profile: ProviderProfile }>) {
+  const { t } = useTranslation();
   const router = useRouter();
   const { colors, typography, spacing } = useTheme();
   const bio = bioText(profile);
@@ -85,6 +87,12 @@ function ProfileCard({ profile }: Readonly<{ profile: ProviderProfile }>) {
           )}
         </View>
 
+        <Button
+          label={t('reviewReply.title')}
+          variant="secondary"
+          icon="star"
+          onPress={() => router.push('/my-reviews')}
+        />
         <Button
           label={editStrings.editButton}
           variant="secondary"
