@@ -32,7 +32,8 @@ export type ServerErrors = Partial<
   Record<'serviceId' | 'day' | 'time' | 'address' | 'description', ServerFieldError>
 >;
 
-export type SubmitFailure = 'fields' | 'slotTaken' | 'unavailable' | 'network' | 'generic';
+export type SubmitFailure =
+  'fields' | 'slotTaken' | 'unavailable' | 'paused' | 'network' | 'generic';
 
 // The name of a field in the body, and the field of the form that shows its error.
 const FORM_FIELDS = {
@@ -54,8 +55,9 @@ export function readSubmitError(error: unknown): {
   if (error.code === 'INVALID_SLOT') return { fields: { time: 'invalidSlot' }, failure: 'fields' };
   if (error.code === 'OUT_OF_RANGE') return { fields: { day: 'outOfRange' }, failure: 'fields' };
   if (error.code === 'NETWORK_ERROR') return { fields: {}, failure: 'network' };
-  // The provider went "En pause" while the form was open: the same message as a provider that is gone.
-  if (error.code === 'PROVIDER_PAUSED') return { fields: {}, failure: 'unavailable' };
+  // The provider went "En pause" while the form was open: they will be back, so not the message of
+  // a provider that is gone.
+  if (error.code === 'PROVIDER_PAUSED') return { fields: {}, failure: 'paused' };
   if (error.status === 404) return { fields: {}, failure: 'unavailable' };
 
   const fields: ServerErrors = {};
