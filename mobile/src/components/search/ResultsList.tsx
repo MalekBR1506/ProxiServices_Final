@@ -16,12 +16,10 @@ import type { ProviderListItem } from './types';
 
 // The whole page of the search screen is this FlatList: `header` (field, chips, toggle, count) is
 // its header, the providers are its rows and `onEndReached` loads the next page. When there are no
-// rows it shows, instead, the skeleton, the error card, "Aucun artisan trouvé" or `placeholder`
-// (the map view) (proxiservice-screen, "Required states").
+// rows it shows, instead, the skeleton, the error card or "Aucun artisan trouvé" (proxiservice-screen, "Required states").
 export function ResultsList({
   header,
   items,
-  placeholder,
   error,
   loading,
   loadingMore,
@@ -36,8 +34,6 @@ export function ResultsList({
 }: Readonly<{
   header: ReactElement;
   items: readonly ProviderListItem[] | null;
-  // Shown instead of the rows (the map view).
-  placeholder: ReactElement | null;
   error: boolean;
   loading: boolean;
   loadingMore: boolean;
@@ -56,10 +52,10 @@ export function ResultsList({
   const clearance = useTabBarClearance();
   const scrollProps = useTabBarScroll();
 
-  const rows = placeholder === null ? (items ?? []) : [];
+  const rows = items ?? [];
 
-  let empty: ReactElement | null = placeholder;
-  if (placeholder === null && rows.length === 0) {
+  let empty: ReactElement | null = null;
+  if (rows.length === 0) {
     if (error) {
       empty = (
         <Card style={{ gap: screen.messageGap, marginTop: spacing.lg }}>
