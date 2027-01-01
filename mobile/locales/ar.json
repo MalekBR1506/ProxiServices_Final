@@ -1,6 +1,6 @@
 {
   "ios": {
     "NSLocationWhenInUseUsageDescription": "يستخدم ProxiService موقعك للعثور على الحرفيين القريبين منك.",
-    "NSMicrophoneUsageDescription": "يستخدم Depanini الميكروفون لتسجيل رسائلك الصوتية في المحادثة."
+    "NSMicrophoneUsageDescription": "يستخدم ProxiService الميكروفون لتسجيل رسائلك الصوتية في المحادثة."
   }
 }

@@ -1,6 +1,6 @@
 {
   "ios": {
     "NSLocationWhenInUseUsageDescription": "ProxiService uses your location to find tradespeople near you.",
-    "NSMicrophoneUsageDescription": "Depanini uses the microphone to record your voice messages in the chat."
+    "NSMicrophoneUsageDescription": "ProxiService uses the microphone to record your voice messages in the chat."
   }
 }

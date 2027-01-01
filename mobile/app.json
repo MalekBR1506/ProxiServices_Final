@@ -64,7 +64,7 @@
       [
         "expo-audio",
         {
-          "microphonePermission": "Depanini utilise le micro pour enregistrer vos messages vocaux dans la discussion."
+          "microphonePermission": "ProxiService utilise le micro pour enregistrer vos messages vocaux dans la discussion."
         }
       ],
       "expo-asset"
