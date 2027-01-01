@@ -270,5 +270,8 @@
   "searchMap": {
     "view2d": "2D",
     "view3d": "3D"
+  },
+  "tradeRequests": {
+    "tooMany": "Vous avez déjà {{max}} demandes en attente : attendez une réponse avant d'en envoyer une autre."
   }
 }
