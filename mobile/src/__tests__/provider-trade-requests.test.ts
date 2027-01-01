@@ -1,8 +1,10 @@
+import i18n from '@/i18n';
 import {
   createTradeRequest,
   fetchTradeRequests,
   isTradeRequest,
   loadErrorMessage,
+  MAX_PENDING_TRADE_REQUESTS,
   sendErrorMessage,
   statusLabels,
   statusVariants,
@@ -110,10 +112,35 @@ describe('guard', () => {
 });
 
 describe('error messages', () => {
-  it('tells the provider to pick a trade that is already in the list', () => {
-    expect(sendErrorMessage(apiError('VALIDATION_ERROR', { text: 'x' }))).toBe(
+  afterEach(async () => {
+    await i18n.changeLanguage('fr');
+  });
+
+  it('tells the provider to pick a trade that is already in the list (its own code)', () => {
+    expect(sendErrorMessage(apiError('TRADE_ALREADY_LISTED'))).toBe(
       tradeRequestStrings.alreadyInList,
     );
+  });
+
+  it('does not read any validation error on the text as "already in the list"', () => {
+    expect(sendErrorMessage(apiError('VALIDATION_ERROR', { text: 'x' }))).toBe(
+      tradeRequestStrings.textLength,
+    );
+  });
+
+  it('tells the provider how many requests can wait, in the language of the app', async () => {
+    await i18n.changeLanguage('fr');
+    const fr = sendErrorMessage(apiError('TOO_MANY_TRADE_REQUESTS'));
+    expect(fr).toContain(String(MAX_PENDING_TRADE_REQUESTS));
+    expect(fr).toContain('en attente');
+
+    await i18n.changeLanguage('ar');
+    const ar = sendErrorMessage(apiError('TOO_MANY_TRADE_REQUESTS'));
+    expect(ar).toMatch(/[\u0600-\u06FF]/);
+    expect(ar).toContain(String(MAX_PENDING_TRADE_REQUESTS));
+
+    await i18n.changeLanguage('en');
+    expect(sendErrorMessage(apiError('TOO_MANY_TRADE_REQUESTS'))).toContain('pending requests');
   });
 
   it('tells the provider that a request is already waiting', () => {

@@ -30,6 +30,8 @@ const prismaMock = vi.hoisted(() => ({
   providerProfile: { findUnique: vi.fn() },
   category: { findMany: vi.fn() },
   tradeRequest: { findMany: vi.fn(), create: vi.fn() },
+  $queryRaw: vi.fn(),
+  $transaction: vi.fn(),
 }));
 vi.mock('@/lib/prisma', () => ({ prisma: prismaMock }));
 
@@ -107,6 +109,14 @@ beforeEach(() => {
     return found ? { id: found.id } : null;
   });
   prismaMock.category.findMany.mockReset().mockImplementation(async () => db.categories);
+  // The lock of the provider row (SELECT ... FOR UPDATE): the fake only records that it was asked.
+  prismaMock.$queryRaw.mockReset().mockImplementation(async () => [{ id: 'locked' }]);
+  // The interactive transaction runs its callback with the same fake as `tx`.
+  prismaMock.$transaction
+    .mockReset()
+    .mockImplementation(async (callback: (tx: typeof prismaMock) => unknown) =>
+      callback(prismaMock),
+    );
   prismaMock.tradeRequest.findMany
     .mockReset()
     .mockImplementation(async ({ where, select, orderBy }) => {
@@ -270,10 +280,10 @@ describe('POST /api/provider/trade-requests', () => {
       'Électricité',
     ]) {
       const response = await post({ text });
-      expect(response.status, text).toBe(400);
+      expect(response.status, text).toBe(409);
       const body = await response.json();
-      expect(body.error.code).toBe('VALIDATION_ERROR');
-      expect(body.error.fields.text).toBeDefined();
+      expect(body.error.code).toBe('TRADE_ALREADY_LISTED');
+      expect(body.error.fields).toBeUndefined();
     }
     expect(prismaMock.tradeRequest.create).not.toHaveBeenCalled();
   });
@@ -292,5 +302,44 @@ describe('POST /api/provider/trade-requests', () => {
   it('lets another provider ask for the same text', async () => {
     const token = await tokenOf('provider-2', 'PROVIDER');
     expect((await post({ text: 'Pisciniste' }, token)).status).toBe(201);
+  });
+
+  it('locks the row of the provider before it reads the pending requests', async () => {
+    expect((await post({ text: 'Vitrier' })).status).toBe(201);
+
+    expect(prismaMock.$transaction).toHaveBeenCalledTimes(1);
+    expect(prismaMock.$queryRaw).toHaveBeenCalledTimes(1);
+    const [sql, providerId] = prismaMock.$queryRaw.mock.calls[0] as [TemplateStringsArray, string];
+    expect(sql.join('?')).toMatch(/FROM provider_profiles WHERE id = \? FOR UPDATE/);
+    expect(providerId).toBe('profile-1');
+    const lockOrder = prismaMock.$queryRaw.mock.invocationCallOrder[0];
+    const readOrder = prismaMock.tradeRequest.findMany.mock.invocationCallOrder[0];
+    expect(lockOrder).toBeLessThan(readOrder);
+  });
+
+  it('refuses a sixth PENDING request with 409 TOO_MANY_TRADE_REQUESTS', async () => {
+    for (const text of ['Vitrier', 'Tapissier', 'Ramoneur', 'Paysagiste']) {
+      expect((await post({ text })).status, text).toBe(201);
+    }
+    // 5 PENDING now (Pisciniste and the 4 above).
+    const response = await post({ text: 'Serrurier auto' });
+    expect(response.status).toBe(409);
+    expect((await response.json()).error.code).toBe('TOO_MANY_TRADE_REQUESTS');
+    expect(
+      requests().filter((row) => row.providerId === 'profile-1' && row.status === 'PENDING'),
+    ).toHaveLength(5);
+  });
+
+  it('does not count the requests that were accepted or refused in the limit', async () => {
+    // profile-1 has 1 PENDING and 1 REFUSED request: 4 more PENDING ones are still allowed.
+    for (const text of ['Vitrier', 'Tapissier', 'Ramoneur', 'Paysagiste']) {
+      expect((await post({ text })).status, text).toBe(201);
+    }
+  });
+
+  it('answers the same text as a duplicate, not as the limit, when the provider is at the limit', async () => {
+    for (const text of ['Vitrier', 'Tapissier', 'Ramoneur', 'Paysagiste']) await post({ text });
+    const response = await post({ text: 'pisciniste' });
+    expect((await response.json()).error.code).toBe('TRADE_REQUEST_EXISTS');
   });
 });
