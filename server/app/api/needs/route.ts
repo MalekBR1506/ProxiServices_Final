@@ -4,11 +4,9 @@ import { readJsonObject } from '@/lib/auth/request';
 import { authJson } from '@/lib/auth/responses';
 import { prisma } from '@/lib/prisma';
 import { rateLimit } from '@/lib/rate-limit';
+import { NEEDS_LIMIT } from '@/lib/unmet-needs/limit';
 import { needKeyword } from '@/lib/unmet-needs/normalize';
 import { createNeedSchema } from '@/lib/validation/needs';
-
-// 10 needs per hour and per client: enough for a real person, too few to fill the table.
-export const NEEDS_LIMIT = { limit: 10, windowMs: 60 * 60 * 1000 } as const;
 
 // POST /api/needs (client only): "I looked for X and found nothing". Answers 201 { need }. The text is kept
 // as the client wrote it; the keyword groups the same need for the admin. See docs/api-contract.md,

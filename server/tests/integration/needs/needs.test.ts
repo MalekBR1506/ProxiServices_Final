@@ -2,7 +2,8 @@ import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { PATCH as decideRoute } from '@/app/api/admin/trade-requests/[id]/route';
 import { GET as adminNeeds } from '@/app/api/admin/needs/route';
-import { NEEDS_LIMIT, POST as postNeed } from '@/app/api/needs/route';
+import { POST as postNeed } from '@/app/api/needs/route';
+import { NEEDS_LIMIT } from '@/lib/unmet-needs/limit';
 import { signToken } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { resetRateLimits } from '@/lib/rate-limit';
