@@ -115,6 +115,41 @@ the provider profile. Deleting an account does **not** delete the user row (it i
 deletion code), so the cascade does not fire then: the code that deletes an account must delete the
 favourites of that user itself.
 
+## Hosted database (TLS and pool size)
+
+The server reads two optional variables (`server/lib/db-settings.ts`). The Prisma client and the seed use
+them. With neither set, `DATABASE_URL` is used as it is: nothing changes for XAMPP, the tests and CI.
+
+| Variable              | Values                                          | Meaning                                                                                                                   |
+| --------------------- | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_SSL`        | unset or `false` (default), `true`, `no-verify` | `true`: TLS and the certificate of the server is checked. `no-verify`: TLS without the check (a self-signed certificate). |
+| `DATABASE_POOL_LIMIT` | a positive whole number, unset by default       | The most connections one server instance opens. Unset = the default of the driver (10).                                   |
+
+- A bad value stops the server when it starts. The message names the variable and never prints the
+  database address or the value.
+- When one of them is set, the address is split into host, port, user, password and database, so
+  query parameters of `DATABASE_URL` (`?...`) are not read.
+- **Vercel:** every server instance opens its own pool, so set `DATABASE_POOL_LIMIT=3` (a small hosted
+  database accepts few connections in all). Leave `DATABASE_SSL` unset until you have tested a connection
+  with it; Railway’s certificate is probably self-signed, so the value to try is `no-verify`.
+- `prisma migrate deploy` and `prisma migrate status` read `DATABASE_URL` only: these two variables do not
+  apply to them.
+
+## Availability and time off
+
+Two tables hold when a provider can work (migration `20261222110000_add_availability`):
+
+- `weekly_availabilities` (`WeeklyAvailability`): the opening hours of the week. One row is one interval:
+  `weekday` (0 to 6), `startMinute` and `endMinute`, in **minutes since midnight** (for example 9:00 is
+  540 and 17:30 is 1050; `endMinute` can be 1440, the end of the day). The routes write at most one
+  interval per weekday, but the database does not enforce it (no unique constraint). One interval per
+  weekday means no lunch break for now.
+- `time_offs` (`TimeOff`): a period when the provider is not available, from `from` to `to` (both
+  `DATETIME(3)`), with an optional `reason` (text). A time off is a date range, not a weekday.
+
+Both have a `providerId` (the `ProviderProfile.id`) with an index and a foreign key `ON DELETE CASCADE`,
+like the services. The minutes are in the time zone of Tunis (`Africa/Tunis`), not in UTC, and `weekday` 0 is Sunday. The free slots route (`GET /api/providers/{id}/slots`) uses them; `POST /api/bookings` does not check them yet.
+
 ## Reset the database
 
 To delete everything and start again from the migrations (all data is lost):

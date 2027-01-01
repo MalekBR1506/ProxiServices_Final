@@ -156,6 +156,17 @@
     "hoursAgo_one": "il y a {{count}} h",
     "hoursAgo_other": "il y a {{count}} h"
   },
+  "search": {
+    "ranking": {
+      "near": "Proche",
+      "topRated": "Très bien noté",
+      "availableToday": "Dispo aujourd'hui"
+    }
+  },
+  "searchMap": {
+    "view2d": "2D",
+    "view3d": "3D"
+  },
   "bookingNumber": {
     "label": "N° {{number}}",
     "copy": "Copier",
