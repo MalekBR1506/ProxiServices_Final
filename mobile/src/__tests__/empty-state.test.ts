@@ -1,4 +1,4 @@
-import { emptyStateLabel, hasEmptyAction } from '@/lib/empty-state';
+import { emptyStateButtons, emptyStateLabel, hasEmptyAction } from '@/lib/empty-state';
 
 describe('hasEmptyAction', () => {
   const act = () => undefined;
@@ -16,6 +16,47 @@ describe('hasEmptyAction', () => {
   it('hides it for an empty or blank label', () => {
     expect(hasEmptyAction('', act)).toBe(false);
     expect(hasEmptyAction('   ', act)).toBe(false);
+  });
+});
+
+describe('emptyStateButtons (the main action and the second way out)', () => {
+  const widen = () => undefined;
+  const clear = () => undefined;
+  const shown = (props: Parameters<typeof emptyStateButtons>[0]) =>
+    emptyStateButtons(props).map(({ label, variant }) => [label, variant]);
+
+  it('shows the second action as a ghost button under the main one', () => {
+    expect(
+      shown({
+        actionLabel: 'Élargir la zone',
+        onAction: widen,
+        secondaryActionLabel: 'Réinitialiser les filtres',
+        onSecondaryAction: clear,
+      }),
+    ).toEqual([
+      ['Élargir la zone', 'secondary'],
+      ['Réinitialiser les filtres', 'ghost'],
+    ]);
+    expect(
+      emptyStateButtons({ secondaryActionLabel: 'Réinitialiser', onSecondaryAction: clear })[0]
+        .onPress,
+    ).toBe(clear);
+  });
+
+  it('shows the second action only when both its label and its action are given', () => {
+    expect(shown({ secondaryActionLabel: 'Réinitialiser les filtres' })).toEqual([]);
+    expect(shown({ onSecondaryAction: clear })).toEqual([]);
+    expect(shown({ secondaryActionLabel: '  ', onSecondaryAction: clear })).toEqual([]);
+    expect(
+      shown({ actionLabel: 'Élargir la zone', onAction: widen, onSecondaryAction: clear }),
+    ).toEqual([['Élargir la zone', 'secondary']]);
+  });
+
+  it('keeps working for a screen that passes no second action', () => {
+    expect(shown({ actionLabel: 'Chercher un artisan', onAction: widen })).toEqual([
+      ['Chercher un artisan', 'secondary'],
+    ]);
+    expect(shown({})).toEqual([]);
   });
 });
 
