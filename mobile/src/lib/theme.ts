@@ -141,6 +141,8 @@ export const typography = {
   small: { fontFamily: fontFamilies.manrope600, fontSize: 13, lineHeight: 19, letterSpacing: 0 },
   // 12 by default, 11 where space is tight (fontSizeCompact).
   tiny: { fontFamily: fontFamilies.manrope700, fontSize: 12 },
+  // Chart axis values and labels only (charts/WeeklyBars.tsx).
+  micro: { fontFamily: fontFamilies.manrope600, fontSize: 10, letterSpacing: 0 },
   // The logo only: spaced capitals. No all-caps labels anywhere else.
   logo: {
     fontFamily: fontFamilies.bricolage600,
