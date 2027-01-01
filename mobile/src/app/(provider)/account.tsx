@@ -3,6 +3,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { DeleteAccountRow } from '@/components/account/DeleteAccountRow';
 import { AccountSection } from '@/components/auth/AccountSection';
+import { AppearanceSection } from '@/components/settings/AppearanceSection';
 import { ProfileSection } from '@/components/provider/ProfileSection';
 import { useProviderProfile } from '@/components/provider/useProviderProfile';
 import { LanguagePicker } from '@/components/profile/LanguagePicker';
@@ -33,6 +34,7 @@ export default function AccountScreen() {
     >
       <AccountSection identity={false}>
         <ProfileSection profile={profile} />
+        <AppearanceSection />
       </AccountSection>
       <LanguagePicker />
       <DeleteAccountRow />

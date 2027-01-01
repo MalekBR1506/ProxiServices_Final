@@ -1,7 +1,7 @@
 import Feather from '@expo/vector-icons/Feather';
 import { Redirect, useRouter } from 'expo-router';
-import { useEffect, useState, type ReactNode } from 'react';
-import { Appearance, I18nManager, Pressable, Text, View } from 'react-native';
+import { useState, type ReactNode } from 'react';
+import { I18nManager, Pressable, Text, View } from 'react-native';
 
 import {
   Avatar,
@@ -21,11 +21,13 @@ import {
   TextField,
   useToast,
 } from '@/components/ui';
+import { useAppearance, type AppearanceChoice } from '@/lib/appearance';
 import { lightColors, minTouchTarget, useTheme } from '@/lib/theme';
 
 // Developer-only preview of the whole UI kit (M4). It is not reachable in production builds.
 // Open it from the Profile tab. Every component is shown with its variants and states; the
-// Auto / Clair / Sombre selector switches between light and dark without leaving the screen.
+// Système / Clair / Sombre selector is the same setting as the Profil tab (lib/appearance.ts): it
+// switches between light and dark without leaving the screen, and the choice is saved.
 // Throws while it renders, on purpose: the error boundary of the (app) group must catch it.
 function Crash(): never {
   throw new Error('Erreur volontaire du UI kit');
@@ -36,10 +38,8 @@ export default function UiKitRoute() {
   return <UiKit />;
 }
 
-type Mode = 'auto' | 'light' | 'dark';
-
 const MODES = [
-  { value: 'auto', label: 'Auto' },
+  { value: 'system', label: 'Système' },
   { value: 'light', label: 'Clair' },
   { value: 'dark', label: 'Sombre' },
 ] as const;
@@ -84,7 +84,7 @@ function UiKit() {
   const toast = useToast();
   const { colors, typography, spacing, radius, isDark } = useTheme();
 
-  const [mode, setMode] = useState<Mode>('auto');
+  const [mode, setMode] = useAppearance();
   const [loading, setLoading] = useState(false);
   const [crash, setCrash] = useState(false);
   const [phone, setPhone] = useState('22 12 34');
@@ -94,17 +94,6 @@ function UiKit() {
   const [filter, setFilter] = useState<string>('Tous');
   const [sheetOpen, setSheetOpen] = useState(false);
   const [taps, setTaps] = useState(0);
-
-  // Forces the colour scheme for this screen, and gives it back to the phone when leaving.
-  useEffect(() => {
-    Appearance.setColorScheme?.(mode === 'auto' ? 'unspecified' : mode);
-  }, [mode]);
-  useEffect(
-    () => () => {
-      Appearance.setColorScheme?.('unspecified');
-    },
-    [],
-  );
 
   const strength = Math.min(4, Math.floor(password.length / 3)) as 0 | 1 | 2 | 3 | 4;
   const phoneError =
@@ -164,7 +153,7 @@ function UiKit() {
         <SegmentedControl
           options={MODES}
           value={mode}
-          onChange={(value) => setMode(value as Mode)}
+          onChange={(value: AppearanceChoice) => setMode(value)}
           accessibilityLabel="Thème"
         />
         <Text style={[typography.small, { color: colors.textMuted, marginTop: spacing.sm }]}>
