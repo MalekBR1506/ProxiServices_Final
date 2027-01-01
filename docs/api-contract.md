@@ -684,6 +684,11 @@ the token, never from an id. The three routes answer `200` with the pause as it 
   of the categories, and `POST /api/bookings` answers `409 PROVIDER_PAUSED`. The public page still
   opens, with `paused: true`. The bookings already sent or accepted are not touched: the provider can
   still accept, decline, start and complete them, and the client can still cancel.
+- The favourites of a client (`GET /api/favourites`) still list a paused provider, as usual: the list
+  items have no `paused` field. The client sees the pause on the provider's page, and a booking
+  request gets `409 PROVIDER_PAUSED`.
+- The app's presets ("Jusqu'à demain", 3 days, 1 week) send the end of the last day (midnight on the
+  phone), so "Jusqu'à demain" lasts the whole of tomorrow.
 - Stored in one column, `provider_profiles.pausedUntil`: `NULL` = available, a date = paused until
   then, `9999-12-31 23:59:59` = "until I come back".
 
