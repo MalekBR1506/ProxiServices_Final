@@ -32,7 +32,8 @@ export type DeleteAccountResult =
 //     (The other person is not notified: there is no notification route yet.)
 //  2. the chat messages, then the chat conversations of the user are deleted, and so are the
 //     notifications of the user (their text can name a person or a place), and so are the favourites
-//     of the user (the user row stays, so the cascade of the foreign key does not fire);
+//     of the user (the user row stays, so the cascade of the foreign key does not fire), and the delay
+//     reasons (a personal text) of every booking of the user, as a client or as a provider, are erased;
 //  3. a provider profile is hidden: status SUSPENDED (the search only lists APPROVED), bio and phone
 //     emptied (both columns are required, so they become an empty text), latitude and longitude
 //     cleared (where the provider works is personal data);
@@ -69,6 +70,14 @@ export function deleteAccount(
     await tx.notification.deleteMany({ where: { userId: user.id } });
     // The favourites of the user: the cascade does not fire, the user row stays.
     await tx.favourite.deleteMany({ where: { userId: user.id } });
+    // The reason of a delay is a personal text: erased on every booking of the user, past ones too.
+    await tx.booking.updateMany({
+      where: {
+        delayReason: { not: null },
+        OR: [{ clientId: user.id }, { provider: { userId: user.id } }],
+      },
+      data: { delayReason: null },
+    });
 
     await tx.providerProfile.updateMany({
       where: { userId: user.id },

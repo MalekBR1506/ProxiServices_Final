@@ -32,3 +32,35 @@ export const bookingEstimateSchema = z
   })
   .strict();
 export type BookingEstimateInput = z.infer<typeof bookingEstimateSchema>;
+
+// A delay announced by the provider: how many minutes late (1 minute to one day), an optional reason
+// (a personal text, at most 200 characters: the column is VARCHAR(200)), and later the answer of the
+// client.
+export const DELAY_MIN = 1;
+export const DELAY_MAX = 1440;
+export const DELAY_REASON_MAX = 200;
+export const DELAY_ANSWERS = ['ACCEPTED', 'OTHER_TIME', 'CANCELLED'] as const;
+export type DelayAnswerValue = (typeof DELAY_ANSWERS)[number];
+
+export const delayMin = () => minutes(DELAY_MIN, DELAY_MAX);
+
+// What the provider sends. An empty or blank reason is the same as no reason.
+export const bookingDelaySchema = z
+  .object({
+    delayMin: delayMin(),
+    delayReason: z
+      .string({ error: 'Must be a text' })
+      .trim()
+      .max(DELAY_REASON_MAX, `Must be at most ${DELAY_REASON_MAX} characters`)
+      .optional()
+      .transform((reason) => (reason === undefined || reason === '' ? null : reason)),
+  })
+  .strict();
+export type BookingDelayInput = z.infer<typeof bookingDelaySchema>;
+
+// What the client answers.
+export const delayAnswerSchema = z
+  .object({
+    delayAnswer: z.enum(DELAY_ANSWERS, { error: 'Must be ACCEPTED, OTHER_TIME or CANCELLED' }),
+  })
+  .strict();

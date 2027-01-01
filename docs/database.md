@@ -88,7 +88,9 @@ active account. This keeps the bookings and the reviews that other people rely o
   not be used to log in again;
 - the bio and the photo of a provider (there is no photo column yet: it is erased when it exists), and
   the latitude and longitude of its profile (where it works);
-- the chat messages and conversations of the user, the notifications of the user and the favourites of the user.
+- the chat messages and conversations of the user, the notifications of the user and the favourites of the user;
+- the reason of a delay (`bookings.delayReason`) on every booking of the user, as a client or as a
+  provider, past ones included (the booking itself is kept).
 
 **Kept:**
 
@@ -156,13 +158,16 @@ Columns that plan a job, all optional and in **whole minutes**. They are storage
 screens that write and show them come with M41 (Malek) and I35 (Imen), which must use the limits of
 `server/lib/validation/schedule.ts`.
 
-| Table and column                | Type       | Limits                             | Meaning                                                    |
-| ------------------------------- | ---------- | ---------------------------------- | ---------------------------------------------------------- |
-| `services.durationMin`          | `INT NULL` | more than 0 (already on `develop`) | the usual length of the service, set by the provider       |
-| `bookings.estimatedDurationMin` | `INT NULL` | 1 to 1440                          | how long this job should take                              |
-| `bookings.travelTimeMin`        | `INT NULL` | 0 to 600                           | how long the provider needs to get there, for the planning |
+| Table and column                | Type                | Limits                                 | Meaning                                                                                                     |
+| ------------------------------- | ------------------- | -------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `services.durationMin`          | `INT NULL`          | more than 0 (already on `develop`)     | the usual length of the service, set by the provider                                                        |
+| `bookings.estimatedDurationMin` | `INT NULL`          | 1 to 1440                              | how long this job should take                                                                               |
+| `bookings.travelTimeMin`        | `INT NULL`          | 0 to 600                               | how long the provider needs to get there, for the planning                                                  |
+| `bookings.delayMin`             | `INT NULL`          | 1 to 1440                              | how late the provider will be                                                                               |
+| `bookings.delayReason`          | `VARCHAR(200) NULL` | trimmed, 1 to 200 characters, optional | why; a personal text, erased when the account of the client or the provider is deleted                      |
+| `bookings.delayAnswer`          | `ENUM NULL`         | `ACCEPTED`, `OTHER_TIME`, `CANCELLED`  | the answer of the client: accepts the new time, asks for another time, or cancels; `NULL` until they answer |
 
-Migration `20270102100000_add_booking_schedule_estimate`. `NULL` means "not given": the bookings made
+Migrations `20270102100000_add_booking_schedule_estimate` and `20270102100100_add_booking_delay`. `NULL` means "not given": the bookings made
 before keep `NULL`. `travelTimeMin` is the planned travel time, known before the day; the open PR #160
 (I32) adds `bookings.etaMinutes`, the arrival time the provider gives when leaving. They are kept apart
 on purpose, but I35 may choose to fill one from the other.

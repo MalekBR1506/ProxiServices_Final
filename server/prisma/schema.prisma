@@ -117,6 +117,14 @@ enum BookingStatus {
   CANCELLED
 }
 
+// The answer of the client to a delay announced by the provider (R35): they accept the new time, ask
+// for another time, or cancel the booking.
+enum DelayAnswer {
+  ACCEPTED
+  OTHER_TIME
+  CANCELLED
+}
+
 model Booking {
   id          String        @id @default(cuid())
   clientId    String
@@ -133,6 +141,12 @@ model Booking {
   // the provider needs to get there. Null until someone gives them (M41 and I35 write them).
   estimatedDurationMin Int?
   travelTimeMin        Int?
+  // A delay announced by the provider (R35): how many minutes late, why (a short personal text, erased
+  // when the account of the client or of the provider is deleted), and the answer of the client (null
+  // while the client has not answered). All null when there is no delay.
+  delayMin             Int?
+  delayReason          String?      @db.VarChar(200)
+  delayAnswer          DelayAnswer?
   createdAt   DateTime      @default(now())
   updatedAt   DateTime      @updatedAt
 
