@@ -1,4 +1,9 @@
-import { BookingStatus, ProviderStatus, Role } from '@/app/generated/prisma/client';
+import {
+  BookingStatus,
+  type Governorate,
+  ProviderStatus,
+  Role,
+} from '@/app/generated/prisma/client';
 import { prisma } from '@/lib/prisma';
 
 import { lastWeeks, WEEKS_SHOWN } from './weeks';
@@ -16,7 +21,23 @@ export type AdminStats = {
   // time to close one (RESOLVED or REJECTED), in days with one decimal, null when none is closed.
   reports: { open: number; avgResolutionDays: number | null };
   bookingsPerWeek: { weekStart: string; count: number }[];
+  // The providers (every status) of each governorate, most first; a governorate with none is left
+  // out, and the providers without a position yet are the `null` row, always last.
+  providersByGovernorate: { governorate: Governorate | null; count: number }[];
 };
+
+// Most providers first; the same count in alphabetical order of the code; null last.
+function byGovernorate(
+  groups: readonly { governorate: Governorate | null; _count: { _all: number } }[],
+): AdminStats['providersByGovernorate'] {
+  return groups
+    .map((group) => ({ governorate: group.governorate, count: group._count._all }))
+    .filter((row) => row.count > 0)
+    .sort((a, b) => {
+      if (a.governorate === null || b.governorate === null) return a.governorate === null ? 1 : -1;
+      return b.count - a.count || a.governorate.localeCompare(b.governorate);
+    });
+}
 
 // What a groupBy returns: one row per value that exists. A value with no row is 0.
 function countOf<Row extends { _count: { _all: number } }>(
@@ -40,25 +61,34 @@ function toDays(seconds: unknown): number | null {
 export async function getAdminStats(now: Date = new Date()): Promise<AdminStats> {
   const weeks = lastWeeks(now, WEEKS_SHOWN);
 
-  const [userGroups, providerGroups, bookingGroups, reviewStats, openReports, closing, weekCounts] =
-    await Promise.all([
-      prisma.user.groupBy({ by: ['role'], _count: { _all: true } }),
-      prisma.providerProfile.groupBy({ by: ['status'], _count: { _all: true } }),
-      prisma.booking.groupBy({ by: ['status'], _count: { _all: true } }),
-      prisma.review.aggregate({ _count: { _all: true }, _avg: { rating: true } }),
-      prisma.report.count({ where: { status: { in: ['OPEN', 'IN_REVIEW'] } } }),
-      // The average, counted by the database, of the seconds between the creation of a report and the
-      // moment it was closed. Prisma has no aggregate for the difference of two dates.
-      prisma.$queryRaw<{ seconds: unknown }[]>`
+  const [
+    userGroups,
+    providerGroups,
+    bookingGroups,
+    reviewStats,
+    openReports,
+    closing,
+    weekCounts,
+    governorateGroups,
+  ] = await Promise.all([
+    prisma.user.groupBy({ by: ['role'], _count: { _all: true } }),
+    prisma.providerProfile.groupBy({ by: ['status'], _count: { _all: true } }),
+    prisma.booking.groupBy({ by: ['status'], _count: { _all: true } }),
+    prisma.review.aggregate({ _count: { _all: true }, _avg: { rating: true } }),
+    prisma.report.count({ where: { status: { in: ['OPEN', 'IN_REVIEW'] } } }),
+    // The average, counted by the database, of the seconds between the creation of a report and the
+    // moment it was closed. Prisma has no aggregate for the difference of two dates.
+    prisma.$queryRaw<{ seconds: unknown }[]>`
         SELECT AVG(TIMESTAMPDIFF(SECOND, createdAt, resolvedAt)) AS seconds
         FROM reports WHERE resolvedAt IS NOT NULL`,
-      // "A booking of this week" is a booking made this week (createdAt).
-      Promise.all(
-        weeks.map((week) =>
-          prisma.booking.count({ where: { createdAt: { gte: week.start, lt: week.end } } }),
-        ),
+    // "A booking of this week" is a booking made this week (createdAt).
+    Promise.all(
+      weeks.map((week) =>
+        prisma.booking.count({ where: { createdAt: { gte: week.start, lt: week.end } } }),
       ),
-    ]);
+    ),
+    prisma.providerProfile.groupBy({ by: ['governorate'], _count: { _all: true } }),
+  ]);
 
   const clients = countOf(userGroups, (row) => row.role === Role.CLIENT);
   const providers = countOf(userGroups, (row) => row.role === Role.PROVIDER);
@@ -97,5 +127,6 @@ export async function getAdminStats(now: Date = new Date()): Promise<AdminStats>
       weekStart: week.weekStart,
       count: weekCounts[index],
     })),
+    providersByGovernorate: byGovernorate(governorateGroups),
   };
 }

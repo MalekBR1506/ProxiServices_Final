@@ -143,7 +143,7 @@ describe('POST /api/auth/register: success', () => {
     expect(body.user.role).toBe('PROVIDER');
     expect(await verifyToken(body.token)).toEqual({ userId: 'user-new', role: 'PROVIDER' });
     expect(create.mock.calls[0][0].data.providerProfile).toEqual({
-      create: { phone: '+21622123456', bio: '', delegation: '', status: 'PENDING' },
+      create: { phone: '+21622123456', bio: '', status: 'PENDING' },
     });
   });
 

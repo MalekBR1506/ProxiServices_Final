@@ -54,3 +54,16 @@ export const delegations = [
 ] as const satisfies readonly Delegation[];
 
 export type DelegationName = (typeof delegations)[number]['name'];
+
+// The code of each governorate in the database (the `Governorate` enum of schema.prisma).
+export const GOVERNORATE_CODES = {
+  Tunis: 'TUNIS',
+  Ariana: 'ARIANA',
+  'Ben Arous': 'BEN_AROUS',
+  Manouba: 'MANOUBA',
+} as const satisfies Record<Governorate, string>;
+
+// The delegation of this name (the names are exact, as in the list), or undefined.
+export function findDelegation(name: string): Delegation | undefined {
+  return delegations.find((delegation) => delegation.name === name);
+}

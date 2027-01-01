@@ -1,8 +1,10 @@
 ﻿import { validationError, validationErrorResponse } from '@/lib/api-error';
+import { isInTunisia, outsideTunisiaResponse } from '@/lib/geo';
 import { checkQueryCombination, providersQuerySchema } from '@/lib/search/params';
 import { searchProviders } from '@/lib/search/query';
 
-// Public route: search providers. Step 2 applies the category and delegation filters.
+// Public route: search providers, with the category, governorate and area filters and the distance
+// around a point. A point outside Tunisia is refused (400 OUTSIDE_TUNISIA, lib/geo, approximate).
 export async function GET(request: Request) {
   const params = Object.fromEntries(new URL(request.url).searchParams);
   const parsed = providersQuerySchema.safeParse(params);
@@ -13,6 +15,11 @@ export async function GET(request: Request) {
   const conflicts = checkQueryCombination(parsed.data);
   if (conflicts) {
     return validationErrorResponse(conflicts);
+  }
+
+  const { lat, lng } = parsed.data;
+  if (lat !== undefined && lng !== undefined && !isInTunisia({ latitude: lat, longitude: lng })) {
+    return outsideTunisiaResponse();
   }
 
   return Response.json(await searchProviders(parsed.data));

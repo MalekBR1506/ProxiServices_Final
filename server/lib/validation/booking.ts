@@ -30,19 +30,38 @@ const isoDate = text()
 
 // POST /api/bookings. Whatever else the body contains (status, clientId, id...) is ignored: the
 // client of a booking is the logged-in user and its status always starts as PENDING.
-export const createBookingSchema = z.object({
-  providerId: id(),
-  serviceId: id().optional(),
-  scheduledAt: isoDate,
-  address: text()
-    .trim()
-    .min(ADDRESS_MIN, `Must be at least ${ADDRESS_MIN} characters`)
-    .max(ADDRESS_MAX, `Must be at most ${ADDRESS_MAX} characters`),
-  description: text()
-    .trim()
-    .min(DESCRIPTION_MIN, `Must be at least ${DESCRIPTION_MIN} characters`)
-    .max(DESCRIPTION_MAX, `Must be at most ${DESCRIPTION_MAX} characters`),
-});
+const coordinate = (min: number, max: number) =>
+  z
+    .number({ error: (issue) => (issue.input === undefined ? 'Required' : 'Must be a number') })
+    .min(min, `Must be between ${min} and ${max}`)
+    .max(max, `Must be between ${min} and ${max}`);
+
+// The position of the job (optional until the apps send it): a latitude and a longitude, always
+// together. A position outside Tunisia is refused by the route (400 OUTSIDE_TUNISIA).
+export const createBookingSchema = z
+  .object({
+    providerId: id(),
+    serviceId: id().optional(),
+    scheduledAt: isoDate,
+    address: text()
+      .trim()
+      .min(ADDRESS_MIN, `Must be at least ${ADDRESS_MIN} characters`)
+      .max(ADDRESS_MAX, `Must be at most ${ADDRESS_MAX} characters`),
+    description: text()
+      .trim()
+      .min(DESCRIPTION_MIN, `Must be at least ${DESCRIPTION_MIN} characters`)
+      .max(DESCRIPTION_MAX, `Must be at most ${DESCRIPTION_MAX} characters`),
+    latitude: coordinate(-90, 90).optional(),
+    longitude: coordinate(-180, 180).optional(),
+  })
+  .superRefine((booking, context) => {
+    if (booking.latitude !== undefined && booking.longitude === undefined) {
+      context.addIssue({ code: 'custom', path: ['longitude'], message: 'Required with latitude' });
+    }
+    if (booking.longitude !== undefined && booking.latitude === undefined) {
+      context.addIssue({ code: 'custom', path: ['latitude'], message: 'Required with longitude' });
+    }
+  });
 
 export type CreateBookingInput = z.infer<typeof createBookingSchema>;
 

@@ -175,6 +175,7 @@ const forTheApp = (reply: Record<string, unknown>) => ({
   // test says otherwise, so a suggest_providers answer keeps its reply.
   providers: [SUGGESTED_BY_DEFAULT],
   need: null,
+  place: null,
   providerId: null,
   messageId: expect.any(String),
 });
@@ -606,6 +607,7 @@ describe('POST /api/chat: the answer', () => {
       'language',
       'messageId',
       'need',
+      'place',
       'providerId',
       'providers',
       'quickReplies',
@@ -1075,6 +1077,7 @@ describe('POST /api/chat: when no model can answer, the keyword fallback does', 
       summary: null,
       providers: [],
       need: null,
+      place: null,
       providerId: null,
       messageId: expect.any(String),
     });
@@ -1277,6 +1280,7 @@ describe('POST /api/chat: Gemini first, Groq as the backup', () => {
       summary: null,
       providers: [SUGGESTED_BY_DEFAULT],
       need: null,
+      place: null,
       providerId: null,
       messageId: expect.any(String),
     });
@@ -1469,6 +1473,7 @@ describe('POST /api/chat: the safety of the message', () => {
         'messageId',
         'providers',
         'need',
+        'place',
         'providerId',
         'quickReplies',
         'reply',
@@ -1717,6 +1722,7 @@ describe('POST /api/chat: questions with quick replies, then providers with a su
       summary: null,
       providers: [],
       need: null,
+      place: null,
       providerId: null,
       messageId: expect.any(String),
     });
@@ -1727,6 +1733,7 @@ describe('POST /api/chat: questions with quick replies, then providers with a su
       summary: null,
       providers: [],
       need: null,
+      place: null,
       providerId: null,
       messageId: expect.any(String),
     });
@@ -1741,6 +1748,7 @@ describe('POST /api/chat: questions with quick replies, then providers with a su
       summary: 'Sabbela fl koujina: l mee ycharcher barcha',
       providers: [SUGGESTED_BY_DEFAULT],
       need: null,
+      place: null,
       providerId: null,
       messageId: expect.any(String),
     });
@@ -1769,6 +1777,7 @@ describe('POST /api/chat: questions with quick replies, then providers with a su
       summary: null,
       providers: [],
       need: null,
+      place: null,
       providerId: null,
       messageId: expect.any(String),
     };
@@ -1783,6 +1792,7 @@ describe('POST /api/chat: questions with quick replies, then providers with a su
       summary: null,
       providers: [],
       need: null,
+      place: null,
       providerId: null,
       messageId: expect.any(String),
     });
@@ -1848,6 +1858,7 @@ describe('POST /api/chat: questions with quick replies, then providers with a su
         'messageId',
         'providers',
         'need',
+        'place',
         'providerId',
         'quickReplies',
         'reply',

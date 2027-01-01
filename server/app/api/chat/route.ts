@@ -11,6 +11,7 @@ import {
 } from '@/lib/chatbot/conversations';
 import { askAssistant } from '@/lib/chatbot/assistant';
 import { noProviderReply } from '@/lib/chatbot/no-providers';
+import { placeLine, placeVariant, searchPosition } from '@/lib/chatbot/place';
 import { maskPersonalData } from '@/lib/chatbot/privacy';
 import { buildContents, type ChatHistoryMessage } from '@/lib/chatbot/prompt';
 import { chatAnswer, conversationNotFound } from '@/lib/chatbot/responses';
@@ -43,7 +44,12 @@ export async function POST(request: Request) {
   const limited = rateLimit(`chat:${auth.user.id}`, CHAT_RATE_LIMIT);
   if (!limited.allowed) return rateLimited(limited.retryAfter);
 
-  const { message, conversationId: requestedId, lat, lng } = parsed.data;
+  const { message, conversationId: requestedId, lat, lng, governorate } = parsed.data;
+  // The saved position of the client, or the capital of the governorate they chose to change the place.
+  const position = searchPosition(
+    lat !== undefined && lng !== undefined ? { lat, lng } : undefined,
+    governorate,
+  );
 
   // Phone numbers and e-mails are removed BEFORE the text is stored and before it goes to the model:
   // the original text is not kept anywhere.
@@ -77,10 +83,7 @@ export async function POST(request: Request) {
     answer.category !== null;
   const providers =
     wantsProviders && answer.category !== null
-      ? await suggestProviders(
-          answer.category,
-          lat !== undefined && lng !== undefined ? { lat, lng } : undefined,
-        )
+      ? await suggestProviders(answer.category, position)
       : [];
   // (open_booking uses the same search: the best provider of the category is the one the booking opens
   // for, see `providerId` in responses.ts.) The model wrote "here are the providers" before the search
@@ -101,5 +104,11 @@ export async function POST(request: Request) {
   // fallback judges nothing (its safety is always ok), so it never flags. The app does not get `safety`:
   // it is for the server and the admin, not for the screen of the client.
   if (safety !== 'ok') await flagMessage(messageId, safety);
-  return chatAnswer(conversationId, finalAnswer, providers, answerId);
+  // "Fi Ben Arous, sa7 ?": the place of the search, said in one line with a chip to change it. Only
+  // with a list of providers.
+  const place =
+    finalAnswer.action === 'suggest_providers' && providers.length > 0
+      ? placeLine(position, placeVariant(finalAnswer.language, finalAnswer.reply))
+      : null;
+  return chatAnswer(conversationId, finalAnswer, providers, answerId, place);
 }

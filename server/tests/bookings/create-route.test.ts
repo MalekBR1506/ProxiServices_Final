@@ -562,3 +562,74 @@ describe('POST /api/bookings: the notification of the provider', () => {
     await expect(asClient(body)).rejects.toThrow('notifications are down');
   });
 });
+
+describe('POST /api/bookings: the position of the job', () => {
+  it('stores the position and the governorate and area derived from it', async () => {
+    const response = await asClient({ ...body, latitude: 34.739, longitude: 10.758 });
+
+    expect(response.status).toBe(201);
+    expect(bookingCreate.mock.calls[0][0].data).toMatchObject({
+      latitude: 34.739,
+      longitude: 10.758,
+      governorate: 'SFAX',
+      area: 'Sfax',
+    });
+    expect((await response.json()).booking).toMatchObject({
+      latitude: 34.739,
+      longitude: 10.758,
+      governorate: 'SFAX',
+      area: 'Sfax',
+    });
+  });
+
+  it('still accepts a booking without a position, and writes no position', async () => {
+    expect((await asClient(body)).status).toBe(201);
+
+    const { data } = bookingCreate.mock.calls[0][0];
+    for (const key of ['latitude', 'longitude', 'governorate', 'area']) {
+      expect(data).not.toHaveProperty(key);
+    }
+  });
+
+  it('never takes a governorate or an area from the body', async () => {
+    await asClient({
+      ...body,
+      latitude: 36.7531,
+      longitude: 10.2189,
+      governorate: 'SFAX',
+      area: 'x',
+    });
+
+    expect(bookingCreate.mock.calls[0][0].data).toMatchObject({
+      governorate: 'BEN_AROUS',
+      area: 'Ben Arous',
+    });
+  });
+
+  it('answers 400 OUTSIDE_TUNISIA for a job abroad, and creates nothing', async () => {
+    const response = await asClient({ ...body, latitude: 41.9028, longitude: 12.4964 });
+
+    expect(response.status).toBe(400);
+    expect(response.headers.get('Cache-Control')).toBe('no-store');
+    expect((await response.json()).error.code).toBe('OUTSIDE_TUNISIA');
+    expect(transaction).not.toHaveBeenCalled();
+    expect(db.notifications).toEqual([]);
+  });
+
+  it('answers 400 VALIDATION_ERROR for a latitude without a longitude, and the reverse', async () => {
+    const withoutLongitude = await (await asClient({ ...body, latitude: 36.8 })).json();
+    expect(withoutLongitude.error.code).toBe('VALIDATION_ERROR');
+    expect(Object.keys(withoutLongitude.error.fields)).toEqual(['longitude']);
+
+    const withoutLatitude = await (await asClient({ ...body, longitude: 10.2 })).json();
+    expect(Object.keys(withoutLatitude.error.fields)).toEqual(['latitude']);
+  });
+
+  it('answers 400 VALIDATION_ERROR for a coordinate that is not a number or out of range', async () => {
+    const text = await (await asClient({ ...body, latitude: '36.8', longitude: 10.2 })).json();
+    expect(text.error.fields).toHaveProperty('latitude');
+
+    const range = await (await asClient({ ...body, latitude: 36.8, longitude: 200 })).json();
+    expect(range.error.fields).toHaveProperty('longitude');
+  });
+});

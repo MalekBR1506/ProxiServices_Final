@@ -18,6 +18,12 @@ describe('errorMessage: the French text of an API error code', () => {
     expect(errorMessage('RATE_LIMITED')).toBe('Trop de demandes, réessayez dans un instant.');
   });
 
+  it('OUTSIDE_TUNISIA: a position abroad', () => {
+    expect(errorMessage('OUTSIDE_TUNISIA')).toBe(
+      'Cette position est hors de Tunisie. ProxiService fonctionne uniquement en Tunisie.',
+    );
+  });
+
   it.each([
     'INTERNAL_ERROR',
     'INVALID_RESPONSE',

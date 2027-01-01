@@ -34,7 +34,8 @@
     "loadFailedTitle": "Could not load",
     "offline": "No internet connection",
     "crashTitle": "A problem occurred",
-    "crashMessage": "Try again, or go back to the home screen."
+    "crashMessage": "Try again, or go back to the home screen.",
+    "outsideTunisia": "This position is outside Tunisia. ProxiService only works in Tunisia."
   },
   "language": {
     "title": "Language",

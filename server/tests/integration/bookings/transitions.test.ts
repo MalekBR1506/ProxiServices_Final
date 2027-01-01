@@ -29,7 +29,7 @@ async function setup() {
       userId: providerUser.id,
       bio: 'Plombier.',
       phone: '+21698765432',
-      delegation: 'Ben Arous',
+      area: 'Ben Arous',
       status: 'APPROVED',
     },
   });

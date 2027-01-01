@@ -16,7 +16,8 @@ const KM_PER_DEGREE = 111.2;
 export const providerSelect = {
   id: true,
   bio: true,
-  delegation: true,
+  area: true,
+  governorate: true,
   latitude: true,
   longitude: true,
   ratingAvg: true,
@@ -40,7 +41,11 @@ export function toItem({ user, services, ...provider }: ProviderRow) {
     id: provider.id,
     name: user.name,
     bio: provider.bio,
-    delegation: provider.delegation,
+    // Derived from the position (lib/geo, approximate near a border); null before a position is set.
+    governorate: provider.governorate,
+    area: provider.area,
+    // The old field, kept for the apps until they read `area`: the same value, '' when unknown.
+    delegation: provider.area ?? '',
     latitude: provider.latitude,
     longitude: provider.longitude,
     ratingAvg: provider.ratingAvg,
@@ -106,7 +111,9 @@ export async function searchProviders(query: ProvidersQuery) {
   const where: Prisma.ProviderProfileWhereInput = {
     ...listedWhere,
     ...(query.category ? { categories: { some: { slug: query.category } } } : {}),
-    ...(query.delegation ? { delegation: query.delegation } : {}),
+    ...(query.governorate ? { governorate: query.governorate } : {}),
+    // `area` is the new name of the old `delegation` filter (an exact match on the area).
+    ...(query.area || query.delegation ? { area: query.area ?? query.delegation } : {}),
     ...(query.q ? textSearch(query.q) : {}),
     ...(point ? boundingBox(point, radiusKm) : {}),
   };

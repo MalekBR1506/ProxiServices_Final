@@ -173,6 +173,10 @@ export function describeUpdateFailure(error: unknown): { fields: EditErrors; for
   if (!(error instanceof ApiError)) return { fields: {}, form: errorMessage(undefined) };
   if (error.code === 'NOT_FOUND') return { fields: {}, form: editStrings.notFound };
   if (error.code === 'FORBIDDEN') return { fields: {}, form: editStrings.forbidden };
+  // The chosen point is outside Tunisia: shown under the location field.
+  if (error.code === 'OUTSIDE_TUNISIA') {
+    return { fields: { location: errorMessage(error.code) }, form: null };
+  }
   if (error.code !== 'VALIDATION_ERROR') return { fields: {}, form: errorMessage(error.code) };
 
   const fields: EditErrors = {};

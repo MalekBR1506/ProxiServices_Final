@@ -28,16 +28,16 @@ describe('provider fixtures', () => {
     expect(provider.categories.map((category) => category.slug)).toEqual(['plumbing']);
   });
 
-  it('createProvider takes the delegation, position, categories and rating', () => {
+  it('createProvider takes the area, position, categories and rating', () => {
     const provider = createProvider({
-      delegation: 'La Marsa',
+      area: 'La Marsa',
       lat: 36.88,
       lng: 10.32,
       categories: ['electricity', 'cleaning'],
       rating: 4.7,
     });
     expect(provider).toMatchObject({
-      delegation: 'La Marsa',
+      area: 'La Marsa',
       latitude: 36.88,
       longitude: 10.32,
       ratingAvg: 4.7,
