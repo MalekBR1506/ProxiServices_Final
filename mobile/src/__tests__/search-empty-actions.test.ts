@@ -38,7 +38,7 @@ describe('emptyActions', () => {
     expect(emptyActions(EMPTY_FILTERS)).toEqual({ widen: false, clear: false });
   });
 
-  it('shows "Effacer les filtres" only for a filter that is not a radius', () => {
+  it('shows "Réinitialiser les filtres" only for a filter that is not a radius', () => {
     expect(emptyActions({ ...EMPTY_FILTERS, category: 'plumbing' })).toEqual({
       widen: false,
       clear: true,

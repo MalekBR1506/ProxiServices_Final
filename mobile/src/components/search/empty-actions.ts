@@ -1,6 +1,6 @@
 import { hasActiveFilters, RADIUS_OPTIONS, type SearchFilters } from './filters';
 
-// The two actions of an empty result ("Aucun artisan trouvé"): "Élargir la zone" and "Effacer les
+// The two actions of an empty result ("Aucun artisan trouvé"): "Élargir la zone" and "Réinitialiser les
 // filtres". No React here, so they are tested in __tests__/search-empty-actions.test.ts.
 
 // The next bigger radius of the filter sheet, or null (no limit) when there is none: from 3 km to 5 km,
@@ -15,7 +15,7 @@ export function widenArea(filters: SearchFilters): SearchFilters {
   return { ...filters, radiusKm: nextRadius(filters.radiusKm) };
 }
 
-// "Élargir la zone" shows only with a radius; "Effacer les filtres" with any filter on.
+// "Élargir la zone" shows only with a radius; "Réinitialiser les filtres" with any filter on.
 export function emptyActions(filters: SearchFilters): { widen: boolean; clear: boolean } {
   return { widen: filters.radiusKm !== null, clear: hasActiveFilters(filters) };
 }

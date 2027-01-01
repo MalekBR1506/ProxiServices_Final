@@ -147,7 +147,7 @@
   },
   "searchEmpty": {
     "widenArea": "Widen the area",
-    "clearFilters": "Clear the filters"
+    "clearFilters": "Reset the filters"
   },
   "units": {
     "currency": "DT"
