@@ -277,5 +277,9 @@
       "estimate": "Estimate",
       "final": "Final price"
     }
+  },
+  "searchMap": {
+    "view2d": "2D",
+    "view3d": "3D"
   }
 }
