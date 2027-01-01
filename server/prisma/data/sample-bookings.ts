@@ -6,6 +6,15 @@ import { createSampleProviders } from './sample-providers';
 export type BookingStatus =
   'PENDING' | 'ACCEPTED' | 'DECLINED' | 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED';
 
+export type DelayAnswer = 'ACCEPTED' | 'OTHER_TIME' | 'CANCELLED';
+
+/** A delay announced by the provider (R35), and the answer of the client (null: no answer yet). */
+export interface DelayPlan {
+  min: number;
+  reason: string | null;
+  answer: DelayAnswer | null;
+}
+
 export interface ReviewPlan {
   id: string;
   rating: number;
@@ -26,6 +35,10 @@ export interface BookingPlan {
   completedAt: Date | null;
   address: string;
   description: string;
+  /** The planning of the job in minutes (R35), null when not given. */
+  estimatedDurationMin: number | null;
+  travelTimeMin: number | null;
+  delay: DelayPlan | null;
   review: ReviewPlan | null;
 }
 
@@ -61,6 +74,9 @@ interface Draft {
   createdDaysAgo?: number;
   acceptedDaysAgo?: number;
   description?: string;
+  estimatedDurationMin?: number;
+  travelTimeMin?: number;
+  delay?: DelayPlan;
   review?: { rating: number; comment: string };
 }
 
@@ -85,6 +101,13 @@ const demoDrafts: Draft[] = [
     createdDaysAgo: 2,
     acceptedDaysAgo: 1,
     description: 'Évier de la salle de bain bouché, l’eau stagne.',
+    estimatedDurationMin: 90,
+    travelTimeMin: 25,
+    delay: {
+      min: 20,
+      reason: 'L’intervention précédente a duré plus longtemps.',
+      answer: 'ACCEPTED',
+    },
   },
   {
     n: 3,
@@ -105,6 +128,8 @@ const demoDrafts: Draft[] = [
     createdDaysAgo: 3,
     acceptedDaysAgo: 2,
     description: 'Fuite sous le lavabo de la cuisine, intervention en cours.',
+    estimatedDurationMin: 60,
+    travelTimeMin: 15,
   },
   {
     n: 5,
@@ -236,6 +261,9 @@ export function createSampleBookings(now: Date = new Date()): BookingPlan[] {
       completedAt,
       address: address(draft.n, delegation),
       description: draft.description ?? '',
+      estimatedDurationMin: draft.estimatedDurationMin ?? null,
+      travelTimeMin: draft.travelTimeMin ?? null,
+      delay: draft.delay ?? null,
       review:
         draft.review && completedAt
           ? {

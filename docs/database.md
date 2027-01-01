@@ -71,6 +71,9 @@ What the seed creates:
   have one `COMPLETED` booking each.
 - 7 reviews, one per `COMPLETED` booking. `ratingAvg` and `ratingCount` of every provider are
   computed from them (the demo provider has 4.67 and 3).
+- The schedule fields (R35) on two demo bookings: the `ACCEPTED` one has a planning (90 min of work,
+  25 min of travel) and a delay of 20 min that the client accepted, the `IN_PROGRESS` one a planning
+  (60 and 15 min). The other bookings leave them `NULL`.
 
 Coordinates of the sample providers are random points within about 2 km of a delegation centre. The
 27 delegations of Greater Tunis (Tunis, Ariana, Ben Arous and Manouba) and their centre coordinates
