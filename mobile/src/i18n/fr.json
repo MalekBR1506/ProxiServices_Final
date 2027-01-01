@@ -206,5 +206,9 @@
         "fromPrice": "à partir de {{price}}"
       }
     }
+  },
+  "searchMap": {
+    "view2d": "2D",
+    "view3d": "3D"
   }
 }
