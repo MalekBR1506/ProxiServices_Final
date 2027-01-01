@@ -182,5 +182,9 @@
       "ASK_REVIEWS": "Demandez un avis à vos clients après chaque travail terminé.",
       "IMPROVE_QUALITY": "Vos notes sont basses. Relisez les avis pour améliorer votre service."
     }
+  },
+  "searchMap": {
+    "view2d": "2D",
+    "view3d": "3D"
   }
 }

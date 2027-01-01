@@ -182,5 +182,9 @@
       "ASK_REVIEWS": "Ask your clients for a review after each finished job.",
       "IMPROVE_QUALITY": "Your ratings are low. Read your reviews to improve your service."
     }
+  },
+  "searchMap": {
+    "view2d": "2D",
+    "view3d": "3D"
   }
 }
