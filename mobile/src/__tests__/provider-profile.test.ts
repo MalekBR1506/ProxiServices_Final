@@ -1,3 +1,5 @@
+import { editStrings } from '@/components/provider/profile-edit';
+import i18n from '@/i18n';
 import {
   bioText,
   categoryLabel,
@@ -163,5 +165,45 @@ describe('bioText', () => {
     expect(bioText({ bio: '' })).toBeNull();
     expect(bioText({ bio: '   \n ' })).toBeNull();
     expect(profileStrings.emptyBio).toMatch(/pas encore/);
+  });
+});
+
+describe('the Profil tab of a provider in Arabic', () => {
+  afterEach(async () => {
+    await i18n.changeLanguage('fr');
+  });
+
+  it('shows "Présentation", "Métiers", "Modifier mon profil" and "Supprimer mon compte" in Arabic', async () => {
+    await i18n.changeLanguage('fr');
+    const french = [
+      profileStrings.bioTitle,
+      profileStrings.categoriesTitle,
+      editStrings.editButton,
+      i18n.t('account.delete.title'),
+    ];
+    expect(french).toEqual([
+      'Présentation',
+      'Métiers',
+      'Modifier mon profil',
+      'Supprimer mon compte',
+    ]);
+
+    await i18n.changeLanguage('ar');
+    const arabic = [
+      profileStrings.bioTitle,
+      profileStrings.categoriesTitle,
+      editStrings.editButton,
+      i18n.t('account.delete.title'),
+    ];
+    arabic.forEach((text, index) => {
+      expect(text).toMatch(/[\u0600-\u06FF]/);
+      expect(text).not.toBe(french[index]);
+    });
+  });
+
+  it('shows the trade names in Arabic when the app is in Arabic', async () => {
+    await i18n.changeLanguage('ar');
+    const names = PROFILE.categories.map((category) => categoryLabel(category, 'ar'));
+    for (const name of names) expect(name).toMatch(/[\u0600-\u06FF]/);
   });
 });
