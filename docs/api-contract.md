@@ -1415,15 +1415,26 @@ count can be up to an hour old. No request body. Success: `200`.
 `GET /api/geo/search?q=la%20marsa&language=fr` (send `Authorization: Bearer <token>`)
 
 The search of the map picker (the address of a booking, the zone of a provider): it finds places **in
-Tunisia** by their name. The server asks [Photon](https://photon.komoot.io) (OpenStreetMap data, no key)
-for the text, limited to a rectangle around Tunisia, and keeps only the places whose country is Tunisia.
-The search service is written behind one file (`server/lib/geo/places.ts`), so it can be replaced (Google
-Places...) without changing this route. Only the typed text is sent to it: nothing about the user.
+Tunisia** by their name. The server asks **TomTom** (Search with typeahead, key `TOMTOM_API_KEY` kept on the server) and, when
+TomTom is not set, does not answer in 3 seconds, is over its limit (429), refuses the key or finds nothing,
+it asks [Photon](https://photon.komoot.io) (OpenStreetMap data, no key), limited to a rectangle around
+Tunisia. Only the places whose country is Tunisia are kept. TomTom is asked for towns, districts,
+streets and addresses only (no shops, banks or cafés). The services are written behind one file
+(`server/lib/geo/places.ts`), so another one can be added without changing this route. Only the typed text
+is sent to them: nothing about the user.
 
-| Query      | Required | Rule                                                                              |
-| ---------- | -------- | --------------------------------------------------------------------------------- |
-| `q`        | yes      | 2 to 100 characters, after trimming. French, English or Arabic words              |
-| `language` | no       | `fr` (default), `en` or `ar`: the language of the names in the answer (see below) |
+| Query      | Required | Rule                                                                                        |
+| ---------- | -------- | ------------------------------------------------------------------------------------------- |
+| `q`        | yes      | 2 to 100 characters, after trimming. French, English or Arabic words                        |
+| `language` | no       | `fr` (default), `en` or `ar`: the language of the names in the answer (see below)           |
+| `lat`      | no       | A number from -90 to 90: where the person is looking (the pin or the GPS point). With `lng` |
+| `lng`      | no       | A number from -180 to 180. `lat` and `lng` go together, or both are left out                |
+
+With `lat` and `lng` the nearest places come first (a search for "avenue de la liberté" from Tunis shows Tunis
+before Béja or Kebili). The server rounds the point to 2 decimals (about 1 km) and sends only that to the
+services, as a bias (TomTom `lat` and `lon` without a radius, Photon `lat` and `lon`); then it sorts the
+answer: towns and districts first, then streets and the rest, each group nearest first. The rounded point is part of the 10-minute cache key. Without them the order is the one
+of the service.
 
 Success: `200` with the best places first, at most 8 (an empty `results` list when nothing matches).
 `Cache-Control: private, max-age=300`.
@@ -1436,7 +1447,8 @@ Success: `200` with the best places first, at most 8 (an empty `results` list wh
       "label": "La Marsa, Tunis",
       "latitude": 36.8790882,
       "longitude": 10.327678,
-      "kind": "district"
+      "kind": "district",
+      "source": "tomtom"
     }
   ]
 }
@@ -1448,33 +1460,37 @@ Success: `200` with the best places first, at most 8 (an empty `results` list wh
 | `label`                 | string | The full line under it: the place, its street, district, town and governorate |
 | `latitude`, `longitude` | number | The position, in degrees                                                      |
 | `kind`                  | string | What it is (`house`, `street`, `locality`, `district`, `city`...), or `other` |
+| `source`                | string | The service that gave it: `tomtom` or `photon`. The app shows its credit      |
 
-The names are translated for French and English. For Arabic the service has no translation,
-so the names come in their local spelling (often Arabic in Tunisia). An Arabic text can be searched
-in any language.
+The names are not translated: they come in their local spelling (often Arabic in Tunisia). French and
+English ask TomTom for French (its English is Arabic written in Latin letters), Arabic asks for Arabic. A
+label keeps one script and never repeats a part. An Arabic text can be searched in any language.
 
 The same words are kept for 10 minutes on the server, so a second search does not call the service
 again. A user can search 30 times a minute.
 
-| Error                          | When                                                                                                  |
-| ------------------------------ | ----------------------------------------------------------------------------------------------------- |
-| 400 `VALIDATION_ERROR`         | `q` is missing, shorter than 2 or longer than 100 characters, or `language` is not `fr`, `en` or `ar` |
-| 401 `UNAUTHENTICATED`          | No login                                                                                              |
-| 429 `RATE_LIMITED`             | More than 30 searches in a minute: wait the `Retry-After` seconds                                     |
-| 502 `PLACE_SEARCH_UNAVAILABLE` | The search service does not answer (nothing about it is shown)                                        |
+| Error                          | When                                                                                                                                        |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| 400 `VALIDATION_ERROR`         | `q` is missing, shorter than 2 or longer than 100 characters, `language` is not `fr`, `en` or `ar`, or only one of `lat` and `lng` is given |
+| 401 `UNAUTHENTICATED`          | No login                                                                                                                                    |
+| 429 `RATE_LIMITED`             | More than 30 searches in a minute: wait the `Retry-After` seconds                                                                           |
+| 502 `PLACE_SEARCH_UNAVAILABLE` | The search service does not answer (nothing about it is shown)                                                                              |
 
-Show "© OpenStreetMap contributors" under the results (the licence of the data).
+Show the credit of the `source` under the results: "© TomTom" for `tomtom`, "© OpenStreetMap contributors" for `photon` (the licence of the data). The map itself has no OpenStreetMap tiles.
 
 ### Detect a place
 
 `GET /api/geo/place?lat=36.7468&lng=10.3046&language=fr` (send `Authorization: Bearer <token>`)
 
-The name under a pin that the user placed by hand on the map picker. It asks the same service as the
-search (reverse lookup) for the **street** within 150 m of the point (the house number is added when
-there is one), then the town and the governorate: "Avenue Farhat Hached, Mégrine, Ben Arous". When no
-street can be named (none that close, or only in another script than the language), it answers the
-**area** (a locality, a district or a town) with `approximate: true`: the app asks the person to check
-the pin. Only the point is sent to the service.
+The name under a pin that the user placed by hand on the map picker. It asks TomTom (reverse lookup; Photon
+when TomTom can not answer, as for the search) for the **street** within 150 m of the point, then the town
+and the governorate: "Avenue Farhat Hached, Mégrine, Ben Arous". A road line longer than 5 km (a ferry
+line at sea, a motorway) is not a street. When no street can be named (none that close, or only in
+another script than the language), Photon answers the **area** (a locality, a district or a town) with
+`approximate: true`: the app asks the person to check the pin. Each service has 3 seconds to answer,
+and Photon looks for the street and the area at the same time, so a slow service costs one wait of 3
+seconds, not several. In the sea the answer is `null`, even when
+TomTom knows a road or a ferry line some kilometres away. Only the point is sent to the services.
 
 | Query      | Required | Rule                                                  |
 | ---------- | -------- | ----------------------------------------------------- |
@@ -1496,6 +1512,7 @@ user put it).
     "latitude": 36.7468,
     "longitude": 10.3046,
     "kind": "city",
+    "source": "photon",
     "approximate": true
   }
 }

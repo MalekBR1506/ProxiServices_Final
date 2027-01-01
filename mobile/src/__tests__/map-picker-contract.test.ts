@@ -103,6 +103,7 @@ const USED_KEYS = [
   'mapPicker.blocked',
   'mapPicker.clear',
   'mapPicker.credit',
+  'mapPicker.creditTomtom',
   'mapPicker.approximate',
   'mapPicker.mapType',
   'mapPicker.moveHint',

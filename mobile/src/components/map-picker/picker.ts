@@ -12,6 +12,9 @@ export const RADIUS_DEFAULT_KM = 10;
 export const QUERY_MIN = 2;
 export const QUERY_MAX = 100;
 
+// The service that gave a place (docs/api-contract.md "Places"): its credit is shown under the map.
+export type PlaceSource = 'tomtom' | 'photon';
+
 // One suggestion of GET /api/geo/search (docs/api-contract.md "Places").
 export type PlaceResult = Readonly<{
   name: string;
@@ -19,6 +22,7 @@ export type PlaceResult = Readonly<{
   latitude: number;
   longitude: number;
   kind: string;
+  source?: PlaceSource;
   // Only for the place of a pin: no street could be named, the label is just the area.
   approximate?: boolean;
 }>;
@@ -29,7 +33,13 @@ export type PlaceResult = Readonly<{
 // `coarse` is set for a district or a town chosen from the suggestions: its point is the middle of an
 // area, not a building, so the pin must be placed by hand before it can be used as an address.
 export type PickedPlace = Coordinates &
-  Readonly<{ label: string | null; approximate?: boolean; none?: boolean; coarse?: boolean }>;
+  Readonly<{
+    label: string | null;
+    approximate?: boolean;
+    none?: boolean;
+    coarse?: boolean;
+    source?: PlaceSource;
+  }>;
 
 // What a suggestion is when it names an area and not a building or a street.
 const COARSE_KINDS: readonly string[] = [
@@ -46,6 +56,13 @@ const COARSE_KINDS: readonly string[] = [
   'state',
   'region',
   'country',
+  // TomTom: every "Geography" answer is an area (its entity types are listed too, in case they are sent).
+  'geography',
+  'countrysubdivision',
+  'countrysecondarysubdivision',
+  'countrytertiarysubdivision',
+  'municipalitysubdivision',
+  'postalcodearea',
 ];
 
 export function isCoarseKind(kind: string): boolean {
@@ -79,10 +96,17 @@ export function isQueryReady(query: string): boolean {
   return length >= QUERY_MIN && length <= QUERY_MAX;
 }
 
-export function searchPath(query: string, language: string): string | null {
+// `near` is where the person is looking (the pin or the GPS point): the nearest places come first. It is
+// rounded to 2 decimals (about 1 km), like the server does, so the same square asks the same question.
+export function searchPath(
+  query: string,
+  language: string,
+  near?: Coordinates | null,
+): string | null {
   if (!isQueryReady(query)) return null;
-  const params = `q=${encodeURIComponent(query.trim())}&language=${encodeURIComponent(language)}`;
-  return `/api/geo/search?${params}`;
+  const words = `q=${encodeURIComponent(query.trim())}&language=${encodeURIComponent(language)}`;
+  if (near === undefined || near === null) return `/api/geo/search?${words}`;
+  return `/api/geo/search?${words}&lat=${near.latitude.toFixed(2)}&lng=${near.longitude.toFixed(2)}`;
 }
 
 // GET /api/geo/place: the name of the area of a pin placed by hand. The point is rounded like the
@@ -121,14 +145,31 @@ export function parseDetectedPlace(data: unknown): PlaceResult | null {
   return isPlaceResult(place) ? place : null;
 }
 
+// The source of a place when the server said one we know; the credit shows nothing otherwise.
+function sourceOf(place: Readonly<{ source?: unknown }>): { source?: PlaceSource } {
+  return place.source === 'tomtom' || place.source === 'photon' ? { source: place.source } : {};
+}
+
+// The key of the credit line for a source: TomTom, or OpenStreetMap for Photon. No source, no line.
+export function creditKey(source: PlaceSource | null | undefined): string | null {
+  if (source === 'tomtom') return 'mapPicker.creditTomtom';
+  if (source === 'photon') return 'mapPicker.credit';
+  return null;
+}
+
 export function pickedFromResult(result: PlaceResult): PickedPlace {
-  const place = { ...roundCoordinates(result), label: result.label };
+  const place = { ...roundCoordinates(result), label: result.label, ...sourceOf(result) };
   return isCoarseKind(result.kind) ? { ...place, coarse: true } : place;
 }
 
 // The pin that was placed by hand, now with the name the server found under it.
 export function namedPin(pin: Coordinates, found: PlaceResult): PickedPlace {
-  return { ...roundCoordinates(pin), label: found.label, approximate: found.approximate === true };
+  return {
+    ...roundCoordinates(pin),
+    label: found.label,
+    approximate: found.approximate === true,
+    ...sourceOf(found),
+  };
 }
 
 // The pin that was placed by hand, where no place was found.

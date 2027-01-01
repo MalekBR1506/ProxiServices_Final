@@ -77,13 +77,21 @@ describe('GET /api/geo/search', () => {
     expect(response.headers.get('Cache-Control')).toBe('private, max-age=300');
     expect(await response.json()).toEqual({
       results: [
-        { name: 'La Marsa', label: 'La Marsa, Tunis', latitude: 36.8, longitude: 10, kind: 'city' },
+        {
+          name: 'La Marsa',
+          label: 'La Marsa, Tunis',
+          latitude: 36.8,
+          longitude: 10,
+          kind: 'city',
+          source: 'photon',
+        },
         {
           name: 'La Marsa Plage',
           label: 'La Marsa Plage, Tunis',
           latitude: 36.8,
           longitude: 10.1,
           kind: 'city',
+          source: 'photon',
         },
       ],
     });
@@ -185,6 +193,7 @@ describe('GET /api/geo/search', () => {
           latitude: 36.7468,
           longitude: 10.3046,
           kind: 'city',
+          source: 'photon',
         },
       ],
     });
@@ -263,5 +272,60 @@ describe('GET /api/geo/search', () => {
 
     expect((await search(same, 'user-cache')).status).toBe(429);
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  describe('when TomTom is set', () => {
+    const photonBody = {
+      features: [
+        {
+          geometry: { coordinates: [10.2, 36.8] },
+          properties: {
+            name: 'Les Berges du Lac II',
+            countrycode: 'TN',
+            type: 'city',
+            city: 'Tunis',
+          },
+        },
+      ],
+    };
+    const tomtomBody = { results: [] };
+
+    // First call TomTom (too slow: it fails), then Photon. After that TomTom answers.
+    function tomtomSlowOnce() {
+      let tomtomCalls = 0;
+      fetchMock.mockImplementation(async (url: unknown) => {
+        if (String(url).includes('tomtom')) {
+          tomtomCalls += 1;
+          if (tomtomCalls === 1) throw new Error('timeout');
+          return { ok: true, status: 200, json: async () => tomtomBody };
+        }
+        return { ok: true, status: 200, json: async () => photonBody };
+      });
+    }
+
+    it('does not keep a Photon fallback: no-store, and the next search asks TomTom again', async () => {
+      vi.stubEnv('TOMTOM_API_KEY', 'fake-key-for-tests');
+      tomtomSlowOnce();
+      const query = words();
+
+      const first = await search(query);
+      expect(first.headers.get('Cache-Control')).toBe('no-store');
+      expect((await first.json()).results[0].source).toBe('photon');
+
+      await search(query);
+      const tomtomUrls = fetchMock.mock.calls.filter(([url]) => String(url).includes('tomtom'));
+      expect(tomtomUrls).toHaveLength(2);
+    });
+
+    it('still keeps an answer of Photon when TomTom is not set', async () => {
+      vi.stubEnv('TOMTOM_API_KEY', '');
+      photon(['Sfax']);
+      const query = words();
+
+      const first = await search(query);
+      expect(first.headers.get('Cache-Control')).toBe('private, max-age=300');
+      await search(query);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
   });
 });

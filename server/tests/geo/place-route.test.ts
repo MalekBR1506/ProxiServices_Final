@@ -82,6 +82,7 @@ describe('GET /api/geo/place', () => {
         latitude: 36.7468,
         longitude: 10.3046,
         kind: 'city',
+        source: 'photon',
         approximate: true,
       },
     });

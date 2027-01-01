@@ -173,6 +173,7 @@
     "blocked": "Access to your location is blocked. Allow it in the phone settings, or tap the map.",
     "failed": "Your location could not be found. Try again, or tap the map.",
     "credit": "© OpenStreetMap contributors",
+    "creditTomtom": "© TomTom",
     "radiusLabel": "Radius",
     "radiusValue": "{{km}} km",
     "radiusMore": "Increase the radius",

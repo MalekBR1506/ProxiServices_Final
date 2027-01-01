@@ -193,6 +193,7 @@
     "blocked": "الوصول إلى الموقع محظور. اسمح به من إعدادات الهاتف أو المس الخريطة.",
     "failed": "تعذّر العثور على موقعك. حاول مرة أخرى أو المس الخريطة.",
     "credit": "© OpenStreetMap contributors",
+    "creditTomtom": "© TomTom",
     "radiusLabel": "المدى",
     "radiusValue": "{{km}} كم",
     "radiusMore": "زيادة المدى",

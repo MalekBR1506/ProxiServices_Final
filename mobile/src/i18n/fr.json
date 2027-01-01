@@ -173,6 +173,7 @@
     "blocked": "L'accès à la position est bloqué. Autorisez-le dans les réglages du téléphone, ou touchez la carte.",
     "failed": "Votre position n'a pas pu être trouvée. Réessayez, ou touchez la carte.",
     "credit": "© OpenStreetMap contributors",
+    "creditTomtom": "© TomTom",
     "radiusLabel": "Rayon",
     "radiusValue": "{{km}} km",
     "radiusMore": "Augmenter le rayon",
