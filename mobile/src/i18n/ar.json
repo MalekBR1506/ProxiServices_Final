@@ -176,6 +176,17 @@
     "hoursAgo_many": "قبل {{count}} ساعة",
     "hoursAgo_other": "قبل {{count}} ساعة"
   },
+  "search": {
+    "ranking": {
+      "near": "قريب",
+      "topRated": "تقييم ممتاز",
+      "availableToday": "متاح اليوم"
+    }
+  },
+  "searchMap": {
+    "view2d": "ثنائي الأبعاد",
+    "view3d": "ثلاثي الأبعاد"
+  },
   "onTheWay": {
     "button": "أنا في الطريق",
     "alertTitle": "التوجّه إلى هذا الموعد؟",

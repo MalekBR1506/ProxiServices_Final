@@ -99,7 +99,7 @@ const iso = (date: Date | null): string | null => (date ? date.toISOString() : n
 const price = (value: Prisma.Decimal | null): string | null => (value ? value.toFixed(3) : null);
 
 // The statuses of a booking the provider has accepted and that still goes on, or is done.
-const SHOWS_CLIENT_PHONE: readonly BookingStatus[] = [
+export const SHOWS_CLIENT_PHONE: readonly BookingStatus[] = [
   'ACCEPTED',
   'ON_THE_WAY',
   'IN_PROGRESS',
