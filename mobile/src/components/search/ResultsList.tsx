@@ -18,12 +18,10 @@ import type { ProviderListItem } from './types';
 
 // The whole page of the search screen is this FlatList: `header` (field, chips, toggle, count) is
 // its header, the providers are its rows and `onEndReached` loads the next page. When there are no
-// rows it shows, instead, the skeleton, the error card, "Aucun artisan trouvé" or `placeholder`
-// (the map view) (proxiservice-screen, "Required states").
+// rows it shows, instead, the skeleton, the error card or "Aucun artisan trouvé" (proxiservice-screen, "Required states").
 export function ResultsList({
   header,
   items,
-  placeholder,
   error,
   loading,
   loadingMore,
@@ -40,15 +38,13 @@ export function ResultsList({
 }: Readonly<{
   header: ReactElement;
   items: readonly ProviderListItem[] | null;
-  // Shown instead of the rows (the map view).
-  placeholder: ReactElement | null;
   error: boolean;
   loading: boolean;
   loadingMore: boolean;
   loadMoreFailed: boolean;
   locale: AppLocale;
   text: ScreenStrings;
-  // The actions of an empty result: "Effacer les filtres" and "Élargir la zone" (empty-actions.ts).
+  // The actions of an empty result: "Réinitialiser les filtres" and "Élargir la zone" (empty-actions.ts).
   canReset: boolean;
   canWiden: boolean;
   onRetry: () => void;
@@ -65,11 +61,11 @@ export function ResultsList({
   const { width: windowWidth } = useWindowDimensions();
   const { t } = useTranslation();
 
-  const state = resultsState({ map: placeholder !== null, error, items, loading });
+  const state = resultsState({ error, items, loading });
   const rows = state === 'rows' ? (items ?? []) : [];
 
-  let empty: ReactElement | null = placeholder;
-  if (state !== 'rows' && state !== 'placeholder') {
+  let empty: ReactElement | null = null;
+  if (state !== 'rows') {
     if (state === 'error') {
       empty = (
         <Card style={{ gap: screen.messageGap, marginTop: spacing.lg }}>
@@ -80,7 +76,7 @@ export function ResultsList({
         </Card>
       );
     } else if (state === 'empty') {
-      // "Élargir la zone" first when there is a radius, then "Effacer les filtres"; only the one that applies.
+      // "Élargir la zone" first when there is a radius, then "Réinitialiser les filtres"; only the one that applies.
       const widen = { label: t('searchEmpty.widenArea'), onPress: onWiden };
       const clear = { label: t('searchEmpty.clearFilters'), onPress: onReset };
       const actions = [canWiden ? widen : null, canReset ? clear : null].filter(
