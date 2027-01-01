@@ -90,11 +90,16 @@ export function BookingRow({ booking, onCancel, reported = false }: BookingRowPr
             gap: spacing.md,
           }}
         >
-          <Badge
-            label={STATUS_LABELS[booking.status]}
-            variant={STATUS_BADGES[booking.status].variant}
-            icon={STATUS_BADGES[booking.status].icon}
-          />
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, flexShrink: 1 }}>
+            <Badge
+              label={STATUS_LABELS[booking.status]}
+              variant={STATUS_BADGES[booking.status].variant}
+              icon={STATUS_BADGES[booking.status].icon}
+            />
+            {booking.urgent === true && booking.status === 'PENDING' ? (
+              <Badge label={t('urgent.badge')} variant="critical" icon="alert-triangle" />
+            ) : null}
+          </View>
           {price ? (
             <Text style={[typography.bodyStrong, { color: colors.accentText }]}>{price}</Text>
           ) : null}

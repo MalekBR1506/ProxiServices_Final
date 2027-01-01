@@ -5,6 +5,7 @@ import {
   isOutdated,
   bookingCounters,
   canStartJob,
+  changesBeforeAnswer,
   START_TOO_EARLY_HINT,
   counterStats,
   jobBody,
@@ -317,5 +318,22 @@ describe('the texts of the urgent flow', () => {
     );
     expect(urgentTexts.badge).toBe('Urgent');
     expect(urgentTexts.arrivalTitle).toBe('Vous arrivez vers quelle heure ?');
+  });
+});
+
+describe('changesBeforeAnswer', () => {
+  it('changes the row at once for a decline and for a normal accept', () => {
+    expect(changesBeforeAnswer('DECLINED')).toBe(true);
+    expect(changesBeforeAnswer('ACCEPTED')).toBe(true);
+  });
+
+  it('keeps an urgent accept PENDING until the server answers, so the arrival sheet stays open', () => {
+    expect(changesBeforeAnswer('ACCEPTED', '2027-01-02T10:00:00.000Z')).toBe(false);
+  });
+});
+
+describe('the urgent texts in English', () => {
+  it('writes the minutes after the hours', () => {
+    expect(en.urgent.inHoursMinutes).toBe('In {{hours}} h {{minutes}} min');
   });
 });

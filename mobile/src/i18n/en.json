@@ -166,7 +166,7 @@
     "slotTaken": "You already have a booking at that time. Choose another arrival time.",
     "inMinutes": "In {{minutes}} min",
     "inHours": "In {{hours}} h",
-    "inHoursMinutes": "In {{hours}} h {{minutes}}",
+    "inHoursMinutes": "In {{hours}} h {{minutes}} min",
     "confirm": "Confirm, I arrive around {{time}}"
   }
 }
