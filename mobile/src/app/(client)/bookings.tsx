@@ -10,21 +10,23 @@ import { ChipTabs, EmptyState, ErrorState, LoadingState, Screen, useToast } from
 import { ApiError } from '@/lib/api';
 import {
   BOOKING_TAB_STRINGS,
-  BOOKING_TABS,
+  BOOKING_TAB_ROWS,
   CANCEL_SUCCESS,
   cancelErrorMessage,
   emptyContent,
   BOOKINGS_LOADING_LABEL,
   filterBookings,
   firstTab,
+  tabSpoken,
   type BookingTab,
   type ClientBooking,
 } from '@/lib/bookings';
-import { getAppLocale } from '@/lib/locale';
+import { useAppLocale } from '@/lib/locale';
 import { useTheme } from '@/lib/theme';
 
 // "Réservations" tab of a client (docs/design/screens/13-bookings.png): the bookings of the client
-// (GET /api/bookings), the latest visit first, with one chip per step: En attente, Acceptées, En cours, Terminées, Annulées.
+// (GET /api/bookings), the latest visit first, with one chip per state on two lines (En attente, Acceptées, En cours / Terminées, Annulées, Refusées, Expirées),
+// each with its count.
 export default function BookingsScreen() {
   const { colors, typography, spacing } = useTheme();
   const clearance = useTabBarClearance();
@@ -32,14 +34,19 @@ export default function BookingsScreen() {
   const reported = useOpenReports();
   const toast = useToast();
   const router = useRouter();
-  const locale = getAppLocale();
+  const locale = useAppLocale();
   const tabText = BOOKING_TAB_STRINGS[locale];
   // null until the bookings are there: the screen then opens on the first chip that has one.
   const [picked, setPicked] = useState<BookingTab | null>(null);
   if (picked === null && bookings.status === 'ready' && !bookings.loadingMore) {
     if (bookings.items.length > 0) setPicked(firstTab(bookings.items));
   }
-  const tab = picked ?? (bookings.status === 'ready' ? firstTab(bookings.items) : 'pending');
+  // A chip whose last booking went away (a cancel) is empty and greyed out: the list moves to the first
+  // chip that still has one.
+  const count = (value: BookingTab) =>
+    bookings.status === 'ready' ? filterBookings(bookings.items, value).length : 0;
+  let tab = picked ?? (bookings.status === 'ready' ? firstTab(bookings.items) : 'pending');
+  if (bookings.status === 'ready' && count(tab) === 0) tab = firstTab(bookings.items);
 
   // Back on this screen (after a review for example): the list is read again. Not the first time,
   // the screen is already loading then.
@@ -73,11 +80,14 @@ export default function BookingsScreen() {
         Réservations
       </Text>
       <ChipTabs
-        options={BOOKING_TABS.map((value) => ({
-          value,
-          label: tabText[value].label,
-          count: bookings.status === 'ready' ? filterBookings(bookings.items, value).length : 0,
-        }))}
+        rows={BOOKING_TAB_ROWS.map((line) =>
+          line.map((value) => ({
+            value,
+            label: tabText[value].label,
+            count: count(value),
+            spoken: tabSpoken(tabText[value].label, count(value)),
+          })),
+        )}
         value={tab}
         onChange={setPicked}
         accessibilityLabel={tabText.filter}

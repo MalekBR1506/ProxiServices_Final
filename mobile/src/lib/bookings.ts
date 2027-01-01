@@ -89,22 +89,25 @@ export const STATUS_BADGES: Record<
 };
 
 // The filter of the screen: which statuses each chip shows, in the order of the life of a booking.
-export type BookingTab = 'pending' | 'accepted' | 'active' | 'done' | 'cancelled';
+export type BookingTab =
+  'pending' | 'accepted' | 'active' | 'done' | 'cancelled' | 'declined' | 'expired';
 
-export const BOOKING_TABS: readonly BookingTab[] = [
-  'pending',
-  'accepted',
-  'active',
-  'done',
-  'cancelled',
+// The two lines of chips: what is still active, then what is finished. All seven are always shown.
+export const BOOKING_TAB_ROWS: readonly (readonly BookingTab[])[] = [
+  ['pending', 'accepted', 'active'],
+  ['done', 'cancelled', 'declined', 'expired'],
 ];
+
+export const BOOKING_TABS: readonly BookingTab[] = BOOKING_TAB_ROWS.flat();
 
 const TAB_STATUSES: Record<BookingTab, readonly BookingStatus[]> = {
   pending: ['PENDING'],
   accepted: ['ACCEPTED'],
   active: ['IN_PROGRESS'],
   done: ['COMPLETED'],
-  cancelled: ['CANCELLED', 'DECLINED', 'EXPIRED'],
+  cancelled: ['CANCELLED'],
+  declined: ['DECLINED'],
+  expired: ['EXPIRED'],
 };
 
 export function filterBookings(items: ClientBooking[], tab: BookingTab): ClientBooking[] {
@@ -119,6 +122,11 @@ export function firstTab(items: ClientBooking[]): BookingTab {
 
 type TabTexts = { label: string; emptyTitle: string; emptyText: string };
 export type BookingTabStrings = Record<BookingTab, TabTexts> & { filter: string };
+
+// What a screen reader says for a chip: its name, its count and (by the chip itself) "selected".
+export function tabSpoken(label: string, count: number): string {
+  return `${label}, ${count}`;
+}
 
 export const BOOKING_TAB_STRINGS: Record<AppLocale, BookingTabStrings> = {
   fr: {
@@ -146,7 +154,17 @@ export const BOOKING_TAB_STRINGS: Record<AppLocale, BookingTabStrings> = {
     cancelled: {
       label: 'Annulées',
       emptyTitle: 'Aucune réservation annulée',
-      emptyText: 'Les réservations annulées, refusées ou expirées apparaîtront ici.',
+      emptyText: 'Les réservations que vous avez annulées apparaîtront ici.',
+    },
+    declined: {
+      label: 'Refusées',
+      emptyTitle: 'Aucune réservation refusée',
+      emptyText: 'Les demandes refusées par un artisan apparaîtront ici.',
+    },
+    expired: {
+      label: 'Expirées',
+      emptyTitle: 'Aucune demande expirée',
+      emptyText: 'Les demandes restées sans réponse apparaîtront ici.',
     },
   },
   ar: {
@@ -167,14 +185,24 @@ export const BOOKING_TAB_STRINGS: Record<AppLocale, BookingTabStrings> = {
       emptyText: 'سيظهر هنا العمل الذي بدأ.',
     },
     done: {
-      label: 'منتهية',
-      emptyTitle: 'لا توجد حجوزات منتهية',
+      label: 'مكتملة',
+      emptyTitle: 'لا توجد حجوزات مكتملة',
       emptyText: 'ستظهر هنا الأشغال المنتهية.',
     },
     cancelled: {
       label: 'ملغاة',
       emptyTitle: 'لا توجد حجوزات ملغاة',
-      emptyText: 'ستظهر هنا الحجوزات الملغاة أو المرفوضة أو منتهية الصلاحية.',
+      emptyText: 'ستظهر هنا الحجوزات التي ألغيتها.',
+    },
+    declined: {
+      label: 'مرفوضة',
+      emptyTitle: 'لا توجد حجوزات مرفوضة',
+      emptyText: 'ستظهر هنا الطلبات التي رفضها الحرفي.',
+    },
+    expired: {
+      label: 'انتهت',
+      emptyTitle: 'لا توجد طلبات منتهية',
+      emptyText: 'ستظهر هنا الطلبات التي بقيت بدون رد.',
     },
   },
   en: {
@@ -202,7 +230,17 @@ export const BOOKING_TAB_STRINGS: Record<AppLocale, BookingTabStrings> = {
     cancelled: {
       label: 'Cancelled',
       emptyTitle: 'No cancelled booking',
-      emptyText: 'Cancelled, declined or expired bookings will appear here.',
+      emptyText: 'Bookings you cancelled will appear here.',
+    },
+    declined: {
+      label: 'Declined',
+      emptyTitle: 'No declined booking',
+      emptyText: 'Requests declined by a tradesperson will appear here.',
+    },
+    expired: {
+      label: 'Expired',
+      emptyTitle: 'No expired request',
+      emptyText: 'Requests that were never answered will appear here.',
     },
   },
 };

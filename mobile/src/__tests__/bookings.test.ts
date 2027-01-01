@@ -11,11 +11,13 @@ import {
   cancelAlertMessage,
   cancelErrorMessage,
   cancelPath,
+  BOOKING_TAB_ROWS,
   BOOKING_TABS,
   filterBookings,
   STATUS_BADGES,
   BOOKING_TAB_STRINGS,
   firstTab,
+  tabSpoken,
   bookingSpoken,
   bookingsPath,
   bookingWhen,
@@ -165,6 +167,7 @@ describe('filterBookings', () => {
     booking({ id: 'c', status: 'COMPLETED' }),
     booking({ id: 'd', status: 'DECLINED' }),
     booking({ id: 'x', status: 'CANCELLED' }),
+    booking({ id: 'e', status: 'EXPIRED' }),
   ];
   const ids = (tab: Parameters<typeof filterBookings>[1]) =>
     filterBookings(all, tab).map((item) => item.id);
@@ -174,7 +177,9 @@ describe('filterBookings', () => {
     expect(ids('accepted')).toEqual(['a']);
     expect(ids('active')).toEqual(['i']);
     expect(ids('done')).toEqual(['c']);
-    expect(ids('cancelled')).toEqual(['d', 'x']);
+    expect(ids('cancelled')).toEqual(['x']);
+    expect(ids('declined')).toEqual(['d']);
+    expect(ids('expired')).toEqual(['e']);
   });
 
   it('puts every booking in exactly one chip', () => {
@@ -182,10 +187,36 @@ describe('filterBookings', () => {
     expect([...shown].sort()).toEqual(all.map((item) => item.id).sort());
   });
 
+  it('has seven chips on two lines: what is active, then what is finished', () => {
+    expect(BOOKING_TAB_ROWS).toEqual([
+      ['pending', 'accepted', 'active'],
+      ['done', 'cancelled', 'declined', 'expired'],
+    ]);
+    expect(BOOKING_TABS).toHaveLength(7);
+  });
+
+  it('says the name and the count of a chip to a screen reader', () => {
+    expect(tabSpoken('Acceptées', 2)).toBe('Acceptées, 2');
+  });
+
+  it('uses the short Arabic words of the design owner', () => {
+    const ar = BOOKING_TAB_STRINGS.ar;
+    expect([ar.done.label, ar.cancelled.label, ar.declined.label, ar.expired.label]).toEqual([
+      'مكتملة',
+      'ملغاة',
+      'مرفوضة',
+      'انتهت',
+    ]);
+  });
+
   it('opens on the first chip that has a booking', () => {
     expect(firstTab(all)).toBe('pending');
     expect(firstTab([booking({ status: 'COMPLETED' })])).toBe('done');
     expect(firstTab([])).toBe('pending');
+    expect(firstTab([booking({ status: 'EXPIRED' })])).toBe('expired');
+    expect(firstTab([booking({ status: 'DECLINED' }), booking({ status: 'COMPLETED' })])).toBe(
+      'done',
+    );
   });
 
   it('has a label and an empty text for every chip, in the three languages', () => {
@@ -275,9 +306,10 @@ describe('emptyContent', () => {
 });
 
 describe('an expired request', () => {
-  it('is in the cancelled tab and can not be cancelled or reviewed', () => {
+  it('is in the expired tab and can not be cancelled or reviewed', () => {
     const expired = booking({ status: 'EXPIRED' });
-    expect(filterBookings([expired], 'cancelled')).toEqual([expired]);
+    expect(filterBookings([expired], 'expired')).toEqual([expired]);
+    expect(filterBookings([expired], 'cancelled')).toEqual([]);
     expect(filterBookings([expired], 'pending')).toEqual([]);
     expect(canCancel(expired.status)).toBe(false);
     expect(canReview(expired)).toBe(false);
