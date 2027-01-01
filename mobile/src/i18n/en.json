@@ -206,5 +206,9 @@
       "rate": "Requests accepted: {{rate}}%",
       "median": "Median answer time: {{minutes}} min"
     }
+  },
+  "searchMap": {
+    "view2d": "2D",
+    "view3d": "3D"
   }
 }
