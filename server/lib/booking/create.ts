@@ -2,7 +2,9 @@ import type { BookingStatus } from '@/app/generated/prisma/client';
 import { prisma } from '@/lib/prisma';
 import type { CreateBookingInput } from '@/lib/validation/booking';
 
-import { bookingSelect, serializeBooking, type BookingObject } from './serialize';
+import { notifyBookingRequested } from '@/lib/notifications';
+
+import { bookingWithPartiesSelect, serializeBooking, type BookingObject } from './serialize';
 
 // Creating a booking (docs/api-contract.md, "Create a booking"; the rules are in docs/bookings.md).
 
@@ -70,8 +72,10 @@ export function createBooking(
         description: input.description,
         status: 'PENDING',
       },
-      select: bookingSelect,
+      select: bookingWithPartiesSelect,
     });
+    // The provider is told in the same transaction: no booking without its notification.
+    await notifyBookingRequested(tx, created);
     return { kind: 'created', booking: serializeBooking(created) };
   });
 }

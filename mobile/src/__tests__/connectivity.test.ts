@@ -6,7 +6,7 @@ import {
   resetConnectivityForTests,
   subscribeOnline,
 } from '@/lib/connectivity';
-import { OFFLINE_MESSAGE } from '@/lib/error-messages';
+import { offlineMessage } from '@/lib/error-messages';
 
 jest.mock('@react-native-community/netinfo', () => ({
   __esModule: true,
@@ -96,6 +96,6 @@ describe('the shared online answer', () => {
 
 describe('banner text', () => {
   it('is the text of the task', () => {
-    expect(OFFLINE_MESSAGE).toBe('Pas de connexion internet');
+    expect(offlineMessage()).toBe('Pas de connexion internet');
   });
 });

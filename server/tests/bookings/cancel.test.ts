@@ -25,19 +25,30 @@ type Row = {
 };
 type Where = { id?: string; status?: string; clientId?: string; provider?: { userId?: string } };
 
-const { findUnique, findFirst, findMany, count, updateMany, findUniqueOrThrow, db } = vi.hoisted(
-  () => ({
-    findUnique: vi.fn(),
-    findFirst: vi.fn(),
-    findMany: vi.fn(),
-    count: vi.fn(),
-    updateMany: vi.fn(),
-    findUniqueOrThrow: vi.fn(),
-    db: { users: [] as UserRow[], bookings: [] as Row[] },
-  }),
-);
+const {
+  findUnique,
+  findFirst,
+  findMany,
+  count,
+  updateMany,
+  findUniqueOrThrow,
+  notificationCreate,
+  db,
+} = vi.hoisted(() => ({
+  findUnique: vi.fn(),
+  findFirst: vi.fn(),
+  findMany: vi.fn(),
+  count: vi.fn(),
+  updateMany: vi.fn(),
+  findUniqueOrThrow: vi.fn(),
+  notificationCreate: vi.fn(),
+  db: { users: [] as UserRow[], bookings: [] as Row[], notifications: [] as unknown[] },
+}));
 vi.mock('@/lib/prisma', () => {
-  const tx = { booking: { findFirst, updateMany, findUniqueOrThrow } };
+  const tx = {
+    booking: { findFirst, updateMany, findUniqueOrThrow },
+    notification: { create: notificationCreate },
+  };
   return {
     prisma: {
       user: { findUnique },
@@ -98,6 +109,11 @@ beforeEach(() => {
     { id: 'admin-1', name: 'Admin', phone: '+21620000005', role: 'ADMIN' },
   ];
   db.bookings = [booking('PENDING')];
+  db.notifications = [];
+  notificationCreate.mockReset().mockImplementation(async ({ data }) => {
+    db.notifications.push(data);
+    return data;
+  });
 
   findUnique.mockReset().mockImplementation(async ({ where, select }) => {
     const row = db.users.find((user) => user.id === where.id);

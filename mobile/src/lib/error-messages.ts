@@ -1,27 +1,36 @@
-// The French text shown to the user when a call to the API fails, chosen from the `code` of the
-// ApiError (lib/api.ts, docs/api-contract.md "Errors"). The server `message` is English and for
-// developers: the app never shows it.
-//
-// ALL the error texts live here, in one place, so the language task (R9) can move them to i18n.
+import i18n from '@/i18n';
 
-export const ERROR_MESSAGES = {
+// The text shown to the user when a call to the API fails, chosen from the `code` of the ApiError
+// (lib/api.ts, docs/api-contract.md "Errors"). The server `message` is English and for developers:
+// the app never shows it.
+//
+// ALL the error texts live in the dictionaries (src/i18n/*.json, group "errors"). The functions read
+// the current language each time they are called, so a component that calls useTranslation() shows
+// the new language after a change.
+
+// The key of the text of a code that has one of its own.
+const CODE_KEYS = {
   // The phone could not reach the server (no network, wrong IP, server down).
-  NETWORK_ERROR: 'Impossible de joindre le serveur. Vérifiez votre connexion.',
+  NETWORK_ERROR: 'errors.network',
   // 429: too many requests (the chatbot, docs/chatbot.md).
-  RATE_LIMITED: 'Trop de demandes, réessayez dans un instant.',
+  RATE_LIMITED: 'errors.rateLimited',
 } as const;
 
 // Any other code (INTERNAL_ERROR, INVALID_RESPONSE, a code that does not exist yet...).
-export const DEFAULT_ERROR_MESSAGE = 'Une erreur est survenue.';
+export function defaultErrorMessage(): string {
+  return i18n.t('errors.generic');
+}
 
 // The short title of an error state, with the generic message when the code has no text of its own.
-export const ERROR_TITLE = 'Chargement impossible';
+export function errorTitle(): string {
+  return i18n.t('errors.loadFailedTitle');
+}
 
 export function errorMessage(code: string | undefined): string {
-  if (code !== undefined && Object.prototype.hasOwnProperty.call(ERROR_MESSAGES, code)) {
-    return ERROR_MESSAGES[code as keyof typeof ERROR_MESSAGES];
+  if (code !== undefined && Object.prototype.hasOwnProperty.call(CODE_KEYS, code)) {
+    return i18n.t(CODE_KEYS[code as keyof typeof CODE_KEYS]);
   }
-  return DEFAULT_ERROR_MESSAGE;
+  return defaultErrorMessage();
 }
 
 // A lost connection is shown with its own icon, so the state is not only a red message.
@@ -30,8 +39,15 @@ export function isNetworkError(code: string | undefined): boolean {
 }
 
 // Shown by the offline banner (components/ui/OfflineBanner.tsx) while the phone has no internet.
-export const OFFLINE_MESSAGE = 'Pas de connexion internet';
+export function offlineMessage(): string {
+  return i18n.t('errors.offline');
+}
 
 // Shown by the error boundary of a route group (components/ui/RouteErrorBoundary.tsx) when a screen crashes.
-export const CRASH_TITLE = 'Un problème est survenu';
-export const CRASH_MESSAGE = "Réessayez, ou revenez à l'accueil.";
+export function crashTitle(): string {
+  return i18n.t('errors.crashTitle');
+}
+
+export function crashMessage(): string {
+  return i18n.t('errors.crashMessage');
+}

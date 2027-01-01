@@ -21,9 +21,7 @@ export function dockPrice(
   return lowest === null ? null : { label: strings.fromLabel, value: strings.amount(lowest) };
 }
 
-// The booking screen is Imen's (task I6) and does not exist yet. Expo Router typed routes only know
-// the files that exist, so the path is cast until `app/(app)/booking/new.tsx` lands: then delete the
-// cast and write `{ pathname: '/booking/new', params: { providerId } }` directly.
+// The booking screen (app/(app)/booking/new.tsx).
 export function bookingHref(providerId: string): Href {
-  return { pathname: '/booking/new', params: { providerId } } as unknown as Href;
+  return { pathname: '/booking/new', params: { providerId } };
 }

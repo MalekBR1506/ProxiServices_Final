@@ -8,22 +8,32 @@ import { signToken } from '@/lib/auth/session';
 // No database: Prisma is replaced by a small fake with an in-memory store. `calls` records the order
 // of the queries of the transaction, to check that the provider is locked before anything else.
 type Row = Record<string, unknown>;
-const { findUnique, queryRaw, serviceFindFirst, bookingFindFirst, bookingCreate, transaction, db } =
-  vi.hoisted(() => ({
-    findUnique: vi.fn(),
-    queryRaw: vi.fn(),
-    serviceFindFirst: vi.fn(),
-    bookingFindFirst: vi.fn(),
-    bookingCreate: vi.fn(),
-    transaction: vi.fn(),
-    db: {
-      users: [] as Row[],
-      providers: [] as Row[],
-      services: [] as Row[],
-      bookings: [] as Row[],
-      calls: [] as string[],
-    },
-  }));
+const {
+  findUnique,
+  queryRaw,
+  serviceFindFirst,
+  bookingFindFirst,
+  bookingCreate,
+  notificationCreate,
+  transaction,
+  db,
+} = vi.hoisted(() => ({
+  findUnique: vi.fn(),
+  queryRaw: vi.fn(),
+  serviceFindFirst: vi.fn(),
+  bookingFindFirst: vi.fn(),
+  bookingCreate: vi.fn(),
+  notificationCreate: vi.fn(),
+  transaction: vi.fn(),
+  db: {
+    users: [] as Row[],
+    providers: [] as Row[],
+    services: [] as Row[],
+    bookings: [] as Row[],
+    notifications: [] as Row[],
+    calls: [] as string[],
+  },
+}));
 vi.mock('@/lib/prisma', () => ({
   prisma: { user: { findUnique }, $transaction: transaction },
 }));
@@ -95,6 +105,12 @@ beforeEach(() => {
     },
   ];
   db.bookings = [];
+  db.notifications = [];
+  notificationCreate.mockReset().mockImplementation(async ({ data }) => {
+    db.calls.push('notify');
+    db.notifications.push(data);
+    return data;
+  });
 
   // Users, for the guard: the answer only holds the fields asked for by `select`.
   findUnique.mockReset().mockImplementation(async ({ where, select }) => {
@@ -145,6 +161,7 @@ beforeEach(() => {
       client: { id: client.id, name: client.name, phone: client.phone },
       provider: {
         id: provider.id,
+        userId: 'provider-user-1',
         phone: provider.phone,
         ratingAvg: provider.ratingAvg,
         ratingCount: provider.ratingCount,
@@ -160,6 +177,7 @@ beforeEach(() => {
       $queryRaw: queryRaw,
       service: { findFirst: serviceFindFirst },
       booking: { findFirst: bookingFindFirst, create: bookingCreate },
+      notification: { create: notificationCreate },
     }),
   );
 });
@@ -230,7 +248,8 @@ describe('POST /api/bookings: success', () => {
         acceptedAt: null,
         startedAt: null,
         completedAt: null,
-        client: { id: 'client-1', name: 'Leila Karoui', phone: '+21620000001' },
+        // No phone before the provider accepts.
+        client: { id: 'client-1', name: 'Leila Karoui', phone: null },
         provider: {
           id: 'provider-1',
           name: 'Sami Trabelsi',
@@ -320,10 +339,24 @@ describe('POST /api/bookings: success', () => {
 });
 
 describe('POST /api/bookings: 400 VALIDATION_ERROR', () => {
+  it.each([
+    ['a day in the past', '2026-12-01T09:30:00.000Z', 'OUT_OF_RANGE'],
+    ['a day too far ahead', '2027-01-04T09:30:00.000Z', 'OUT_OF_RANGE'],
+    ['a night hour', '2026-12-08T01:00:00.000Z', 'INVALID_SLOT'],
+    ['a minute off the half hour', '2026-12-08T09:15:00.000Z', 'INVALID_SLOT'],
+  ])('refuses %s and creates nothing', async (_name, scheduledAt, code) => {
+    const response = await asClient({ ...body, scheduledAt });
+
+    expect(response.status).toBe(400);
+    expect(response.headers.get('Cache-Control')).toBe('no-store');
+    expect((await response.json()).error.code).toBe(code);
+    expect(transaction).not.toHaveBeenCalled();
+  });
+
   it('reports the invalid fields and creates nothing', async () => {
     const response = await asClient({
       ...body,
-      scheduledAt: '2026-12-01T09:30:00Z',
+      scheduledAt: 'tomorrow',
       address: 'abc',
     });
 
@@ -334,7 +367,7 @@ describe('POST /api/bookings: 400 VALIDATION_ERROR', () => {
         code: 'VALIDATION_ERROR',
         message: 'Some fields are invalid.',
         fields: {
-          scheduledAt: 'Must be in the future',
+          scheduledAt: 'Must be a valid ISO 8601 date',
           address: 'Must be at least 5 characters',
         },
       },
@@ -469,6 +502,7 @@ describe('POST /api/bookings: the transaction', () => {
       'service',
       'slot',
       'create',
+      'notify',
     ]);
     expect(transaction).toHaveBeenCalledTimes(1);
   });
@@ -477,5 +511,54 @@ describe('POST /api/bookings: the transaction', () => {
     bookingCreate.mockRejectedValue(new Error('database is down'));
 
     await expect(asClient(body)).rejects.toThrow('database is down');
+  });
+});
+
+describe('POST /api/bookings: the notification of the provider', () => {
+  it('tells the provider of a new request, in the same transaction', async () => {
+    const response = await asClient(body);
+
+    expect(response.status).toBe(201);
+    const { booking } = await response.json();
+    expect(db.notifications).toEqual([
+      {
+        userId: 'provider-user-1',
+        type: 'BOOKING_REQUESTED',
+        title: 'Nouvelle demande',
+        body: 'Leila K. vous a envoyé une demande de réservation.',
+        data: { bookingId: booking.id },
+      },
+    ]);
+    expect(transaction).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not tell the client, and does not put the ids of the users in the answer', async () => {
+    const text = JSON.stringify(await (await asClient(body)).json());
+    expect(db.notifications.map((item) => item.userId)).toEqual(['provider-user-1']);
+    expect(text).not.toContain('provider-user-1');
+  });
+
+  it.each([
+    ['a provider that does not exist', { ...body, providerId: 'nobody' }],
+    ['a provider that is not approved', { ...body, providerId: 'provider-pending' }],
+    ['a service of another provider', { ...body, serviceId: 'service-2' }],
+    ['a date in the past', { ...body, scheduledAt: '2026-12-01T09:30:00.000Z' }],
+  ])('creates no notification for %s', async (_name, payload) => {
+    await asClient(payload);
+    expect(db.notifications).toEqual([]);
+  });
+
+  it('creates no notification when the slot is taken', async () => {
+    expect((await asClient(body)).status).toBe(201);
+    db.notifications = [];
+
+    expect((await asClient(body)).status).toBe(409);
+
+    expect(db.notifications).toEqual([]);
+  });
+
+  it('does not hide an error of the notification', async () => {
+    notificationCreate.mockRejectedValueOnce(new Error('notifications are down'));
+    await expect(asClient(body)).rejects.toThrow('notifications are down');
   });
 });

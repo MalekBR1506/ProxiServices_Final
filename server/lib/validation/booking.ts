@@ -23,18 +23,17 @@ const id = () =>
   text().min(1, 'Required').max(MAX_ID_LENGTH, `Must be at most ${MAX_ID_LENGTH} characters`);
 
 // An ISO 8601 date and time (for example 2026-12-08T09:30:00.000Z, an offset such as +01:00 is
-// accepted), turned into a Date, that must be after the moment of the request.
-const futureDate = text()
+// accepted), turned into a Date. Which moments can be booked is in lib/booking/slot.ts.
+const isoDate = text()
   .pipe(z.iso.datetime({ offset: true, error: 'Must be a valid ISO 8601 date' }))
-  .transform((value) => new Date(value))
-  .refine((date) => date.getTime() > Date.now(), 'Must be in the future');
+  .transform((value) => new Date(value));
 
 // POST /api/bookings. Whatever else the body contains (status, clientId, id...) is ignored: the
 // client of a booking is the logged-in user and its status always starts as PENDING.
 export const createBookingSchema = z.object({
   providerId: id(),
   serviceId: id().optional(),
-  scheduledAt: futureDate,
+  scheduledAt: isoDate,
   address: text()
     .trim()
     .min(ADDRESS_MIN, `Must be at least ${ADDRESS_MIN} characters`)

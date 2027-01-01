@@ -77,6 +77,33 @@ Coordinates of the sample providers are random points within about 2 km of a del
 27 delegations of Greater Tunis (Tunis, Ariana, Ben Arous and Manouba) and their centre coordinates
 are in `server/prisma/data/delegations.ts`. The sample phone numbers are random and not real.
 
+## Deleting an account
+
+A user can delete their own account (task R17). The row of `users` is **not removed**: the personal data
+is erased and `users.deletedAt` is set to the time of the deletion. `deletedAt` is `NULL` for every
+active account. This keeps the bookings and the reviews that other people rely on.
+
+**Erased:**
+
+- name, email, phone (`users.phone` is nullable for this reason) and the password hash: the account can
+  not be used to log in again;
+- the bio and the photo of a provider (there is no photo column yet: it is erased when it exists), and
+  the latitude and longitude of its profile (where it works);
+- the chat messages and conversations of the user, the notifications of the user and the favourites of the user.
+
+**Kept:**
+
+- the bookings and the reviews. They are shown with the name "Utilisateur supprimé" in the app, in
+  place of the name of the user;
+- the id of the user, so the links between bookings, reviews and the user still work.
+
+**Rules:**
+
+- A provider whose account is deleted is hidden from the search and the public pages.
+- An `ADMIN` can not delete their own account this way.
+- `name`, `email` and the provider profile `bio` / `phone` are required columns: the erased values are
+  replaced by a fixed text or an empty text (decided in the server step of this task), not by `NULL`.
+
 ## Favourites
 
 The table `favourites` (model `Favourite`) links a user to a provider they saved: `userId`, `providerId`
@@ -110,6 +137,21 @@ category when a request is accepted.
 
 Account deletion (R17, PR #91, not merged yet) anonymises the user and keeps the row, so the cascade
 does not fire and the `TradeRequest` rows of a deleted provider stay in the table.
+
+## Availability and time off
+
+Two tables hold when a provider can work (migration `20261222110000_add_availability`):
+
+- `weekly_availabilities` (`WeeklyAvailability`): the opening hours of the week. One row is one interval:
+  `weekday` (0 to 6), `startMinute` and `endMinute`, in **minutes since midnight** (for example 9:00 is
+  540 and 17:30 is 1050; `endMinute` can be 1440, the end of the day). The routes write at most one
+  interval per weekday, but the database does not enforce it (no unique constraint). One interval per
+  weekday means no lunch break for now.
+- `time_offs` (`TimeOff`): a period when the provider is not available, from `from` to `to` (both
+  `DATETIME(3)`), with an optional `reason` (text). A time off is a date range, not a weekday.
+
+Both have a `providerId` (the `ProviderProfile.id`) with an index and a foreign key `ON DELETE CASCADE`,
+like the services. The minutes are in the time zone of Tunis (`Africa/Tunis`), not in UTC, and `weekday` 0 is Sunday. The free slots route (`GET /api/providers/{id}/slots`) uses them; `POST /api/bookings` does not check them yet.
 
 ## Reset the database
 
