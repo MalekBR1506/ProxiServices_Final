@@ -101,6 +101,9 @@ export function fromParams(lat: unknown, lng: unknown): Coordinates | null {
 }
 
 // What of expo-location the request needs, so a test can give a fake one.
+// expo-location's Accuracy.Balanced (the numbers are part of its API); a fake in a test does not care.
+const BALANCED_ACCURACY = 3;
+
 export type LocationApi = Readonly<{
   requestForegroundPermissionsAsync: () => Promise<{ granted: boolean; canAskAgain: boolean }>;
   getCurrentPositionAsync: (options?: {
@@ -114,45 +117,94 @@ export type LocationApi = Readonly<{
 }>;
 
 // A last known position this recent (2 minutes) and this exact (150 m) is good enough to show the pin
-// at once, while the precise position is still being read.
+// at once, without waiting for the GPS.
 export const QUICK_MAX_AGE_MS = 120_000;
 export const QUICK_ACCURACY_M = 150;
+
+// How long the first position may take. The GPS alone can wait 10 to 30 s: after this the request ends
+// with `failed` (the screen shows the message and the user can try again or touch the map).
+export const FIRST_POSITION_TIMEOUT_MS = 8_000;
+// The better position, read after the first one, is only a refinement: it is given up after this.
+export const REFINE_TIMEOUT_MS = 20_000;
 
 export type LocateResult =
   { ok: true; point: Coordinates } | { ok: false; reason: 'denied' | 'blocked' | 'failed' };
 
-// "Ma position": asks the permission, then reads the position. Never throws: a refusal is `denied`
-// (the user can be asked again) or `blocked` (only the phone settings can change it), anything else
-// that goes wrong is `failed`.
+export type LocateOptions = {
+  // The accuracy of the refinement, for example Location.Accuracy.High (a position to the street).
+  accuracy?: number;
+  // Called with the more precise position when it arrives after the request has answered. The caller
+  // decides whether to use it (not when the user has placed the pin by hand in the meantime).
+  onRefine?: (point: Coordinates) => void;
+  // For a test: the time limits, in milliseconds.
+  firstTimeoutMs?: number;
+  refineTimeoutMs?: number;
+};
+
+// Rejects when the promise takes longer than `ms`. The timer is always cleared.
+function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const limit = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error('timeout')), ms);
+  });
+  return Promise.race([promise, limit]).finally(() => clearTimeout(timer));
+}
+
+// "Ma position": asks the permission, then answers with the FIRST position it finds, so the screen can
+// stop waiting: the last known position of the phone when it is recent (at once), else a balanced
+// position (a few seconds, at most `firstTimeoutMs`). Then, when `accuracy` and `onRefine` are given,
+// it reads the more precise position in the background and gives it to `onRefine`. Never throws: a
+// refusal is `denied` (the user can be asked again) or `blocked` (only the phone settings can change
+// it), anything else that goes wrong, or a timeout, is `failed`.
 export async function locateMe(
   location: LocationApi,
-  // For example { accuracy: Location.Accuracy.High } for a position to the street. `onQuickPoint` gets
-  // the last known position as soon as the permission is given (when there is a recent one), before the
-  // precise position, which can take ten seconds or more.
-  options?: { accuracy?: number; onQuickPoint?: (point: Coordinates) => void },
+  options?: LocateOptions,
 ): Promise<LocateResult> {
   try {
     const permission = await location.requestForegroundPermissionsAsync();
     if (!permission.granted) {
       return { ok: false, reason: permission.canAskAgain ? 'denied' : 'blocked' };
     }
-    if (options?.onQuickPoint && location.getLastKnownPositionAsync) {
+
+    let first: Coordinates | null = null;
+    if (location.getLastKnownPositionAsync) {
       try {
         const last = await location.getLastKnownPositionAsync({
           maxAge: QUICK_MAX_AGE_MS,
           requiredAccuracy: QUICK_ACCURACY_M,
         });
         const quick = last === null ? null : roundCoordinates(last.coords);
-        if (quick !== null && isValidCoordinates(quick)) options.onQuickPoint(quick);
+        if (quick !== null && isValidCoordinates(quick)) first = quick;
       } catch {
-        // No quick point: the precise position below still comes.
+        // No quick point: the balanced position below still comes.
       }
     }
-    const position = await location.getCurrentPositionAsync(
-      options?.accuracy === undefined ? undefined : { accuracy: options.accuracy },
-    );
-    const point = roundCoordinates(position.coords);
-    return isValidCoordinates(point) ? { ok: true, point } : { ok: false, reason: 'failed' };
+    if (first === null) {
+      // Balanced answers in a few seconds where High can take ten or more.
+      const position = await withTimeout(
+        location.getCurrentPositionAsync({ accuracy: BALANCED_ACCURACY }),
+        options?.firstTimeoutMs ?? FIRST_POSITION_TIMEOUT_MS,
+      );
+      const point = roundCoordinates(position.coords);
+      if (!isValidCoordinates(point)) return { ok: false, reason: 'failed' };
+      first = point;
+    }
+
+    if (options?.accuracy !== undefined && options.onRefine) {
+      const { accuracy, onRefine } = options;
+      withTimeout(
+        location.getCurrentPositionAsync({ accuracy }),
+        options.refineTimeoutMs ?? REFINE_TIMEOUT_MS,
+      )
+        .then((position) => {
+          const refined = roundCoordinates(position.coords);
+          if (isValidCoordinates(refined)) onRefine(refined);
+        })
+        .catch(() => {
+          // The first position stays: a refinement that fails is not an error.
+        });
+    }
+    return { ok: true, point: first };
   } catch {
     return { ok: false, reason: 'failed' };
   }

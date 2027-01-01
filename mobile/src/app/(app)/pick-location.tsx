@@ -41,7 +41,11 @@ export default function PickLocationScreen() {
 
   const goBack = () => (router.canGoBack() ? router.back() : router.replace('/profile-edit'));
 
+  // True once the user has placed the pin by hand: the more precise GPS position must not move it.
+  const placedByHand = useRef(false);
+
   const choose = (next: Coordinates) => {
+    placedByHand.current = true;
     setPoint(roundCoordinates(next));
     setMessage(null);
   };
@@ -52,12 +56,22 @@ export default function PickLocationScreen() {
     if (locating) return;
     setLocating(true);
     setMessage(null);
-    const result = await locateMe(Location);
+    placedByHand.current = false;
+    // Same as the booking form: the first position stops the wait, the precise one moves the pin.
+    const result = await locateMe(Location, {
+      accuracy: Location.Accuracy.High,
+      onRefine: (refined) => {
+        if (placedByHand.current) return;
+        setPoint(refined);
+        mapRef.current?.animateToRegion(regionFor({ centre: refined, zoomed: true }), 400);
+      },
+    });
     setLocating(false);
     if (!result.ok) {
       setMessage(locateFailureMessage(result.reason));
       return;
     }
+    if (placedByHand.current) return;
     setPoint(result.point);
     mapRef.current?.animateToRegion(regionFor({ centre: result.point, zoomed: true }), 400);
   };

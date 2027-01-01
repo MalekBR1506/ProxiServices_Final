@@ -186,12 +186,13 @@ export function useMapPicker({
     setOpen(false);
     setCleared(false);
     handled.current = false;
-    // The pin shows at once at the last known position (when the phone has a recent one), and moves to
-    // the precise position when the GPS answers, unless the user placed it by hand in the meantime.
-    // High accuracy: the default one was about a street off.
+    // The pin shows as soon as the first position is known (the last known one, or a balanced reading
+    // within 8 s), and the spinner stops there. The High accuracy reading, about a street better, moves
+    // the pin afterwards, unless the user placed it by hand in the meantime.
     const result = await locateMe(Location, {
       accuracy: Location.Accuracy.High,
-      onQuickPoint: (point) => {
+      onRefine: (point) => {
+        if (handled.current) return;
         setFromGps(true);
         onChange(pickedFromPoint(point));
         moveMap(point);
