@@ -129,6 +129,10 @@ model Booking {
   acceptedAt  DateTime?
   startedAt   DateTime?
   completedAt DateTime?
+  // The planning of the job (R35), in minutes, both optional: how long the job should take and how long
+  // the provider needs to get there. Null until someone gives them (M41 and I35 write them).
+  estimatedDurationMin Int?
+  travelTimeMin        Int?
   createdAt   DateTime      @default(now())
   updatedAt   DateTime      @updatedAt
 
