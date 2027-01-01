@@ -188,5 +188,9 @@
     "inHours": "بعد {{hours}} س",
     "inHoursMinutes": "بعد {{hours}} س {{minutes}} د",
     "confirm": "تأكيد، سأصل حوالي {{time}}"
+  },
+  "searchMap": {
+    "view2d": "ثنائي الأبعاد",
+    "view3d": "ثلاثي الأبعاد"
   }
 }

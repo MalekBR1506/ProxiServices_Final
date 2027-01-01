@@ -168,5 +168,9 @@
     "inHours": "In {{hours}} h",
     "inHoursMinutes": "In {{hours}} h {{minutes}} min",
     "confirm": "Confirm, I arrive around {{time}}"
+  },
+  "searchMap": {
+    "view2d": "2D",
+    "view3d": "3D"
   }
 }
