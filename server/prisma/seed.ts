@@ -8,6 +8,7 @@ import { PrismaClient, ProviderStatus, Role } from '../app/generated/prisma/clie
 import { delegations } from './data/delegations';
 import { createSampleBookings } from './data/sample-bookings';
 import { createSampleProviders, serviceTemplates } from './data/sample-providers';
+import { demoProviderHours, sampleProviderHours, type HoursRow } from './data/weekly-hours';
 
 const url = process.env.DATABASE_URL;
 if (!url) {
@@ -77,6 +78,7 @@ async function main() {
 
   await seedDemoAccounts(passwordHash, categoryIds);
   await seedSampleProviders(passwordHash, categoryIds);
+  await seedWeeklyHours();
   await seedBookingsAndReviews();
   await updateProviderRatings();
 }
@@ -232,6 +234,31 @@ async function seedSampleProviders(passwordHash: string, categoryIds: Map<string
   }
 
   console.log(`Seeded ${providers.length} sample providers with ${serviceCount} services`);
+}
+
+// Weekly hours for the demo provider and the sample providers (their slots come from these hours).
+// A provider that already has hours is left alone, so running the seed again never overwrites hours
+// that someone edited.
+async function seedWeeklyHours() {
+  const profiles = await prisma.providerProfile.findMany({
+    select: { id: true, user: { select: { email: true } } },
+    orderBy: { id: 'asc' },
+  });
+  let seeded = 0;
+  for (const profile of profiles) {
+    const sample = /^seed-profile-(\d+)$/.exec(profile.id);
+    let rows: HoursRow[] = [];
+    if (profile.user.email === 'provider@proxiservice.tn') rows = demoProviderHours();
+    else if (sample) rows = sampleProviderHours(Number(sample[1]));
+    if (rows.length === 0) continue;
+    if ((await prisma.weeklyAvailability.count({ where: { providerId: profile.id } })) > 0)
+      continue;
+    await prisma.weeklyAvailability.createMany({
+      data: rows.map((row) => ({ providerId: profile.id, ...row })),
+    });
+    seeded += 1;
+  }
+  console.log(`Seeded weekly hours for ${seeded} providers`);
 }
 
 async function seedBookingsAndReviews() {
