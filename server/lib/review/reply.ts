@@ -1,4 +1,4 @@
-import type { Role } from '@/app/generated/prisma/client';
+import { Prisma, type Role } from '@/app/generated/prisma/client';
 import { notifyReviewReplied } from '@/lib/notifications';
 import { prisma } from '@/lib/prisma';
 
@@ -36,37 +36,43 @@ function findOwnReview(
 
 // The first reply. In ONE transaction: read the review with the ownership filter, refuse when it already
 // has a reply, save the reply, and tell the client. The update only applies while `reply` is still empty,
-// so two requests at the same time can not both write: the second one is "already replied".
+// so two requests at the same time can not both write: the second one is "already replied". The
+// transaction runs at READ COMMITTED (like lib/review/create.ts): at the default level MariaDB refuses the
+// write of the second request with "record has changed since last read" instead of letting it see the
+// first reply.
 export async function replyToReview(
   user: { id: string; role: Role },
   reviewId: string,
   reply: string,
 ): Promise<ReplyResult> {
-  return prisma.$transaction(async (tx): Promise<ReplyResult> => {
-    const review = await findOwnReview(tx, user, reviewId);
-    if (!review) return { kind: 'not-found' };
-    if (review.reply !== null) return { kind: 'already-replied' };
+  return prisma.$transaction(
+    async (tx): Promise<ReplyResult> => {
+      const review = await findOwnReview(tx, user, reviewId);
+      if (!review) return { kind: 'not-found' };
+      if (review.reply !== null) return { kind: 'already-replied' };
 
-    const written = await tx.review.updateMany({
-      where: { id: review.id, reply: null },
-      data: { reply, replyAt: new Date() },
-    });
-    if (written.count === 0) return { kind: 'already-replied' };
+      const written = await tx.review.updateMany({
+        where: { id: review.id, reply: null },
+        data: { reply, replyAt: new Date() },
+      });
+      if (written.count === 0) return { kind: 'already-replied' };
 
-    const saved = await tx.review.findUniqueOrThrow({
-      where: { id: review.id },
-      select: reviewSelect,
-    });
-    // The client is told in the same transaction: no reply without its notification. Editing the reply
-    // later tells nobody.
-    await notifyReviewReplied(
-      tx,
-      { bookingId: review.bookingId, providerId: review.providerId },
-      review.provider.user.name,
-      review.clientId,
-    );
-    return { kind: 'saved', review: serializeReview(saved) };
-  });
+      const saved = await tx.review.findUniqueOrThrow({
+        where: { id: review.id },
+        select: reviewSelect,
+      });
+      // The client is told in the same transaction: no reply without its notification. Editing the reply
+      // later tells nobody.
+      await notifyReviewReplied(
+        tx,
+        { bookingId: review.bookingId, providerId: review.providerId },
+        review.provider.user.name,
+        review.clientId,
+      );
+      return { kind: 'saved', review: serializeReview(saved) };
+    },
+    { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted },
+  );
 }
 
 // Changes the reply, during the 24 hours after the first reply. `replyAt` does not move.
