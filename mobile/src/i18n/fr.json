@@ -267,6 +267,14 @@
     "retry": "Réessayer",
     "open": "Voir le reçu",
     "openLabel": "Voir le reçu de ce travail",
+    "pdf": {
+      "share": "Partager le reçu (PDF)",
+      "shareLabel": "Créer un PDF du reçu et le partager",
+      "error": "Le PDF n’a pas pu être créé. Réessayez.",
+      "unavailable": "Le partage n’est pas disponible sur ce téléphone.",
+      "dialogTitle": "Reçu de votre intervention",
+      "footer": "Ce reçu a été créé avec Depanini."
+    },
     "rows": {
       "client": "Client",
       "provider": "Artisan",

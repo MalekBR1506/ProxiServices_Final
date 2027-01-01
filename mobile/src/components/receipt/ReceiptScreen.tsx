@@ -11,6 +11,7 @@ import { minTouchTarget, useTheme } from '@/lib/theme';
 import { useApiGet } from '@/lib/useApi';
 
 import { ReceiptTicket } from './ReceiptTicket';
+import { ShareReceiptButton } from './ShareReceiptButton';
 
 // "Reçu": the receipt of a finished job as a ticket, with two tabs, "Copie client" and "Copie artisan".
 // The tab of the person who opens it is shown first. Only the screen: nothing is printed or shared yet.
@@ -41,6 +42,7 @@ export function ReceiptScreen({ bookingId }: Readonly<{ bookingId: string }>) {
           testID="receipt-tabs"
         />
         <ReceiptTicket receipt={data.receipt} copy={copy} />
+        <ShareReceiptButton receipt={data.receipt} />
       </View>
     );
   } else if (error && !loading) {
