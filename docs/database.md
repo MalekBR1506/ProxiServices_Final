@@ -150,6 +150,22 @@ Two tables hold when a provider can work (migration `20261222110000_add_availabi
 Both have a `providerId` (the `ProviderProfile.id`) with an index and a foreign key `ON DELETE CASCADE`,
 like the services. The minutes are in the time zone of Tunis (`Africa/Tunis`), not in UTC, and `weekday` 0 is Sunday. The free slots route (`GET /api/providers/{id}/slots`) uses them; `POST /api/bookings` does not check them yet.
 
+## Indexes
+
+Most queries filter on an id, a unique column or a foreign key. MariaDB (InnoDB) gives every foreign
+key column an index of its own when the migration does not create one, so those are not missing.
+R32 (migration `20270102110000_add_booking_created_at_index`) added the one index that a query had
+none for:
+
+| Index                 | Query                                                                                                                                     |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `bookings(createdAt)` | the admin overview counts the bookings made in each week: `bookings WHERE createdAt >= ? AND createdAt < ?` (`server/lib/admin/stats.ts`) |
+
+Left without an index on purpose: the search sorted by rating (`ORDER BY ratingAvg DESC, ratingCount
+DESC, id ASC`, the directions are mixed, so an index would not remove the sort on every MariaDB
+version), and the statistics that read every row anyway (counts by role or status, the average time
+to close a report). No speed was measured.
+
 ## Reset the database
 
 To delete everything and start again from the migrations (all data is lost):
