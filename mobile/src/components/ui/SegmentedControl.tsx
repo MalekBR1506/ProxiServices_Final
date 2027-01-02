@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { I18nManager, Pressable, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 
+import { haptic } from '@/lib/haptics';
 import { spring, useReduceMotion } from '@/lib/motion';
 import { useTheme } from '@/lib/theme';
 
@@ -89,7 +90,10 @@ export function SegmentedControl<T extends string = string>({
             accessibilityRole="tab"
             accessibilityLabel={option.label}
             accessibilityState={{ selected }}
-            onPress={() => onChange(option.value)}
+            onPress={() => {
+              if (option.value !== value) haptic('selection');
+              onChange(option.value);
+            }}
             style={{
               flex: 1,
               height: segmented.itemHeight,

@@ -45,9 +45,62 @@ export const CATEGORY_KEYWORDS: Record<CategorySlug, Record<KeywordGroup, string
       'water heater',
       'clogged',
     ],
-    ar: ['سباكة', 'سباك', 'حنفية', 'تسرب', 'تسريب', 'ماسورة', 'مواسير', 'مجاري', 'حوض', 'مغسلة'],
-    derjaAr: ['روبيني', 'روبينيه', 'حنفية', 'يقطر', 'سباك', 'مسدود', 'تسرب'],
-    derjaLatin: ['robini', 'robinet', 'sabbak', 'sbak', 'sebbak', 'yet9ter', 'tsarrab', 'msaded'],
+    ar: [
+      'سباكة',
+      'سباك',
+      'حنفية',
+      'تسرب',
+      'تسريب',
+      'ماسورة',
+      'مواسير',
+      'مجاري',
+      'حوض',
+      'مغسلة',
+      'ماء',
+    ],
+    derjaAr: [
+      'روبيني',
+      'روبينيه',
+      'حنفية',
+      'يقطر',
+      'سباك',
+      'بلومبري',
+      'بلومبي',
+      'البلومبي',
+      'سبالة',
+      'يشرشر',
+      'مسدود',
+      'تسرب',
+      // Derja chosen by Malek: water (ماء, ماي), it overflows (فايض), a blocked drain (مبلوكية, ما حبش يهبط).
+      'ماء',
+      'ماي',
+      'فايض',
+      'مبلوكية',
+      'ما حبش يهبط',
+    ],
+    derjaLatin: [
+      'robini',
+      'robinet',
+      'sabbak',
+      'sabbela',
+      // Old words for a leak: not written any more by the bot, but a client may still write them.
+      'ycharcher',
+      'yetna9a9',
+      // Derja chosen by Malek: water, it overflows, it drips, a blocked drain.
+      'mee',
+      'fayedh',
+      'y9atter',
+      'mtblokia',
+      'ma7abch yahbt',
+      'sbak',
+      'sebbak',
+      'sabak',
+      'plombi',
+      'plomberi',
+      'yet9ter',
+      'tsarrab',
+      'msaded',
+    ],
   },
   electricity: {
     fr: [
@@ -75,46 +128,145 @@ export const CATEGORY_KEYWORDS: Record<CategorySlug, Record<KeywordGroup, string
       'wire',
       'power outage',
       'light bulb',
+      'lights',
+      'lighting',
       'short circuit',
     ],
     ar: ['كهرباء', 'كهربائي', 'كهربجي', 'تيار', 'سلك', 'اسلاك', 'قاطع', 'مأخذ'],
-    derjaAr: ['كهربا', 'كهرابا', 'ضو', 'ضوء', 'فيشة', 'كوران', 'سلك'],
-    derjaLatin: ['kahraba', 'kahrba', 'kahrbaji', 'dhaw', 'dhou', 'kouran', 'courant'],
+    derjaAr: ['كهربا', 'كهرابا', 'ضو', 'ضوء', 'فيشة', 'كوران', 'سلك', 'اليكتريسيان', 'يكتريسيان'],
+    derjaLatin: [
+      'kahraba',
+      'kahrba',
+      'kahrbaji',
+      'kahrabji',
+      'trisian',
+      'trissian',
+      'tricien',
+      'dhaw',
+      'dhou',
+      'kouran',
+      'courant',
+    ],
   },
   'ac-repair': {
     fr: ['climatiseur', 'climatisation', 'clim', 'split', 'climatiseurs'],
     en: ['air conditioner', 'air conditioning', 'aircon', 'hvac', 'ac'],
     ar: ['مكيف', 'مكيفات', 'تكييف', 'مكيف هواء'],
     derjaAr: ['كليم', 'كليماتيزور', 'كليمه', 'مكيف'],
-    derjaLatin: ['clim', 'klim', 'klima', 'climatiseur', 'mkayef', 'mkayf'],
+    derjaLatin: [
+      'clim',
+      'klim',
+      'klima',
+      'climatiseur',
+      'klimatizour',
+      'klimatizor',
+      'climatizour',
+      'mkayef',
+      'mkayf',
+    ],
   },
   carpentry: {
     fr: ['menuiserie', 'menuisier', 'placard', 'parquet', 'etagere', 'meuble', 'charpente'],
-    en: ['carpenter', 'carpentry', 'woodwork', 'wardrobe', 'cupboard', 'shelf', 'furniture'],
+    en: [
+      'carpenter',
+      'carpentry',
+      'woodwork',
+      'wooden',
+      'wood',
+      'wardrobe',
+      'cupboard',
+      'shelf',
+      'furniture',
+    ],
     ar: ['نجارة', 'نجار', 'خشب', 'خزانة', 'أثاث', 'باركي'],
     derjaAr: ['نجار', 'خشب', 'دولاب', 'بيبان'],
-    derjaLatin: ['njar', 'najjar', 'nejjar', 'khchab', 'dolab', 'armoire'],
+    derjaLatin: [
+      'njar',
+      'najjar',
+      'nejjar',
+      'nejar',
+      'nejjara',
+      'njara',
+      // Objects of carpentry that the reply names: a window, a board.
+      'chobbek',
+      'chebbek',
+      'lou7',
+      'khchab',
+      'khachab',
+      'dolab',
+      'armoire',
+    ],
   },
   painting: {
     fr: ['peinture', 'peintre', 'peindre', 'repeindre', 'enduit', 'ravalement'],
     en: ['paint', 'painter', 'painting', 'repaint'],
     ar: ['دهان', 'دهن', 'طلاء', 'صباغة', 'صباغ'],
-    derjaAr: ['صباغ', 'صباغة', 'دهن', 'نصبغو'],
-    derjaLatin: ['sabagh', 'sabbagh', 'sebbagh', 'sibagha', 'sebagha'],
+    derjaAr: ['صباغ', 'صباغة', 'دهن', 'تدهن', 'ندهن', 'نصبغو', 'نصبغ', 'تصبغ'],
+    derjaLatin: [
+      'sabagh',
+      'sabbagh',
+      'sebbagh',
+      'sbagh',
+      'sibagha',
+      'sebagha',
+      'sbigha',
+      'sbagha',
+      'dohn',
+      'tedhen',
+      'nedhen',
+      'dahhen',
+      'dahhena',
+      'nsabbagh',
+      'nsabagh',
+      'nsebbagh',
+    ],
   },
   cleaning: {
     fr: ['nettoyage', 'nettoyer', 'menage', 'femme de menage', 'vitres', 'desinfection'],
     en: ['cleaning', 'cleaner', 'clean', 'housekeeping', 'maid', 'disinfection'],
     ar: ['تنظيف', 'نظافة', 'منظف', 'تعقيم'],
-    derjaAr: ['تنظيف', 'نضافة', 'ميناج', 'منيج'],
-    derjaLatin: ['tandhif', 'nadhafa', 'nadhfa', 'tnadhef', 'menage'],
+    derjaAr: ['تنظيف', 'نضافة', 'ميناج', 'منيج', 'تنظف', 'تنظفلي', 'ننظف'],
+    derjaLatin: [
+      'tandhif',
+      'tnadhif',
+      'nadhafa',
+      'nadhfa',
+      'nedhafa',
+      'tnadhef',
+      'tnadhfli',
+      'nnadhef',
+      'menage',
+    ],
   },
   locksmith: {
     fr: ['serrurerie', 'serrurier', 'serrure', 'cle', 'cles', 'cadenas', 'verrou'],
     en: ['locksmith', 'lock', 'locked', 'key', 'keys', 'padlock', 'deadbolt'],
     ar: ['حدادة', 'حداد', 'قفل', 'اقفال', 'مفتاح', 'مفاتيح'],
-    derjaAr: ['قفل', 'مفتاح', 'مفاتيح', 'حداد'],
-    derjaLatin: ['serrure', '9fal', 'mfatih', 'meftah', 'cle'],
+    derjaAr: [
+      'قفل',
+      'مفتاح',
+      'مفاتيح',
+      'حداد',
+      'سرورة',
+      'سرورات',
+      'الكوب',
+      'كوبة',
+      'ساروت',
+      'سيرور',
+    ],
+    derjaLatin: [
+      'serrure',
+      'serrourou',
+      'serourou',
+      'serrouri',
+      '9fal',
+      'kouba',
+      'kweb',
+      '9fel',
+      'mfatih',
+      'meftah',
+      'cle',
+    ],
   },
   appliances: {
     fr: [
@@ -146,8 +298,19 @@ export const CATEGORY_KEYWORDS: Record<CategorySlug, Record<KeywordGroup, string
       'cooker',
     ],
     ar: ['غسالة', 'ثلاجة', 'فرن', 'ميكروويف', 'مجمد', 'اجهزة منزلية'],
-    derjaAr: ['غسالة', 'ثلاجة', 'براد', 'فريجو', 'فريجيدار', 'فرن'],
-    derjaLatin: ['ghassala', 'ghassela', 'ghassla', 'frigo', 'frigidaire', 'thallaja', 'tallaja'],
+    derjaAr: ['غسالة', 'ثلاجة', 'براد', 'فريجو', 'فريجيدار', 'فرن', 'إلكترومينجي'],
+    derjaLatin: [
+      'ghassala',
+      'ghassela',
+      'ghassla',
+      'ghasala',
+      'frigo',
+      'frigidaire',
+      'frigidar',
+      'thallaja',
+      'tallaja',
+      'tellaja',
+    ],
   },
 };
 
@@ -228,7 +391,32 @@ function arabicWordMatches(word: string, keyword: string): boolean {
 // A Latin keyword matches a whole word, with an optional plural: "prise" matches "prises" but not
 // "surprise".
 function latinWordMatches(word: string, keyword: string): boolean {
-  return word === keyword || word === `${keyword}s` || word === `${keyword}x`;
+  if (word === keyword || word === `${keyword}s` || word === `${keyword}x`) {
+    return true;
+  }
+  // One typo in a long word ("plombié", "peintrure"). Short words must be exact: "tap" and "tab" are
+  // two words.
+  return keyword.length >= 7 && word.length >= 6 && oneEditApart(word, keyword);
+}
+
+// True when the two words differ by one inserted, removed, replaced letter or two swapped letters.
+function oneEditApart(a: string, b: string): boolean {
+  if (Math.abs(a.length - b.length) > 1) {
+    return false;
+  }
+  let i = 0;
+  while (i < a.length && i < b.length && a[i] === b[i]) {
+    i += 1;
+  }
+  if (i === a.length || i === b.length) {
+    return true;
+  }
+  if (a.length === b.length) {
+    const restEqual = a.slice(i + 1) === b.slice(i + 1);
+    const swapped = a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2);
+    return restEqual || swapped;
+  }
+  return a.length > b.length ? a.slice(i + 1) === b.slice(i) : a.slice(i) === b.slice(i + 1);
 }
 
 type PreparedKeyword = { slug: CategorySlug; keyword: string; arabic: boolean; phrase: boolean };
