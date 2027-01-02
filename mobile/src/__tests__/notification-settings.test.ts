@@ -1,6 +1,13 @@
 import { COMING_SOON_KEYS, saveSetting, SETTING_KEYS } from '@/components/notifications/settings';
 import { settingsStringsByLocale } from '@/components/notifications/settingsStrings';
 import { api } from '@/lib/api';
+import * as reminderSync from '@/lib/reminder-sync';
+
+// The real reminder code talks to the phone (expo-notifications): not needed here.
+jest.mock('@/lib/local-notifications', () => ({
+  syncReminders: jest.fn(),
+  cancelAllReminders: jest.fn(),
+}));
 
 afterEach(() => {
   jest.restoreAllMocks();
@@ -15,6 +22,26 @@ describe('saving a notification setting', () => {
 
     expect(patch).toHaveBeenCalledWith('/api/me/notification-settings', { bookingUpdates: false });
     expect(show.mock.calls).toEqual([['bookingUpdates', false]]);
+  });
+
+  it('rebuilds the reminders right after the reminders switch is saved, and only then', async () => {
+    jest.spyOn(api, 'patch').mockResolvedValue({});
+    const refresh = jest.spyOn(reminderSync, 'refreshRemindersOfSession').mockResolvedValue();
+
+    await saveSetting('reminders', false, jest.fn());
+    expect(refresh).toHaveBeenCalledTimes(1);
+
+    await saveSetting('messages', false, jest.fn());
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not touch the reminders when saving the reminders switch fails', async () => {
+    jest.spyOn(api, 'patch').mockRejectedValue(new Error('offline'));
+    const refresh = jest.spyOn(reminderSync, 'refreshRemindersOfSession').mockResolvedValue();
+
+    await saveSetting('reminders', false, jest.fn());
+
+    expect(refresh).not.toHaveBeenCalled();
   });
 
   it('puts the old value back when the save fails', async () => {

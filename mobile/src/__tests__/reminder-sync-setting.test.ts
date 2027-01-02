@@ -1,6 +1,11 @@
 import { api } from '@/lib/api';
 import { cancelAllReminders, syncReminders } from '@/lib/local-notifications';
-import { REMINDER_BOOKINGS_PATH, refreshReminders } from '@/lib/reminder-sync';
+import {
+  REMINDER_BOOKINGS_PATH,
+  refreshReminders,
+  refreshRemindersOfSession,
+} from '@/lib/reminder-sync';
+import { loadStoredSession } from '@/lib/session';
 
 // The "reminders" switch of the notification settings (#117) against the reminders of the phone (M26).
 
@@ -11,7 +16,10 @@ jest.mock('@/lib/local-notifications', () => ({
   cancelAllReminders: jest.fn(),
 }));
 
+jest.mock('@/lib/session', () => ({ loadStoredSession: jest.fn() }));
+
 const get = jest.mocked(api.get);
+const stored = jest.mocked(loadStoredSession);
 const sync = jest.mocked(syncReminders);
 const cancelAll = jest.mocked(cancelAllReminders);
 
@@ -65,5 +73,36 @@ describe('refreshReminders and the "reminders" setting', () => {
 
     expect(cancelAll).not.toHaveBeenCalled();
     expect(sync).not.toHaveBeenCalled();
+  });
+});
+
+describe('refreshRemindersOfSession', () => {
+  const session = (role: string | null) =>
+    stored.mockResolvedValue(
+      role === null
+        ? null
+        : ({ token: 't', user: { role } } as unknown as Awaited<
+            ReturnType<typeof loadStoredSession>
+          >),
+    );
+
+  it('uses the role of the stored session', async () => {
+    session('PROVIDER');
+    answers(false);
+
+    await refreshRemindersOfSession();
+
+    expect(cancelAll).toHaveBeenCalledTimes(1);
+  });
+
+  it('does nothing for an admin or when nobody is logged in', async () => {
+    answers(false);
+    session('ADMIN');
+    await refreshRemindersOfSession();
+    session(null);
+    await refreshRemindersOfSession();
+
+    expect(get).not.toHaveBeenCalled();
+    expect(cancelAll).not.toHaveBeenCalled();
   });
 });

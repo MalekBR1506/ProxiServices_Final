@@ -1,4 +1,5 @@
 import { api } from '@/lib/api';
+import { refreshRemindersOfSession } from '@/lib/reminder-sync';
 
 // The notification switches (docs/api-contract.md, "Notification settings").
 
@@ -23,6 +24,7 @@ export async function saveSetting(
   show(key, value);
   try {
     await api.patch(SETTINGS_PATH, { [key]: value });
+    if (key === 'reminders') void refreshRemindersOfSession();
     return true;
   } catch {
     show(key, !value);

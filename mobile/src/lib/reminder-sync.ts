@@ -3,6 +3,7 @@ import i18n from '@/i18n';
 import { api } from '@/lib/api';
 import { cancelAllReminders, syncReminders } from '@/lib/local-notifications';
 import { planReminders, type ReminderBooking, type ReminderTexts } from '@/lib/reminders';
+import { loadStoredSession } from '@/lib/session';
 
 // The accepted bookings of the caller, first page of 50, the latest visit first. Limit: the list is not
 // paged here, so with more than 50 accepted bookings the ones beyond the first 50 get no reminder, and
@@ -27,5 +28,16 @@ export async function refreshReminders(role: 'CLIENT' | 'PROVIDER'): Promise<voi
     await syncReminders(planReminders({ bookings: page.items, role, now: new Date(), t: texts }));
   } catch {
     // The old reminders stay: they are still right until the next successful check.
+  }
+}
+
+// The same, for a caller that has no role at hand (the notification settings): the role is read from the
+// stored session. Nothing happens for an admin or when nobody is logged in. Never throws.
+export async function refreshRemindersOfSession(): Promise<void> {
+  try {
+    const role = (await loadStoredSession())?.user?.role;
+    if (role === 'CLIENT' || role === 'PROVIDER') await refreshReminders(role);
+  } catch {
+    // Nothing to do: the next app opening rebuilds the reminders.
   }
 }
