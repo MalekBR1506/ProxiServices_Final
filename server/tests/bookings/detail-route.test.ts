@@ -20,6 +20,9 @@ const { findUnique, findFirst, db } = vi.hoisted(() => ({
   findFirst: vi.fn(),
   db: { users: [] as UserRow[], bookings: [] as Row[] },
 }));
+// Expiry has its own tests (expire.test.ts).
+vi.mock('@/lib/booking/expire', () => ({ expireRequests: vi.fn() }));
+
 vi.mock('@/lib/prisma', () => ({
   prisma: { user: { findUnique }, booking: { findFirst } },
 }));
@@ -56,8 +59,15 @@ function booking(id: string, over: Partial<Row> = {}): Row {
       ratingAvg: 4.9,
       ratingCount: 32,
       user: { name: 'Sami Trabelsi' },
+      categories: [],
     },
-    service: { id: 'service-1', title: 'Réparation chauffe-eau', priceMin: null, priceMax: null },
+    service: {
+      id: 'service-1',
+      title: 'Réparation chauffe-eau',
+      priceMin: null,
+      priceMax: null,
+      category: { slug: 'plumbing' },
+    },
     ...over,
   };
 }
@@ -133,6 +143,7 @@ describe('GET /api/bookings/[id]: the two parties', () => {
           ratingAvg: 4.9,
           ratingCount: 32,
         },
+        categorySlug: 'plumbing',
         service: {
           id: 'service-1',
           title: 'Réparation chauffe-eau',

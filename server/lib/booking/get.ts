@@ -2,6 +2,7 @@ import type { Role } from '@/app/generated/prisma/client';
 import { prisma } from '@/lib/prisma';
 
 import { ownBookings } from './access';
+import { expireRequests } from './expire';
 import { bookingSelect, serializeBooking, type BookingObject } from './serialize';
 
 // One booking of the caller (docs/api-contract.md, "Get one booking"). The id and the ownership are
@@ -11,6 +12,7 @@ export async function getBooking(
   user: { id: string; role: Role },
   id: string,
 ): Promise<BookingObject | null> {
+  await expireRequests({ id, ...ownBookings(user) });
   const row = await prisma.booking.findFirst({
     where: { id, ...ownBookings(user) },
     select: bookingSelect,
