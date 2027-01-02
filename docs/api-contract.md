@@ -410,6 +410,60 @@ made:
 The route only reads. `POST /api/bookings` does not check these slots yet: it only refuses a second
 active booking at exactly the same `scheduledAt`.
 
+## Free times of a provider
+
+| Method | Path                             | Who               |
+| ------ | -------------------------------- | ----------------- |
+| `GET`  | `/api/providers/{id}/free-times` | Anyone (no login) |
+
+When can a job of a given length **start** on one day, taking the other jobs of the provider and the travel
+between two jobs into account (task M41). Unlike the slots above, there is no 30-minute grid: any minute can
+be a start. `id` is the id of the provider **profile**. The query:
+
+- `date` (required): a real day in Tunis, like `2027-01-11`.
+- `durationMin` (optional, 1 to 1440): how long the job lasts. One hour by default.
+- `latitude` and `longitude` (optional, both or none): where the job is. With them, and when the provider has a
+  point on their profile, the travel time comes from TomTom (`lib/geo/travel-time.ts`); without them, or when
+  TomTom fails, it is a fixed 20 minutes.
+
+```json
+{
+  "providerId": "cm4pp0001",
+  "date": "2027-01-11",
+  "timeZone": "Africa/Tunis",
+  "durationMin": 60,
+  "travelToMin": 20,
+  "travelFallback": true,
+  "windows": [
+    { "earliestStart": "2027-01-11T08:00:00.000Z", "latestStart": "2027-01-11T09:40:00.000Z" },
+    { "earliestStart": "2027-01-11T12:20:00.000Z", "latestStart": "2027-01-11T16:00:00.000Z" }
+  ]
+}
+```
+
+A job can start at **any minute** from `earliestStart` to `latestStart` (both included, ISO 8601 UTC). The
+rules:
+
+- The whole job must fit inside the weekly hours of that weekday (intervals that touch count as one) and
+  must not meet a time off. It must start at least 2 hours from now (the notice of a booking).
+- Each booking in status `PENDING`, `ACCEPTED` or `IN_PROGRESS` takes its time: `estimatedDurationMin`, else the
+  `durationMin` of its service, else **one hour**. The job before it must end, plus `travelToMin`, before the new
+  start; the new job must end, plus the travel to the next booking, before that booking starts. The travel to
+  an existing booking is its own `travelTimeMin` when it has one, else the estimate (`travelToMin`).
+- A booking of the evening before that runs into the morning counts too.
+- Windows that are too short for the job are not listed: `"windows": []` when nothing fits, or when the
+  provider has no weekly hours that day.
+
+| Error                  | When                                                                                              |
+| ---------------------- | ------------------------------------------------------------------------------------------------- |
+| 400 `VALIDATION_ERROR` | `date` is missing or not real, `durationMin` is not 1 to 1440, or only one of the two coordinates |
+| 404 `NOT_FOUND`        | The provider does not exist or is not listed: the same answer as `GET /api/providers/{id}`        |
+
+The route only reads. The same rule is in `checkProviderFree(providerId, start, { durationMin, place })`
+(`lib/booking/free-times.ts`): "can a job start at `start` among the others", with the reason when it can
+not (`OVERLAP`, `NOT_ENOUGH_TIME_AFTER_PREVIOUS`, `NOT_ENOUGH_TIME_BEFORE_NEXT`). `POST /api/bookings` does
+not call it yet (decision to take with the owner of the route).
+
 ## Admin
 
 Every route under `/api/admin/` is for admins only. The rules are the same for all of them:

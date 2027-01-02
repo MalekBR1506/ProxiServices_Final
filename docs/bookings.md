@@ -75,6 +75,12 @@ sent to.
 12. `POST /api/bookings` does not check the weekly hours or the days off of the provider yet: a
     follow-up. When it does, urgent requests must skip the weekly hours check. The weekly hours have
     one interval per weekday, so there is no lunch break for now.
+13. **Free times (M41).** A job lasts: `estimatedDurationMin` of the booking, else `durationMin` of its service, else
+    one hour. The provider needs time to get from one job to the next: the job before must end, plus the travel,
+    before the start; the new job must end, plus the travel to the next job, before that job starts (travel =
+    `travelTimeMin` of the next booking, else the estimate: TomTom when the places are known, else 20 minutes).
+    `GET /api/providers/{id}/free-times` gives the starts that respect this, at any minute (no 30-minute grid);
+    `checkProviderFree` checks one start. `POST /api/bookings` does not use them yet (rule 8 still applies).
 
 ## Tracking screen
 
