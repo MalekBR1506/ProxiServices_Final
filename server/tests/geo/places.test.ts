@@ -317,6 +317,18 @@ describe('placeAt', () => {
     expect(place?.approximate).toBe(true);
   });
 
+  it('gives no name when the only area is in Arabic script under a French or English screen', async () => {
+    twice([], [feature({ name: 'بحيرة تونس', state: 'ولاية تونس', type: 'city' })]);
+
+    expect(await placeAt(36.8, 10.25, 'en')).toBeNull();
+  });
+
+  it('keeps an Arabic area for an Arabic screen', async () => {
+    twice([], [feature({ name: 'بحيرة تونس', state: 'ولاية تونس', type: 'city' })]);
+
+    expect((await placeAt(36.8, 10.25, 'ar'))?.approximate).toBe(true);
+  });
+
   it('sends no `lang` for Arabic, and only the name of the app', async () => {
     answer([house()]);
 

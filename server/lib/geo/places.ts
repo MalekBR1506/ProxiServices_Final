@@ -297,6 +297,9 @@ async function placeAtPhoton(
   for (const feature of await areasAsked) {
     const place = toPlace(feature, language);
     if (place === null) continue;
+    // An area named only in another script than the language is not used: nothing is better than a
+    // name the person cannot read (an Arabic area under an English screen).
+    if (ARABIC_LETTER.test(place.name) !== (language === 'ar')) continue;
     const properties = (feature as { properties: Properties }).properties;
     const label = inLanguage([place.name, stateOf(properties)], language);
     return { ...place, label: joinLabel(label, language), approximate: true };

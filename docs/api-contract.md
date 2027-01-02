@@ -1970,7 +1970,7 @@ when TomTom can not answer, as for the search) for the **street** within 150 m o
 and the governorate: "Avenue Farhat Hached, Mégrine, Ben Arous". A road line longer than 5 km (a ferry
 line at sea, a motorway) is not a street. When no street can be named (none that close, or only in
 another script than the language), Photon answers the **area** (a locality, a district or a town) with
-`approximate: true`: the app asks the person to check the pin. Each service has 3 seconds to answer,
+`approximate: true`: the app does not accept such a place as an address, it asks the person to move the pin onto a street or a building. An area that is only named in another script than the language (an Arabic name under a French or English screen) is not used: the answer is `null`. Each service has 3 seconds to answer,
 and Photon looks for the street and the area at the same time, so a slow service costs one wait of 3
 seconds, not several. In the sea the answer is `null`, even when
 TomTom knows a road or a ferry line some kilometres away. Only the point is sent to the services.
