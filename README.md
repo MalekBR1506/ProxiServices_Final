@@ -341,4 +341,4 @@ Not added yet. The images go in [docs/screenshots/](docs/screenshots/README.md).
 
 ## Team
 
-Malek Ben Romdhane, Rania, Imen – CS 488, MUST University.
+Malek Ben Romdhane, Rania Bouali, Imen Ferchichi – CS 488, MUST University.
