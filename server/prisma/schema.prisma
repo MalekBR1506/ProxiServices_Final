@@ -37,6 +37,13 @@ model User {
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
 
+  // Notification settings (I26): false stops that kind of notification. Warnings, suspensions and report
+  // updates have no setting: they are always sent. The tips are promotional, so they are opt-in.
+  notifyMessages       Boolean @default(true)
+  notifyBookingUpdates Boolean @default(true)
+  notifyReminders      Boolean @default(true)
+  notifyTips           Boolean @default(false)
+
   providerProfile ProviderProfile?
   bookings        Booking[]
   reviews         Review[]
@@ -115,6 +122,7 @@ enum BookingStatus {
   IN_PROGRESS
   COMPLETED
   CANCELLED
+  EXPIRED
 }
 
 model Booking {
@@ -245,6 +253,14 @@ enum ChatRole {
   ASSISTANT
 }
 
+// Why the model flagged a client message (see docs/chatbot.md, "Safety"). The database stores the
+// lowercase words, the code uses the enum names. A normal message has no flag (null).
+enum ChatMessageFlag {
+  OFF_TOPIC @map("off_topic")
+  ABUSIVE   @map("abusive")
+  HARMFUL   @map("harmful")
+}
+
 model ChatConversation {
   id        String   @id @default(cuid())
   userId    String?
@@ -263,6 +279,9 @@ model ChatMessage {
   role           ChatRole
   content        String   @db.Text
   meta           Json?
+  // Set on a message of the CLIENT that the model judged not ok (see docs/chatbot.md, "Safety").
+  // null for a normal message. The admin sees flagged messages (M20).
+  flag           ChatMessageFlag?
   createdAt      DateTime @default(now())
 
   conversation ChatConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
