@@ -1183,6 +1183,12 @@ gets `404`, as for a booking that does not exist.
 A message can be **sent** only while the booking is `ACCEPTED` or `IN_PROGRESS`. It can be **read**
 in any status, so the history stays after the booking is cancelled or completed.
 
+**One conversation per client and provider (R36).** All the bookings of the same client and provider
+share one conversation: a new booking continues it. The routes keep the booking in their path (it
+decides who can call them and whether a message can be sent now), but the chat of any of those bookings
+lists the messages of the whole conversation, and marking it read marks the whole conversation.
+Each message still belongs to the booking it was sent from (the unread counts stay per booking).
+
 ### The message object
 
 ```json
@@ -1203,11 +1209,12 @@ in any status, so the history stays after the booking is cancelled or completed.
 
 Success: `200` with `{ "items": [...], "canSend": true }`, **oldest first**. Without `after` the answer
 holds the latest 200 messages. With `after` (the id of the last message the app has) it holds only the
-newer ones. `canSend` says if a message can be sent now.
+newer ones. `canSend` says if a message can be sent now. The items are the messages of the whole
+conversation of the booking's client and provider, from all their bookings (R36).
 
 | Error                  | When                                              |
 | ---------------------- | ------------------------------------------------- |
-| 400 `VALIDATION_ERROR` | `after` is not a message of this booking          |
+| 400 `VALIDATION_ERROR` | `after` is not a message of this conversation     |
 | 401 `UNAUTHENTICATED`  | Not logged in                                     |
 | 403 `FORBIDDEN`        | An admin                                          |
 | 404 `NOT_FOUND`        | The booking does not exist or is not the caller's |
@@ -1354,8 +1361,8 @@ has a report. The notification of a message only says who wrote, never the text.
 ### Mark the messages as read
 
 `POST /api/bookings/{id}/messages/read`, when the chat is opened. No request body. It sets `readAt` on
-the unread messages **of the other party**, and marks the caller's `MESSAGE_RECEIVED` notifications of
-this booking as read. It works in any status. Success: `200` with `{ "updated": 2 }`, the number of
+the unread messages **of the other party** in the whole conversation (R36), and marks the caller's
+`MESSAGE_RECEIVED` notifications of all the bookings of that conversation as read. It works in any status. Success: `200` with `{ "updated": 2 }`, the number of
 messages that were unread.
 
 | Error                 | When                                              |

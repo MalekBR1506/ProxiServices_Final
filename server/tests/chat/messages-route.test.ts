@@ -96,10 +96,17 @@ vi.mock('@/lib/prisma', () => {
       return row;
     },
   };
+  // The conversation of the two people (R36): these tests run as if none existed yet, so the chat shows
+  // the messages of the booking. tests/chat/conversation-pair.test.ts covers a shared conversation.
+  const directConversation = {
+    findUnique: async () => null,
+    create: async () => ({ id: 'conversation-1', blockedAt: null }),
+  };
   const tx = {
     booking,
     bookingMessage,
     notification,
+    directConversation,
     $queryRaw: async (_parts: TemplateStringsArray, id: string) => {
       const row = db.bookings.find((item) => item.id === id);
       return row ? [{ status: db.lockedStatus ?? row.status }] : [];
@@ -110,6 +117,7 @@ vi.mock('@/lib/prisma', () => {
       user: { findUnique },
       booking,
       bookingMessage,
+      directConversation,
       $transaction: (callback: (client: typeof tx) => unknown) => callback(tx),
     },
   };
