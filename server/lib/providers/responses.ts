@@ -35,6 +35,46 @@ export function serviceNotFound(): Response {
   return authJson({ error: { code: 'NOT_FOUND', message: 'Service not found.' } }, 404);
 }
 
+// 409: the text of a trade request is already the name of a trade of the list. It has its own code, so
+// the app can tell the provider to pick it from the list without reading a validation error.
+export function existingTrade(): Response {
+  return authJson(
+    {
+      error: {
+        code: 'TRADE_ALREADY_LISTED',
+        message: 'This trade is already in the list: pick it from the list.',
+      },
+    },
+    409,
+  );
+}
+
+// 409: the provider already has the most PENDING trade requests allowed (MAX_PENDING_TRADE_REQUESTS).
+export function tooManyTradeRequests(max: number): Response {
+  return authJson(
+    {
+      error: {
+        code: 'TOO_MANY_TRADE_REQUESTS',
+        message: `You already have ${max} pending trade requests: wait for an answer first.`,
+      },
+    },
+    409,
+  );
+}
+
+// 409: the provider already has a PENDING trade request with this text.
+export function tradeRequestExists(): Response {
+  return authJson(
+    {
+      error: {
+        code: 'TRADE_REQUEST_EXISTS',
+        message: 'You already have a pending request for this trade.',
+      },
+    },
+    409,
+  );
+}
+
 // 404: the time off does not exist OR belongs to another provider (the same answer for both).
 export function timeOffNotFound(): Response {
   return authJson({ error: { code: 'NOT_FOUND', message: 'Time off not found.' } }, 404);

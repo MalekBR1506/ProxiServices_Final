@@ -1,6 +1,6 @@
 import Feather from '@expo/vector-icons/Feather';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { FormError } from '@/components/auth/FormError';
@@ -12,6 +12,8 @@ import type { ProviderProfile } from './profile';
 import { categoryLabel } from './profile';
 import { DELEGATION_OPTIONS, editStrings } from './profile-edit';
 import { formatCoordinates, fromParams, locationStrings, toParams } from './location';
+import { tradeRequestStrings } from './trade-requests';
+import { TradeRequestSheet } from './TradeRequestSheet';
 import { useCategories } from './useCategories';
 import { useProfileEditForm } from './useProfileEditForm';
 
@@ -26,6 +28,9 @@ export function ProfileEditForm({
   const form = useProfileEditForm(profile, onSaved);
   const categories = useCategories();
   const router = useRouter();
+  const [otherOpen, setOtherOpen] = useState(false);
+  // Goes up at each opening: the form of the sheet starts again.
+  const [otherId, setOtherId] = useState(0);
   // The point chosen on the map screen comes back here as route params.
   const { lat, lng } = useLocalSearchParams<{ lat?: string; lng?: string }>();
   const { setLocation } = form;
@@ -34,6 +39,11 @@ export function ProfileEditForm({
     const picked = fromParams(lat, lng);
     if (picked !== null) setLocation(picked);
   }, [lat, lng, setLocation]);
+
+  const openOther = () => {
+    setOtherId((current) => current + 1);
+    setOtherOpen(true);
+  };
 
   const openMap = () => {
     const params = form.values.location ? toParams(form.values.location) : {};
@@ -99,6 +109,7 @@ export function ProfileEditForm({
                 onPress={() => form.toggleCategory(category.id)}
               />
             ))}
+            <Chip icon="plus" label={tradeRequestStrings.other} onPress={openOther} />
           </View>
         ) : null}
         {form.errors.categoryIds ? (
@@ -151,6 +162,7 @@ export function ProfileEditForm({
           onPress={onCancel}
         />
       </View>
+      <TradeRequestSheet visible={otherOpen} openId={otherId} onClose={() => setOtherOpen(false)} />
     </View>
   );
 }

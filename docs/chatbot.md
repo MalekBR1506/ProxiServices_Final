@@ -264,7 +264,7 @@ may need a look (the admin screen comes in M20).
 
 ## Categories
 
-The exact slugs of `server/prisma/seed.ts`. The bot never invents a category.
+The exact slugs of the first 8 categories of `server/prisma/data/categories.ts` (`baseCategories`; the trades added later are not known by the bot yet). The bot never invents a category.
 
 | Slug          | Français                  | العربية        | English     |
 | ------------- | ------------------------- | -------------- | ----------- |

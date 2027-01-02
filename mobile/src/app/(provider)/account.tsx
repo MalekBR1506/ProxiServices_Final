@@ -5,6 +5,9 @@ import { DeleteAccountRow } from '@/components/account/DeleteAccountRow';
 import { AccountSection } from '@/components/auth/AccountSection';
 import { NotificationSettingsRow } from '@/components/notifications/NotificationSettingsRow';
 import { ProfileSection } from '@/components/provider/ProfileSection';
+import { TradeRequestsSection } from '@/components/provider/TradeRequestsSection';
+import { tradeRequestStrings } from '@/components/provider/trade-requests';
+import { useTradeRequests } from '@/components/provider/useTradeRequests';
 import { useProviderProfile } from '@/components/provider/useProviderProfile';
 import { LanguagePicker } from '@/components/profile/LanguagePicker';
 import { Screen } from '@/components/ui';
@@ -18,13 +21,18 @@ export default function AccountScreen() {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const profile = useProviderProfile({ refreshOnFocus: true });
+  const requests = useTradeRequests(tradeRequestStrings.failed);
+
+  const refresh = async () => {
+    await Promise.all([profile.refresh(), requests.refresh()]);
+  };
   return (
     <Screen
       tabBar
       refreshControl={
         <RefreshControl
-          refreshing={profile.refreshing}
-          onRefresh={profile.refresh}
+          refreshing={profile.refreshing || requests.refreshing}
+          onRefresh={refresh}
           tintColor={colors.text}
           colors={[colors.primary]}
           progressBackgroundColor={colors.surface}
@@ -34,6 +42,7 @@ export default function AccountScreen() {
     >
       <AccountSection identity={false}>
         <ProfileSection profile={profile} />
+        <TradeRequestsSection requests={requests} />
         <NotificationSettingsRow />
       </AccountSection>
       <LanguagePicker />

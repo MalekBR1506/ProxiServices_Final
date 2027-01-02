@@ -274,6 +274,9 @@
     "view2d": "2D",
     "view3d": "3D"
   },
+  "tradeRequests": {
+    "tooMany": "You already have {{max}} pending requests: wait for an answer before you send another one."
+  },
   "bookingNotes": {
     "expired": "The provider did not answer in time."
   },
