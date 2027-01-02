@@ -38,13 +38,15 @@ describe('the testIDs of the Maestro flows', () => {
     return source.includes(`testID="${id}"`) || templates.some((pattern) => pattern.test(example));
   };
 
-  it('has the login flows of the three roles and the booking flow of the client', () => {
+  it('has the login flows of the three roles, the booking, the acceptance and the review', () => {
     expect(flows).toEqual(
       expect.arrayContaining([
         'login-client.yaml',
         'login-provider.yaml',
         'login-admin.yaml',
         'client-book.yaml',
+        'provider-accept.yaml',
+        'client-review.yaml',
       ]),
     );
   });

@@ -38,7 +38,7 @@ env:
       id: 'booking-screen'
     timeout: 30000
 
-# The day and the hour (a weekday at least 3 days ahead, 10:00 is inside the hours of the provider).
+# The day and the hour (today when it fits the hours of the provider, else a weekday 3 days ahead).
 - runScript: ../scripts/booking-day.js
 - scrollUntilVisible:
     element:
@@ -47,9 +47,9 @@ env:
     id: 'day-${output.day}'
 - scrollUntilVisible:
     element:
-      id: 'slot-10:00'
+      id: 'slot-${output.time}'
 - tapOn:
-    id: 'slot-10:00'
+    id: 'slot-${output.time}'
 
 # The address and the problem.
 - scrollUntilVisible:
@@ -57,7 +57,7 @@ env:
       id: 'booking-address'
 - tapOn:
     id: 'booking-address'
-- inputText: 'Rue de la République, Ben Arous'
+- inputText: 'Rue Maestro 12, Ben Arous'
 - tapOn:
     id: 'booking-description'
 - inputText: 'Fuite sous l evier de la cuisine, la vanne est fermee.'

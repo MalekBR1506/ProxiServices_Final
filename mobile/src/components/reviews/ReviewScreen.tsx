@@ -121,6 +121,7 @@ export function ReviewScreen({ bookingId }: Readonly<{ bookingId: string }>) {
             }}
             maxLength={COMMENT_MAX}
             accessibilityLabel={REVIEW_STRINGS.commentLabel}
+            testID="review-comment"
             placeholder={REVIEW_STRINGS.commentPlaceholder}
             placeholderTextColor={colors.textMuted}
             selectionColor={colors.primary}
@@ -143,6 +144,7 @@ export function ReviewScreen({ bookingId }: Readonly<{ bookingId: string }>) {
 
         <Button
           label={REVIEW_STRINGS.submit}
+          testID="review-submit"
           variant="action"
           loading={sending}
           onPress={() => void submit()}

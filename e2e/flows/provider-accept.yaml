@@ -1,0 +1,47 @@
+# The provider accepts the request that client-book.yaml made (its address is "Rue Maestro 12"), then,
+# when the visit is today, starts and completes the job. A job can only be started on the day of the
+# visit: when client-book.yaml booked a later day (weekend, evening) the start and the end are skipped.
+# Run client-book.yaml first, on a database with the demo data.
+appId: host.exp.exponent
+env:
+  EMAIL: provider@proxiservice.tn
+  PASSWORD: Demo1234
+---
+- runFlow: _open-app.yaml
+- runFlow: _login.yaml
+- extendedWaitUntil:
+    visible:
+      id: 'provider-requests'
+    timeout: 30000
+
+# Accept: the button under the address of the request of the client flow.
+- extendedWaitUntil:
+    visible: '.*Rue Maestro 12.*'
+    timeout: 30000
+- tapOn:
+    id: 'accept-booking'
+    below: '.*Rue Maestro 12.*'
+# The card now offers the job button.
+- extendedWaitUntil:
+    visible:
+      id: 'job-action'
+    timeout: 30000
+
+# Start the job (only on the day of the visit). The confirmation is a native alert: its buttons are
+# found by their text (French today, like the rest of this screen).
+- runFlow:
+    when:
+      visible:
+        id: 'job-action'
+        enabled: true
+    commands:
+      - tapOn:
+          id: 'job-action'
+      - tapOn: 'Démarrer'
+      - extendedWaitUntil:
+          visible: 'Terminer'
+          timeout: 30000
+      # Complete it.
+      - tapOn:
+          id: 'job-action'
+      - tapOn: 'Terminer'

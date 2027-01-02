@@ -1,0 +1,42 @@
+# The client leaves a review on a completed booking (after provider-accept.yaml completed one, or one
+# of the completed bookings of the seed that has no review yet). When there is nothing to review the
+# flow stops without a failure: the review button is only shown for a completed booking without review.
+appId: host.exp.exponent
+env:
+  EMAIL: client@proxiservice.tn
+  PASSWORD: Demo1234
+---
+- runFlow: _open-app.yaml
+- runFlow: _login.yaml
+- extendedWaitUntil:
+    visible:
+      id: 'client-home'
+    timeout: 30000
+
+# The completed bookings (the filter is written in French today, like the list).
+- tapOn:
+    id: 'tab-bookings'
+- tapOn: 'Terminées'
+- runFlow:
+    when:
+      visible:
+        id: 'review-.*'
+    commands:
+      - tapOn:
+          id: 'review-.*'
+      - tapOn:
+          id: 'star-5'
+      - tapOn:
+          id: 'review-comment'
+      - inputText: 'Travail propre et rapide, merci.'
+      - hideKeyboard
+      - scrollUntilVisible:
+          element:
+            id: 'review-submit'
+      - tapOn:
+          id: 'review-submit'
+      # The review is saved: the screen closes and the list of bookings is back.
+      - extendedWaitUntil:
+          visible:
+            id: 'tab-bookings'
+          timeout: 30000
