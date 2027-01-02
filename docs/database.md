@@ -135,6 +135,26 @@ chatbot that a user flagged (M20). It is not `ChatMessage.flag`, which the model
 A unique index on `(userId, messageId)` gives one flag for each user and each answer. There is an index on
 `(status, createdAt)` for the admin list and one on `reason`.
 
+## Hosted database (TLS and pool size)
+
+The server reads two optional variables (`server/lib/db-settings.ts`). The Prisma client and the seed use
+them. With neither set, `DATABASE_URL` is used as it is: nothing changes for XAMPP, the tests and CI.
+
+| Variable              | Values                                          | Meaning                                                                                                                   |
+| --------------------- | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_SSL`        | unset or `false` (default), `true`, `no-verify` | `true`: TLS and the certificate of the server is checked. `no-verify`: TLS without the check (a self-signed certificate). |
+| `DATABASE_POOL_LIMIT` | a positive whole number, unset by default       | The most connections one server instance opens. Unset = the default of the driver (10).                                   |
+
+- A bad value stops the server when it starts. The message names the variable and never prints the
+  database address or the value.
+- When one of them is set, the address is split into host, port, user, password and database, so
+  query parameters of `DATABASE_URL` (`?...`) are not read.
+- **Vercel:** every server instance opens its own pool, so set `DATABASE_POOL_LIMIT=3` (a small hosted
+  database accepts few connections in all). Leave `DATABASE_SSL` unset until you have tested a connection
+  with it; Railway’s certificate is probably self-signed, so the value to try is `no-verify`.
+- `prisma migrate deploy` and `prisma migrate status` read `DATABASE_URL` only: these two variables do not
+  apply to them.
+
 ## Availability and time off
 
 Two tables hold when a provider can work (migration `20261222110000_add_availability`):
