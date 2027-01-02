@@ -6,6 +6,8 @@
 //   vi.mock('@/lib/prisma', () => ({ prisma: { providerProfile: { findMany: vi.fn() } } }));
 //   findMany.mockImplementation(fakeFindMany([createProvider({ area: 'La Marsa' })]));
 
+import { Prisma } from '@/app/generated/prisma/client';
+
 export type ProviderStatus = 'PENDING' | 'APPROVED' | 'SUSPENDED';
 
 type Decimal = { toNumber: () => number };
@@ -33,6 +35,8 @@ export type ProviderRow = {
   governorate: string | null;
   latitude: number | null;
   longitude: number | null;
+  // The service area (R15): the JSON of the column, or null.
+  serviceArea: unknown;
   ratingAvg: number;
   ratingCount: number;
   user: { name: string };
@@ -84,6 +88,8 @@ export type CreateProviderOptions = Readonly<{
   governorate?: string | null;
   lat?: number | null;
   lng?: number | null;
+  /** The service area (R15): a circle or a polygon, as stored. None by default. */
+  serviceArea?: unknown;
   /** Category slugs. */
   categories?: readonly string[];
   rating?: number;
@@ -103,6 +109,7 @@ export function createProvider(options: CreateProviderOptions = {}): ProviderRow
     governorate: options.governorate === undefined ? 'BEN_AROUS' : options.governorate,
     latitude: options.lat ?? null,
     longitude: options.lng ?? null,
+    serviceArea: options.serviceArea ?? null,
     ratingAvg: options.rating ?? 4,
     ratingCount: options.ratingCount ?? 3,
     user: { name: options.name ?? `Provider ${id}` },
@@ -116,7 +123,8 @@ type Range = { gte?: number; lte?: number };
 
 // The keys of the search that this fake understands: status, services.some, categories.some.slug,
 // governorate, area, the latitude / longitude range of the radius, `id: { in }` (the rows of one page)
-// and `OR` (the text search).
+// `OR` (the text search, or the box of the radius OR a service area), `AND` (a list of such
+// conditions) and `serviceArea: { not: DbNull }` (the providers that have a service area, R15).
 // A key it does not know makes the test fail, so a query that builds a filter nobody tested is noticed.
 const KNOWN = [
   'status',
@@ -128,6 +136,8 @@ const KNOWN = [
   'longitude',
   'id',
   'OR',
+  'AND',
+  'serviceArea',
 ];
 
 // SQL LIKE '%text%' of the text search: the `\%` and `\_` of escapeLike are plain characters, and the
@@ -167,6 +177,21 @@ function matchesText(provider: ProviderRow, condition: TextCondition): boolean {
   throw new Error(`the fake findMany does not know the text condition ${Object.keys(condition)}`);
 }
 
+// A branch of the text search (one key: user, bio, services.some.title or categories.some.OR), as
+// opposed to a branch that is a filter of its own (the box of the radius, a service area).
+function isTextCondition(condition: TextCondition): boolean {
+  const keys = Object.keys(condition);
+  if (keys.length !== 1) return false;
+  const [key] = keys;
+  const some = (condition[key] as { some?: Record<string, unknown> } | undefined)?.some;
+  return (
+    key === 'user' ||
+    key === 'bio' ||
+    (key === 'services' && some?.title !== undefined) ||
+    (key === 'categories' && some?.OR !== undefined)
+  );
+}
+
 function inRange(value: number | null, range: Range): boolean {
   if (value === null) return false;
   return (
@@ -191,9 +216,27 @@ export function matchesWhere(provider: ProviderRow, where: Record<string, unknow
     return false;
   if (
     where.OR !== undefined &&
-    !(where.OR as TextCondition[]).some((condition) => matchesText(provider, condition))
+    !(where.OR as TextCondition[]).some((condition) =>
+      isTextCondition(condition)
+        ? matchesText(provider, condition)
+        : matchesWhere(provider, condition),
+    )
   ) {
     return false;
+  }
+  if (
+    where.AND !== undefined &&
+    !(where.AND as Record<string, unknown>[]).every((condition) =>
+      matchesWhere(provider, condition),
+    )
+  ) {
+    return false;
+  }
+  if (where.serviceArea !== undefined) {
+    if ((where.serviceArea as { not?: unknown }).not !== Prisma.DbNull) {
+      throw new Error(`the fake findMany does not know: serviceArea ${String(where.serviceArea)}`);
+    }
+    if (provider.serviceArea === null) return false;
   }
   if (where.latitude !== undefined && !inRange(provider.latitude, where.latitude as Range)) {
     return false;

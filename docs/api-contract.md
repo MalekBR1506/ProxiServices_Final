@@ -112,6 +112,14 @@ The 24 codes: `TUNIS`, `ARIANA`, `BEN_AROUS`, `MANOUBA`, `NABEUL`, `ZAGHOUAN`, `
 Each item of the search has `governorate`, `area` and `delegation` (see
 [Public provider](#public-provider)).
 
+**Service area** (R15). With `lat` and `lng`, a provider that has a `serviceArea` (see
+[Update the profile](#update-the-profile)) is found when the point is **inside its area**: within
+`radiusKm` of the centre of a circle (haversine), or inside the polygon (ray casting; a point on a side
+counts as inside). The `radius` of the search does not apply to it. A provider without an area keeps
+the old rule: its position is within `radius` of the point. `distanceKm` is measured to the position
+of the provider, or to the middle of its area when it has no position. The code is in
+`server/lib/search/geo.ts`.
+
 ## Authentication
 
 | Method | Path                 | Who can call it  |

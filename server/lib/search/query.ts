@@ -1,7 +1,9 @@
-﻿import type { Prisma } from '@/app/generated/prisma/client';
+﻿import { Prisma } from '@/app/generated/prisma/client';
 import { prisma } from '@/lib/prisma';
+import { parseServiceArea } from '@/lib/validation/service-area';
 
-import { haversineKm, type Point } from './distance';
+import type { Point } from './distance';
+import { reachKm } from './geo';
 import { listedWhere } from './listed';
 import type { RankingReason } from './ranking';
 import type { ProvidersQuery } from './params';
@@ -113,6 +115,7 @@ const rankSelect = {
   id: true,
   latitude: true,
   longitude: true,
+  serviceArea: true,
   ratingAvg: true,
   ratingCount: true,
   services: { select: { priceMin: true } },
@@ -159,7 +162,11 @@ export async function searchProviders(query: ProvidersQuery): Promise<SearchResu
     // `area` is the new name of the old `delegation` filter (an exact match on the area).
     ...(query.area || query.delegation ? { area: query.area ?? query.delegation } : {}),
     ...(query.q ? textSearch(query.q) : {}),
-    ...(point ? boundingBox(point, radiusKm) : {}),
+    // With a point: the providers whose base is in the box of the radius, and every provider that has
+    // a service area (R15): whether the point is in its area is checked below (lib/search/geo.ts).
+    ...(point
+      ? { AND: [{ OR: [boundingBox(point, radiusKm), { serviceArea: { not: Prisma.DbNull } }] }] }
+      : {}),
   };
   const sort = query.sort ?? defaultSort(point !== null);
 
@@ -200,12 +207,18 @@ export async function searchProviders(query: ProvidersQuery): Promise<SearchResu
     if (!point) {
       return [{ ...candidate, distance: null }];
     }
-    // Providers without coordinates are left out when a point is given.
-    if (row.latitude === null || row.longitude === null) {
-      return [];
-    }
-    const distance = haversineKm(point, { latitude: row.latitude, longitude: row.longitude });
-    return distance <= radiusKm ? [{ ...candidate, distance }] : [];
+    // With a service area the point must be in it; without one, the base must be within the radius
+    // (a provider without a base position and without an area is left out).
+    const distance = reachKm(
+      point,
+      {
+        latitude: row.latitude,
+        longitude: row.longitude,
+        serviceArea: parseServiceArea(row.serviceArea),
+      },
+      radiusKm,
+    );
+    return distance === null ? [] : [{ ...candidate, distance }];
   });
 
   // 2. Sort, 3. paginate.
