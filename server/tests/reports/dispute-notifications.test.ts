@@ -14,7 +14,9 @@ const booking = { clientId: 'client-1', provider: { userId: 'provider-1' } };
 
 function fakeDb() {
   const create = vi.fn<(args: unknown) => Promise<object>>(async () => ({}));
-  return { db: { notification: { create } }, create };
+  // The user settings are read for the booking updates and the messages only: a report notification ignores them.
+  const findUnique = vi.fn(async () => ({ notifyMessages: true, notifyBookingUpdates: true }));
+  return { db: { notification: { create }, user: { findUnique } }, create };
 }
 
 describe('the response window', () => {
