@@ -350,5 +350,41 @@
     "seen": "Vu",
     "seenAt": "Vu à {{time}}",
     "seenOn": "Vu le {{date}} à {{time}}"
+  },
+  "reviewReply": {
+    "back": "Retour",
+    "title": "Mes avis",
+    "loading": "Chargement des avis",
+    "errorTitle": "Impossible de charger les avis",
+    "emptyTitle": "Aucun avis pour l'instant",
+    "emptyText": "Les avis de vos clients apparaîtront ici. Vous pourrez leur répondre.",
+    "more": "Voir plus",
+    "reply": "Répondre",
+    "edit": "Modifier ma réponse",
+    "replyTo": "Répondre à l’avis de {{name}}",
+    "editFor": "Modifier ma réponse à {{name}}",
+    "yourReply": "Votre réponse",
+    "spoken": "{{name}}, {{rating}} sur 5, {{date}}. {{comment}}",
+    "sheetTitle": "Répondre à {{name}}",
+    "sheetEditTitle": "Modifier ma réponse",
+    "close": "Fermer",
+    "field": "Votre réponse",
+    "placeholder": "Remerciez le client ou répondez à sa remarque",
+    "counterSpoken": "{{count}} caractères sur {{max}}",
+    "send": "Publier la réponse",
+    "save": "Enregistrer",
+    "cancel": "Annuler",
+    "sent": "Réponse publiée",
+    "saved": "Réponse modifiée",
+    "errors": {
+      "tooShort": "Écrivez au moins 2 caractères.",
+      "tooLong": "500 caractères au maximum.",
+      "invalid": "Votre réponse doit avoir entre 2 et 500 caractères.",
+      "alreadyExists": "Cet avis a déjà une réponse. Rechargez la page pour la voir.",
+      "notFound": "Cet avis n'a pas encore de réponse.",
+      "expired": "Vous ne pouvez plus modifier cette réponse : le délai de 24 heures est passé.",
+      "gone": "Cet avis n'existe plus.",
+      "forbidden": "Seul l'artisan peut répondre à un avis."
+    }
   }
 }

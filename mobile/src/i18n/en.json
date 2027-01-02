@@ -350,5 +350,41 @@
     "seen": "Seen",
     "seenAt": "Seen at {{time}}",
     "seenOn": "Seen on {{date}} at {{time}}"
+  },
+  "reviewReply": {
+    "back": "Back",
+    "title": "My reviews",
+    "loading": "Loading the reviews",
+    "errorTitle": "The reviews could not be loaded",
+    "emptyTitle": "No reviews yet",
+    "emptyText": "The reviews of your clients will show here. You will be able to answer them.",
+    "more": "Show more",
+    "reply": "Reply",
+    "edit": "Edit my reply",
+    "replyTo": "Reply to the review of {{name}}",
+    "editFor": "Edit my reply to {{name}}",
+    "yourReply": "Your reply",
+    "spoken": "{{name}}, {{rating}} out of 5, {{date}}. {{comment}}",
+    "sheetTitle": "Reply to {{name}}",
+    "sheetEditTitle": "Edit my reply",
+    "close": "Close",
+    "field": "Your reply",
+    "placeholder": "Thank the client or answer their remark",
+    "counterSpoken": "{{count}} characters out of {{max}}",
+    "send": "Publish the reply",
+    "save": "Save",
+    "cancel": "Cancel",
+    "sent": "Reply published",
+    "saved": "Reply changed",
+    "errors": {
+      "tooShort": "Write at least 2 characters.",
+      "tooLong": "500 characters at most.",
+      "invalid": "Your reply must be between 2 and 500 characters.",
+      "alreadyExists": "This review already has a reply. Reload the page to see it.",
+      "notFound": "This review has no reply yet.",
+      "expired": "You can no longer change this reply: the 24 hours are over.",
+      "gone": "This review does not exist any more.",
+      "forbidden": "Only the tradesperson can reply to a review."
+    }
   }
 }
