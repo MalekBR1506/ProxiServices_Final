@@ -173,3 +173,7 @@ chore: add gitignore and env examples
 ## Team
 
 Malek Ben Romdhane, Rania, Imen – CS 488, MUST University.
+
+## License
+
+© 2026 Malek Ben Romdhane, Rania Bouali, Imen Ferchichi. All rights reserved. See [LICENSE](LICENSE).
