@@ -344,5 +344,18 @@
     "confirmTitle": "Send \"All done\"?",
     "confirmMessage": "The client will see that the job is finished.",
     "confirmSend": "Send"
+  },
+  "account": {
+    "delete": {
+      "question": "Delete my account?",
+      "wordLabel": "Type {{word}} to confirm",
+      "wordHint": "The “Delete for good” button turns on when the word is right.",
+      "keep": "Keep my account",
+      "deleteForever": "Delete for good"
+    }
+  },
+  "providerLocation": {
+    "allow": "Allow location",
+    "locating": "Finding your position…"
   }
 }

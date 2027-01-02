@@ -1,36 +1,44 @@
 import Feather from '@expo/vector-icons/Feather';
 import { useRouter } from 'expo-router';
 import { useRef, useState, type ComponentRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { I18nManager, Keyboard, Pressable, Text, View, type TextInput } from 'react-native';
 
-import { deleteMyAccount } from '@/components/account/delete-account';
+import { CONFIRM_WORDS, deleteMyAccount, isConfirmWord } from '@/components/account/delete-account';
 import { deleteStrings } from '@/components/account/strings';
 import { FormError } from '@/components/auth/FormError';
-import { Button, Card, Screen, Sheet, TextField, useToast } from '@/components/ui';
+import { Button, Card, Screen, TextField, useToast } from '@/components/ui';
+import { pickLanguage } from '@/i18n/languages';
 import { useAuth } from '@/lib/auth';
 import { minTouchTarget, useTheme } from '@/lib/theme';
 
-// "Supprimer mon compte": explains what is erased and what is kept, asks for the password, then a
-// confirmation sheet before DELETE /api/account. On success: a toast, then signOut() (the root layout
-// opens the login). It is in (app)/ so any logged-in user could open it; the row that leads here is
+// "Supprimer mon compte ?": explains what is erased and what is kept (what server/lib/account/delete.ts
+// really does), asks the person to type the word (SUPPRIMER / حذف / DELETE) and the password (the server
+// needs it), then DELETE /api/account. "Garder mon compte" comes first and filled; "Supprimer
+// définitivement" is an outline in the error colour, enabled only when the word is right. On success: a
+// toast, then signOut() (the root layout opens the login). It is in (app)/ so any logged-in user could open it; the row that leads here is
 // only in the client Profil tab and the provider Compte tab, and the server answers 403 to an admin.
 export default function DeleteAccountScreen() {
   const router = useRouter();
   const { colors, typography, spacing, radius } = useTheme();
   const { signOut } = useAuth();
   const toast = useToast();
+  const { t, i18n } = useTranslation();
   const passwordRef = useRef<ComponentRef<typeof TextInput>>(null);
+  const [word, setWord] = useState('');
   const [password, setPassword] = useState('');
   const [passwordError, setPasswordError] = useState<string | undefined>(undefined);
   const [formError, setFormError] = useState<string | undefined>(undefined);
-  const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
+
+  const language = pickLanguage(i18n.language);
+  const shownWord = CONFIRM_WORDS[language];
+  const wordRight = isConfirmWord(word, language);
 
   const goBack = () => (router.canGoBack() ? router.back() : router.replace('/home'));
 
-  // The button of the form: only checks the password is not empty, then asks to confirm.
-  const ask = () => {
-    if (busy) return;
+  const confirm = async () => {
+    if (busy || !wordRight) return;
     Keyboard.dismiss();
     setFormError(undefined);
     if (password.length === 0) {
@@ -38,11 +46,6 @@ export default function DeleteAccountScreen() {
       passwordRef.current?.focus();
       return;
     }
-    setConfirming(true);
-  };
-
-  const confirm = async () => {
-    if (busy) return;
     setBusy(true);
     const result = await deleteMyAccount(password, {
       signOut,
@@ -50,7 +53,6 @@ export default function DeleteAccountScreen() {
     });
     if (result.ok) return; // signOut() closes this screen
     setBusy(false);
-    setConfirming(false);
     setPasswordError(result.failure.passwordError);
     setFormError(result.failure.general);
   };
@@ -97,7 +99,7 @@ export default function DeleteAccountScreen() {
           numberOfLines={2}
           style={[typography.title, { color: colors.text, flex: 1 }]}
         >
-          {deleteStrings.title}
+          {t('account.delete.question')}
         </Text>
       </View>
 
@@ -113,6 +115,21 @@ export default function DeleteAccountScreen() {
       </Card>
 
       <View style={{ gap: spacing.md }}>
+        <TextField
+          label={t('account.delete.wordLabel', { word: shownWord })}
+          placeholder={shownWord}
+          accessibilityHint={t('account.delete.wordHint')}
+          autoCapitalize="characters"
+          autoCorrect={false}
+          autoComplete="off"
+          returnKeyType="next"
+          value={word}
+          onChangeText={(text) => {
+            setWord(text);
+            setFormError(undefined);
+          }}
+          onSubmitEditing={() => passwordRef.current?.focus()}
+        />
         <Text style={[typography.body, { color: colors.textMuted }]}>
           {deleteStrings.passwordHelp}
         </Text>
@@ -135,38 +152,26 @@ export default function DeleteAccountScreen() {
             setPasswordError(undefined);
             setFormError(undefined);
           }}
-          onSubmitEditing={ask}
+          onSubmitEditing={confirm}
           error={passwordError}
         />
         <FormError message={formError} />
-        <Button label={deleteStrings.submit} variant="critical" icon="trash-2" onPress={ask} />
-        <Button label={deleteStrings.cancel} variant="ghost" onPress={goBack} />
+        <Button
+          label={t('account.delete.keep')}
+          variant="primary"
+          disabled={busy}
+          onPress={goBack}
+        />
+        <Button
+          label={t('account.delete.deleteForever')}
+          variant="criticalOutline"
+          icon="trash-2"
+          accessibilityHint={wordRight ? undefined : t('account.delete.wordHint')}
+          disabled={!wordRight}
+          loading={busy}
+          onPress={confirm}
+        />
       </View>
-
-      <Sheet
-        visible={confirming}
-        onClose={() => (busy ? undefined : setConfirming(false))}
-        title={deleteStrings.confirmTitle}
-        closeLabel={deleteStrings.close}
-      >
-        <View style={{ gap: spacing.md }}>
-          <Text style={[typography.body, { color: colors.textMuted }]}>
-            {deleteStrings.confirmText}
-          </Text>
-          <Button
-            label={deleteStrings.confirmSubmit}
-            variant="critical"
-            loading={busy}
-            onPress={confirm}
-          />
-          <Button
-            label={deleteStrings.cancel}
-            variant="ghost"
-            disabled={busy}
-            onPress={() => setConfirming(false)}
-          />
-        </View>
-      </Sheet>
     </Screen>
   );
 }

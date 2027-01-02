@@ -8,12 +8,14 @@ export const deleteStrings = {
   erasedTitle: 'Ce qui est effacé',
   erased: [
     'Votre nom, votre e-mail et votre numéro de téléphone',
-    'Votre présentation et votre photo',
+    'Si vous êtes artisan : votre présentation, votre téléphone et votre position de travail',
     'Vos conversations avec le chatbot',
-    'Vos notifications',
+    'Vos notifications et vos favoris',
   ],
   keptTitle: 'Ce qui est conservé',
-  kept: ['Vos réservations et vos avis, affichés sous le nom « Utilisateur supprimé »'],
+  kept: [
+    'Vos réservations, leurs messages et vos avis, affichés sous le nom « Utilisateur supprimé »',
+  ],
   alsoTitle: 'Aussi',
   also: [
     'Vos réservations à venir (en attente ou acceptées) sont annulées.',
@@ -27,13 +29,6 @@ export const deleteStrings = {
   hidePassword: 'Masquer le mot de passe',
   passwordRequired: 'Entrez votre mot de passe',
   passwordWrong: 'Mot de passe incorrect',
-  submit: 'Supprimer mon compte',
-  confirmTitle: 'Supprimer définitivement ?',
-  confirmText:
-    'Votre compte sera supprimé et vous serez déconnecté. Il ne sera pas possible de revenir en arrière.',
-  confirmSubmit: 'Oui, supprimer mon compte',
-  cancel: 'Annuler',
-  close: 'Fermer',
   done: 'Votre compte a été supprimé.',
   forbidden: 'Un compte administrateur ne peut pas être supprimé ici.',
 } as const;

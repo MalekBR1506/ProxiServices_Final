@@ -1,4 +1,9 @@
-import { deleteMyAccount, describeDeleteFailure } from '@/components/account/delete-account';
+import {
+  CONFIRM_WORDS,
+  deleteMyAccount,
+  describeDeleteFailure,
+  isConfirmWord,
+} from '@/components/account/delete-account';
 import { deleteStrings } from '@/components/account/strings';
 import { ApiError, configureApi } from '@/lib/api';
 import { defaultErrorMessage, errorMessage } from '@/lib/error-messages';
@@ -136,10 +141,45 @@ describe('the explanation of the screen', () => {
     expect(erased).toMatch(/nom/);
     expect(erased).toMatch(/e-mail/);
     expect(erased).toMatch(/téléphone/);
-    expect(erased).toMatch(/photo/);
+    expect(erased).toMatch(/présentation/);
     expect(erased).toMatch(/chatbot/);
-    expect(erased).toMatch(/notifications/);
-    expect(deleteStrings.kept.join(' ')).toMatch(/réservations et vos avis.*Utilisateur supprimé/);
+    expect(erased).toMatch(/notifications et vos favoris/);
+    // The server keeps the bookings, their messages and the reviews (server/lib/account/delete.ts):
+    // the screen must not say they are erased, and there is no photo to erase.
+    expect(erased).not.toMatch(/réservation|message|avis|photo/);
+    expect(deleteStrings.kept.join(' ')).toMatch(
+      /réservations, leurs messages et vos avis.*Utilisateur supprimé/,
+    );
     expect(deleteStrings.warning).toMatch(/définitive.*pas être annulée/);
+  });
+});
+
+describe('the word that enables "Supprimer définitivement"', () => {
+  it('shows SUPPRIMER, حذف or DELETE in the language of the app', () => {
+    expect(CONFIRM_WORDS).toEqual({ fr: 'SUPPRIMER', ar: 'حذف', en: 'DELETE' });
+  });
+
+  it('accepts the word of the language, whatever the case and the spaces around it', () => {
+    expect(isConfirmWord('SUPPRIMER', 'fr')).toBe(true);
+    expect(isConfirmWord('supprimer', 'fr')).toBe(true);
+    expect(isConfirmWord('  Supprimer ', 'fr')).toBe(true);
+    expect(isConfirmWord('delete', 'en')).toBe(true);
+    expect(isConfirmWord('Delete', 'en')).toBe(true);
+    expect(isConfirmWord('حذف', 'ar')).toBe(true);
+    expect(isConfirmWord('حَذْف', 'ar')).toBe(true);
+  });
+
+  it('always accepts SUPPRIMER, in every language', () => {
+    expect(isConfirmWord('supprimer', 'ar')).toBe(true);
+    expect(isConfirmWord('SUPPRIMER', 'en')).toBe(true);
+  });
+
+  it('refuses an empty, partial or other word', () => {
+    expect(isConfirmWord('', 'fr')).toBe(false);
+    expect(isConfirmWord('   ', 'fr')).toBe(false);
+    expect(isConfirmWord('SUPPRIME', 'fr')).toBe(false);
+    expect(isConfirmWord('DELETE', 'fr')).toBe(false);
+    expect(isConfirmWord('حذف', 'en')).toBe(false);
+    expect(isConfirmWord('DELETE', 'ar')).toBe(false);
   });
 });

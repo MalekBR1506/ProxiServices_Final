@@ -344,5 +344,18 @@
     "confirmTitle": "Envoyer « C'est terminé » ?",
     "confirmMessage": "Le client verra que l'intervention est terminée.",
     "confirmSend": "Envoyer"
+  },
+  "account": {
+    "delete": {
+      "question": "Supprimer mon compte ?",
+      "wordLabel": "Tapez {{word}} pour confirmer",
+      "wordHint": "Le bouton « Supprimer définitivement » s’active quand le mot est juste.",
+      "keep": "Garder mon compte",
+      "deleteForever": "Supprimer définitivement"
+    }
+  },
+  "providerLocation": {
+    "allow": "Autoriser la localisation",
+    "locating": "Recherche de votre position…"
   }
 }
