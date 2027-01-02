@@ -161,3 +161,18 @@ report). The server then applies the steps by itself, counting the warnings of t
 | 3 client no-shows (warnings of reason no-show on a client) | `confirmEachBooking` is set on the client: the app must ask them to confirm each new booking.                                                    |
 
 Every warning, suspension and lifted suspension is written in the admin history.
+
+### The case file and the decision (M37)
+
+Before deciding a report, the admin opens its **case file** (`GET /api/admin/bookings/{id}/evidence?reportId=`): the timeline of
+the booking with the exact times and who cancelled, the chat of that booking only (read-only), the review if there is one, the
+history of both people (past reports, cancellations, warnings, rating) and the version of the person the report is about.
+
+- Only an admin can open it, only for a booking that has that report, and **every opening is written in the admin history**
+  (`REPORT_OPENED`: who, when, which report).
+- The person the report is about is told at once ("a report was made about your booking, give your version") and can answer
+  **once, within 48 hours of the creation of the report**, with a text and up to 3 photos. After 48 hours, or once the report is
+  closed, the case file shows "no answer".
+- The admin then picks **one outcome with a short reason** (`POST /api/admin/reports/{id}/decision`): no action, a warning (the
+  steps above apply), a **geste commercial** (only recorded, nothing is refunded by the app) or a suspension (a serious warning).
+  Both people are told the outcome and the reason, and the decision is final.

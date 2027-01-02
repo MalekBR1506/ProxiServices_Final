@@ -636,7 +636,7 @@ not an error. A bad parameter (a page below 1, a `limit` over 50, an unknown `ta
 }
 ```
 
-- `action`: `PROVIDER_APPROVED`, `PROVIDER_SUSPENDED`, `REPORT_STATUS_CHANGED`, `CHAT_FLAG_REVIEWED`, `USER_WARNED`, `USER_SUSPENDED` or `USER_SUSPENSION_LIFTED` (the last three: `targetType` `USER`, `targetId` the id of the **user**).
+- `action`: `PROVIDER_APPROVED`, `PROVIDER_SUSPENDED`, `REPORT_STATUS_CHANGED`, `CHAT_FLAG_REVIEWED`, `USER_WARNED`, `USER_SUSPENDED`, `USER_SUSPENSION_LIFTED` (`targetType` `USER`, `targetId` the id of the **user**) or `REPORT_OPENED` (an admin opened the case file of a report: `targetType` `REPORT`).
 - `targetId` is the id of the provider **profile**, the report or the chat message. It has no foreign
   key: the row stays readable when its target is deleted.
 - `note` is the free text the admin left, or `null`.
@@ -1420,10 +1420,20 @@ local notifications.
 | `REVIEW_RECEIVED`       | Provider        | The client posts a review       |
 | `MESSAGE_RECEIVED`      | The other party | A chat message is sent          |
 | `REPORT_STATUS_CHANGED` | Reporter        | An admin moves their report     |
+| `REPORT_RECEIVED`       | Reported person | A report is made about them     |
+| `REPORT_DECIDED`        | Both people     | An admin decides the report     |
 
 The app builds the translated text from `type`. `title` and `body` are a French fallback. `data` is
 `{ bookingId }`; for a report it is `{ reportId, bookingId }`, and `title` and `body` depend on the new
 status (the admin's note is never in them).
+
+`REPORT_RECEIVED` is for the person a report is about: `data` is `{ reportId, bookingId, deadline, key,
+params }` (`deadline`: 48 hours after the report was made, `params` `{ hours: 48 }`); they can answer with
+`POST /api/reports/{id}/response`. The text of what the reporter wrote is never in it. `REPORT_DECIDED` is
+for the author and the person the report is about; `data` is `{ reportId, bookingId, outcome, key, params
+}` with `key` `notifications.REPORT_DECIDED_<outcome>` and `params` `{ reason }`; the reason of the admin
+is in the body (both people read it). `key` and `params` are the key of the dictionaries of the app and its
+values; `title` and `body` are the French fallback.
 
 ### List my notifications
 
@@ -1756,6 +1766,50 @@ conditional update, so two admins who click at the same moment can not both win.
 | 409 `INVALID_TRANSITION` | The report's status does not allow it (a closed report, or `IN_REVIEW` again)                 |
 | 500 `INTERNAL_ERROR`     | The change or its log row failed: nothing was changed                                         |
 
+### Report response
+
+`POST /api/reports/{id}/response` (client or provider). The version of the person the report is about
+(the other person of the booking than the author). Body `{ "text", "photos"? }`: `text` 10 to 1000
+characters; `photos` at most 3 urls (`https://` or a path) of the uploads. One answer only, within 48 hours
+of the creation of the report, and not once an admin closed the report. Answers `201 { "response": { id,
+text, photos, createdAt } }`, `no-store`.
+
+| Error                        | When                                                                          |
+| ---------------------------- | ----------------------------------------------------------------------------- |
+| 400 `VALIDATION_ERROR`       | The text is missing, too short or too long, or a photo is not valid           |
+| 401, 403                     | Not logged in, or an admin                                                    |
+| 404 `NOT_FOUND`              | No such report, or it is not about the caller (the same answer for both)      |
+| 409 `RESPONSE_ALREADY_SENT`  | The person already answered                                                   |
+| 409 `RESPONSE_WINDOW_CLOSED` | More than 48 hours since the report was made, or the report is already closed |
+
+### Report decision (admin)
+
+`POST /api/admin/reports/{id}/decision` (admin only). Body `{ "outcome": "NO_ACTION" | "WARNING" | "CREDIT"
+| "SUSPENSION", "reason", "userId"? }`. The `reason` is required (5 to 500 characters): both people receive
+the outcome and the reason. `userId` is who is warned or suspended; by default the person the report is
+about, and it must be the client or the provider of the booking (an admin can turn a false report against
+its author). In ONE transaction the server closes the report, gives the warning if there is one, writes
+the admin log and notifies the author and the other person (`REPORT_DECIDED`).
+
+| Outcome      | The report becomes | What else                                                                                 |
+| ------------ | ------------------ | ----------------------------------------------------------------------------------------- |
+| `NO_ACTION`  | `REJECTED`         | Nothing                                                                                   |
+| `WARNING`    | `RESOLVED`         | A normal warning: the steps of "Give a warning" apply (3 in 3 months = 7 days suspension) |
+| `CREDIT`     | `RESOLVED`         | A "geste commercial", only recorded: the app has no payment, nothing is refunded          |
+| `SUSPENSION` | `RESOLVED`         | A serious warning: suspended until an admin lifts it                                      |
+
+The report keeps `outcome` and the `reason` as its `adminNote`. The log row is `REPORT_STATUS_CHANGED` with
+the note `OPEN -> RESOLVED: WARNING: <reason>` (and `USER_WARNED`, `USER_SUSPENDED` of the warning).
+Answers `200 { "report": { id, status, outcome, adminNote, resolvedAt }, "effects": <as "Give a warning"> | null }`.
+
+| Error                    | When                                                                 |
+| ------------------------ | -------------------------------------------------------------------- |
+| 400 `VALIDATION_ERROR`   | No outcome, an unknown one, no reason, or a reason too short or long |
+| 404 `NOT_FOUND`          | No such report, or the user does not exist (or is an admin)          |
+| 409 `INVALID_TRANSITION` | The report is already closed                                         |
+| 409 `USER_NOT_IN_REPORT` | `userId` is not the client or the provider of the booking            |
+| 500 `INTERNAL_ERROR`     | Nothing was changed                                                  |
+
 ## Warnings
 
 Task M37. An admin gives a warning to a user after a report; the server applies the steps by itself
@@ -1827,10 +1881,13 @@ admin log (`USER_SUSPENSION_LIFTED`). It does not remove the warnings.
 
 ### Booking evidence
 
-`GET /api/admin/bookings/{id}/evidence` (admin only). Everything an admin needs to decide a report about a
-booking, in one answer. An admin is not a participant of the booking, so this is the only route that
-shows the chat and the dates. `no-store`. Answers `200 { evidence }`, 401, 403, or 404 when the booking
-does not exist.
+`GET /api/admin/bookings/{id}/evidence?reportId={reportId}` (admin only). The **case file** of a report:
+everything an admin needs to decide it, in one answer. An admin is not a participant of the booking, so
+this is the only route that shows the chat and the dates. `reportId` is required and must be a report of
+this booking: a booking that nobody reported has no case file. **Every opening is written in the admin
+log** (`REPORT_OPENED`, `targetType` `REPORT`, `targetId` the report id, with the admin and the time), and
+a refused call writes nothing. `no-store`. Answers `200 { evidence }`, 400 (no `reportId`), 401, 403, or 404
+when the booking does not exist or has no such report.
 
 ```json
 {
@@ -1869,6 +1926,19 @@ does not exist.
         "createdAt": "2027-01-05T10:00:00.000Z"
       }
     ],
+    "review": { "rating": 1, "comment": "Jamais venu.", "createdAt": "2027-01-06T08:00:00.000Z" },
+    "case": {
+      "reportId": "cm4rp0001",
+      "respondent": { "userId": "cm4us0002", "side": "PROVIDER" },
+      "responseDeadline": "2027-01-07T10:00:00.000Z",
+      "response": {
+        "text": "Le client était absent.",
+        "photos": ["/uploads/porte.jpg"],
+        "createdAt": "2027-01-05T18:00:00.000Z"
+      },
+      "responseStatus": "ANSWERED",
+      "decision": null
+    },
     "estimate": null,
     "finalPrice": null,
     "enRouteAt": null,
@@ -1910,9 +1980,13 @@ does not exist.
 }
 ```
 
-- `timeline`: each status with its date and who made the change (`CLIENT`, `PROVIDER`, or `null` when the
-  data does not say: a cancellation can come from either side, and is dated by the last update of the
-  booking). Oldest first.
+- `timeline`: each status with its date and who made the change (`CLIENT` or `PROVIDER`; only a client
+  can cancel, so a cancellation is the client's, dated by the last update of the booking). Oldest first.
+- `review`: the review of the client, or `null`.
+- `case`: the report that was opened. `respondent` is the person it is about. `response` is their version
+  (text and photos), `responseStatus` is `ANSWERED`, `WAITING` (inside the 48 hours of `responseDeadline`)
+  or `NO_ANSWER` (nothing was sent and the time is over, or the report was closed first). `decision` is
+  what the admin decided (`{ outcome, reason, at }`), `null` while the report is open.
 - `messages`: the chat, oldest first, 500 at most (`messagesTruncated` is `true` beyond). `sender` is the
   role in this booking.
 - `reports`: all the reports of this booking, with who filed them.
@@ -2018,7 +2092,7 @@ contract needs and that commit does not have yet:
 - `AdminAction` (task M21, migration `add_admin_action_log`, reviewed by Rania) is the log of what the admins do:
   `id`, `adminId` (relation to the admin `User`, `onDelete: Restrict`), `action` (`PROVIDER_APPROVED`,
   `PROVIDER_SUSPENDED`, `REPORT_STATUS_CHANGED`, `CHAT_FLAG_REVIEWED`, `USER_WARNED`, `USER_SUSPENDED`,
-  `USER_SUSPENSION_LIFTED`), `targetType` (`PROVIDER`, `REPORT`, `CHAT_MESSAGE`, `USER`), `targetId` (no foreign key), `note?`, `createdAt`; indexes on `createdAt` and on
+  `USER_SUSPENSION_LIFTED`, `REPORT_OPENED`), `targetType` (`PROVIDER`, `REPORT`, `CHAT_MESSAGE`, `USER`), `targetId` (no foreign key), `note?`, `createdAt`; indexes on `createdAt` and on
   (`targetType`, `targetId`). It only adds a table. The routes come in the next steps of M21.
 - `UserWarning` (task M37, migration `add_user_warnings`, to be reviewed by Rania) is a warning an admin gives to a user after a report:
   `id`, `userId` and `adminId` (relations to `User`, `onDelete: Restrict`), `reportId` (relation to `Report`, `onDelete: Restrict`),
@@ -2026,6 +2100,11 @@ contract needs and that commit does not have yet:
   (`userId`, `createdAt`). The same migration adds to `users`: `suspendedUntil?`, `suspendedIndefinitely` (default false),
   `confirmEachBooking` (default false); to `provider_profiles`: `rankingPenaltyUntil?`; and the values `USER_WARNED`,
   `USER_SUSPENDED`, `USER_SUSPENSION_LIFTED` (`AdminActionType`) and `USER` (`AdminTargetType`).
+- `ReportResponse` (task M37, migration `add_report_responses`, to be reviewed by Rania) is the version of the person a
+  report is about: `id`, `reportId` (unique, relation to `Report`, `onDelete: Restrict`), `responderId` (relation to `User`,
+  `onDelete: Restrict`), `text`, `photos?` (JSON list of urls), `createdAt`. The same migration adds `reports.outcome?`
+  (`ReportOutcome`: `NO_ACTION`, `WARNING`, `CREDIT`, `SUSPENSION`). The migration `add_report_opened_log` adds the value
+  `REPORT_OPENED` to `AdminActionType`.
 - `Report` (task I18, migration `add_reports`, to be reviewed by Rania) is a problem that the client or the provider of a
   booking reports about it: `id`, `reporterId` (relation to their `User`, `onDelete: Restrict`), `bookingId`
   (relation to `Booking`, `onDelete: Restrict`), `reason` (`NO_SHOW`, `QUALITY`, `PRICE`, `BEHAVIOUR`, `OTHER`),
