@@ -11,6 +11,7 @@ import type { AppLocale } from '@/lib/locale';
 import { useTheme } from '@/lib/theme';
 
 import { ProviderRow } from './ProviderRow';
+import { offerNeed } from './need-form';
 import type { ScreenStrings } from './screen-strings';
 import type { ProviderListItem } from './types';
 
@@ -27,6 +28,7 @@ export function ResultsList({
   locale,
   text,
   canReset,
+  onNeed,
   onRetry,
   onReset,
   onEndReached,
@@ -41,6 +43,8 @@ export function ResultsList({
   locale: AppLocale;
   text: ScreenStrings;
   canReset: boolean;
+  // "Je ne trouve pas mon besoin" (R30): opens the form of the need when the search found nobody.
+  onNeed: () => void;
   onRetry: () => void;
   onReset: () => void;
   onEndReached: () => void;
@@ -65,7 +69,7 @@ export function ResultsList({
           <Button variant="primary" size="sm" label={text.retry} onPress={onRetry} />
         </Card>
       );
-    } else if (items && !loading) {
+    } else if (offerNeed({ items, loading, error })) {
       empty = (
         <View
           accessibilityLiveRegion="polite"
@@ -81,6 +85,7 @@ export function ResultsList({
           {canReset ? (
             <Button variant="primary" size="sm" label={text.resetFilters} onPress={onReset} />
           ) : null}
+          <Button variant="ghost" size="sm" icon="edit-3" label={text.needLink} onPress={onNeed} />
         </View>
       );
     } else {

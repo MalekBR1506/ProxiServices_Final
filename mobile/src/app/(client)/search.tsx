@@ -18,6 +18,7 @@ import {
   needsPosition,
   type SearchFilters,
 } from '@/components/search/filters';
+import { needStartText } from '@/components/search/need-form';
 import { searchScreenStrings } from '@/components/search/screen-strings';
 import { cleanSearch } from '@/components/search/recent';
 import { useDebouncedValue } from '@/components/search/useDebouncedValue';
@@ -250,6 +251,7 @@ export default function SearchScreen() {
           canReset={hasActiveFilters(filters)}
           onRetry={result.refresh}
           onReset={() => change(EMPTY_FILTERS)}
+          onNeed={() => router.push({ pathname: '/need', params: { q: needStartText(query) } })}
           onEndReached={() => result.loadMore()}
           onRetryMore={() => result.loadMore(true)}
         />

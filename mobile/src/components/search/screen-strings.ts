@@ -36,6 +36,31 @@ export type ScreenStrings = {
   loading: string;
   emptyTitle: string;
   emptyText: string;
+  // "Je ne trouve pas mon besoin" (R30): the link of the empty search, and its form.
+  needLink: string;
+  need: {
+    title: string;
+    intro: string;
+    textLabel: string;
+    textPlaceholder: string;
+    governorateLabel: string;
+    governoratePlaceholder: string;
+    governorateNone: string;
+    send: string;
+    back: string;
+    doneTitle: string;
+    doneText: string;
+    doneButton: string;
+    problems: { empty: string; tooLong: string; noLetter: string };
+    errors: {
+      network: string;
+      login: string;
+      clientsOnly: string;
+      tooMany: string;
+      invalid: string;
+      other: string;
+    };
+  };
   resetFilters: string;
   error: string;
   retry: string;
@@ -109,6 +134,35 @@ export const searchScreenStrings: Record<AppLocale, ScreenStrings> = {
     loading: 'Recherche en cours',
     emptyTitle: 'Aucun artisan trouvé',
     emptyText: 'Essayez d’autres mots ou retirez un filtre.',
+    needLink: 'Je ne trouve pas mon besoin',
+    need: {
+      title: 'Je ne trouve pas mon besoin',
+      intro:
+        'Dites-nous avec vos mots ce que vous cherchez. Nous regardons les demandes pour ajouter les métiers qui manquent.',
+      textLabel: 'Votre besoin',
+      textPlaceholder: 'Par exemple : fixer une étagère au mur',
+      governorateLabel: 'Gouvernorat (facultatif)',
+      governoratePlaceholder: 'Choisir un gouvernorat',
+      governorateNone: 'Sans gouvernorat',
+      send: 'Envoyer ma demande',
+      back: 'Retour',
+      doneTitle: 'Demande enregistrée',
+      doneText: 'Merci. Votre besoin est noté : il nous aide à trouver les artisans qui manquent.',
+      doneButton: 'Revenir à la recherche',
+      problems: {
+        empty: 'Écrivez votre besoin.',
+        tooLong: 'Écrivez 200 caractères au plus.',
+        noLetter: 'Écrivez votre besoin avec des mots.',
+      },
+      errors: {
+        network: 'Impossible de joindre le serveur. Vérifiez la connexion.',
+        login: 'Connectez-vous pour envoyer votre demande.',
+        clientsOnly: 'Seul un compte client peut envoyer une demande.',
+        tooMany: 'Vous avez envoyé beaucoup de demandes. Réessayez dans une heure.',
+        invalid: 'Cette demande ne peut pas être envoyée. Vérifiez le texte.',
+        other: "La demande n'a pas pu être envoyée. Réessayez.",
+      },
+    },
     resetFilters: 'Réinitialiser les filtres',
     error: 'Impossible de charger les artisans.',
     retry: 'Réessayer',
@@ -180,6 +234,35 @@ export const searchScreenStrings: Record<AppLocale, ScreenStrings> = {
     loading: 'Searching',
     emptyTitle: 'No artisans found',
     emptyText: 'Try other words or remove a filter.',
+    needLink: "I can't find what I need",
+    need: {
+      title: "I can't find what I need",
+      intro:
+        'Tell us in your own words what you are looking for. We read the requests to add the trades that are missing.',
+      textLabel: 'What you need',
+      textPlaceholder: 'For example: fix a shelf to the wall',
+      governorateLabel: 'Governorate (optional)',
+      governoratePlaceholder: 'Choose a governorate',
+      governorateNone: 'No governorate',
+      send: 'Send my request',
+      back: 'Back',
+      doneTitle: 'Request saved',
+      doneText: 'Thank you. Your need is noted: it helps us find the providers that are missing.',
+      doneButton: 'Back to the search',
+      problems: {
+        empty: 'Write what you need.',
+        tooLong: 'Write 200 characters at most.',
+        noLetter: 'Write what you need with words.',
+      },
+      errors: {
+        network: 'Cannot reach the server. Check the connection.',
+        login: 'Log in to send your request.',
+        clientsOnly: 'Only a client account can send a request.',
+        tooMany: 'You sent many requests. Try again in an hour.',
+        invalid: 'This request cannot be sent. Check the text.',
+        other: 'The request could not be sent. Try again.',
+      },
+    },
     resetFilters: 'Reset the filters',
     error: 'Could not load the artisans.',
     retry: 'Try again',
@@ -251,6 +334,34 @@ export const searchScreenStrings: Record<AppLocale, ScreenStrings> = {
     loading: 'جارٍ البحث',
     emptyTitle: 'لم يتم العثور على حرفيين',
     emptyText: 'جرّب كلمات أخرى أو أزل أحد المرشحات.',
+    needLink: 'لا أجد ما أحتاجه',
+    need: {
+      title: 'لا أجد ما أحتاجه',
+      intro: 'قل لنا بكلماتك ما تبحث عنه. نقرأ الطلبات لإضافة المهن الناقصة.',
+      textLabel: 'حاجتك',
+      textPlaceholder: 'مثلًا: تثبيت رف على الحائط',
+      governorateLabel: 'الولاية (اختياري)',
+      governoratePlaceholder: 'اختر ولاية',
+      governorateNone: 'بدون ولاية',
+      send: 'إرسال طلبي',
+      back: 'رجوع',
+      doneTitle: 'تم تسجيل الطلب',
+      doneText: 'شكرًا. تم تسجيل حاجتك: تساعدنا على إيجاد الحرفيين الناقصين.',
+      doneButton: 'العودة إلى البحث',
+      problems: {
+        empty: 'اكتب حاجتك.',
+        tooLong: 'اكتب 200 حرف على الأكثر.',
+        noLetter: 'اكتب حاجتك بالكلمات.',
+      },
+      errors: {
+        network: 'تعذّر الاتصال بالخادم. تحقق من الاتصال.',
+        login: 'سجّل الدخول لإرسال طلبك.',
+        clientsOnly: 'يمكن لحساب حريف فقط إرسال طلب.',
+        tooMany: 'أرسلت طلبات كثيرة. أعد المحاولة بعد ساعة.',
+        invalid: 'لا يمكن إرسال هذا الطلب. تحقق من النص.',
+        other: 'تعذّر إرسال الطلب. أعد المحاولة.',
+      },
+    },
     resetFilters: 'إعادة ضبط المرشحات',
     error: 'تعذّر تحميل الحرفيين.',
     retry: 'إعادة المحاولة',

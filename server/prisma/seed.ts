@@ -6,6 +6,7 @@ import { PrismaClient, ProviderStatus, Role } from '../app/generated/prisma/clie
 import { categories } from './data/categories';
 import { createDatabaseAdapter } from '../lib/db-settings';
 import { delegations } from './data/delegations';
+import { needCategories } from './data/need-categories';
 import { createSampleBookings } from './data/sample-bookings';
 import { createSampleProviders, serviceTemplates } from './data/sample-providers';
 import { demoProviderHours, sampleProviderHours, type HoursRow } from './data/weekly-hours';
@@ -20,14 +21,16 @@ const prisma = new PrismaClient({ adapter: createDatabaseAdapter(url) });
 async function main() {
   console.log(`Loaded ${delegations.length} delegations`);
 
-  for (const { slug, ...data } of categories) {
+  // The trades, then "Petits travaux" (R30, prisma/data/need-categories.ts).
+  const trades = [...categories, ...needCategories];
+  for (const { slug, ...data } of trades) {
     await prisma.category.upsert({
       where: { slug },
       update: data,
       create: { slug, ...data },
     });
   }
-  console.log(`Seeded ${categories.length} categories`);
+  console.log(`Seeded ${trades.length} categories`);
 
   const categoryRows = await prisma.category.findMany({ select: { id: true, slug: true } });
   const categoryIds = new Map(categoryRows.map((row) => [row.slug, row.id]));
