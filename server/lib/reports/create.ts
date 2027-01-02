@@ -3,6 +3,7 @@ import { ownBookings } from '@/lib/booking/access';
 import { prisma } from '@/lib/prisma';
 import type { CreateReportInput } from '@/lib/validation/report';
 
+import { notifyReportedPerson } from './dispute-notifications';
 import { reportSelect, type ReportObject } from './serialize';
 
 // A client or a provider reports a problem about one of their bookings (docs/api-contract.md,
@@ -39,7 +40,13 @@ export function createReport(
       const reporterId = user.id;
       const booking = await tx.booking.findFirst({
         where: { id: input.bookingId, ...ownBookings(user) },
-        select: { id: true, status: true, acceptedAt: true },
+        select: {
+          id: true,
+          status: true,
+          acceptedAt: true,
+          clientId: true,
+          provider: { select: { userId: true } },
+        },
       });
       if (booking === null) return { kind: 'booking-not-found' };
       if (!isReportable(booking)) return { kind: 'not-reportable' };
@@ -60,6 +67,8 @@ export function createReport(
         },
         select: reportSelect,
       });
+      // The other person is told in the same transaction: they have 48 hours to give their version.
+      await notifyReportedPerson(tx, { ...report, reporterId }, booking);
       return { kind: 'created', report };
     },
     { isolationLevel: 'ReadCommitted' },

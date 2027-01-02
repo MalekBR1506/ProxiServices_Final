@@ -22,8 +22,8 @@ export function respondentOf(booking: ReportedBooking, reporterId: string): stri
 
 // A report was made about a booking: tell the other person, who can give their version within 48 hours.
 //
-// To call in the transaction that creates the report (lib/reports/create.ts), with its `tx`, so the
-// report and its notification are saved together. Not called there yet: that file is not in this PR.
+// Called in the transaction that creates the report (lib/reports/create.ts), with its `tx`, so the
+// report and its notification are saved together.
 export async function notifyReportedPerson(
   db: NotificationDb,
   report: { id: string; bookingId: string; reporterId: string; createdAt: Date },

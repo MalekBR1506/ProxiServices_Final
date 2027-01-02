@@ -38,7 +38,15 @@ const prismaMock = vi.hoisted(() => ({
               ? booking.clientId === where.clientId
               : booking.providerUserId === where.provider?.userId),
         );
-        return found ? { id: found.id, status: 'COMPLETED', acceptedAt: new Date() } : null;
+        return found
+          ? {
+              id: found.id,
+              status: 'COMPLETED',
+              acceptedAt: new Date(),
+              clientId: found.clientId,
+              provider: { userId: found.providerUserId },
+            }
+          : null;
       },
     ),
   },
@@ -60,7 +68,12 @@ const prismaMock = vi.hoisted(() => ({
       const row = { id: `report-${reports().length + 1}`, status: 'OPEN', ...data };
       db.reports.push(row);
       db.writes.push('report.create');
-      return { id: row.id, bookingId: row.bookingId, status: row.status };
+      return {
+        id: row.id,
+        bookingId: row.bookingId,
+        status: row.status,
+        createdAt: new Date('2026-12-17T10:00:00Z'),
+      };
     }),
     findMany: vi.fn(async ({ where }: { where: { reporterId?: string } }) =>
       reports().filter((r) => where.reporterId === undefined || r.reporterId === where.reporterId),
