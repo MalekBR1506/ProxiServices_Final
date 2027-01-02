@@ -36,7 +36,8 @@
     "loadFailedTitle": "Could not load",
     "offline": "No internet connection",
     "crashTitle": "A problem occurred",
-    "crashMessage": "Try again, or go back to the home screen."
+    "crashMessage": "Try again, or go back to the home screen.",
+    "outsideTunisia": "This position is outside Tunisia. ProxiService only works in Tunisia."
   },
   "language": {
     "title": "Language",
@@ -282,7 +283,7 @@
         "empty": "No bookings in this period."
       },
       "topTrades": "Most requested trades",
-      "topDelegations": "Most active delegations",
+      "topAreas": "Most active areas",
       "rankingEmpty": "No bookings in this period yet.",
       "allTime": "Since the start"
     }

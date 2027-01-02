@@ -19,7 +19,7 @@ import { PeriodTiles } from './PeriodTiles';
 
 // The numbers of one period on the Résumé tab: the dates of the period, its tiles, the bookings as bars
 // (per day for 7 days, per week for 30 days, per month for 12 months) and the top 5 trades and
-// delegations. Every chart has a spoken summary or a sentence per row.
+// areas of the providers. Every chart has a spoken summary or a sentence per row.
 export function PeriodOverview({ stats }: Readonly<{ stats: PeriodStats }>) {
   const { t } = useTranslation();
   const { colors, typography, spacing } = useTheme();
@@ -67,11 +67,12 @@ export function PeriodOverview({ stats }: Readonly<{ stats: PeriodStats }>) {
       </Card>
       <Card>
         <RankedBars
-          title={t('admin.stats.topDelegations')}
+          title={t('admin.stats.topAreas')}
           rows={rankedRows(
-            stats.topDelegations,
-            (item) => item.delegation,
-            (item) => item.delegation,
+            stats.topAreas,
+            // Two areas of the same name in two governorates are two rows.
+            (item) => `${item.governorate ?? ''}|${item.area}`,
+            (item) => item.area,
             (item) => item.bookings,
           )}
           valueText={bookingsText}

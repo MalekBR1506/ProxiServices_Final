@@ -107,7 +107,8 @@ describe('register a provider', () => {
       userId: user.id,
       phone: '+21622123456',
       bio: '',
-      delegation: '',
+      area: null,
+      governorate: null,
     });
     expect(await prisma.providerProfile.count()).toBe(1);
   });

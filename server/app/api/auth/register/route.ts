@@ -45,13 +45,13 @@ export async function POST(request: Request) {
           phone,
           passwordHash,
           role,
-          // The profile is completed later (bio, delegation, services). A new provider is PENDING
+          // The profile is completed later (bio, position, services). A new provider is PENDING
           // until an admin approves it: it is not listed by the search before that (and not
           // before it has a service).
           ...(role === 'PROVIDER'
             ? {
                 providerProfile: {
-                  create: { phone, bio: '', delegation: '', status: 'PENDING' as const },
+                  create: { phone, bio: '', status: 'PENDING' as const },
                 },
               }
             : {}),

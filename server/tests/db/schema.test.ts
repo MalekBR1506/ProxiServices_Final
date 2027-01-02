@@ -244,8 +244,9 @@ describe('the seed', () => {
   const seed = readFileSync(new URL('../../prisma/seed.ts', import.meta.url), 'utf8');
 
   it('approves the demo provider and the sample providers (otherwise they would not be listed)', () => {
-    // One status in the demo profile and one in the sample profile.
-    expect(seed.match(/status: ProviderStatus\.APPROVED/g)).toHaveLength(2);
+    // One status in the demo profile, one in the sample profile (Greater Tunis) and one in the
+    // profile of the providers outside Greater Tunis (sample-regional.ts).
+    expect(seed.match(/status: ProviderStatus\.APPROVED/g)).toHaveLength(3);
   });
 
   it('creates the demo admin admin@proxiservice.tn with the role ADMIN (and no provider profile)', () => {

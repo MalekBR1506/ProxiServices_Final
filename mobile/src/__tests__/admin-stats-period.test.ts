@@ -60,7 +60,7 @@ function periodStats(over: Partial<PeriodStats> = {}): PeriodStats {
         bookings: 1,
       },
     ],
-    topDelegations: [{ delegation: 'Ben Arous', bookings: 3 }],
+    topAreas: [{ area: 'Ben Arous', governorate: 'BEN_AROUS', bookings: 3 }],
     reports: { open: 1, resolved: 2, avgResolutionDays: 0.5 },
     ...over,
   };
@@ -125,6 +125,12 @@ describe('statsPath and fetchAdminStats', () => {
 });
 
 describe('isPeriodStats', () => {
+  it('accepts an area whose governorate is not known', () => {
+    expect(
+      isPeriodStats(periodStats({ topAreas: [{ area: 'Sfax', governorate: null, bookings: 2 }] })),
+    ).toBe(true);
+  });
+
   it('accepts a full period, with null rates and a null average', () => {
     expect(isPeriodStats(periodStats())).toBe(true);
     expect(
@@ -143,6 +149,8 @@ describe('isPeriodStats', () => {
     ['a bad date', { from: '3 Dec' }],
     ['a negative count', { newClients: -1 }],
     ['a ranking that is not a list', { topTrades: null }],
+    ['the old ranking by delegation', { topAreas: undefined, topDelegations: [] }],
+    ['an area without a name', { topAreas: [{ area: null, governorate: 'TUNIS', bookings: 1 }] }],
   ])('refuses %s', (_label, over) => {
     expect(isPeriodStats({ ...periodStats(), ...over })).toBe(false);
   });

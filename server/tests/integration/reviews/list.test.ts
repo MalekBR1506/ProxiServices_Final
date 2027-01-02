@@ -18,7 +18,8 @@ async function createProvider(status: 'APPROVED' | 'PENDING' | 'SUSPENDED' = 'AP
       userId: user.id,
       bio: 'Plombier.',
       phone: '+21698765432',
-      delegation: 'Ben Arous',
+      area: 'Ben Arous',
+      governorate: 'BEN_AROUS',
       status,
     },
   });

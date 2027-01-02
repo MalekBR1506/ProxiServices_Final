@@ -14,6 +14,8 @@ const CODE_KEYS = {
   NETWORK_ERROR: 'errors.network',
   // 429: too many requests (the chatbot, docs/chatbot.md).
   RATE_LIMITED: 'errors.rateLimited',
+  // 400: a position (search, booking, provider base) is outside Tunisia.
+  OUTSIDE_TUNISIA: 'errors.outsideTunisia',
 } as const;
 
 // Any other code (INTERNAL_ERROR, INVALID_RESPONSE, a code that does not exist yet...).

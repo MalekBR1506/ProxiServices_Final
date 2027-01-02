@@ -55,7 +55,8 @@ export type PeriodStats = {
     series: { start: string; total: number; byStatus: ByStatus }[];
   };
   topTrades: TopTrade[];
-  topDelegations: { delegation: string; bookings: number }[];
+  // The areas of the providers ("La Marsa", "Sfax") with the most bookings, with their governorate.
+  topAreas: { area: string; governorate: string | null; bookings: number }[];
   // `open` is now, not in the period.
   reports: { open: number; resolved: number; avgResolutionDays: number | null };
 };
@@ -97,7 +98,7 @@ export function isAdminStats(value: unknown): value is AdminStats {
 // The period object: only the fields the screen reads are checked.
 export function isPeriodStats(value: unknown): value is PeriodStats {
   if (!isRecord(value)) return false;
-  const { bookings, reports, topTrades, topDelegations } = value;
+  const { bookings, reports, topTrades, topAreas } = value;
   return (
     (STATS_PERIODS as readonly unknown[]).includes(value.period) &&
     (value.unit === 'day' || value.unit === 'week' || value.unit === 'month') &&
@@ -120,9 +121,13 @@ export function isPeriodStats(value: unknown): value is PeriodStats {
         typeof item.nameFr === 'string' &&
         isCount(item.bookings),
     ) &&
-    Array.isArray(topDelegations) &&
-    topDelegations.every(
-      (item) => isRecord(item) && typeof item.delegation === 'string' && isCount(item.bookings),
+    Array.isArray(topAreas) &&
+    topAreas.every(
+      (item) =>
+        isRecord(item) &&
+        typeof item.area === 'string' &&
+        (item.governorate === null || typeof item.governorate === 'string') &&
+        isCount(item.bookings),
     ) &&
     isRecord(reports) &&
     isCount(reports.open) &&

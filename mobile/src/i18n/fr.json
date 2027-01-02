@@ -36,7 +36,8 @@
     "loadFailedTitle": "Chargement impossible",
     "offline": "Pas de connexion internet",
     "crashTitle": "Un problème est survenu",
-    "crashMessage": "Réessayez, ou revenez à l'accueil."
+    "crashMessage": "Réessayez, ou revenez à l'accueil.",
+    "outsideTunisia": "Cette position est hors de Tunisie. ProxiService fonctionne uniquement en Tunisie."
   },
   "language": {
     "title": "Langue",
@@ -282,7 +283,7 @@
         "empty": "Aucune réservation sur cette période."
       },
       "topTrades": "Métiers les plus demandés",
-      "topDelegations": "Délégations les plus actives",
+      "topAreas": "Zones les plus actives",
       "rankingEmpty": "Pas encore de réservation sur cette période.",
       "allTime": "Depuis le début"
     }
