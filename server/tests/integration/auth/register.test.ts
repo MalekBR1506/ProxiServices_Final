@@ -18,6 +18,7 @@ const clientBody = {
   phone: '22123456',
   password: 'Secret1234',
   role: 'CLIENT',
+  acceptTerms: true,
 };
 
 function register(body: unknown): Promise<Response> {
@@ -88,6 +89,38 @@ describe('register a client', () => {
     const { token, user } = await (await register(clientBody)).json();
 
     expect(await verifyToken(token)).toEqual({ userId: user.id, role: 'CLIENT' });
+  });
+});
+
+describe('the terms of use at sign-up', () => {
+  it('accepts a sign-up without acceptTerms and leaves termsAcceptedAt null', async () => {
+    const { acceptTerms, ...withoutTerms } = clientBody;
+    expect(acceptTerms).toBe(true);
+
+    const response = await register(withoutTerms);
+
+    expect(response.status).toBe(201);
+    const { user } = await response.json();
+    expect(
+      (await prisma.user.findUniqueOrThrow({ where: { id: user.id } })).termsAcceptedAt,
+    ).toBeNull();
+  });
+
+  it('refuses acceptTerms: false (400) and creates no user', async () => {
+    const response = await register({ ...clientBody, acceptTerms: false });
+
+    expect(response.status).toBe(400);
+    expect(await prisma.user.count()).toBe(0);
+  });
+
+  it('saves the date of the acceptance in termsAcceptedAt', async () => {
+    const before = Date.now() - 1000;
+    const { user } = await (await register(clientBody)).json();
+
+    const stored = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });
+    expect(stored.termsAcceptedAt).toBeInstanceOf(Date);
+    expect(stored.termsAcceptedAt!.getTime()).toBeGreaterThanOrEqual(before);
+    expect(stored.termsAcceptedAt!.getTime()).toBeLessThanOrEqual(Date.now() + 1000);
   });
 });
 

@@ -9,6 +9,7 @@ const valid = {
   phone: '+21622123456',
   password: 'Demo1234',
   role: 'CLIENT',
+  acceptTerms: true,
 };
 
 // The `fields` of the error response for an input that must be refused (the contract shape).
@@ -95,7 +96,14 @@ describe('registerSchema: valid input', () => {
       createdAt: '2020-01-01',
     });
 
-    expect(Object.keys(parsed).sort()).toEqual(['email', 'name', 'password', 'phone', 'role']);
+    expect(Object.keys(parsed).sort()).toEqual([
+      'acceptTerms',
+      'email',
+      'name',
+      'password',
+      'phone',
+      'role',
+    ]);
   });
 });
 
@@ -285,6 +293,21 @@ describe('validationError with these schemas (contract shape)', () => {
           password: 'Must be at least 8 characters',
         },
       },
+    });
+  });
+});
+
+describe('registerSchema: acceptTerms', () => {
+  it('is optional for now: a body without it is valid', async () => {
+    const { acceptTerms, ...withoutTerms } = valid;
+    expect(acceptTerms).toBe(true);
+
+    expect(registerSchema.safeParse(withoutTerms).success).toBe(true);
+  });
+
+  it.each([false, 'true', 1, null])('refuses %j: only true is accepted', async (value) => {
+    expect(await fieldsOf(registerSchema, { ...valid, acceptTerms: value })).toEqual({
+      acceptTerms: 'You must accept the terms and the privacy policy',
     });
   });
 });

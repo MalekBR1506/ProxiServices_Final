@@ -26,6 +26,7 @@ const clientBody = {
   phone: '22123456',
   password: 'Test1234',
   role: 'CLIENT',
+  acceptTerms: true,
 };
 
 function register(body: unknown): Promise<Response> {
@@ -171,8 +172,50 @@ describe('POST /api/auth/register: success', () => {
       'passwordHash',
       'phone',
       'role',
+      'termsAcceptedAt',
     ]);
     expect(create.mock.calls[0][0].data.passwordHash).not.toBe('x');
+  });
+});
+
+describe('POST /api/auth/register: the terms of use', () => {
+  it('registers without acceptTerms (the app of today) and leaves termsAcceptedAt null', async () => {
+    const { acceptTerms, ...withoutTerms } = clientBody;
+    expect(acceptTerms).toBe(true);
+
+    const response = await register(withoutTerms);
+
+    expect(response.status).toBe(201);
+    expect(create.mock.calls[0][0].data.termsAcceptedAt).toBeNull();
+  });
+
+  it('answers 400 when acceptTerms is false', async () => {
+    const response = await register({ ...clientBody, acceptTerms: false });
+
+    expect(response.status).toBe(400);
+    expect((await response.json()).error.fields).toEqual({
+      acceptTerms: 'You must accept the terms and the privacy policy',
+    });
+    expect(transaction).not.toHaveBeenCalled();
+  });
+
+  it('saves the date of the acceptance with the user, and does not send it back', async () => {
+    const before = Date.now();
+    const response = await register(clientBody);
+    const text = await response.text();
+
+    expect(response.status).toBe(201);
+    const termsAcceptedAt = create.mock.calls[0][0].data.termsAcceptedAt as Date;
+    expect(termsAcceptedAt).toBeInstanceOf(Date);
+    expect(termsAcceptedAt.getTime()).toBeGreaterThanOrEqual(before);
+    expect(termsAcceptedAt.getTime()).toBeLessThanOrEqual(Date.now());
+    expect(text).not.toContain('termsAcceptedAt');
+  });
+
+  it('also saves it for a provider', async () => {
+    await register({ ...clientBody, email: 'p2@test.tn', role: 'PROVIDER' });
+
+    expect(create.mock.calls[0][0].data.termsAcceptedAt).toBeInstanceOf(Date);
   });
 });
 

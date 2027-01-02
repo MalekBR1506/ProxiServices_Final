@@ -42,6 +42,7 @@ describe('nobody can register as an admin', () => {
     email: 'test@proxiservice.tn',
     phone: '+21622123456',
     password: 'Demo1234',
+    acceptTerms: true,
   };
 
   it.each(['CLIENT', 'PROVIDER'])('accepts %s', (role) => {

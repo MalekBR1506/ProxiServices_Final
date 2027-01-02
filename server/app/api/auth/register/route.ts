@@ -24,7 +24,9 @@ export async function POST(request: Request) {
   if (!parsed.success) {
     return validationError(parsed.error);
   }
-  const { name, email, phone, password, role } = parsed.data;
+  // `acceptTerms` is true or missing here (the schema refuses anything else): the date of the acceptance
+  // is saved with the user only when it was sent.
+  const { name, email, phone, password, role, acceptTerms } = parsed.data;
 
   // Cheap check first: no need to hash a password for an email that is already taken.
   if (await prisma.user.findUnique({ where: { email }, select: { id: true } })) {
@@ -45,6 +47,7 @@ export async function POST(request: Request) {
           phone,
           passwordHash,
           role,
+          termsAcceptedAt: acceptTerms ? new Date() : null,
           // The profile is completed later (bio, delegation, services). A new provider is PENDING
           // until an admin approves it: it is not listed by the search before that (and not
           // before it has a service).
