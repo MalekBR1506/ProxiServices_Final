@@ -1,8 +1,12 @@
+import { after } from 'next/server';
+
 import { validationError } from '@/lib/api-error';
 import { hashPassword, signToken } from '@/lib/auth';
-import { currentUserSelect } from '@/lib/auth/current-user';
+import { issueCode } from '@/lib/auth/code-store';
+import { currentUserSelect, toUserObject } from '@/lib/auth/current-user';
 import { readJsonObject } from '@/lib/auth/request';
 import { authJson, emailTaken } from '@/lib/auth/responses';
+import { sendCode } from '@/lib/mail';
 import { prisma } from '@/lib/prisma';
 import { registerSchema } from '@/lib/validation/auth';
 
@@ -12,8 +16,37 @@ function isUniqueViolation(error: unknown): boolean {
   return typeof error === 'object' && error !== null && 'code' in error && error.code === 'P2002';
 }
 
+// Creates the code that verifies the email and sends it AFTER the answer (sending takes seconds). The
+// account exists already: a problem here (the database, the email) must not undo the registration or
+// show as an error. It is logged, and the user can ask for a new code (POST /api/auth/resend-code).
+async function sendVerificationCode(
+  userId: string,
+  email: string,
+  language: 'fr' | 'ar' | 'en',
+): Promise<void> {
+  try {
+    const code = await issueCode(userId, 'EMAIL_VERIFY');
+    after(async () => {
+      try {
+        await sendCode(email, code, 'EMAIL_VERIFY', language);
+      } catch (error) {
+        console.error(
+          '[register] the verification code could not be sent:',
+          error instanceof Error ? error.message : 'unknown error',
+        );
+      }
+    });
+  } catch (error) {
+    console.error(
+      '[register] the verification code could not be created:',
+      error instanceof Error ? error.message : 'unknown error',
+    );
+  }
+}
+
 // Public route: create an account and log in. Answers 201 { token, user }; the user never contains
-// the password or its hash (see docs/api-contract.md, "Register").
+// the password or its hash, and starts with emailVerified false. A 6-digit code is sent to the email,
+// to verify it with POST /api/auth/verify-email (see docs/api-contract.md, "Register").
 export async function POST(request: Request) {
   const read = await readJsonObject(request);
   if (!read.ok) {
@@ -24,7 +57,7 @@ export async function POST(request: Request) {
   if (!parsed.success) {
     return validationError(parsed.error);
   }
-  const { name, email, phone, password, role } = parsed.data;
+  const { name, email, phone, password, role, language } = parsed.data;
 
   // Cheap check first: no need to hash a password for an email that is already taken.
   if (await prisma.user.findUnique({ where: { email }, select: { id: true } })) {
@@ -61,7 +94,9 @@ export async function POST(request: Request) {
       return { user: created, token: await signToken({ userId: created.id, role: created.role }) };
     });
 
-    return authJson({ token, user }, 201);
+    await sendVerificationCode(user.id, user.email, language);
+
+    return authJson({ token, user: toUserObject(user) }, 201);
   } catch (error) {
     if (isUniqueViolation(error)) {
       return emailTaken();

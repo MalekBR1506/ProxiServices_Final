@@ -24,18 +24,28 @@ enum ProviderStatus {
   SUSPENDED
 }
 
+// What a 6-digit code sent by email is for.
+enum VerificationPurpose {
+  PASSWORD_RESET
+  EMAIL_VERIFY
+}
+
 // An account that deletes itself is not removed: its personal data is erased and `deletedAt` is set
 // (see docs/database.md, "Deleting an account"). `phone` is null once it is erased.
 model User {
-  id           String    @id @default(cuid())
-  name         String
-  email        String    @unique
-  phone        String?
-  passwordHash String
-  role         Role
-  deletedAt    DateTime?
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
+  id                String    @id @default(cuid())
+  name              String
+  email             String    @unique
+  phone             String?
+  passwordHash      String
+  role              Role
+  // When the user proved that the email is theirs (with a code). Null: not verified yet.
+  emailVerifiedAt   DateTime?
+  // When the password was last changed or reset. A login token issued before this date is refused.
+  passwordChangedAt DateTime?
+  deletedAt         DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
 
   // Notification settings (I26): false stops that kind of notification. Warnings, suspensions and report
   // updates have no setting: they are always sent. The tips are promotional, so they are opt-in.
@@ -44,17 +54,37 @@ model User {
   notifyReminders      Boolean @default(true)
   notifyTips           Boolean @default(false)
 
-  providerProfile ProviderProfile?
-  bookings        Booking[]
-  reviews         Review[]
-  notifications   Notification[]
-  conversations   ChatConversation[]
-  adminActions    AdminAction[]
-  reports         Report[]
-  bookingMessages BookingMessage[]
-  favourites      Favourite[]
+  providerProfile   ProviderProfile?
+  bookings          Booking[]
+  reviews           Review[]
+  notifications     Notification[]
+  conversations     ChatConversation[]
+  verificationCodes VerificationCode[]
+  adminActions      AdminAction[]
+  reports           Report[]
+  bookingMessages   BookingMessage[]
+  favourites        Favourite[]
 
   @@map("users")
+}
+
+// A 6-digit code that was sent by email, to reset a password or to verify an email. Only a hash of
+// the code is stored, never the code itself. A code expires, can be tried a limited number of times
+// (`attempts`) and can be used once (`usedAt`).
+model VerificationCode {
+  id        String              @id @default(cuid())
+  userId    String
+  purpose   VerificationPurpose
+  codeHash  String
+  expiresAt DateTime
+  attempts  Int                 @default(0)
+  usedAt    DateTime?
+  createdAt DateTime            @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, purpose])
+  @@map("verification_codes")
 }
 
 model ProviderProfile {
@@ -274,15 +304,15 @@ model ChatConversation {
 }
 
 model ChatMessage {
-  id             String   @id @default(cuid())
+  id             String           @id @default(cuid())
   conversationId String
   role           ChatRole
-  content        String   @db.Text
+  content        String           @db.Text
   meta           Json?
   // Set on a message of the CLIENT that the model judged not ok (see docs/chatbot.md, "Safety").
   // null for a normal message. The admin sees flagged messages (M20).
   flag           ChatMessageFlag?
-  createdAt      DateTime @default(now())
+  createdAt      DateTime         @default(now())
 
   conversation ChatConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
 

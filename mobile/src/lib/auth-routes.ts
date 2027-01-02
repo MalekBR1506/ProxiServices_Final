@@ -5,6 +5,7 @@ import type { User } from './session';
 //
 // The route groups of mobile/src/app (the folders in parentheses do not change the URL):
 //   (auth)      the screens for someone who is logged out: login, register
+//   (verify)    the code screen, for a logged-in user whose email is not verified yet (nothing else)
 //   (client)    the tabs of a client
 //   (provider)  the tabs of a provider
 //   (admin)     the tabs of an admin (the role ADMIN, M15)
@@ -22,11 +23,22 @@ export const ROUTE_GROUPS = [
   'admin',
   'admin-screens',
   'app',
+  'verify',
 ] as const;
 export type RouteGroup = (typeof ROUTE_GROUPS)[number];
 
+// True only when the server said the email is not verified. A user saved on the phone before this field
+// existed has none: the refresh from the server fills it.
+export function needsVerification(user: User | null): boolean {
+  return user?.emailVerified === false;
+}
+
 export function canOpenGroup(user: User | null, group: RouteGroup): boolean {
+  // Until the code of the email is typed, the code screen is the only one.
+  if (needsVerification(user)) return group === 'verify';
   switch (group) {
+    case 'verify':
+      return false;
     case 'auth':
       return user === null;
     case 'client':
@@ -42,8 +54,11 @@ export function canOpenGroup(user: User | null, group: RouteGroup): boolean {
 }
 
 // The first screen after the app opens, and after a login or a logout.
-export function homeHref(user: User | null): '/login' | '/home' | '/requests' | '/overview' {
+export function homeHref(
+  user: User | null,
+): '/login' | '/verify-email' | '/home' | '/requests' | '/overview' {
   if (user === null) return '/login';
+  if (needsVerification(user)) return '/verify-email';
   switch (user.role) {
     case 'ADMIN':
       return '/overview';

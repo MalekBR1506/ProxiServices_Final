@@ -60,6 +60,31 @@ curl http://localhost:3000/api/health
 # {"ok":true}
 ```
 
+### Emails: the 6-digit codes
+
+The forgot password and email verification flows send a 6-digit code by email (valid 15 minutes).
+You do **not** need an email account to work on them:
+
+- **Development, no setup:** leave `SMTP_USER`, `SMTP_PASS` and `MAIL_FROM` empty in `server/.env`.
+  The code is printed in the terminal where `npx next dev` runs, on a line like
+  `[mail] PASSWORD_RESET code for you@example.com: 123456`. Nothing is sent.
+- **Real emails (optional):** use a Gmail account with an app password. In your Google account, turn
+  on 2-step verification, open _Security > 2-step verification > App passwords_, create one for
+  "ProxiService", and put it in `server/.env`:
+
+  ```
+  SMTP_USER="your.account@gmail.com"
+  SMTP_PASS="abcd efgh ijkl mnop"   # the app password, not the account password
+  MAIL_FROM="ProxiService <your.account@gmail.com>"   # optional, empty = SMTP_USER
+  ```
+
+  Restart the server after changing `.env`.
+
+- **Production:** `SMTP_USER` and `SMTP_PASS` are required. Without them the server refuses to send a
+  code, and it never prints one in its logs.
+
+Never commit a real password: `server/.env` is git-ignored, and `.env.example` only has empty values.
+
 ## Database (XAMPP)
 
 1. Install XAMPP and start **MySQL** in the XAMPP Control Panel.
