@@ -4,6 +4,7 @@ import type { CreateBookingInput } from '@/lib/validation/booking';
 
 import { notifyBookingRequested } from '@/lib/notifications';
 
+import { expireRequests } from './expire';
 import { nextBookingNumber } from './number';
 import { bookingWithPartiesSelect, serializeBooking, type BookingObject } from './serialize';
 
@@ -34,10 +35,13 @@ export type CreateBookingResult =
 //
 // Only a provider that an admin APPROVED can be booked: a PENDING or SUSPENDED provider is "not
 // found", like one that does not exist.
-export function createBooking(
+export async function createBooking(
   clientId: string,
   input: CreateBookingInput,
 ): Promise<CreateBookingResult> {
+  // A request that has expired does not hold its slot any more.
+  await expireRequests({ providerId: input.providerId, scheduledAt: input.scheduledAt });
+
   return prisma.$transaction(async (tx): Promise<CreateBookingResult> => {
     const providers = await tx.$queryRaw<{ id: string }[]>`
       SELECT id FROM provider_profiles

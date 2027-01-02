@@ -19,7 +19,7 @@ const formatter = new Intl.DateTimeFormat('en-US', {
 });
 
 // The date and the time on the wall of Tunis at this instant.
-function tunisParts(date: Date) {
+export function tunisParts(date: Date) {
   const parts = Object.fromEntries(formatter.formatToParts(date).map((p) => [p.type, p.value]));
   return {
     year: Number(parts.year),
@@ -40,7 +40,7 @@ function offsetMs(date: Date): number {
 
 // The instant (UTC) of midnight in Tunis on a calendar date. Done twice so that a change of offset
 // on that very day (summer time, which Tunisia does not use today) would still give the right instant.
-function tunisMidnight(year: number, month: number, day: number): Date {
+export function tunisMidnight(year: number, month: number, day: number): Date {
   const wall = Date.UTC(year, month - 1, day);
   const first = wall - offsetMs(new Date(wall));
   return new Date(wall - offsetMs(new Date(first)));

@@ -80,6 +80,7 @@ Two families: **Bricolage Grotesque** (headings, numbers, prices) and **Manrope*
 | `button` | Manrope | 800 | 16 | 0 |
 | `small` | Manrope | 600 | 13 / 19 | 0 |
 | `tiny` | Manrope | 700 | 11-12 | 0 |
+| `micro` | Manrope | 600 | 10 | 0 (chart axis values and labels only) |
 | `logo` | Bricolage Grotesque | 600 | 14 | 4 (spaced capitals, logo only) |
 
 No all-caps labels anywhere except the logo. Where the table gives no line height or spacing, the design does not specify one: do not invent it.
@@ -159,6 +160,19 @@ The exact timings of the other moments are in the CSS of [prototype/index.html](
 
 - **Photos:** Pexels / Unsplash (free licence), graded as above, served at 720 px.
 - **Videos:** Mixkit (free licence), 720p, 7 s loops, muted, `expo-video`, poster image while loading. Keep each under 1 MB.
+
+### Tappable cards and rows
+
+Anything that opens something looks tappable (components `PressableCard` and `ListRow`, `mobile/src/components/ui/`):
+
+- a chevron at the end, in `textMuted` (it points left in Arabic);
+- a pressed state: the card scales to `button.pressScale`, a row takes the `surfaceAlt` background;
+- `accessibilityRole="button"`, a label, and a hint when the label alone does not say what happens;
+- at least 44 pt high (the kit uses 48).
+
+A card or row that does nothing has no chevron and no pressed state.
+
+A card that already has buttons of its own (a booking with Annuler, a request with Accepter and Refuser) never holds a button inside a button. Its content is not tappable; a footer line `DetailFooter` ("Voir le détail ›", `accentText`, separated by a hairline) is the only part that opens the detail.
 
 ## 8. Accessibility
 

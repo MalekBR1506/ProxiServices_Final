@@ -1,5 +1,6 @@
 import Feather from '@expo/vector-icons/Feather';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import { Linking, I18nManager, Pressable, Text, View } from 'react-native';
 
 import { BookingActions } from '@/components/bookings/BookingActions';
@@ -43,6 +44,8 @@ import {
   type BookingDetail,
 } from '@/lib/booking-detail';
 import {
+  BOOK_AGAIN_LABEL,
+  bookAgainHref,
   bookingWhen,
   priceRange,
   serviceTitle,
@@ -56,6 +59,7 @@ import { useAuth } from '@/lib/auth';
 import {
   ACCEPT_SUCCESS,
   answerErrorMessage,
+  isOutdated,
   DECLINE_SUCCESS,
   JOB_SUCCESS,
   jobErrorMessage,
@@ -72,6 +76,7 @@ import { minTouchTarget, useTheme } from '@/lib/theme';
 // of the statuses. A provider also has the buttons that move the booking on.
 export default function BookingDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const { t } = useTranslation();
   const { colors, typography, spacing, radius } = useTheme();
   const router = useRouter();
   const toast = useToast();
@@ -101,7 +106,7 @@ export default function BookingDetailScreen() {
       toast.show(choice === 'ACCEPTED' ? ACCEPT_SUCCESS : DECLINE_SUCCESS, 'success');
     } catch (error) {
       toast.show(answerErrorMessage(code(error)), 'error');
-      if (code(error) === 'INVALID_TRANSITION' || code(error) === 'NOT_FOUND') detail.reload();
+      if (isOutdated(code(error))) detail.reload();
     }
   };
   const advanceBooking = async (_booking: ProviderBooking, action: JobAction) => {
@@ -165,6 +170,19 @@ export default function BookingDetailScreen() {
           <BookingActions booking={booking} onAnswer={answerBooking} onAdvance={advanceBooking} />
         ) : null}
 
+        {!isProvider && booking.status === 'EXPIRED' ? (
+          <Text style={[typography.small, { color: colors.textMuted }]}>
+            {t('bookingNotes.expired')}
+          </Text>
+        ) : null}
+        {!isProvider && booking.status === 'EXPIRED' ? (
+          <Button
+            label={BOOK_AGAIN_LABEL}
+            variant="primary"
+            icon="search"
+            onPress={() => router.navigate(bookAgainHref(booking))}
+          />
+        ) : null}
         {canOpenChat(booking) ? <MessageButton bookingId={booking.id} name={other.name} /> : null}
 
         <Card size="sm">

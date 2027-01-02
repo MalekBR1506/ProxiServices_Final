@@ -15,9 +15,10 @@ export function CopyNumberButton({ number }: Readonly<{ number: string }>) {
   const { colors, typography, spacing } = useTheme();
 
   const copy = () => {
-    void Clipboard.setStringAsync(bookingNumberToCopy(number)).then(() =>
-      toast.show(t('bookingNumber.copied'), 'success'),
-    );
+    Clipboard.setStringAsync(bookingNumberToCopy(number))
+      .then(() => toast.show(t('bookingNumber.copied'), 'success'))
+      // The clipboard can refuse (no permission): say so instead of an unhandled rejection.
+      .catch(() => toast.show(t('bookingNumber.copyFailed'), 'error'));
   };
 
   return (

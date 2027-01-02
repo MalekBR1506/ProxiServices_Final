@@ -56,6 +56,7 @@ Every error has the same shape. `fields` is present only for validation errors.
 | 409  | `EMAIL_TAKEN`            | Register with an email that already has an account                                         |
 | 409  | `SLOT_TAKEN`             | The provider already has an active booking at that time                                    |
 | 409  | `INVALID_TRANSITION`     | The booking (or the provider, for an admin) cannot go from its status to the requested one |
+| 409  | `REQUEST_EXPIRED`        | The provider answers a request that was not answered in time                               |
 | 409  | `BOOKING_TOO_EARLY`      | A job cannot be started before the day of the booking                                      |
 | 409  | `BOOKING_NOT_REPORTABLE` | A report was sent for a booking that was never accepted                                    |
 | 409  | `REPORT_ALREADY_EXISTS`  | The caller already has an open report about this booking                                   |
@@ -436,8 +437,11 @@ Every route under `/api/admin/` is for admins only. The rules are the same for a
 
 ### Stats
 
-`GET /api/admin/stats` (admin only). No parameters. Success: `200` with `{ "stats": { ... } }`.
-Everything is counted by the database. Every key is always present: a value with nothing to count is
+`GET /api/admin/stats?period=7d` (admin only). `period` is `7d`, `30d` or `12m`; without it, `7d`. Any
+other value (an empty one too) is a `400 VALIDATION_ERROR` with `fields.period`. A client or a provider
+gets `403 FORBIDDEN`. Success: `200` with `{ "stats": { ... } }`. Everything is counted by the database,
+read-only, and nothing personal is in the answer (no name, email, phone or address).
+The fields before `period` are about **all time** and do not change with `period`. Every key is always present: a value with nothing to count is
 `0` (or `null` for the average of no review).
 
 ```json
@@ -454,7 +458,8 @@ Everything is counted by the database. Every key is always present: a value with
         "DECLINED": 1,
         "IN_PROGRESS": 1,
         "COMPLETED": 7,
-        "CANCELLED": 1
+        "CANCELLED": 1,
+        "EXPIRED": 0
       }
     },
     "reports": { "open": 2, "avgResolutionDays": 1.6 },
@@ -467,17 +472,67 @@ Everything is counted by the database. Every key is always present: a value with
       { "weekStart": "2026-11-23", "count": 1 },
       { "weekStart": "2026-11-30", "count": 5 },
       { "weekStart": "2026-12-07", "count": 3 }
-    ]
+    ],
+    "period": {
+      "period": "7d",
+      "unit": "day",
+      "from": "2026-12-03",
+      "to": "2026-12-09",
+      "newClients": 4,
+      "newProviders": 1,
+      "pendingProviders": 2,
+      "bookings": {
+        "total": 6,
+        "byStatus": {
+          "PENDING": 1,
+          "ACCEPTED": 1,
+          "DECLINED": 0,
+          "IN_PROGRESS": 0,
+          "COMPLETED": 3,
+          "CANCELLED": 1
+        },
+        "completionRate": 50,
+        "cancellationRate": 16.7,
+        "series": [
+          {
+            "start": "2026-12-03",
+            "total": 1,
+            "byStatus": {
+              "PENDING": 0,
+              "ACCEPTED": 0,
+              "DECLINED": 0,
+              "IN_PROGRESS": 0,
+              "COMPLETED": 1,
+              "CANCELLED": 0
+            }
+          }
+        ]
+      },
+      "topTrades": [
+        {
+          "slug": "plumbing",
+          "nameFr": "Plomberie",
+          "nameAr": "سباكة",
+          "nameEn": "Plumbing",
+          "icon": "droplet",
+          "bookings": 3
+        }
+      ],
+      "topDelegations": [{ "delegation": "Ben Arous", "bookings": 2 }],
+      "reports": { "open": 2, "resolved": 1, "avgResolutionDays": 0.5 }
+    }
   }
 }
 ```
+
+(The example shows one item of `series`; a `7d` answer has 7.)
 
 | Field                         | Meaning                                                                                      |
 | ----------------------------- | -------------------------------------------------------------------------------------------- |
 | `users`                       | Accounts by role (`total` is the sum)                                                        |
 | `providers`                   | Provider profiles by validation status                                                       |
 | `reviews`                     | Number of reviews, and the average rating rounded to 1 decimal (`null` when there is none)   |
-| `bookings.byStatus`           | Bookings by status, the six values of `BookingStatus`                                        |
+| `bookings.byStatus`           | Bookings by status, the seven values of `BookingStatus`                                      |
 | `bookings.thisWeek`           | Bookings **made** this week (`createdAt`); it is the last item of `bookingsPerWeek`          |
 | `reports.open`                | Reports still to handle: status `OPEN` or `IN_REVIEW`                                        |
 | `reports.avgResolutionDays`   | Average days from the creation of a closed report to its closing, 1 decimal (`null` if none) |
@@ -487,10 +542,41 @@ Everything is counted by the database. Every key is always present: a value with
 A week starts on **Monday at 00:00 in Tunis time (Africa/Tunis)**, not in UTC: a booking made on
 Sunday at 23:59 in Tunis is in the old week, one made on Monday at 00:00 is in the new one.
 
-Not in the answer yet:
+**The period** (`stats.period`). Days start at midnight in Tunis, and a period ends at the end of today
+in Tunis:
 
-- The bookings by trade ("Par métier" of the overview screen) and a choice of period (7 days,
-  30 days, 12 months): on request, when the overview screen needs them.
+| `period` | The period                                 | `unit`  | `series`                                                              |
+| -------- | ------------------------------------------ | ------- | --------------------------------------------------------------------- |
+| `7d`     | The last 7 days, today included            | `day`   | 7 days                                                                |
+| `30d`    | The last 30 days, today included           | `week`  | One per week (Monday), 5 or 6; the first week only counts from `from` |
+| `12m`    | This month and the 11 before, from the 1st | `month` | 12 months                                                             |
+
+The items of `series` touch each other and cover the whole period, oldest first: their `total`s add up
+to `bookings.total`. `series[].start` is the first day of the item (`YYYY-MM-DD`): the day, the Monday
+of the week, or the 1st of the month.
+
+| Field                                 | Meaning                                                                                               |
+| ------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `from`, `to`                          | The first and the last day of the period in Tunis, both included                                      |
+| `newClients`, `newProviders`          | Accounts (role `CLIENT`, `PROVIDER`) created in the period; a deleted account still counts            |
+| `pendingProviders`                    | **Now**, not in the period: provider profiles `PENDING` (waiting for validation)                      |
+| `bookings.total`, `bookings.byStatus` | Bookings **made** (`createdAt`) in the period, by their status today                                  |
+| `bookings.completionRate`             | `COMPLETED` / `total`, in %, 1 decimal; `null` when `total` is 0                                      |
+| `bookings.cancellationRate`           | `CANCELLED` / `total`, in %, 1 decimal; `null` when `total` is 0 (`DECLINED` is not a cancellation)   |
+| `topTrades`                           | The 5 trades with the most bookings in the period (by the trade of the booked service), most first    |
+| `topDelegations`                      | The 5 delegations (of the provider) with the most bookings in the period, most first                  |
+| `reports.open`                        | **Now**: reports `OPEN` or `IN_REVIEW` (the same as `stats.reports.open`)                             |
+| `reports.resolved`                    | Reports closed (`RESOLVED` or `REJECTED`) in the period                                               |
+| `reports.avgResolutionDays`           | Average days from creation to closing of the reports closed in the period, 1 decimal (`null` if none) |
+
+In the rankings, a trade or a delegation without a booking is not listed, and equal counts are sorted by
+name. A booking whose service was deleted has no trade: it counts everywhere except in `topTrades`.
+
+| Error                  | When                                     |
+| ---------------------- | ---------------------------------------- |
+| 400 `VALIDATION_ERROR` | `period` is not `7d`, `30d` or `12m`     |
+| 401 `UNAUTHENTICATED`  | No token or an invalid token             |
+| 403 `FORBIDDEN`        | The caller is a `CLIENT` or a `PROVIDER` |
 
 ### Providers
 
@@ -993,6 +1079,7 @@ Every booking route returns this object.
     "ratingAvg": 4.9,
     "ratingCount": 32
   },
+  "categorySlug": "plumbing",
   "service": {
     "id": "cm4sv0001",
     "title": "Réparation chauffe-eau",
@@ -1010,6 +1097,8 @@ digits>`, for example `DPN-26-000123` (the 123rd booking made in 2026). The year
 - `service` is `null` when the booking has no service. Prices are in Tunisian dinars, sent as strings
   so that no precision is lost, and can be `null`.
 - `review` is `null` or a [review object](#the-review-object).
+- `categorySlug` is the trade of the booking: the one of the service, else the provider's first one.
+- `status` is `EXPIRED` when the provider did not answer in time ([bookings.md](bookings.md)).
 - Phone numbers are visible only to the two parties of the booking. The `client.phone` is `null` when the client deleted their account (R17).
 
 - Phone numbers are visible only to the two parties of the booking. The client's phone number is
@@ -1066,7 +1155,7 @@ Returns only the caller's own bookings, latest `scheduledAt` first.
 
 | Parameter | Type   | Required | Rule                          |
 | --------- | ------ | -------- | ----------------------------- |
-| `status`  | string | no       | One of the six statuses       |
+| `status`  | string | no       | One of the seven statuses     |
 | `page`    | number | no       | See [Pagination](#pagination) |
 | `limit`   | number | no       | See [Pagination](#pagination) |
 
@@ -1152,6 +1241,7 @@ Success: `200` with `{ "booking": <booking object> }`.
 | 404 `NOT_FOUND`          | The booking does not exist or is not the caller's                          |
 | 409 `INVALID_TRANSITION` | The current status does not allow this change                              |
 | 409 `BOOKING_TOO_EARLY`  | `IN_PROGRESS` before the day of the booking                                |
+| 409 `REQUEST_EXPIRED`    | `ACCEPTED` or `DECLINED` on a request that expired                         |
 
 The 409 error of this route also says the status of the booking now (`from`) and the status that was
 asked for (`to`), so the app can tell the user why:
@@ -1399,6 +1489,7 @@ local notifications.
 | `BOOKING_STARTED`       | Client          | The provider starts the work    |
 | `BOOKING_COMPLETED`     | Client          | The provider completes the work |
 | `BOOKING_CANCELLED`     | Provider        | The client cancels              |
+| `BOOKING_EXPIRED`       | Client          | Nobody answered in time         |
 | `REVIEW_RECEIVED`       | Provider        | The client posts a review       |
 | `MESSAGE_RECEIVED`      | The other party | A chat message is sent          |
 | `REPORT_STATUS_CHANGED` | Reporter        | An admin moves their report     |
@@ -1406,6 +1497,36 @@ local notifications.
 The app builds the translated text from `type`. `title` and `body` are a French fallback. `data` is
 `{ bookingId }`; for a report it is `{ reportId, bookingId }`, and `title` and `body` depend on the new
 status (the admin's note is never in them).
+
+A user can turn off `BOOKING_STARTED` and `BOOKING_COMPLETED` (see Notification settings). Then they
+are not created at all.
+
+### Notification settings
+
+`GET /api/me/notification-settings` and `PATCH /api/me/notification-settings` (any logged in user,
+for their own settings only).
+
+```json
+{ "settings": { "messages": true, "bookingUpdates": true, "reminders": true, "tips": false } }
+```
+
+`PATCH` takes one or more of the four switches as `true` or `false`, for example
+`{ "bookingUpdates": false }`, and answers all four.
+
+| Switch           | What it turns off                                                        |
+| ---------------- | ------------------------------------------------------------------------ |
+| `messages`       | New message in a booking chat (the message is always saved and shown)    |
+| `bookingUpdates` | `BOOKING_STARTED` and `BOOKING_COMPLETED` only                           |
+| `reminders`      | Reminders before a job (nothing sends them yet)                          |
+| `tips`           | Tips and news, off until the user turns them on (nothing sends them yet) |
+
+Warnings, suspensions, report updates, new requests, accepted, declined, cancelled and reviews are
+always sent.
+
+| Error                  | When                                                          |
+| ---------------------- | ------------------------------------------------------------- |
+| 400 `VALIDATION_ERROR` | No switch, an unknown name, or a value that is not true/false |
+| 401 `UNAUTHENTICATED`  | Not logged in                                                 |
 
 ### List my notifications
 
@@ -1844,5 +1965,5 @@ contract needs and that commit does not have yet:
 | `ReviewPhoto`  | model does not exist                                                                                                      | `id`, `reviewId`, `data` (`MediumText`), `position` |
 | `Notification` | `id`, `userId`, `type`, `title`, `body`, `data?` (JSON), `readAt?`, `createdAt`                                           | nothing                                             |
 
-`BookingStatus` has the six values `PENDING`, `ACCEPTED`, `DECLINED`, `IN_PROGRESS`, `COMPLETED` and
-`CANCELLED`.
+`BookingStatus` has the seven values `PENDING`, `ACCEPTED`, `DECLINED`, `IN_PROGRESS`, `COMPLETED`,
+`CANCELLED` and `EXPIRED`.

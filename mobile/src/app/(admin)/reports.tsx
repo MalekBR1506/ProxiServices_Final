@@ -1,16 +1,19 @@
 import Feather from '@expo/vector-icons/Feather';
-import { useState } from 'react';
+import { useLocalSearchParams } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, FlatList, RefreshControl, ScrollView, Text, View } from 'react-native';
 
+import { ListSearch } from '@/components/admin/ListSearch';
 import { ReportRow } from '@/components/reports/ReportRow';
 import { ReportsSkeleton } from '@/components/reports/ReportsSkeleton';
 import { ReportSheet } from '@/components/reports/ReportSheet';
 import { useAdminReports } from '@/components/reports/useAdminReports';
 import { useResolutionTime } from '@/components/reports/useResolutionTime';
 import { useTabBarClearance } from '@/components/navigation/FloatingTabBar';
-import { useDebouncedValue } from '@/components/search/useDebouncedValue';
-import { Button, Card, Chip, Screen, StatTile, TextField } from '@/components/ui';
+import { Button, Card, Chip, EmptyState, Screen, StatTile } from '@/components/ui';
+import { ALL, filterReports, isFiltering, REPORT_REASONS } from '@/lib/admin-search';
+import { pickParam } from '@/lib/admin-stats';
 import {
   chipLabel,
   loadErrorMessage,
@@ -25,17 +28,45 @@ import { useTheme } from '@/lib/theme';
 // "Signalements" tab of an admin (docs/design/screens/20-admin-reports.png): the problems that clients
 // reported about their bookings (GET /api/admin/reports), filter chips with their counts, newest first,
 // and the average time to resolve. A tap on a row opens the report in a sheet, where the admin takes it
-// in charge, resolves it or rejects it.
+// in charge, resolves it or rejects it. A search field (names, description, note, end of the booking
+// id) and a reason filter narrow the list; while they are on, every page of the status is loaded.
 export default function ReportsScreen() {
   const { colors, typography, spacing } = useTheme();
   const clearance = useTabBarClearance();
-  const [filter, setFilter] = useState<ReportFilter>('all');
+  // A tile of the Résumé tab opens this tab with ?filter=open (or resolved): that filter is chosen, when
+  // the tab opens and each time the param changes.
+  const params = useLocalSearchParams<{ filter?: string }>();
+  const filterValues = REPORT_FILTERS.map((entry) => entry.value);
+  const [filter, setFilter] = useState<ReportFilter>(
+    pickParam(params.filter, filterValues) ?? 'all',
+  );
+  const [seenFilter, setSeenFilter] = useState(params.filter);
+  if (params.filter !== seenFilter) {
+    setSeenFilter(params.filter);
+    const wanted = pickParam(params.filter, filterValues);
+    if (wanted) setFilter(wanted);
+  }
   const [open, setOpen] = useState<AdminReport | null>(null);
   const { t } = useTranslation();
-  const [typed, setTyped] = useState('');
-  // One request per pause in the typing, not one per letter.
-  const search = useDebouncedValue(typed.trim(), 400);
-  const reports = useAdminReports(filter, search);
+  const [query, setQuery] = useState('');
+  const [reason, setReason] = useState<string>(ALL);
+  const reports = useAdminReports(filter);
+  const filtering = isFiltering(query, reason);
+  const rows = filterReports(reports.items, query, reason);
+
+  // A search or a filter looks at every report of the status: the pages that are left are loaded.
+  const { status, loadingMore, failed, items, total, loadMore } = reports;
+  useEffect(() => {
+    if (
+      filtering &&
+      status === 'ready' &&
+      !loadingMore &&
+      failed === null &&
+      items.length < total
+    ) {
+      void loadMore();
+    }
+  }, [filtering, status, loadingMore, failed, items.length, total, loadMore]);
   const resolution = useResolutionTime(reports.items);
   // The reference of the relative dates: one value per render, the same for every row.
   const now = new Date();
@@ -50,18 +81,6 @@ export default function ReportsScreen() {
           Signalements
         </Text>
       </View>
-      <TextField
-        label={t('bookingNumber.searchLabel')}
-        placeholder={t('bookingNumber.searchPlaceholder')}
-        value={typed}
-        onChangeText={setTyped}
-        leftIcon="search"
-        autoCapitalize="characters"
-        autoCorrect={false}
-        maxLength={16}
-        returnKeyType="search"
-        testID="reports-search"
-      />
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -80,6 +99,19 @@ export default function ReportsScreen() {
           />
         ))}
       </ScrollView>
+      <ListSearch
+        query={query}
+        onQueryChange={setQuery}
+        placeholder={t('admin.search.reportsPlaceholder')}
+        filterLabel={t('admin.search.reason')}
+        allLabel={t('admin.search.allReasons')}
+        options={REPORT_REASONS.map((value) => ({
+          value,
+          label: t(`admin.search.reasons.${value}`),
+        }))}
+        value={reason}
+        onValueChange={setReason}
+      />
     </View>
   );
 
@@ -101,6 +133,19 @@ export default function ReportsScreen() {
         </View>
       </Card>
     );
+  } else if (filtering && reports.items.length > 0) {
+    empty = (
+      <EmptyState
+        icon="search"
+        title={t('admin.search.noResult')}
+        message={t('admin.search.noResultText')}
+        actionLabel={t('admin.search.clear')}
+        onAction={() => {
+          setQuery('');
+          setReason(ALL);
+        }}
+      />
+    );
   } else {
     empty = (
       <Card>
@@ -110,14 +155,10 @@ export default function ReportsScreen() {
             accessibilityRole="header"
             style={[typography.heading, { color: colors.text, textAlign: 'center' }]}
           >
-            Aucun signalement
+            {t('admin.reportsEmpty.title')}
           </Text>
           <Text style={[typography.body, { color: colors.textMuted, textAlign: 'center' }]}>
-            {search !== ''
-              ? t('bookingNumber.noResult')
-              : filter === 'all'
-                ? 'Les problèmes signalés par les clients et les artisans apparaîtront ici.'
-                : 'Aucun signalement dans cette catégorie.'}
+            {filter === 'all' ? t('admin.reportsEmpty.all') : t('admin.reportsEmpty.category')}
           </Text>
         </View>
       </Card>
@@ -155,7 +196,8 @@ export default function ReportsScreen() {
   return (
     <Screen scroll={false} tabBar={false} contentStyle={{ flex: 1, paddingBottom: 0 }}>
       <FlatList
-        data={reports.status === 'ready' ? reports.items : []}
+        data={reports.status === 'ready' ? rows : []}
+        keyboardShouldPersistTaps="handled"
         keyExtractor={(item) => item.id}
         renderItem={({ item }) => (
           <ReportRow report={item} now={now} onPress={() => setOpen(item)} />
