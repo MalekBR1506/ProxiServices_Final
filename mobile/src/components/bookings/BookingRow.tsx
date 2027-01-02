@@ -7,6 +7,8 @@ import { MessageButton } from '@/components/chat/MessageButton';
 import { ReportButton } from '@/components/reports/ReportButton';
 import { Badge, Button, Card } from '@/components/ui';
 import {
+  BOOK_AGAIN_LABEL,
+  bookAgainHref,
   bookingSpoken,
   bookingWhen,
   canCancel,
@@ -41,6 +43,7 @@ type BookingRowProps = Readonly<{
 // One booking of the client: the provider, the service, when, the price, the status, and the cancel
 // button while the booking can still be cancelled, or the review button once the job is done.
 export function BookingRow({ booking, onCancel, reported = false }: BookingRowProps) {
+  const { t } = useTranslation();
   const { colors, typography, spacing } = useTheme();
   const router = useRouter();
   const price = priceRange(booking);
@@ -119,6 +122,22 @@ export function BookingRow({ booking, onCancel, reported = false }: BookingRowPr
           onPress={confirmCancel}
           style={{ marginTop: spacing.md }}
           testID={`cancel-${booking.id}`}
+        />
+      ) : null}
+      {booking.status === 'EXPIRED' ? (
+        <Text style={[typography.small, { color: colors.textMuted, marginTop: spacing.md }]}>
+          {t('bookingNotes.expired')}
+        </Text>
+      ) : null}
+      {booking.status === 'EXPIRED' ? (
+        <Button
+          label={BOOK_AGAIN_LABEL}
+          variant="primary"
+          size="sm"
+          icon="search"
+          onPress={() => router.navigate(bookAgainHref(booking))}
+          style={{ marginTop: spacing.md }}
+          testID={`book-again-${booking.id}`}
         />
       ) : null}
       {canReview(booking) ? (

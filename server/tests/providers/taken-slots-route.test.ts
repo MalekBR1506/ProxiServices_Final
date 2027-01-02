@@ -2,6 +2,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { GET } from '@/app/api/providers/[id]/taken-slots/route';
 
+const { expireRequests } = vi.hoisted(() => ({ expireRequests: vi.fn(async () => undefined) }));
+vi.mock('@/lib/booking/expire', () => ({ expireRequests }));
+
 const prismaMock = vi.hoisted(() => ({
   providerProfile: { findFirst: vi.fn() },
   booking: { findMany: vi.fn() },
@@ -19,6 +22,18 @@ beforeEach(() => {
 });
 
 describe('GET /api/providers/[id]/taken-slots', () => {
+  it('expires the due requests of that provider and day first', async () => {
+    await get('?day=2026-12-24');
+
+    expect(expireRequests).toHaveBeenCalledWith({
+      providerId: 'profile-1',
+      scheduledAt: {
+        gte: new Date('2026-12-24T00:00:00.000+01:00'),
+        lt: new Date('2026-12-25T00:00:00.000+01:00'),
+      },
+    });
+  });
+
   it('gives the booked times of the day, and nothing about who booked', async () => {
     prismaMock.booking.findMany.mockResolvedValue([
       { scheduledAt: new Date('2026-12-24T08:00:00.000Z') },

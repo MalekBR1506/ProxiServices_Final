@@ -84,6 +84,7 @@ export const BOOKING_STATUSES = [
   'IN_PROGRESS',
   'COMPLETED',
   'CANCELLED',
+  'EXPIRED',
 ] as const satisfies readonly BookingStatus[];
 
 // Pagination of the list routes (docs/api-contract.md, "Pagination"): the same rules as the admin list.

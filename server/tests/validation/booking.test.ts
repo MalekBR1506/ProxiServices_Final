@@ -335,6 +335,7 @@ describe('listBookingsQuerySchema', () => {
       'IN_PROGRESS',
       'COMPLETED',
       'CANCELLED',
+      'EXPIRED',
     ]);
   });
 

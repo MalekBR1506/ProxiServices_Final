@@ -8,7 +8,8 @@ import type { BookingStatus, Role } from '@/app/generated/prisma/client';
 export type TransitionRole = Extract<Role, 'CLIENT' | 'PROVIDER'>;
 
 // From a status, to a status, who. A change that is not in this list is not allowed. The final
-// statuses (DECLINED, CANCELLED, COMPLETED) are never in the "from" column.
+// statuses (DECLINED, CANCELLED, COMPLETED, EXPIRED) are never in the "from" column. Nobody asks for
+// EXPIRED: the server sets it (lib/booking/expire.ts).
 export const TRANSITIONS = [
   { from: 'PENDING', to: 'ACCEPTED', role: 'PROVIDER' },
   { from: 'PENDING', to: 'DECLINED', role: 'PROVIDER' },

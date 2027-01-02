@@ -2,6 +2,7 @@ import ar from '@/i18n/ar.json';
 import en from '@/i18n/en.json';
 import fr from '@/i18n/fr.json';
 import {
+  isOutdated,
   bookingCounters,
   canStartJob,
   START_TOO_EARLY_HINT,
@@ -285,5 +286,13 @@ describe('canStartJob', () => {
 
   it('has a text for the refusal of the server', () => {
     expect(jobErrorMessage('BOOKING_TOO_EARLY')).toBe(START_TOO_EARLY_HINT);
+  });
+});
+
+describe('an answer that comes too late', () => {
+  it('says the request expired and asks for a fresh list', () => {
+    expect(answerErrorMessage('REQUEST_EXPIRED')).toBe('Cette demande a expiré.');
+    expect(isOutdated('REQUEST_EXPIRED')).toBe(true);
+    expect(isOutdated('NETWORK_ERROR')).toBe(false);
   });
 });
