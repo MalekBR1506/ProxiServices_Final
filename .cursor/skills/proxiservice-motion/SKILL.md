@@ -53,6 +53,7 @@ Use only these. No `Easing.linear` except for spinners and progress bars.
 - Animate only `transform` and `opacity` (and SVG props). Never animate `width/height/top/left` of large views on the JS thread.
 - All animation code in worklets (Reanimated); no `Animated` from react-native.
 - Read and write shared values with `.get()` / `.set()` (the React Compiler lint rule requires it).
+- **Screen transitions and haptics (M18):** every Stack uses `useStackScreenOptions()` from `@/lib/transitions` (a short fade of `dur.fast`, none with reduce motion); never set `animation` by hand in a layout. Tabs change instantly (`TAB_ANIMATION`). Haptics go through `haptic('selection' | 'success' | 'error')` from `@/lib/haptics`: light only, never `Heavy`, never on every press, always safe to call.
 - **Reduce motion:** `const reduce = useReduceMotion()` (from `@/lib/motion`). When true: no parallax, no auto-playing videos, no stagger, and transitions become instant (duration 0) or a 150 ms fade.
 - Videos and long animations pause when the screen is not focused (`useIsFocused`).
 - Keep 60 fps on a mid-range Android: test in Expo Go with the performance monitor.
