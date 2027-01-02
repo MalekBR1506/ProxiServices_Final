@@ -101,7 +101,9 @@ describe('unread booking messages (real database)', () => {
     const left = await prisma.notification.findMany({
       where: { userId: providerUser.id, readAt: null },
     });
-    expect(left.map((row) => row.data)).toEqual([{ bookingId: second.id }]);
+    expect(left.map((row) => row.data)).toEqual([
+      expect.objectContaining({ bookingId: second.id }),
+    ]);
   });
 
   it('refuses anybody else', async () => {

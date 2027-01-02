@@ -45,9 +45,12 @@ describe('errorMessage: the French text of an API error code', () => {
   });
 
   it('NETWORK_ERROR, RATE_LIMITED and every code of the server have a text of their own', () => {
+    // INTERNAL_ERROR is the generic text on purpose: there is nothing more to say about a crash.
     for (const code of ['NETWORK_ERROR', 'RATE_LIMITED', ...SERVER_ERROR_CODES]) {
+      if (code === 'INTERNAL_ERROR') continue;
       expect(errorMessage(code)).not.toBe(defaultErrorMessage());
     }
+    expect(errorMessage('INTERNAL_ERROR')).toBe(defaultErrorMessage());
     expect(errorMessage('X')).toBe(defaultErrorMessage());
   });
 });

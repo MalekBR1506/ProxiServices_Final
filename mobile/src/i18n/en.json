@@ -45,7 +45,7 @@
       "CHAT_CLOSED": "The chat is only open for an accepted or in-progress booking.",
       "EMAIL_TAKEN": "This e-mail is already used.",
       "FORBIDDEN": "You don't have access to this.",
-      "INTERNAL_ERROR": "Something went wrong on our side. Try again in a moment.",
+      "INTERNAL_ERROR": "Something went wrong.",
       "INVALID_CREDENTIALS": "Wrong e-mail or password.",
       "INVALID_SLOT": "This time is not available. Choose another time.",
       "INVALID_TRANSITION": "This action is no longer possible for this booking.",

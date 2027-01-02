@@ -301,7 +301,10 @@ describe('POST a message', () => {
         type: 'MESSAGE_RECEIVED',
         title: 'Nouveau message',
         body,
-        data: { bookingId: 'booking-1' },
+        data: expect.objectContaining({
+          bookingId: 'booking-1',
+          key: 'notifications.MESSAGE_RECEIVED',
+        }),
       },
     ]);
   });

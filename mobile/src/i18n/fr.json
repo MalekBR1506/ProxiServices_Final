@@ -45,7 +45,7 @@
       "CHAT_CLOSED": "La discussion n'est ouverte que pour une réservation acceptée ou en cours.",
       "EMAIL_TAKEN": "Cet e-mail est déjà utilisé.",
       "FORBIDDEN": "Vous n'avez pas accès à cette action.",
-      "INTERNAL_ERROR": "Un problème est survenu de notre côté. Réessayez dans un instant.",
+      "INTERNAL_ERROR": "Une erreur est survenue.",
       "INVALID_CREDENTIALS": "E-mail ou mot de passe incorrect.",
       "INVALID_SLOT": "Ce créneau n'est pas disponible. Choisissez un autre horaire.",
       "INVALID_TRANSITION": "Cette action n'est plus possible pour cette réservation.",

@@ -533,7 +533,10 @@ describe('POST /api/bookings: the notification of the provider', () => {
         type: 'BOOKING_REQUESTED',
         title: 'Nouvelle demande',
         body: 'Leila K. vous a envoyé une demande de réservation.',
-        data: { bookingId: booking.id },
+        data: expect.objectContaining({
+          bookingId: booking.id,
+          key: 'notifications.BOOKING_REQUESTED',
+        }),
       },
     ]);
     expect(transaction).toHaveBeenCalledTimes(1);
