@@ -1,4 +1,5 @@
 ﻿import type { Prisma } from '@/app/generated/prisma/client';
+import { providerBadgesFor } from '@/lib/badges/batch';
 import { prisma } from '@/lib/prisma';
 
 import { haversineKm, type Point } from './distance';
@@ -147,11 +148,18 @@ export async function searchProviders(query: ProvidersQuery) {
   const sorted = sortProviders(candidates, sort, { priorMean: platformPrior(candidates) });
   const { items: pageItems, ...pagination } = paginate(sorted, query.page ?? 1);
 
+  // 4. The badges of the providers of this page only, in 3 grouped queries (lib/badges/batch.ts).
+  // After the sort: the badges never change the order.
+  const badges = await providerBadgesFor(pageItems.map(({ item }) => item.id));
+
   return {
     items: pageItems.map((candidate) => {
       const { item, distance } = candidate;
+      const withBadges = { ...item, badges: badges.get(item.id) ?? [] };
       const withDistance =
-        distance === null ? item : { ...item, distanceKm: Math.round(distance * 10) / 10 };
+        distance === null
+          ? withBadges
+          : { ...withBadges, distanceKm: Math.round(distance * 10) / 10 };
       // With sort=best each provider says why it is there: the app shows it as a short label.
       return 'reasons' in candidate
         ? { ...withDistance, reasons: candidate.reasons }

@@ -1,9 +1,12 @@
 import { Image } from 'expo-image';
+import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { BadgeRow, badgeLabels } from '@/components/badges/BadgeRow';
 import { FavouriteButton } from '@/components/favourites/FavouriteButton';
 import { tradePhoto } from '@/components/home/trade-photos';
 import { Badge } from '@/components/ui';
+import { cardBadges, readProviderBadges } from '@/lib/badges';
 import type { AppLocale } from '@/lib/locale';
 import { useTheme } from '@/lib/theme';
 
@@ -22,14 +25,20 @@ export function EditorialCard({
 }: Readonly<{ provider: ProviderListItem; locale: AppLocale }>) {
   const { colors, typography, radius, search, home } = useTheme();
   const { editorial } = search;
+  const { t } = useTranslation();
   const openProvider = useOpenProvider();
   const summary = summarizeProvider(provider, locale);
   const photo = summary.categorySlug ? tradePhoto(summary.categorySlug) : null;
+  // One badge under the name (the card is narrow), never "Vérifié": every listed provider is.
+  const badges = cardBadges(readProviderBadges(provider.badges), 1, ['VERIFIED']);
+  const spoken = [providerAccessibilityLabel(summary, locale), ...badgeLabels(t, badges)].join(
+    '. ',
+  );
 
   return (
     <PressableScale
       onPress={() => openProvider(provider.id)}
-      accessibilityLabel={providerAccessibilityLabel(summary, locale)}
+      accessibilityLabel={spoken}
       style={{ width: editorial.width }}
     >
       <View
@@ -116,6 +125,7 @@ export function EditorialCard({
             {summary.area}
           </Text>
         ) : null}
+        <BadgeRow badges={badges} />
       </View>
     </PressableScale>
   );

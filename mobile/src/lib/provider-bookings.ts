@@ -11,6 +11,7 @@ import {
   type BookingStatus,
   type ClientBooking,
 } from '@/lib/bookings';
+import type { ClientBadge } from '@/lib/badges';
 import { errorMessage } from '@/lib/error-messages';
 
 export type ProviderBooking = {
@@ -22,8 +23,9 @@ export type ProviderBooking = {
   description: string;
   // ISO date of the end of the job, null until the booking is COMPLETED.
   completedAt: string | null;
-  // The phone is null when the client deleted their account.
-  client: { id: string; name: string; phone: string | null };
+  // The phone is null when the client deleted their account. `badges`: the client badges the server
+  // computes (lib/badges.ts), absent from an older server.
+  client: { id: string; name: string; phone: string | null; badges?: readonly ClientBadge[] };
   // null when the booking was made without a chosen service.
   service: ClientBooking['service'];
 };

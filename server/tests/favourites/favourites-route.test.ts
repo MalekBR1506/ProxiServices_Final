@@ -30,6 +30,8 @@ const prismaMock = vi.hoisted(() => ({
   providerProfile: { findFirst: vi.fn() },
   favourite: { count: vi.fn(), findMany: vi.fn(), upsert: vi.fn(), deleteMany: vi.fn() },
 }));
+// The badges have their own tests (tests/badges/): here no provider has one.
+vi.mock('@/lib/badges/batch', () => ({ providerBadgesFor: async () => new Map() }));
 vi.mock('@/lib/prisma', () => ({ prisma: prismaMock }));
 
 const SECRET = 'test-secret-for-favourites-route-tests-0123456789abcdef';
@@ -294,6 +296,7 @@ describe('GET /api/favourites', () => {
       services: [
         { id: 'service-p-ok-2', title: 'Fuite', priceMin: 40, priceMax: null, durationMin: 60 },
       ],
+      badges: [],
     });
   });
 

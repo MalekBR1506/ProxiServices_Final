@@ -7,6 +7,7 @@ import { createProvider, fakeFindMany, resetFixtures } from '../helpers/provider
 
 // GET /api/providers?sort=best (M16): the smart ranking. No database (findMany is a fake).
 const findMany = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/badges/batch', () => ({ providerBadgesFor: async () => new Map() }));
 vi.mock('@/lib/prisma', () => ({ prisma: { providerProfile: { findMany } } }));
 
 async function search(query: string) {

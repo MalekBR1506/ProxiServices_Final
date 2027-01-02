@@ -11,6 +11,8 @@ import {
 } from '../helpers/providers';
 
 const findMany = vi.hoisted(() => vi.fn());
+// The badges have their own tests (tests/badges/): here no provider has one.
+vi.mock('@/lib/badges/batch', () => ({ providerBadgesFor: async () => new Map() }));
 vi.mock('@/lib/prisma', () => ({ prisma: { providerProfile: { findMany } } }));
 
 beforeEach(() => {

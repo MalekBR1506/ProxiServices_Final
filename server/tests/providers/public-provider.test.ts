@@ -15,6 +15,8 @@ const prismaMock = vi.hoisted(() => ({
   providerProfile: { findFirst: vi.fn(), findMany: vi.fn() },
   review: { findMany: vi.fn(), groupBy: vi.fn() },
 }));
+// The badges have their own tests (tests/badges/): here no provider has one.
+vi.mock('@/lib/badges/batch', () => ({ providerBadgesFor: async () => new Map() }));
 vi.mock('@/lib/prisma', () => ({ prisma: prismaMock }));
 
 const decimal = (value: number) => ({ toNumber: () => value });
@@ -179,6 +181,7 @@ describe('GET /api/providers/{id} (public)', () => {
         { stars: 2, count: 0 },
         { stars: 1, count: 0 },
       ],
+      badges: [],
       reviews: [
         {
           id: 'r2',

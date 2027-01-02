@@ -9,6 +9,8 @@ import { createProvider, fakeFindMany, resetFixtures } from '../helpers/provider
 // size is fixed (PAGE_SIZE = 12): there is no `limit` parameter, and the answer has `items`, `page`,
 // `total` and `hasMore` (no `limit`, no `totalPages`).
 const findMany = vi.hoisted(() => vi.fn());
+// The badges have their own tests (tests/badges/): here no provider has one.
+vi.mock('@/lib/badges/batch', () => ({ providerBadgesFor: async () => new Map() }));
 vi.mock('@/lib/prisma', () => ({ prisma: { providerProfile: { findMany } } }));
 
 async function search(query: string) {

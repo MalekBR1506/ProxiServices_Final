@@ -1,3 +1,4 @@
+import { providerBadgesFor } from '@/lib/badges/batch';
 import { prisma } from '@/lib/prisma';
 import { listedWhere } from '@/lib/search/listed';
 import { providerSelect, toItem } from '@/lib/search/query';
@@ -25,7 +26,13 @@ export async function listFavourites(userId: string, query: FavouritesQuery) {
     }),
   ]);
 
-  return { items: rows.map((row) => toItem(row.provider)), page, limit, total };
+  // The same badges as in the search, for the providers of this page (3 grouped queries).
+  const badges = await providerBadgesFor(rows.map((row) => row.provider.id));
+  const items = rows.map((row) => ({
+    ...toItem(row.provider),
+    badges: badges.get(row.provider.id) ?? [],
+  }));
+  return { items, page, limit, total };
 }
 
 export type AddResult = { kind: 'saved' } | { kind: 'not-found' };

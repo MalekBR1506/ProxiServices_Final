@@ -1,4 +1,5 @@
 import { api } from './api';
+import type { ProviderBadge } from './badges';
 
 // The public page of one provider: GET /api/providers/{id} (docs/api-contract.md, "Public provider").
 // Only what the API really sends: no photo, no phone, no email, no years of experience.
@@ -54,6 +55,8 @@ export type PublicProvider = {
   ratingBreakdown: RatingCount[];
   // The 10 latest reviews, newest first. Empty when the provider has no review.
   reviews: ProviderReview[];
+  // The badges of the provider (lib/badges.ts). Optional: an older server does not send them.
+  badges?: ProviderBadge[];
 };
 
 // Rejects with an ApiError: 404 NOT_FOUND for an unknown id or a provider that is not listed.

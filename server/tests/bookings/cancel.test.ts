@@ -44,6 +44,8 @@ const {
   notificationCreate: vi.fn(),
   db: { users: [] as UserRow[], bookings: [] as Row[], notifications: [] as unknown[] },
 }));
+// The badges of the clients have their own tests (tests/badges/): here nobody has one.
+vi.mock('@/lib/badges/batch', () => ({ clientBadgesFor: async () => new Map() }));
 // Expiry has its own tests (expire.test.ts).
 vi.mock('@/lib/booking/expire', () => ({ expireRequests: vi.fn() }));
 

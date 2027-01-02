@@ -18,6 +18,8 @@ function matches(provider: FakeProvider, where: Record<string, unknown>): boolea
   return true;
 }
 
+// The badges have their own tests (tests/badges/): here no provider has one.
+vi.mock('@/lib/badges/batch', () => ({ providerBadgesFor: async () => new Map() }));
 vi.mock('@/lib/prisma', () => ({
   prisma: {
     providerProfile: {
