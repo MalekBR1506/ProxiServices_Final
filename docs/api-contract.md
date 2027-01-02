@@ -55,6 +55,7 @@ Every error has the same shape. `fields` is present only for validation errors.
 | 404  | `NOT_FOUND`              | The resource does not exist, or it belongs to someone else                                 |
 | 409  | `EMAIL_TAKEN`            | Register with an email that already has an account                                         |
 | 409  | `SLOT_TAKEN`             | The provider already has an active booking at that time                                    |
+| 409  | `PROVIDER_PAUSED`        | A booking request to a provider who is "En pause" (see [Provider pause](#provider-pause))  |
 | 409  | `INVALID_TRANSITION`     | The booking (or the provider, for an admin) cannot go from its status to the requested one |
 | 409  | `REQUEST_EXPIRED`        | The provider answers a request that was not answered in time                               |
 | 409  | `BOOKING_TOO_EARLY`      | A job cannot be started before the day of the booking                                      |
@@ -311,6 +312,8 @@ same object as an item of `GET /api/providers`, with the `description` of each s
   "longitude": 10.2245,
   "ratingAvg": 4.67,
   "ratingCount": 3,
+  "paused": false,
+  "pausedUntil": null,
   "categories": [
     {
       "slug": "plumbing",
@@ -361,6 +364,11 @@ same object as an item of `GET /api/providers`, with the `description` of each s
 - `latitude` and `longitude` can be `null`. `priceMin`, `priceMax` (in DT) and `durationMin` (in
   minutes) can be `null`. `services` are sorted by title and `categories` by French name.
 - The phone, the email and the password hash are **never** in the answer.
+- `paused` is `true` while the provider is "En pause" (see [Provider pause](#provider-pause)). The page
+  still opens, but the provider can not be booked: the app shows "Indisponible pour le moment" and
+  turns the booking button off. `pausedUntil` is the end of the pause (ISO date), or `null` when there
+  is none (not paused, or paused "until I come back"). These two fields are only on this page, not on
+  the items of `GET /api/providers`.
 
 | Error           | When                                                                                      |
 | --------------- | ----------------------------------------------------------------------------------------- |
@@ -802,6 +810,47 @@ after the update.
 | 403 `FORBIDDEN`        | The caller is not a provider                                                                                                                |
 | 404 `NOT_FOUND`        | The provider has no profile (an account made by hand)                                                                                       |
 
+## Provider pause
+
+| Method   | Path                  | Who can call it        |
+| -------- | --------------------- | ---------------------- |
+| `GET`    | `/api/provider/pause` | The logged-in provider |
+| `PUT`    | `/api/provider/pause` | The logged-in provider |
+| `DELETE` | `/api/provider/pause` | The logged-in provider |
+
+"Disponible / En pause" of the logged-in provider. The profile is always the caller's own, found from
+the token, never from an id. The three routes answer `200` with the pause as it is after the call:
+
+```json
+{ "pause": { "paused": true, "until": "2026-12-25T00:00:00.000Z" } }
+```
+
+- `GET` reads the pause. `PUT` starts a pause (it replaces the one that was running). `DELETE` ends it:
+  the provider is available again (safe to call when not paused).
+- Body of `PUT`: `{ "until": "2026-12-25T00:00:00.000Z" }`, the end of the pause (ISO 8601, in the
+  future, at most 365 days away). `until` left out or `null` = "until I come back": the pause lasts
+  until the provider calls `DELETE`, and `until` is `null` in the answer.
+- A pause ends by itself when its end date has passed: nothing runs at that time, every read
+  compares the date with the current time.
+- While paused, the provider is **not in the search** (`GET /api/providers`) nor in the provider count
+  of the categories, and `POST /api/bookings` answers `409 PROVIDER_PAUSED`. The public page still
+  opens, with `paused: true`. The bookings already sent or accepted are not touched: the provider can
+  still accept, decline, start and complete them, and the client can still cancel.
+- The favourites of a client (`GET /api/favourites`) still list a paused provider, as usual: the list
+  items have no `paused` field. The client sees the pause on the provider's page, and a booking
+  request gets `409 PROVIDER_PAUSED`.
+- The app's presets ("Jusqu'à demain", 3 days, 1 week) send the end of the last day (midnight on the
+  phone), so "Jusqu'à demain" lasts the whole of tomorrow.
+- Stored in one column, `provider_profiles.pausedUntil`: `NULL` = available, a date = paused until
+  then, `9999-12-31 23:59:59` = "until I come back".
+
+| Error                  | When                                                                            |
+| ---------------------- | ------------------------------------------------------------------------------- |
+| 400 `VALIDATION_ERROR` | `until` is not an ISO date, is not in the future, or is more than 365 days away |
+| 401 `UNAUTHENTICATED`  | No token, or an invalid or expired token                                        |
+| 403 `FORBIDDEN`        | The caller is not a provider (a client or an admin can not pause anyone)        |
+| 404 `NOT_FOUND`        | The provider has no profile (an account made by hand)                           |
+
 ## Provider services
 
 | Method   | Path                          | Who can call it      |
@@ -1141,6 +1190,7 @@ clients cannot take one slot at the same moment.
 | 400 `INVALID_SLOT`     | Not a slot: outside 07:00 to 20:00, off the half hour, or too soon   |
 | 400 `OUT_OF_RANGE`     | The day is in the past or more than 28 days ahead                    |
 | 409 `SLOT_TAKEN`       | The slot is taken                                                    |
+| 409 `PROVIDER_PAUSED`  | The provider is "En pause" ([Provider pause](#provider-pause))       |
 
 ### List my bookings
 
@@ -1875,7 +1925,8 @@ conditional update, so two admins who click at the same moment can not both win.
 Ordered by French name. `providerCount` is the number of providers listed for the category: the
 same providers that `GET /api/providers?category={slug}` finds. Only `APPROVED` providers are listed
 and counted: a `PENDING` or `SUSPENDED` provider is not (a provider is listed when it is approved and
-has at least one service). The answer is cached for an hour (`Cache-Control: public, s-maxage=3600`), so a
+has at least one service). A provider "En pause" ([Provider pause](#provider-pause)) is not counted, as the
+search does not find them. The answer is cached for an hour (`Cache-Control: public, s-maxage=3600`), so a
 count can be up to an hour old. No request body. Success: `200`.
 
 ```json
@@ -1958,6 +2009,9 @@ contract needs and that commit does not have yet:
   `resolvedAt?`, `createdAt`, `updatedAt`;
   one open report per person and booking (checked by the route); indexes on (`reporterId`, `bookingId`), on
   (`status`, `createdAt`) and on `bookingId`. The migration only adds the table.
+- `ProviderProfile.pausedUntil` (task R22, migration `add_provider_pause`, written by hand, to be reviewed by Rania)
+  is "Disponible / En pause" ([Provider pause](#provider-pause)): `DateTime?`, `NULL` = available. The
+  migration only adds the nullable column.
 
 | Model          | Fields already in the schema                                                                                              | To add                                              |
 | -------------- | ------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
