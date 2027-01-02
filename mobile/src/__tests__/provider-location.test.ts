@@ -137,6 +137,123 @@ describe('locateMe', () => {
     });
   });
 
+  // Lets the background refinement finish (real timers).
+  const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+  const granted = { granted: true, canAskAgain: true };
+  const precise = { coords: { latitude: 36.8011, longitude: 10.1866 } };
+
+  it('answers with the last known position at once, then refines it in the background', async () => {
+    const api: LocationApi = {
+      requestForegroundPermissionsAsync: jest.fn().mockResolvedValue(granted),
+      getLastKnownPositionAsync: jest
+        .fn()
+        .mockResolvedValue({ coords: { latitude: 36.8, longitude: 10.18 } }),
+      getCurrentPositionAsync: jest.fn().mockResolvedValue(precise),
+    };
+    const onRefine = jest.fn();
+
+    await expect(locateMe(api, { accuracy: 4, onRefine })).resolves.toEqual({
+      ok: true,
+      point: { latitude: 36.8, longitude: 10.18 },
+    });
+    expect(api.getLastKnownPositionAsync).toHaveBeenCalledWith({
+      maxAge: 120000,
+      requiredAccuracy: 150,
+    });
+    // Only the refinement reads the GPS, with the accuracy that was asked.
+    expect(api.getCurrentPositionAsync).toHaveBeenCalledTimes(1);
+    expect(api.getCurrentPositionAsync).toHaveBeenCalledWith({ accuracy: 4 });
+    await flush();
+    expect(onRefine).toHaveBeenCalledWith({ latitude: 36.8011, longitude: 10.1866 });
+  });
+
+  it('reads a balanced position first when there is no recent one, then refines', async () => {
+    for (const last of [
+      jest.fn().mockResolvedValue(null),
+      jest.fn().mockRejectedValue(new Error('x')),
+    ]) {
+      const read = jest
+        .fn()
+        .mockImplementation(async ({ accuracy }: { accuracy: number }) =>
+          accuracy === 3 ? position : precise,
+        );
+      const api: LocationApi = {
+        requestForegroundPermissionsAsync: jest.fn().mockResolvedValue(granted),
+        getLastKnownPositionAsync: last,
+        getCurrentPositionAsync: read,
+      };
+      const onRefine = jest.fn();
+      await expect(locateMe(api, { accuracy: 4, onRefine })).resolves.toEqual({
+        ok: true,
+        point: { latitude: 36.800212, longitude: 10.1858 },
+      });
+      expect(read).toHaveBeenNthCalledWith(1, { accuracy: 3 });
+      expect(read).toHaveBeenNthCalledWith(2, { accuracy: 4 });
+      await flush();
+      expect(onRefine).toHaveBeenCalledWith({ latitude: 36.8011, longitude: 10.1866 });
+    }
+  });
+
+  it('does not wait for the precise position: the answer comes with the first one', async () => {
+    const never = new Promise<never>(() => undefined);
+    const read = jest
+      .fn()
+      .mockImplementation(({ accuracy }: { accuracy: number }) =>
+        accuracy === 3 ? Promise.resolve(position) : never,
+      );
+    const api: LocationApi = {
+      requestForegroundPermissionsAsync: jest.fn().mockResolvedValue(granted),
+      getCurrentPositionAsync: read,
+    };
+    const onRefine = jest.fn();
+    await expect(locateMe(api, { accuracy: 4, onRefine })).resolves.toMatchObject({ ok: true });
+    expect(onRefine).not.toHaveBeenCalled();
+  });
+
+  it('gives up on the precise position after its time limit, without an error', async () => {
+    jest.useFakeTimers();
+    try {
+      const read = jest
+        .fn()
+        .mockImplementation(({ accuracy }: { accuracy: number }) =>
+          accuracy === 3 ? Promise.resolve(position) : new Promise<never>(() => undefined),
+        );
+      const api: LocationApi = {
+        requestForegroundPermissionsAsync: jest.fn().mockResolvedValue(granted),
+        getCurrentPositionAsync: read,
+      };
+      const onRefine = jest.fn();
+      const result = await locateMe(api, { accuracy: 4, onRefine, refineTimeoutMs: 1000 });
+      expect(result).toMatchObject({ ok: true });
+      await jest.advanceTimersByTimeAsync(1500);
+      expect(onRefine).not.toHaveBeenCalled();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('says failed when the first position takes longer than the time limit', async () => {
+    jest.useFakeTimers();
+    try {
+      const api: LocationApi = {
+        requestForegroundPermissionsAsync: jest.fn().mockResolvedValue(granted),
+        getCurrentPositionAsync: jest.fn().mockReturnValue(new Promise<never>(() => undefined)),
+      };
+      const pending = locateMe(api, { accuracy: 4, onRefine: jest.fn(), firstTimeoutMs: 8000 });
+      await jest.advanceTimersByTimeAsync(8001);
+      await expect(pending).resolves.toEqual({ ok: false, reason: 'failed' });
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('does not refine when no accuracy or no callback is given', async () => {
+    const { api, read } = fake({ granted: true, canAskAgain: true });
+    await locateMe(api);
+    await locateMe(api, { accuracy: 4 });
+    expect(read).toHaveBeenCalledTimes(2);
+  });
+
   it('says denied, and does not read the position, when the user refuses', async () => {
     const { api, read } = fake({ granted: false, canAskAgain: true });
     await expect(locateMe(api)).resolves.toEqual({ ok: false, reason: 'denied' });
@@ -146,6 +263,23 @@ describe('locateMe', () => {
   it('says blocked when the phone will not ask again', async () => {
     const { api } = fake({ granted: false, canAskAgain: false });
     await expect(locateMe(api)).resolves.toEqual({ ok: false, reason: 'blocked' });
+  });
+
+  it('says services when the Location Services of the phone are off, even if the permission is fine', async () => {
+    const { api, read } = fake({ granted: true, canAskAgain: true });
+    const off: LocationApi = {
+      ...api,
+      hasServicesEnabledAsync: jest.fn().mockResolvedValue(false),
+    };
+    await expect(locateMe(off)).resolves.toEqual({ ok: false, reason: 'services' });
+    expect(read).not.toHaveBeenCalled();
+    expect(locateFailureMessage('services')).toMatch(/localisation/);
+  });
+
+  it('goes on when the Location Services are on', async () => {
+    const { api } = fake({ granted: true, canAskAgain: true });
+    const on: LocationApi = { ...api, hasServicesEnabledAsync: jest.fn().mockResolvedValue(true) };
+    await expect(locateMe(on)).resolves.toMatchObject({ ok: true });
   });
 
   it('says failed, without throwing, when the position cannot be read', async () => {

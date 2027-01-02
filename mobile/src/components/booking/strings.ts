@@ -19,7 +19,6 @@ export type BookingStrings = {
   invalidSlot: string;
   outOfRange: string;
   address: string;
-  addressPlaceholder: string;
   description: string;
   descriptionPlaceholder: string;
   next: string;
@@ -59,7 +58,6 @@ export const bookingStringsByLocale: Record<AppLocale, BookingStrings> = {
     invalidSlot: 'Créneaux de 07:00 à 20:00, toutes les 30 minutes',
     outOfRange: 'Réservez entre aujourd’hui et dans 28 jours',
     address: 'Adresse',
-    addressPlaceholder: 'Rue, numéro, ville',
     description: 'Décrivez le problème',
     descriptionPlaceholder: 'Ex. : fuite au chauffe-eau, la vanne est fermée.',
     next: 'Continuer',
@@ -88,7 +86,7 @@ export const bookingStringsByLocale: Record<AppLocale, BookingStrings> = {
       time: 'Choisissez une heure',
       past: 'Choisissez une heure au moins 2 h à l’avance',
       address: {
-        required: 'Entrez votre adresse',
+        required: 'Choisissez votre adresse sur la carte',
         tooShort: `Au moins ${ADDRESS_MIN} caractères`,
         tooLong: 'Adresse trop longue',
       },
@@ -111,7 +109,6 @@ export const bookingStringsByLocale: Record<AppLocale, BookingStrings> = {
     invalidSlot: 'المواعيد من 07:00 إلى 20:00 كل 30 دقيقة',
     outOfRange: 'احجز من اليوم إلى 28 يومًا',
     address: 'العنوان',
-    addressPlaceholder: 'النهج، الرقم، المدينة',
     description: 'صف المشكلة',
     descriptionPlaceholder: 'مثال: تسرب في سخان الماء، الصمام مغلق.',
     next: 'متابعة',
@@ -140,7 +137,7 @@ export const bookingStringsByLocale: Record<AppLocale, BookingStrings> = {
       time: 'اختر ساعة',
       past: 'اختر وقتًا بعد ساعتين على الأقل',
       address: {
-        required: 'أدخل عنوانك',
+        required: 'اختر عنوانك على الخريطة',
         tooShort: `${ADDRESS_MIN} أحرف على الأقل`,
         tooLong: 'العنوان طويل جدًا',
       },
@@ -163,7 +160,6 @@ export const bookingStringsByLocale: Record<AppLocale, BookingStrings> = {
     invalidSlot: 'Slots are from 07:00 to 20:00, every 30 minutes',
     outOfRange: 'Book from today to 28 days ahead',
     address: 'Address',
-    addressPlaceholder: 'Street, number, town',
     description: 'Describe the problem',
     descriptionPlaceholder: 'E.g. the water heater leaks, the valve is closed.',
     next: 'Continue',
@@ -192,7 +188,7 @@ export const bookingStringsByLocale: Record<AppLocale, BookingStrings> = {
       time: 'Choose a time',
       past: 'Choose a time at least 2 hours ahead',
       address: {
-        required: 'Enter your address',
+        required: 'Choose your address on the map',
         tooShort: `At least ${ADDRESS_MIN} characters`,
         tooLong: 'The address is too long',
       },

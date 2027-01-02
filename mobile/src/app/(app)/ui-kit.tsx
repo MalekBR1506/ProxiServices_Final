@@ -25,6 +25,8 @@ import {
   TextField,
   useToast,
 } from '@/components/ui';
+import { MapPicker } from '@/components/map-picker/MapPicker';
+import { RADIUS_DEFAULT_KM, type PickedPlace } from '@/components/map-picker/picker';
 import { lightColors, minTouchTarget, useTheme } from '@/lib/theme';
 
 // Developer-only preview of the whole UI kit (M4). It is not reachable in production builds.
@@ -98,6 +100,8 @@ function UiKit() {
   const [filter, setFilter] = useState<string>('Tous');
   const [sheetOpen, setSheetOpen] = useState(false);
   const [taps, setTaps] = useState(0);
+  const [place, setPlace] = useState<PickedPlace | null>(null);
+  const [radiusKm, setRadiusKm] = useState(RADIUS_DEFAULT_KM);
 
   // Forces the colour scheme for this screen, and gives it back to the phone when leaving.
   useEffect(() => {
@@ -462,6 +466,15 @@ function UiKit() {
             icon="search"
             title="Aucun résultat"
             message="Essayez un autre mot ou élargissez la zone de recherche."
+          />
+        </Section>
+
+        <Section title="MapPicker">
+          <MapPicker
+            value={place}
+            onChange={setPlace}
+            radiusKm={radiusKm}
+            onRadiusChange={setRadiusKm}
           />
         </Section>
 

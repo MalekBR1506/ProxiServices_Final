@@ -23,6 +23,9 @@ export default function NewBookingScreen() {
     category?: string;
     description?: string;
     scheduledAt?: string;
+    // Set by the map screen (pick-address): the chosen address and when it was chosen.
+    pickedAddress?: string;
+    pickedAt?: string;
   }>();
   const router = useRouter();
   const { user } = useAuth();
@@ -59,6 +62,8 @@ export default function NewBookingScreen() {
         category={firstParam(params.category)}
         description={firstParam(params.description)}
         scheduledAt={firstParam(params.scheduledAt)}
+        pickedAddress={firstParam(params.pickedAddress)}
+        pickedAt={firstParam(params.pickedAt)}
         notFound={notFound}
       />
     );
@@ -98,6 +103,8 @@ function ProviderBooking({
   category,
   description,
   scheduledAt,
+  pickedAddress,
+  pickedAt,
   notFound,
 }: Readonly<{
   providerId: string;
@@ -105,6 +112,8 @@ function ProviderBooking({
   category: string;
   description: string;
   scheduledAt: string;
+  pickedAddress: string;
+  pickedAt: string;
   notFound: React.ReactNode;
 }>) {
   const locale = getAppLocale();
@@ -137,6 +146,8 @@ function ProviderBooking({
       askedDescription={description}
       askedCategorySlug={category}
       askedSlot={scheduledAt}
+      pickedAddress={pickedAddress}
+      pickedAt={pickedAt}
       locale={locale}
       strings={bookingStringsByLocale[locale]}
       providerStrings={providerStrings}

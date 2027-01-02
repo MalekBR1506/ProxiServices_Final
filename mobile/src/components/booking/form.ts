@@ -6,6 +6,8 @@ import type { ProviderCategory, ProviderService } from '@/lib/providers';
 
 export const ADDRESS_MIN = 5;
 export const ADDRESS_MAX = 191;
+// The optional details after the place (floor, door, landmark): the place always keeps room.
+export const DETAILS_MAX = 80;
 export const DESCRIPTION_MIN = 10;
 export const DESCRIPTION_MAX = 1000;
 
