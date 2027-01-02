@@ -49,7 +49,7 @@ export default function HomeScreen() {
     home.reveal.startDelay + home.reveal.stagger * 3 + home.reveal.lineStagger * 2;
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.background }}>
+    <View testID="client-home" style={{ flex: 1, backgroundColor: colors.background }}>
       {/* White clock over the dark hero; over the glass bar it follows the theme (dark on light, light on dark). */}
       {focused ? <StatusBar style={barSolid && !isDark ? 'dark' : 'light'} /> : null}
       <Animated.ScrollView

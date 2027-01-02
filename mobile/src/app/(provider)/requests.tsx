@@ -120,7 +120,12 @@ export default function RequestsScreen() {
   );
 
   return (
-    <Screen scroll={false} tabBar={false} contentStyle={{ flex: 1, paddingBottom: 0 }}>
+    <Screen
+      testID="provider-requests"
+      scroll={false}
+      tabBar={false}
+      contentStyle={{ flex: 1, paddingBottom: 0 }}
+    >
       <SectionList
         sections={sections}
         keyExtractor={(item) => item.id}

@@ -1,0 +1,5 @@
+# Maestro workspace config. Run from the repo root:
+#   maestro test e2e/flows/login-client.yaml -e EXPO_URL=exp://<laptop IP>:8081
+# Files whose name starts with "_" are helpers called by the other flows, not flows to run alone.
+flows:
+  - 'flows/login-*.yaml'

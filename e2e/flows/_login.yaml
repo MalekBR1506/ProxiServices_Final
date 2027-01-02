@@ -1,0 +1,12 @@
+# Logs in on the login screen. Needs the variables EMAIL and PASSWORD.
+appId: host.exp.exponent
+---
+- tapOn:
+    id: 'login-email'
+- inputText: ${EMAIL}
+- tapOn:
+    id: 'login-password'
+- inputText: ${PASSWORD}
+- hideKeyboard
+- tapOn:
+    id: 'login-submit'

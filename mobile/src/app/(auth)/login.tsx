@@ -34,6 +34,7 @@ export default function LoginScreen() {
           autoCorrect={false}
           autoComplete="email"
           textContentType="emailAddress"
+          testID="login-email"
           {...form.fieldProps('email', 'password')}
         />
         <TextField
@@ -47,6 +48,7 @@ export default function LoginScreen() {
           autoCorrect={false}
           autoComplete="current-password"
           textContentType="password"
+          testID="login-password"
           {...form.fieldProps('password')}
         />
         <FormError message={form.formError} />
@@ -54,6 +56,7 @@ export default function LoginScreen() {
           label={authStrings.loginSubmit}
           onPress={form.submit}
           loading={form.busy}
+          testID="login-submit"
           style={{ marginTop: spacing.sm }}
         />
       </View>

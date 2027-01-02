@@ -1,0 +1,18 @@
+# Opens the ProxiService app in Expo Go, on a clean start (nobody logged in).
+# Needs the variable EXPO_URL: the address shown by `npx expo start`, for example exp://192.168.1.20:8081
+appId: host.exp.exponent
+---
+- launchApp:
+    clearState: true
+- openLink: ${EXPO_URL}
+# The first launch of Expo Go can show a welcome sheet; close it when it is there.
+- runFlow:
+    when:
+      visible: 'Continue'
+    commands:
+      - tapOn: 'Continue'
+# The first bundle takes a while: wait for the login screen.
+- extendedWaitUntil:
+    visible:
+      id: 'login-email'
+    timeout: 120000

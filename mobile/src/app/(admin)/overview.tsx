@@ -32,6 +32,7 @@ export default function OverviewScreen() {
 
   return (
     <Screen
+      testID="admin-overview"
       tabBar
       contentStyle={{ gap: spacing.lg }}
       refreshControl={
