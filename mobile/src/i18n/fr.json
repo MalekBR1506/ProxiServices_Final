@@ -344,5 +344,11 @@
     "confirmTitle": "Envoyer « C'est terminé » ?",
     "confirmMessage": "Le client verra que l'intervention est terminée.",
     "confirmSend": "Envoyer"
+  },
+  "chat": {
+    "typing": "En train d’écrire…",
+    "seen": "Vu",
+    "seenAt": "Vu à {{time}}",
+    "seenOn": "Vu le {{date}} à {{time}}"
   }
 }

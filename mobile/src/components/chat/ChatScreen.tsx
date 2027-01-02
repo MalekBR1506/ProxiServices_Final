@@ -24,6 +24,7 @@ import {
   partnerName,
   quickReplies,
   readOnlyText,
+  seenAt,
 } from '@/lib/chat';
 import { errorMessage } from '@/lib/error-messages';
 import { minTouchTarget, useTheme } from '@/lib/theme';
@@ -134,6 +135,8 @@ export function ChatScreen({ bookingId }: Readonly<{ bookingId: string }>) {
       </View>
     );
   } else {
+    const seen = seenAt(chat.messages, user?.id ?? '', chat.lastSeen);
+    const lastId = chat.messages.at(-1)?.id;
     conversation = (
       // Inverted: the list opens on the newest message and stays there when one is added.
       <FlatList
@@ -146,6 +149,7 @@ export function ChatScreen({ bookingId }: Readonly<{ bookingId: string }>) {
             mine={item.senderId === user?.id}
             partner={partner}
             now={now}
+            seenAt={item.id === lastId ? seen : null}
           />
         )}
         keyboardShouldPersistTaps="handled"
@@ -178,7 +182,10 @@ export function ChatScreen({ bookingId }: Readonly<{ bookingId: string }>) {
             placeholder="Votre message"
             placeholderTextColor={colors.textMuted}
             value={draft}
-            onChangeText={setDraft}
+            onChangeText={(text) => {
+              setDraft(text);
+              chat.notifyTyping(text);
+            }}
             multiline
             maxLength={MESSAGE_MAX}
             style={[
@@ -256,6 +263,14 @@ export function ChatScreen({ bookingId }: Readonly<{ bookingId: string }>) {
       <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
         {header}
         {conversation}
+        {chat.canSend && chat.typing ? (
+          <Text
+            accessibilityLiveRegion="polite"
+            style={[typography.small, { color: colors.textMuted, paddingHorizontal: spacing.page }]}
+          >
+            {t('chat.typing')}
+          </Text>
+        ) : null}
         {footer}
       </KeyboardAvoidingView>
     </Screen>

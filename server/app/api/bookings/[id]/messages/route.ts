@@ -5,6 +5,8 @@ import { authJson } from '@/lib/auth/responses';
 import { bookingNotFound, withNoStore } from '@/lib/booking/responses';
 import { createMessage } from '@/lib/chat/create';
 import { listMessages } from '@/lib/chat/list';
+import { chatClosed } from '@/lib/chat/responses';
+import { clearTyping, isOtherTyping } from '@/lib/chat/typing';
 import { bookingIdSchema } from '@/lib/validation/booking';
 import { createMessageSchema, listMessagesQuerySchema } from '@/lib/validation/message';
 
@@ -14,7 +16,7 @@ import { createMessageSchema, listMessagesQuerySchema } from '@/lib/validation/m
 
 type Context = { params: Promise<{ id: string }> };
 
-// Answers 200 { items, canSend }, oldest first; ?after=<message id> for the newer ones only.
+// Answers 200 { items, canSend, lastSeen, typing }, oldest first; ?after=<message id> for the newer ones only.
 export async function GET(request: Request, context: Context) {
   const auth = await requireRole(request, 'CLIENT', 'PROVIDER');
   if (auth instanceof Response) return auth;
@@ -34,7 +36,15 @@ export async function GET(request: Request, context: Context) {
     case 'unknown-after':
       return withNoStore(validationErrorResponse({ after: 'Must be a message of this booking' }));
     case 'found':
-      return authJson({ items: result.items, canSend: result.canSend }, 200);
+      return authJson(
+        {
+          items: result.items,
+          canSend: result.canSend,
+          lastSeen: result.lastSeen,
+          typing: result.canSend && isOtherTyping(id.data, auth.user.id),
+        },
+        200,
+      );
   }
 }
 
@@ -58,16 +68,9 @@ export async function POST(request: Request, context: Context) {
     case 'not-found':
       return bookingNotFound();
     case 'closed':
-      return authJson(
-        {
-          error: {
-            code: 'CHAT_CLOSED',
-            message: 'Messages can only be sent while the booking is accepted or in progress.',
-          },
-        },
-        409,
-      );
+      return chatClosed();
     case 'created':
+      clearTyping(id.data, auth.user.id);
       return authJson({ message: result.message }, 201);
   }
 }
