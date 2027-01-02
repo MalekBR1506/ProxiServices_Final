@@ -47,10 +47,23 @@ vi.mock('@/lib/prisma', () => {
         provider: { userId: found.providerUserId, user: { name: 'Sami Trabelsi' } },
       };
     },
+    findMany: async ({ where }: { where: { clientId: string } }) =>
+      db.bookings.filter((row) => row.clientId === where.clientId).map((row) => ({ id: row.id })),
+  };
+  // The chat of a booking reads the messages of every booking of its client and provider (R36):
+  // `where.booking` is that pair. The rows here have no provider profile id (both sides are undefined),
+  // and each client has one booking, so it picks the messages of the booking as before.
+  type Pair = { clientId: string; providerId?: string };
+  const inPair = (message: MessageRow, pair: Pair) => {
+    const row = db.bookings.find((item) => item.id === message.bookingId) as
+      (BookingRow & { providerId?: string }) | undefined;
+    return (
+      row !== undefined && row.clientId === pair.clientId && row.providerId === pair.providerId
+    );
   };
   const bookingMessage = {
-    findMany: async ({ where }: { where: { bookingId: string } }) =>
-      db.messages.filter((row) => row.bookingId === where.bookingId),
+    findMany: async ({ where }: { where: { booking: Pair } }) =>
+      db.messages.filter((row) => inPair(row, where.booking)),
     create: async ({ data }: { data: Pick<MessageRow, 'bookingId' | 'senderId' | 'text'> }) => {
       const row = { id: `new-${db.messages.length}`, createdAt: new Date(), readAt: null, ...data };
       db.messages.push(row);
@@ -60,10 +73,10 @@ vi.mock('@/lib/prisma', () => {
       where,
       data,
     }: {
-      where: { bookingId: string; senderId: { not: string } };
+      where: { booking: Pair; senderId: { not: string } };
       data: { readAt: Date };
     }) => {
-      const rows = unreadFor(where.senderId.not).filter((row) => row.bookingId === where.bookingId);
+      const rows = unreadFor(where.senderId.not).filter((row) => inPair(row, where.booking));
       rows.forEach((row) => (row.readAt = data.readAt));
       return { count: rows.length };
     },
@@ -84,10 +97,17 @@ vi.mock('@/lib/prisma', () => {
     },
     findMany: async () => [],
   };
+  // The conversation of the two people (R36): these tests run as if none existed yet, so the chat shows
+  // the messages of the booking. tests/chat/conversation-pair.test.ts covers a shared conversation.
+  const directConversation = {
+    findUnique: async () => null,
+    create: async () => ({ id: 'conversation-1', blockedAt: null }),
+  };
   const tx = {
     booking,
     bookingMessage,
     notification,
+    directConversation,
     $queryRaw: async (_parts: TemplateStringsArray, id: string) =>
       db.bookings.filter((row) => row.id === id),
   };
@@ -96,6 +116,7 @@ vi.mock('@/lib/prisma', () => {
       user: { findUnique },
       booking,
       bookingMessage,
+      directConversation,
       $transaction: (callback: (client: typeof tx) => unknown) => callback(tx),
     },
   };

@@ -1173,15 +1173,23 @@ answer does not reveal that the booking exists.
 The chat between the client and the provider of a booking. Only those two can use it; anybody else
 gets `404`, as for a booking that does not exist.
 
-| Method | Path                               | Who can call it           |
-| ------ | ---------------------------------- | ------------------------- |
-| `GET`  | `/api/bookings/{id}/messages`      | The booking's two parties |
-| `POST` | `/api/bookings/{id}/messages`      | The booking's two parties |
-| `POST` | `/api/bookings/{id}/messages/read` | The booking's two parties |
-| `GET`  | `/api/messages/unread`             | A client or a provider    |
+| Method   | Path                               | Who can call it           |
+| -------- | ---------------------------------- | ------------------------- |
+| `GET`    | `/api/bookings/{id}/messages`      | The booking's two parties |
+| `POST`   | `/api/bookings/{id}/messages`      | The booking's two parties |
+| `POST`   | `/api/bookings/{id}/messages/read` | The booking's two parties |
+| `GET`    | `/api/messages/unread`             | A client or a provider    |
+| `POST`   | `/api/bookings/{id}/chat/block`    | The booking's provider    |
+| `DELETE` | `/api/bookings/{id}/chat/block`    | The booking's provider    |
 
 A message can be **sent** only while the booking is `ACCEPTED` or `IN_PROGRESS`. It can be **read**
 in any status, so the history stays after the booking is cancelled or completed.
+
+**One conversation per client and provider (R36).** All the bookings of the same client and provider
+share one conversation: a new booking continues it. The routes keep the booking in their path (it
+decides who can call them and whether a message can be sent now), but the chat of any of those bookings
+lists the messages of the whole conversation, and marking it read marks the whole conversation.
+Each message still belongs to the booking it was sent from (the unread counts stay per booking).
 
 ### The message object
 
@@ -1201,13 +1209,15 @@ in any status, so the history stays after the booking is cancelled or completed.
 
 `GET /api/bookings/{id}/messages?after=<message id>`
 
-Success: `200` with `{ "items": [...], "canSend": true }`, **oldest first**. Without `after` the answer
+Success: `200` with `{ "items": [...], "canSend": true, "blocked": false }`, **oldest first**. Without `after` the answer
 holds the latest 200 messages. With `after` (the id of the last message the app has) it holds only the
-newer ones. `canSend` says if a message can be sent now.
+newer ones. `canSend` says if a message can be sent now. The items are the messages of the whole
+conversation of the booking's client and provider, from all their bookings (R36). `blocked` is `true`
+when the provider blocked the client from the chat; then `canSend` is `false` for the client.
 
 | Error                  | When                                              |
 | ---------------------- | ------------------------------------------------- |
-| 400 `VALIDATION_ERROR` | `after` is not a message of this booking          |
+| 400 `VALIDATION_ERROR` | `after` is not a message of this conversation     |
 | 401 `UNAUTHENTICATED`  | Not logged in                                     |
 | 403 `FORBIDDEN`        | An admin                                          |
 | 404 `NOT_FOUND`        | The booking does not exist or is not the caller's |
@@ -1224,7 +1234,27 @@ Success: `201` with `{ "message": { ... } }`. The sender is the logged-in user.
 | 401 `UNAUTHENTICATED`  | Not logged in                                     |
 | 403 `FORBIDDEN`        | An admin                                          |
 | 404 `NOT_FOUND`        | The booking does not exist or is not the caller's |
+| 403 `CHAT_BLOCKED`     | The caller is a client the provider blocked (R36) |
 | 409 `CHAT_CLOSED`      | The booking is not `ACCEPTED` or `IN_PROGRESS`    |
+
+### Block a client from the chat
+
+`POST /api/bookings/{id}/chat/block` blocks, `DELETE /api/bookings/{id}/chat/block` unblocks (R36). No
+request body. Only the provider of the booking can call it. The block is on the conversation of the
+two people, so it covers all their bookings. A blocked client can still read the chat, but gets
+`403 CHAT_BLOCKED` when writing; the provider can still write. Bookings, messages and notifications are
+not changed, and no text is stored. Blocking twice keeps the first date.
+
+Success: `200` with `{ "blocked": true }` (or `false` after `DELETE`).
+
+To **report** the client as well, the app also calls `POST /api/reports` with the booking (see
+"Reports"): the admin then sees the report with its evidence.
+
+| Error                 | When                                              |
+| --------------------- | ------------------------------------------------- |
+| 401 `UNAUTHENTICATED` | Not logged in                                     |
+| 403 `FORBIDDEN`       | A client or an admin                              |
+| 404 `NOT_FOUND`       | The booking does not exist or is not the caller's |
 
 ## Reviews
 
@@ -1354,8 +1384,8 @@ has a report. The notification of a message only says who wrote, never the text.
 ### Mark the messages as read
 
 `POST /api/bookings/{id}/messages/read`, when the chat is opened. No request body. It sets `readAt` on
-the unread messages **of the other party**, and marks the caller's `MESSAGE_RECEIVED` notifications of
-this booking as read. It works in any status. Success: `200` with `{ "updated": 2 }`, the number of
+the unread messages **of the other party** in the whole conversation (R36), and marks the caller's
+`MESSAGE_RECEIVED` notifications of all the bookings of that conversation as read. It works in any status. Success: `200` with `{ "updated": 2 }`, the number of
 messages that were unread.
 
 | Error                 | When                                              |
