@@ -1,5 +1,6 @@
 import Feather from '@expo/vector-icons/Feather';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import { I18nManager, Pressable, Text, View } from 'react-native';
 
 import { ReportForm } from '@/components/reports/ReportForm';
@@ -12,6 +13,7 @@ import { minTouchTarget, useTheme } from '@/lib/theme';
 export default function ReportProblemScreen() {
   const router = useRouter();
   const { colors, typography, spacing, radius } = useTheme();
+  const { t } = useTranslation();
   const { bookingId } = useLocalSearchParams<{ bookingId: string }>();
 
   const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'));
@@ -21,7 +23,7 @@ export default function ReportProblemScreen() {
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Retour"
+          accessibilityLabel={t('buttons.back')}
           hitSlop={spacing.sm}
           onPress={goBack}
           style={{
@@ -44,7 +46,7 @@ export default function ReportProblemScreen() {
           numberOfLines={2}
           style={[typography.title, { color: colors.text, flex: 1 }]}
         >
-          Signaler un problème
+          {t('reports.report')}
         </Text>
       </View>
 
@@ -53,9 +55,9 @@ export default function ReportProblemScreen() {
       ) : (
         <EmptyState
           icon="flag"
-          title="Réservation introuvable"
-          message="Ouvrez le signalement depuis une de vos réservations."
-          actionLabel="Retour"
+          title={t('reports.screen.notFoundTitle')}
+          message={t('reports.screen.notFoundText')}
+          actionLabel={t('buttons.back')}
           onAction={goBack}
         />
       )}

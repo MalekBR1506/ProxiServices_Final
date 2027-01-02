@@ -1,17 +1,20 @@
 import Feather from '@expo/vector-icons/Feather';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 
 import { FormError } from '@/components/auth/FormError';
 import { Button, Chip, ErrorState, LoadingState, Select, TextField } from '@/components/ui';
+import { textsWith } from '@/i18n/live';
+import { useAppLocale } from '@/lib/locale';
 import { useTheme } from '@/lib/theme';
 
 import { BioField } from './BioField';
 import type { ProviderProfile } from './profile';
 import { categoryLabel } from './profile';
-import { DELEGATION_OPTIONS, editStrings } from './profile-edit';
-import { formatCoordinates, fromParams, locationStrings, toParams } from './location';
+import { DELEGATION_OPTIONS, editKeys } from './profile-edit';
+import { formatCoordinates, fromParams, locationKeys, toParams } from './location';
 import { useCategories } from './useCategories';
 import { useProfileEditForm } from './useProfileEditForm';
 
@@ -22,6 +25,10 @@ export function ProfileEditForm({
   onSaved,
   onCancel,
 }: Readonly<{ profile: ProviderProfile; onSaved: () => void; onCancel: () => void }>) {
+  const { t } = useTranslation();
+  const editTexts = textsWith(t, editKeys);
+  const locationTexts = textsWith(t, locationKeys);
+  const locale = useAppLocale();
   const { colors, typography, spacing, textField } = useTheme();
   const form = useProfileEditForm(profile, onSaved);
   const categories = useCategories();
@@ -48,7 +55,7 @@ export function ProfileEditForm({
       <BioField value={form.values.bio} onChangeText={form.setBio} error={form.errors.bio} />
 
       <TextField
-        label={editStrings.phoneLabel}
+        label={editTexts.phoneLabel}
         prefix="+216"
         keyboardType="phone-pad"
         autoComplete="tel"
@@ -61,14 +68,14 @@ export function ProfileEditForm({
       />
 
       <Select
-        label={editStrings.delegationLabel}
+        label={editTexts.delegationLabel}
         leftIcon="map-pin"
         options={DELEGATION_OPTIONS}
         value={form.values.delegation}
         onValueChange={form.setDelegation}
-        placeholder={editStrings.delegationPlaceholder}
-        sheetTitle={editStrings.delegationSheetTitle}
-        closeLabel={editStrings.close}
+        placeholder={editTexts.delegationPlaceholder}
+        sheetTitle={editTexts.delegationSheetTitle}
+        closeLabel={editTexts.close}
         error={form.errors.delegation}
       />
 
@@ -77,14 +84,14 @@ export function ProfileEditForm({
           accessibilityRole="header"
           style={[typography.bodyStrong, { fontSize: textField.labelFontSize, color: colors.text }]}
         >
-          {editStrings.categoriesLabel}
+          {editTexts.categoriesLabel}
         </Text>
         {categories.state.status === 'loading' ? (
-          <LoadingState variant="skeleton" rows={1} label={editStrings.categoriesLoading} />
+          <LoadingState variant="skeleton" rows={1} label={editTexts.categoriesLoading} />
         ) : null}
         {categories.state.status === 'error' ? (
           <ErrorState
-            title={editStrings.categoriesErrorTitle}
+            title={editTexts.categoriesErrorTitle}
             message={categories.state.message}
             onRetry={categories.retry}
           />
@@ -94,7 +101,7 @@ export function ProfileEditForm({
             {categories.state.categories.map((category) => (
               <Chip
                 key={category.id}
-                label={categoryLabel(category)}
+                label={categoryLabel(category, locale)}
                 selected={form.values.categoryIds.includes(category.id)}
                 onPress={() => form.toggleCategory(category.id)}
               />
@@ -120,19 +127,16 @@ export function ProfileEditForm({
       </View>
 
       <View style={{ gap: textField.labelGap }}>
-        <Button
-          label={locationStrings.button}
-          variant="secondary"
-          icon="map-pin"
-          onPress={openMap}
-        />
+        <Button label={locationTexts.button} variant="secondary" icon="map-pin" onPress={openMap} />
         <Text
           accessibilityLiveRegion="polite"
           style={[typography.small, { color: colors.textMuted }]}
         >
           {form.values.location
-            ? `${locationStrings.chosen} : ${formatCoordinates(form.values.location)}`
-            : locationStrings.none}
+            ? t('provider.location.chosen', {
+                coordinates: formatCoordinates(form.values.location),
+              })
+            : locationTexts.none}
         </Text>
         {form.errors.location ? (
           <Text accessibilityRole="alert" style={[typography.small, { color: colors.error }]}>
@@ -143,13 +147,8 @@ export function ProfileEditForm({
 
       <View style={{ gap: spacing.md }}>
         <FormError message={form.formError ?? undefined} />
-        <Button label={editStrings.save} loading={form.busy} onPress={form.save} />
-        <Button
-          label={editStrings.cancel}
-          variant="ghost"
-          disabled={form.busy}
-          onPress={onCancel}
-        />
+        <Button label={editTexts.save} loading={form.busy} onPress={form.save} />
+        <Button label={editTexts.cancel} variant="ghost" disabled={form.busy} onPress={onCancel} />
       </View>
     </View>
   );

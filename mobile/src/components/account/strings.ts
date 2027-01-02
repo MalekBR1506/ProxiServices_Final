@@ -1,39 +1,55 @@
-// French texts of the "delete my account" screen. The language task (R9) moves them to the
-// dictionaries; until then they live in this one file, like components/auth/strings.ts.
-export const deleteStrings = {
-  row: 'Supprimer mon compte',
-  title: 'Supprimer mon compte',
-  back: 'Retour',
-  warning: 'Cette action est définitive. Elle ne peut pas être annulée.',
-  erasedTitle: 'Ce qui est effacé',
-  erased: [
-    'Votre nom, votre e-mail et votre numéro de téléphone',
-    'Votre présentation et votre photo',
-    'Vos conversations avec le chatbot',
-    'Vos notifications',
-  ],
-  keptTitle: 'Ce qui est conservé',
-  kept: ['Vos réservations et vos avis, affichés sous le nom « Utilisateur supprimé »'],
-  alsoTitle: 'Aussi',
-  also: [
-    'Vos réservations à venir (en attente ou acceptées) sont annulées.',
-    'Si vous êtes artisan, votre profil n’apparaît plus dans la recherche.',
-    'Vous ne pourrez plus vous connecter avec ce compte.',
-  ],
-  passwordLabel: 'Mot de passe',
-  passwordHelp: 'Entrez votre mot de passe pour confirmer.',
-  passwordPlaceholder: 'Votre mot de passe',
-  showPassword: 'Afficher le mot de passe',
-  hidePassword: 'Masquer le mot de passe',
-  passwordRequired: 'Entrez votre mot de passe',
-  passwordWrong: 'Mot de passe incorrect',
-  submit: 'Supprimer mon compte',
-  confirmTitle: 'Supprimer définitivement ?',
-  confirmText:
-    'Votre compte sera supprimé et vous serez déconnecté. Il ne sera pas possible de revenir en arrière.',
-  confirmSubmit: 'Oui, supprimer mon compte',
-  cancel: 'Annuler',
-  close: 'Fermer',
-  done: 'Votre compte a été supprimé.',
-  forbidden: 'Un compte administrateur ne peut pas être supprimé ici.',
+import i18n from '@/i18n';
+import { liveTexts } from '@/i18n/live';
+
+// The texts of the "delete my account" screen. They live in the dictionaries (src/i18n/*.json, group
+// "account.delete"). A component reads them with the `t` of useTranslation(), as
+// textsWith(t, deleteKeys), so it shows the new language after a change. The code outside React
+// (the request, the tests) reads deleteStrings, which looks up the current language each time.
+
+export const deleteKeys = {
+  row: 'account.delete.title',
+  title: 'account.delete.title',
+  back: 'buttons.back',
+  warning: 'account.delete.warning',
+  erasedTitle: 'account.delete.erasedTitle',
+  keptTitle: 'account.delete.keptTitle',
+  alsoTitle: 'account.delete.alsoTitle',
+  passwordLabel: 'auth.passwordLabel',
+  passwordHelp: 'account.delete.passwordHelp',
+  passwordPlaceholder: 'auth.loginPasswordPlaceholder',
+  showPassword: 'auth.showPassword',
+  hidePassword: 'auth.hidePassword',
+  passwordRequired: 'account.delete.passwordRequired',
+  passwordWrong: 'account.delete.passwordWrong',
+  submit: 'account.delete.title',
+  confirmTitle: 'account.delete.confirmTitle',
+  confirmText: 'account.delete.confirmText',
+  confirmSubmit: 'account.delete.confirmSubmit',
+  cancel: 'buttons.cancel',
+  close: 'buttons.close',
+  done: 'account.delete.done',
+  forbidden: 'account.delete.forbidden',
 } as const;
+
+// The keys of the three lists of the screen, one line each.
+export const deleteListKeys = {
+  erased: [
+    'account.delete.erasedIdentity',
+    'account.delete.erasedBio',
+    'account.delete.erasedChatbot',
+    'account.delete.erasedNotifications',
+  ],
+  kept: ['account.delete.keptBookings'],
+  also: ['account.delete.alsoUpcoming', 'account.delete.alsoSearch', 'account.delete.alsoLogin'],
+} as const;
+
+const texts = liveTexts(deleteKeys);
+
+const lines = (keys: readonly string[]): readonly string[] => keys.map((key) => i18n.t(key));
+
+export const deleteStrings = Object.defineProperties(texts, {
+  erased: { enumerable: true, get: () => lines(deleteListKeys.erased) },
+  kept: { enumerable: true, get: () => lines(deleteListKeys.kept) },
+  also: { enumerable: true, get: () => lines(deleteListKeys.also) },
+}) as typeof texts &
+  Readonly<{ erased: readonly string[]; kept: readonly string[]; also: readonly string[] }>;

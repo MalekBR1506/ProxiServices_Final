@@ -1,12 +1,14 @@
 import Feather from '@expo/vector-icons/Feather';
 import { Redirect, useRouter } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import { FlatList, I18nManager, Pressable, RefreshControl, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { favouritesListStrings } from '@/components/favourites/list';
+import { favouritesListKeys } from '@/components/favourites/list';
 import { useFavouriteList } from '@/components/favourites/useFavouriteList';
 import { ProviderRow } from '@/components/search/ProviderRow';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui';
+import { textsWith } from '@/i18n/live';
 import { useAuth } from '@/lib/auth';
 import { canFavourite } from '@/lib/favourites';
 import { homeHref } from '@/lib/auth-routes';
@@ -23,11 +25,13 @@ export default function FavouritesScreen() {
 }
 
 function FavouritesList() {
+  const { t } = useTranslation();
   const router = useRouter();
   const { colors, typography, spacing, radius } = useTheme();
   const insets = useSafeAreaInsets();
   const { state, rows, retry, refresh, refreshing, notice } = useFavouriteList();
   const locale = getAppLocale();
+  const strings = textsWith(t, favouritesListKeys);
 
   const goBack = () => (router.canGoBack() ? router.back() : router.replace('/profile'));
 
@@ -36,7 +40,7 @@ function FavouritesList() {
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={favouritesListStrings.back}
+          accessibilityLabel={strings.back}
           hitSlop={spacing.sm}
           onPress={goBack}
           style={{
@@ -59,7 +63,7 @@ function FavouritesList() {
           numberOfLines={2}
           style={[typography.title, { color: colors.text, flex: 1 }]}
         >
-          {favouritesListStrings.title}
+          {strings.title}
         </Text>
       </View>
       {notice !== null ? (
@@ -77,22 +81,16 @@ function FavouritesList() {
 
   let empty;
   if (state.status === 'loading') {
-    empty = <LoadingState variant="skeleton" rows={3} label={favouritesListStrings.loading} />;
+    empty = <LoadingState variant="skeleton" rows={3} label={strings.loading} />;
   } else if (state.status === 'error') {
-    empty = (
-      <ErrorState
-        title={favouritesListStrings.errorTitle}
-        message={state.message}
-        onRetry={retry}
-      />
-    );
+    empty = <ErrorState title={strings.errorTitle} message={state.message} onRetry={retry} />;
   } else if (rows.length === 0) {
     empty = (
       <EmptyState
         icon="heart"
-        title={favouritesListStrings.emptyTitle}
-        message={favouritesListStrings.emptyMessage}
-        actionLabel={favouritesListStrings.emptyAction}
+        title={strings.emptyTitle}
+        message={strings.emptyMessage}
+        actionLabel={strings.emptyAction}
         onAction={() => router.navigate('/search')}
       />
     );

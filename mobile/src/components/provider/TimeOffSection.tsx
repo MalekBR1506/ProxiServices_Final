@@ -1,13 +1,15 @@
 import Feather from '@expo/vector-icons/Feather';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Alert, Pressable, Text, View } from 'react-native';
 
 import { Button, Card, EmptyState, ErrorState, LoadingState, useToast } from '@/components/ui';
+import { textsWith } from '@/i18n/live';
 import { ApiError } from '@/lib/api';
 import { describeTimeOff, type TimeOff } from '@/lib/schedule';
 import { minTouchTarget, useTheme } from '@/lib/theme';
 
-import { calendarStrings, deleteErrorMessage, deleteTimeOff } from './calendar';
+import { calendarKeys, calendarStrings, deleteErrorMessage, deleteTimeOff } from './calendar';
 import { RefreshNotice } from './RefreshNotice';
 import { TimeOffSheet } from './TimeOffSheet';
 import type { RemoteHook } from './useRemote';
@@ -20,6 +22,8 @@ function sorted(list: readonly TimeOff[]): TimeOff[] {
 // The days off: the list (GET /api/provider/time-off), an add sheet and the delete with a confirmation.
 export function TimeOffSection({ timeOffs }: Readonly<{ timeOffs: RemoteHook<TimeOff[]> }>) {
   const { spacing } = useTheme();
+  const { t } = useTranslation();
+  const texts = textsWith(t, calendarKeys);
   const toast = useToast();
   const [sheetOpen, setSheetOpen] = useState(false);
   // Goes up at each opening: the form inside the sheet starts again.
@@ -34,17 +38,17 @@ export function TimeOffSection({ timeOffs }: Readonly<{ timeOffs: RemoteHook<Tim
   const onAdded = (created: TimeOff) => {
     if (state.status === 'ready') timeOffs.set(sorted([...state.data, created]));
     setSheetOpen(false);
-    toast.show(calendarStrings.offAdded, 'success');
+    toast.show(texts.offAdded, 'success');
   };
 
   const confirmDelete = (item: TimeOff) => {
     Alert.alert(
-      calendarStrings.offConfirmTitle,
-      calendarStrings.offConfirmMessage(describeTimeOff(item.from, item.to)),
+      texts.offConfirmTitle,
+      calendarStrings.offConfirmMessage(describeTimeOff(item.from, item.to, t), t),
       [
-        { text: calendarStrings.offConfirmCancel, style: 'cancel' },
+        { text: texts.offConfirmCancel, style: 'cancel' },
         {
-          text: calendarStrings.offConfirmDelete,
+          text: texts.offConfirmDelete,
           style: 'destructive',
           onPress: () => {
             void runDelete(item);
@@ -61,12 +65,12 @@ export function TimeOffSection({ timeOffs }: Readonly<{ timeOffs: RemoteHook<Tim
       if (state.status === 'ready') {
         timeOffs.set(state.data.filter((other) => other.id !== item.id));
       }
-      toast.show(calendarStrings.offDeleted, 'success');
+      toast.show(texts.offDeleted, 'success');
     } catch (error) {
       toast.show(deleteErrorMessage(error), 'error');
       // A day off that is already gone: show the real list.
       if (error instanceof ApiError && error.code === 'NOT_FOUND') {
-        void timeOffs.refresh(calendarStrings.offFailed);
+        void timeOffs.refresh(texts.offFailed);
       }
     }
   };
@@ -75,23 +79,19 @@ export function TimeOffSection({ timeOffs }: Readonly<{ timeOffs: RemoteHook<Tim
     <View style={{ gap: spacing.md }}>
       <RefreshNotice message={timeOffs.notice} />
       {state.status === 'loading' ? (
-        <LoadingState variant="skeleton" rows={2} label={calendarStrings.loading} />
+        <LoadingState variant="skeleton" rows={2} label={texts.loading} />
       ) : null}
       {state.status === 'error' ? (
-        <ErrorState
-          title={calendarStrings.errorTitle}
-          message={state.message}
-          onRetry={timeOffs.retry}
-        />
+        <ErrorState title={texts.errorTitle} message={state.message} onRetry={timeOffs.retry} />
       ) : null}
       {state.status === 'ready' && state.data.length > 0 ? (
-        <Button label={calendarStrings.offAdd} icon="plus" onPress={openSheet} />
+        <Button label={texts.offAdd} icon="plus" onPress={openSheet} />
       ) : null}
       {state.status === 'ready' && state.data.length === 0 ? (
         <EmptyState
-          title={calendarStrings.offEmptyTitle}
-          message={calendarStrings.offEmptyMessage}
-          actionLabel={calendarStrings.offAdd}
+          title={texts.offEmptyTitle}
+          message={texts.offEmptyMessage}
+          actionLabel={texts.offAdd}
           onAction={openSheet}
         />
       ) : null}
@@ -112,7 +112,9 @@ export function TimeOffSection({ timeOffs }: Readonly<{ timeOffs: RemoteHook<Tim
 
 function TimeOffRow({ item, onDelete }: Readonly<{ item: TimeOff; onDelete: () => void }>) {
   const { colors, typography, spacing, radius } = useTheme();
-  const label = describeTimeOff(item.from, item.to);
+  const { t } = useTranslation();
+  const texts = textsWith(t, calendarKeys);
+  const label = describeTimeOff(item.from, item.to, t);
   return (
     <Card testID={`time-off-${item.id}`}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
@@ -124,7 +126,7 @@ function TimeOffRow({ item, onDelete }: Readonly<{ item: TimeOff; onDelete: () =
         </View>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`${calendarStrings.offDelete} : ${label}`}
+          accessibilityLabel={`${texts.offDelete} : ${label}`}
           onPress={onDelete}
           style={{
             width: minTouchTarget,

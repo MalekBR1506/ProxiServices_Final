@@ -1,3 +1,5 @@
+import { editStrings } from '@/components/provider/profile-edit';
+import i18n from '@/i18n';
 import {
   bioText,
   categoryLabel,
@@ -84,7 +86,10 @@ describe('fetchProviderProfile', () => {
     expect(init.headers.Authorization).toBe('Bearer token-of-the-provider');
     expect(profile.name).toBe('Sami Trabelsi');
     expect(profile.delegation).toBe('Ben Arous');
-    expect(profile.categories.map(categoryLabel)).toEqual(['Plomberie', 'Électricité']);
+    expect(profile.categories.map((category) => categoryLabel(category, 'fr'))).toEqual([
+      'Plomberie',
+      'Électricité',
+    ]);
   });
 
   it.each([
@@ -137,6 +142,20 @@ describe('the texts of a failure', () => {
   });
 });
 
+describe('categoryLabel', () => {
+  const trade = { nameFr: 'Plomberie', nameAr: 'سباكة', nameEn: 'Plumbing' };
+
+  it('gives the name of the trade in the language asked', () => {
+    expect(categoryLabel(trade, 'fr')).toBe('Plomberie');
+    expect(categoryLabel(trade, 'ar')).toBe('سباكة');
+    expect(categoryLabel(trade, 'en')).toBe('Plumbing');
+  });
+
+  it('uses the language of the app by default (French in the tests)', () => {
+    expect(categoryLabel(trade)).toBe('Plomberie');
+  });
+});
+
 describe('bioText', () => {
   it('gives the bio without the spaces around it', () => {
     expect(bioText({ bio: '  Plombier depuis 10 ans.  ' })).toBe('Plombier depuis 10 ans.');
@@ -146,5 +165,45 @@ describe('bioText', () => {
     expect(bioText({ bio: '' })).toBeNull();
     expect(bioText({ bio: '   \n ' })).toBeNull();
     expect(profileStrings.emptyBio).toMatch(/pas encore/);
+  });
+});
+
+describe('the Profil tab of a provider in Arabic', () => {
+  afterEach(async () => {
+    await i18n.changeLanguage('fr');
+  });
+
+  it('shows "Présentation", "Métiers", "Modifier mon profil" and "Supprimer mon compte" in Arabic', async () => {
+    await i18n.changeLanguage('fr');
+    const french = [
+      profileStrings.bioTitle,
+      profileStrings.categoriesTitle,
+      editStrings.editButton,
+      i18n.t('account.delete.title'),
+    ];
+    expect(french).toEqual([
+      'Présentation',
+      'Métiers',
+      'Modifier mon profil',
+      'Supprimer mon compte',
+    ]);
+
+    await i18n.changeLanguage('ar');
+    const arabic = [
+      profileStrings.bioTitle,
+      profileStrings.categoriesTitle,
+      editStrings.editButton,
+      i18n.t('account.delete.title'),
+    ];
+    arabic.forEach((text, index) => {
+      expect(text).toMatch(/[\u0600-\u06FF]/);
+      expect(text).not.toBe(french[index]);
+    });
+  });
+
+  it('shows the trade names in Arabic when the app is in Arabic', async () => {
+    await i18n.changeLanguage('ar');
+    const names = PROFILE.categories.map((category) => categoryLabel(category, 'ar'));
+    for (const name of names) expect(name).toMatch(/[\u0600-\u06FF]/);
   });
 });

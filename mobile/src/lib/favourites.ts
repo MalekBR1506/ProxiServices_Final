@@ -1,3 +1,5 @@
+import i18n from '@/i18n';
+
 import { api, ApiError } from './api';
 
 // The favourite providers of the logged-in client: GET /api/favourites, PUT and DELETE
@@ -182,13 +184,21 @@ export const favourites = createFavouritesStore(favouritesApi);
 
 // ---------- the texts ----------
 
+// The texts live in the dictionaries (src/i18n/*.json, group "favourites"), read in the current
+// language each time. The heart button reads the labels with the `t` of useTranslation().
 export const favouriteStrings = {
-  add: (name: string) => `Ajouter ${name} aux favoris`,
-  remove: (name: string) => `Retirer ${name} des favoris`,
-  failedAdd: "Impossible d'ajouter ce prestataire aux favoris. Réessayez.",
-  failedRemove: 'Impossible de retirer ce prestataire des favoris. Réessayez.',
-  notFound: "Ce prestataire n'est plus disponible.",
-} as const;
+  add: (name: string) => i18n.t('favourites.add', { name }),
+  remove: (name: string) => i18n.t('favourites.remove', { name }),
+  get failedAdd() {
+    return i18n.t('favourites.failedAdd');
+  },
+  get failedRemove() {
+    return i18n.t('favourites.failedRemove');
+  },
+  get notFound() {
+    return i18n.t('favourites.notFound');
+  },
+};
 
 // The short message when a tap failed (the `favourite` of the result is the state the heart went back to).
 export function favouriteErrorMessage(error: unknown, wasFavourite: boolean): string {

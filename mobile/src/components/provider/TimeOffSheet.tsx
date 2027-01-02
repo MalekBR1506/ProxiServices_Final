@@ -1,15 +1,17 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Keyboard, Platform, ScrollView, View } from 'react-native';
 
 import { FormError } from '@/components/auth/FormError';
 import { Button, Select, Sheet, TextField } from '@/components/ui';
+import { textsWith } from '@/i18n/live';
 import { dayLabel, daysFrom, tunisDate } from '@/lib/schedule';
 import type { TimeOff } from '@/lib/schedule';
 import { useTheme } from '@/lib/theme';
 
 import {
   buildTimeOffBody,
-  calendarStrings,
+  calendarKeys,
   createTimeOff,
   DAYS_AHEAD,
   describeTimeOffFailure,
@@ -50,13 +52,10 @@ export function TimeOffSheet({
   onClose: () => void;
   onAdded: (created: TimeOff) => void;
 }>) {
+  const { t } = useTranslation();
+  const texts = textsWith(t, calendarKeys);
   return (
-    <Sheet
-      visible={visible}
-      onClose={onClose}
-      title={calendarStrings.offAddTitle}
-      closeLabel={calendarStrings.close}
-    >
+    <Sheet visible={visible} onClose={onClose} title={texts.offAddTitle} closeLabel={texts.close}>
       <TimeOffForm key={openId} onCancel={onClose} onAdded={onAdded} />
     </Sheet>
   );
@@ -67,6 +66,8 @@ function TimeOffForm({
   onAdded,
 }: Readonly<{ onCancel: () => void; onAdded: (created: TimeOff) => void }>) {
   const { spacing } = useTheme();
+  const { t } = useTranslation();
+  const texts = textsWith(t, calendarKeys);
   const keyboardHeight = useKeyboardHeight();
   const [values, setValues] = useState<TimeOffValues>(EMPTY_TIME_OFF);
   const [submitted, setSubmitted] = useState(false);
@@ -94,7 +95,7 @@ function TimeOffForm({
   const options = (from: string | null) =>
     days
       .filter((day) => from === null || day >= from)
-      .map((day) => ({ value: day, label: dayLabel(day) }));
+      .map((day) => ({ value: day, label: dayLabel(day, t) }));
 
   const save = async () => {
     if (busy) return;
@@ -120,28 +121,28 @@ function TimeOffForm({
       contentContainerStyle={{ gap: spacing.lg, paddingBottom: spacing.lg + keyboardHeight }}
     >
       <Select
-        label={calendarStrings.offFirstDay}
-        sheetTitle={calendarStrings.offFirstSheet}
-        closeLabel={calendarStrings.close}
-        placeholder={calendarStrings.offDayPlaceholder}
+        label={texts.offFirstDay}
+        sheetTitle={texts.offFirstSheet}
+        closeLabel={texts.close}
+        placeholder={texts.offDayPlaceholder}
         options={options(null)}
         value={values.firstDay}
         onValueChange={chooseFirst}
         error={errors.firstDay}
       />
       <Select
-        label={calendarStrings.offLastDay}
-        sheetTitle={calendarStrings.offLastSheet}
-        closeLabel={calendarStrings.close}
-        placeholder={calendarStrings.offDayPlaceholder}
+        label={texts.offLastDay}
+        sheetTitle={texts.offLastSheet}
+        closeLabel={texts.close}
+        placeholder={texts.offDayPlaceholder}
         options={options(values.firstDay)}
         value={values.lastDay}
         onValueChange={(day) => update({ lastDay: day })}
         error={errors.lastDay}
       />
       <TextField
-        label={calendarStrings.offReason}
-        placeholder={calendarStrings.offReasonPlaceholder}
+        label={texts.offReason}
+        placeholder={texts.offReasonPlaceholder}
         value={values.reason}
         onChangeText={(text) => update({ reason: text })}
         error={errors.reason}
@@ -149,13 +150,8 @@ function TimeOffForm({
       />
       <View style={{ gap: spacing.md }}>
         <FormError message={formError ?? undefined} />
-        <Button label={calendarStrings.offSave} loading={busy} onPress={save} />
-        <Button
-          label={calendarStrings.offCancel}
-          variant="ghost"
-          disabled={busy}
-          onPress={onCancel}
-        />
+        <Button label={texts.offSave} loading={busy} onPress={save} />
+        <Button label={texts.offCancel} variant="ghost" disabled={busy} onPress={onCancel} />
       </View>
     </ScrollView>
   );

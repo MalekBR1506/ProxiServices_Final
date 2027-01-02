@@ -100,6 +100,10 @@ describe('the dictionaries', () => {
       'auth.errors.maxBytes',
       'auth.errors.maxChars',
       'auth.errors.minChars',
+      'provider.agenda.bookingCount',
+      'reports.resolution.goal',
+      'reports.validation.descriptionTooLong',
+      'reports.validation.descriptionTooShort',
       'time.hoursAgo',
       'time.minutesAgo',
     ]);

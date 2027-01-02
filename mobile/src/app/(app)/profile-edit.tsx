@@ -1,12 +1,14 @@
 import Feather from '@expo/vector-icons/Feather';
 import { Redirect, useRouter } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import { I18nManager, Pressable, Text, View } from 'react-native';
 
 import { ProfileEditForm } from '@/components/provider/ProfileEditForm';
-import { profileStrings } from '@/components/provider/profile';
-import { editStrings } from '@/components/provider/profile-edit';
+import { profileKeys } from '@/components/provider/profile';
+import { editKeys } from '@/components/provider/profile-edit';
 import { useProviderProfile } from '@/components/provider/useProviderProfile';
 import { ErrorState, LoadingState, Screen, useToast } from '@/components/ui';
+import { textsWith } from '@/i18n/live';
 import { homeHref } from '@/lib/auth-routes';
 import { useAuth } from '@/lib/auth';
 import { minTouchTarget, useTheme } from '@/lib/theme';
@@ -20,6 +22,9 @@ export default function ProfileEditScreen() {
 }
 
 function ProviderProfileEdit() {
+  const { t } = useTranslation();
+  const profileTexts = textsWith(t, profileKeys);
+  const editTexts = textsWith(t, editKeys);
   const router = useRouter();
   const toast = useToast();
   const { colors, typography, spacing, radius } = useTheme();
@@ -27,7 +32,7 @@ function ProviderProfileEdit() {
 
   const goBack = () => (router.canGoBack() ? router.back() : router.replace('/account'));
   const onSaved = () => {
-    toast.show(editStrings.saved, 'success');
+    toast.show(editTexts.saved, 'success');
     goBack();
   };
 
@@ -36,7 +41,7 @@ function ProviderProfileEdit() {
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={editStrings.back}
+          accessibilityLabel={editTexts.back}
           hitSlop={spacing.sm}
           onPress={goBack}
           style={{
@@ -59,15 +64,15 @@ function ProviderProfileEdit() {
           numberOfLines={2}
           style={[typography.title, { color: colors.text, flex: 1 }]}
         >
-          {editStrings.title}
+          {editTexts.title}
         </Text>
       </View>
 
       {state.status === 'loading' ? (
-        <LoadingState variant="skeleton" rows={3} label={profileStrings.loading} />
+        <LoadingState variant="skeleton" rows={3} label={profileTexts.loading} />
       ) : null}
       {state.status === 'error' ? (
-        <ErrorState title={profileStrings.errorTitle} message={state.message} onRetry={retry} />
+        <ErrorState title={profileTexts.errorTitle} message={state.message} onRetry={retry} />
       ) : null}
       {state.status === 'ready' ? (
         <ProfileEditForm profile={state.profile} onSaved={onSaved} onCancel={goBack} />

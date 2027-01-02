@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { useTranslation } from 'react-i18next';
 import { Pressable } from 'react-native';
 
-import { favouriteStrings } from '@/lib/favourites';
 import { minTouchTarget, useTheme } from '@/lib/theme';
 
 import { useFavourite } from './useFavourite';
@@ -24,6 +24,7 @@ export function FavouriteButton({
   size?: 'compact' | 'regular';
   onPhoto?: boolean;
 }>) {
+  const { t } = useTranslation();
   const { colors, search, home } = useTheme();
   const { visible, favourite, toggle } = useFavourite(providerId);
   if (!visible) return null;
@@ -35,7 +36,7 @@ export function FavouriteButton({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={favourite ? favouriteStrings.remove(name) : favouriteStrings.add(name)}
+      accessibilityLabel={t(favourite ? 'favourites.remove' : 'favourites.add', { name })}
       accessibilityState={{ selected: favourite }}
       hitSlop={{ top: slop, bottom: slop, left: slop, right: slop }}
       onPress={() => void toggle()}

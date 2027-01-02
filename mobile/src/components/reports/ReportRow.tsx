@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { Pressable, Text, View } from 'react-native';
 
 import { Badge } from '@/components/ui';
@@ -20,13 +21,14 @@ export function ReportRow({
   onPress,
 }: Readonly<{ report: AdminReport; now: Date; onPress: () => void }>) {
   const { colors, typography, spacing, statRow } = useTheme();
-  const look = describeStatus(report.status);
+  const { t } = useTranslation();
+  const look = describeStatus(report.status, t);
 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={rowSpoken(report, now)}
-      accessibilityHint="Ouvre le signalement"
+      accessibilityLabel={rowSpoken(report, now, t)}
+      accessibilityHint={t('reports.row.hint')}
       testID={`report-row-${report.id}`}
       onPress={onPress}
       style={{
@@ -41,9 +43,11 @@ export function ReportRow({
         <Badge label={look.label} variant={look.variant} icon={look.icon} />
         <Text style={[typography.small, { color: colors.textMuted }]}>{rowDate(report, now)}</Text>
       </View>
-      <Text style={[typography.heading, { color: colors.text }]}>{reasonLabel(report.reason)}</Text>
+      <Text style={[typography.heading, { color: colors.text }]}>
+        {reasonLabel(report.reason, t)}
+      </Text>
       <Text numberOfLines={2} style={[typography.body, { color: colors.textMuted }]}>
-        {rowSubtitle(report)}
+        {rowSubtitle(report, t)}
       </Text>
     </Pressable>
   );

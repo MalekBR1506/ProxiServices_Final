@@ -4,10 +4,11 @@ import { ratingBars } from '@/components/provider/ratings';
 import { providerStats } from '@/components/provider/stats';
 import {
   formatReviewDate,
+  getProviderLocale,
   getProviderStrings,
-  pickProviderLocale,
   providerStringsByLocale,
 } from '@/components/provider/strings';
+import i18n from '@/i18n';
 import { ApiError, configureApi } from '@/lib/api';
 import { fetchProvider, lowestPrice, type PublicProvider } from '@/lib/providers';
 
@@ -136,13 +137,18 @@ describe('lowestPrice', () => {
   });
 });
 
-describe('pickProviderLocale', () => {
-  it('follows the language tag, French by default', () => {
-    expect(pickProviderLocale('ar-TN')).toBe('ar');
-    expect(pickProviderLocale('en_US')).toBe('en');
-    expect(pickProviderLocale('fr-FR')).toBe('fr');
-    expect(pickProviderLocale('de-DE')).toBe('fr');
-    expect(pickProviderLocale(null)).toBe('fr');
+describe('getProviderLocale', () => {
+  afterEach(async () => {
+    await i18n.changeLanguage('fr');
+  });
+
+  it('follows the language chosen in the app, not the language of the phone', async () => {
+    expect(getProviderLocale()).toBe('fr');
+    await i18n.changeLanguage('en');
+    expect(getProviderLocale()).toBe('en');
+    expect(getProviderStrings().back).toBe(getProviderStrings('en').back);
+    await i18n.changeLanguage('ar');
+    expect(getProviderLocale()).toBe('ar');
   });
 });
 

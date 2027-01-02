@@ -1,13 +1,19 @@
+import { liveTexts } from '@/i18n/live';
+
 // Pull to refresh on the provider lists (profile and services): what happens to what is on screen
 // when the reload fails. Without React, so it is tested in __tests__/provider-refresh.test.ts.
 
-export const refreshStrings = {
-  profileFailed: "Le profil n'a pas pu être actualisé.",
-  servicesFailed: "La liste n'a pas pu être actualisée.",
-  emptyServicesTitle: 'Aucun service pour le moment',
-  emptyServicesMessage: 'Ajoutez votre premier service pour que les clients le voient.',
-  emptyServicesAction: 'Ajouter un service',
+// The keys of the texts in the dictionaries (src/i18n/*.json). The components read them with the `t` of
+// useTranslation() (textsWith); the hooks and the tests read refreshStrings, in the current language.
+export const refreshKeys = {
+  profileFailed: 'provider.profile.refreshFailed',
+  servicesFailed: 'states.listRefreshFailed',
+  emptyServicesTitle: 'provider.services.emptyTitle',
+  emptyServicesMessage: 'provider.services.emptyMessage',
+  emptyServicesAction: 'provider.services.add',
 } as const;
+
+export const refreshStrings = liveTexts(refreshKeys);
 
 // The line shown above what stays on screen when a reload failed: what failed, then why.
 export function refreshNotice(failed: string, reason: string): string {

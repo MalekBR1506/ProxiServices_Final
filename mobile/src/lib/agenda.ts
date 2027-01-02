@@ -1,3 +1,4 @@
+import { appT, type Translate } from '@/i18n/live';
 import {
   addDays,
   formatMinutes,
@@ -11,25 +12,12 @@ import {
 // text "YYYY-MM"; a day is "YYYY-MM-DD". Every day and every hour is read in the time of TUNIS (see
 // lib/schedule.ts), never in the zone of the phone.
 
-const MONTH_NAMES = [
-  'Janvier',
-  'Février',
-  'Mars',
-  'Avril',
-  'Mai',
-  'Juin',
-  'Juillet',
-  'Août',
-  'Septembre',
-  'Octobre',
-  'Novembre',
-  'Décembre',
-] as const;
-
-// "2026-12" -> "Décembre 2026".
-export function monthLabel(month: string): string {
+// "2026-12" -> "Décembre 2026" ("December 2026", "ديسمبر 2026"). The month names are in the dictionaries
+// (provider.dates.months); a component passes the `t` of useTranslation().
+export function monthLabel(month: string, t: Translate = appT): string {
   const [year, number] = month.split('-').map(Number);
-  return `${MONTH_NAMES[number - 1] ?? ''} ${year}`;
+  const name = number >= 1 && number <= 12 ? t(`provider.dates.months.${number}`) : '';
+  return `${name} ${year}`;
 }
 
 // The month of today in Tunis.
@@ -42,6 +30,16 @@ export function shiftMonth(month: string, delta: number): string {
   const [year, number] = month.split('-').map(Number);
   const moved = new Date(Date.UTC(year, number - 1 + delta, 1));
   return moved.toISOString().slice(0, 7);
+}
+
+// The chevron of the previous / next month button. In right-to-left the row is mirrored (the previous
+// month is on the right), so the arrows are mirrored too: each one points to the outside of the row.
+export function monthArrowIcon(
+  direction: 'previous' | 'next',
+  rtl: boolean,
+): 'chevron-left' | 'chevron-right' {
+  const pointsLeft = direction === 'previous' ? !rtl : rtl;
+  return pointsLeft ? 'chevron-left' : 'chevron-right';
 }
 
 export function daysInMonth(month: string): number {

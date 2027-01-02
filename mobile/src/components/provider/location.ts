@@ -1,3 +1,5 @@
+import i18n from '@/i18n';
+import { liveTexts } from '@/i18n/live';
 import { delegationCentre } from '@/lib/delegations';
 
 // The location of the provider (latitude and longitude of the profile): validation, where the map
@@ -9,25 +11,27 @@ export type Coordinates = Readonly<{ latitude: number; longitude: number }>;
 // The centre of Greater Tunis: where the map starts when there is no saved point and no delegation.
 export const GREATER_TUNIS: Coordinates = { latitude: 36.8065, longitude: 10.1815 };
 
-export const locationStrings = {
-  button: 'Choisir sur la carte',
-  none: "Aucune position choisie pour l'instant.",
-  title: 'Choisir ma position',
-  back: 'Retour',
-  hint: 'Touchez la carte pour placer le repère, ou déplacez-le.',
-  chosen: 'Position choisie',
-  confirm: 'Confirmer cette position',
-  myPosition: 'Ma position',
-  locating: 'Recherche de votre position…',
-  map: 'Carte de choix de la position',
-  pin: 'Votre position',
-  invalid: 'Cette position est invalide. Choisissez un autre point sur la carte.',
-  denied:
-    "Vous avez refusé l'accès à la position. Touchez la carte pour placer le repère vous-même.",
-  blocked:
-    "L'accès à la position est bloqué. Autorisez-le dans les réglages du téléphone, ou touchez la carte.",
-  failed: "Votre position n'a pas pu être trouvée. Réessayez, ou touchez la carte.",
+// The keys of the texts in the dictionaries (src/i18n/*.json, group "provider.location"). The screens
+// read them with the `t` of useTranslation() (textsWith); the code here and the tests read
+// locationStrings, which looks up the current language each time.
+export const locationKeys = {
+  button: 'provider.location.button',
+  none: 'provider.location.none',
+  title: 'provider.location.title',
+  back: 'buttons.back',
+  hint: 'provider.location.hint',
+  confirm: 'provider.location.confirm',
+  myPosition: 'provider.location.myPosition',
+  locating: 'provider.location.locating',
+  map: 'provider.location.map',
+  pin: 'provider.location.pin',
+  invalid: 'provider.location.invalid',
+  denied: 'provider.location.denied',
+  blocked: 'provider.location.blocked',
+  failed: 'provider.location.failed',
 } as const;
+
+export const locationStrings = liveTexts(locationKeys);
 
 export function isValidCoordinates(value: unknown): value is Coordinates {
   if (typeof value !== 'object' || value === null) return false;
@@ -76,7 +80,8 @@ export function regionFor(start: { centre: Coordinates; zoomed: boolean }) {
   return { ...start.centre, latitudeDelta: delta, longitudeDelta: delta };
 }
 
-// The coordinates for the text under the button, for example "36.80020, 10.18580".
+// The coordinates for the text under the button, for example "36.80020, 10.18580". Digits and a
+// dot in every language: they are coordinates, not an amount.
 export function formatCoordinates(value: Coordinates): string {
   return `${value.latitude.toFixed(5)}, ${value.longitude.toFixed(5)}`;
 }
@@ -127,5 +132,5 @@ export async function locateMe(location: LocationApi): Promise<LocateResult> {
 }
 
 export function locateFailureMessage(reason: 'denied' | 'blocked' | 'failed'): string {
-  return locationStrings[reason];
+  return i18n.t(locationKeys[reason]);
 }

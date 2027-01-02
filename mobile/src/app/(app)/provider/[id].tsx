@@ -16,6 +16,7 @@ import { getProviderStrings } from '@/components/provider/strings';
 import { useProvider } from '@/components/provider/useProvider';
 import { EmptyState, ErrorState, LoadingState, Screen, useToast } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
+import { useAppLocale } from '@/lib/locale';
 import { isProviderPaused } from '@/lib/providers';
 import { minTouchTarget, useTheme } from '@/lib/theme';
 
@@ -26,7 +27,8 @@ export default function ProviderScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const { colors, typography, spacing, radius } = useTheme();
-  const strings = getProviderStrings();
+  const locale = useAppLocale();
+  const strings = getProviderStrings(locale);
   const { state, retry } = useProvider(id);
   const { user } = useAuth();
   const toast = useToast();

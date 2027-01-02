@@ -1,8 +1,10 @@
+import { liveTexts } from '@/i18n/live';
 import { api, ApiError } from '@/lib/api';
 import { errorMessage } from '@/lib/error-messages';
+import { getAppLocale, type AppLocale } from '@/lib/locale';
 
 // The profile of the logged-in provider: GET /api/provider/profile (docs/api-contract.md, "Provider
-// profile"). Types, the check of the answer and the French texts of the error, without React, so they
+// profile"). Types, the check of the answer and the texts of the error, without React, so they
 // are tested in __tests__/provider-profile.test.ts.
 
 export type ProfileCategory = Readonly<{
@@ -76,18 +78,23 @@ export async function fetchProviderProfile(signal?: AbortSignal): Promise<Provid
   return answer.profile;
 }
 
-export const profileStrings = {
-  loading: 'Chargement de votre profil',
-  errorTitle: 'Profil indisponible',
-  notFound: 'Votre profil artisan est introuvable. Contactez le support.',
-  bioTitle: 'Présentation',
-  emptyBio: "Vous n'avez pas encore écrit de présentation.",
-  categoriesTitle: 'Métiers',
-  noCategories: "Aucun métier n'est choisi pour l'instant.",
-  delegationLabel: "Zone d'intervention",
+// The keys of the texts in the dictionaries (src/i18n/*.json, group "provider"). The components read
+// them with the `t` of useTranslation() (textsWith); the code here and the tests read profileStrings,
+// which looks up the current language each time.
+export const profileKeys = {
+  loading: 'provider.profile.loading',
+  errorTitle: 'provider.profile.errorTitle',
+  notFound: 'provider.profileNotFound',
+  bioTitle: 'provider.profile.bioTitle',
+  emptyBio: 'provider.profile.emptyBio',
+  categoriesTitle: 'provider.profile.categoriesTitle',
+  noCategories: 'provider.profile.noCategories',
+  delegationLabel: 'provider.profile.delegationLabel',
 } as const;
 
-// Our own French text from the error: the message of the API is English and for developers.
+export const profileStrings = liveTexts(profileKeys);
+
+// Our own text from the error: the message of the API is English and for developers.
 export function profileErrorMessage(error: unknown): string {
   if (!(error instanceof ApiError)) return errorMessage(undefined);
   return error.code === 'NOT_FOUND' ? profileStrings.notFound : errorMessage(error.code);
@@ -99,7 +106,13 @@ export function bioText(profile: Pick<ProviderProfile, 'bio'>): string | null {
   return bio === '' ? null : bio;
 }
 
-// The name of a category for the screen, in French like the rest of the app for now.
-export function categoryLabel(category: Pick<ProfileCategory, 'nameFr'>): string {
+// The name of a category in the language of the app (a component passes the language of useAppLocale(),
+// so it shows the new name after a change).
+export function categoryLabel(
+  category: Pick<ProfileCategory, 'nameFr' | 'nameAr' | 'nameEn'>,
+  locale: AppLocale = getAppLocale(),
+): string {
+  if (locale === 'ar') return category.nameAr;
+  if (locale === 'en') return category.nameEn;
   return category.nameFr;
 }

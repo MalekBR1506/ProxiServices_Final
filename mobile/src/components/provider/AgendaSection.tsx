@@ -1,18 +1,21 @@
 import Feather from '@expo/vector-icons/Feather';
-import { Pressable, Text, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
+import { I18nManager, Pressable, Text, View } from 'react-native';
 
 import { ErrorState, LoadingState } from '@/components/ui';
+import { textsWith } from '@/i18n/live';
 import {
   defaultSelectedDay,
   isDayInTimeOff,
   monthCells,
+  monthArrowIcon,
   monthLabel,
   shiftMonth,
 } from '@/lib/agenda';
 import { dayLabel, tunisDate, type TimeOff } from '@/lib/schedule';
 import { minTouchTarget, radius, useTheme } from '@/lib/theme';
 
-import { agendaStrings, type Agenda } from './agenda';
+import { agendaKeys, agendaStrings, type Agenda } from './agenda';
 import { AgendaDayList } from './AgendaDayList';
 import { AgendaGrid, AgendaLegend } from './AgendaGrid';
 import { RefreshNotice } from './RefreshNotice';
@@ -39,6 +42,8 @@ export function AgendaSection({
   timeOffs: RemoteHook<TimeOff[]>;
 }>) {
   const { colors, typography, spacing } = useTheme();
+  const { t } = useTranslation();
+  const texts = textsWith(t, agendaKeys);
   const today = tunisDate(new Date());
 
   const goTo = (target: string) => {
@@ -59,8 +64,8 @@ export function AgendaSection({
     <View style={{ gap: spacing.lg }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <MonthArrow
-          icon="chevron-left"
-          label={agendaStrings.previous}
+          icon={monthArrowIcon('previous', I18nManager.isRTL)}
+          label={texts.previous}
           onPress={() => goTo(shiftMonth(month, -1))}
         />
         <Text
@@ -68,28 +73,26 @@ export function AgendaSection({
           accessibilityLiveRegion="polite"
           style={[typography.heading, { color: colors.text }]}
         >
-          {monthLabel(month)}
+          {monthLabel(month, t)}
         </Text>
         <MonthArrow
-          icon="chevron-right"
-          label={agendaStrings.next}
+          icon={monthArrowIcon('next', I18nManager.isRTL)}
+          label={texts.next}
           onPress={() => goTo(shiftMonth(month, 1))}
         />
       </View>
 
       <RefreshNotice message={agenda.notice} />
-      {timeOffs.state.status === 'error' ? (
-        <RefreshNotice message={agendaStrings.timeOffsFailed} />
-      ) : null}
+      {timeOffs.state.status === 'error' ? <RefreshNotice message={texts.timeOffsFailed} /> : null}
 
       {agenda.state.status === 'loading' ? (
-        <LoadingState variant="skeleton" rows={4} label={agendaStrings.loading} />
+        <LoadingState variant="skeleton" rows={4} label={texts.loading} />
       ) : null}
       {agenda.state.status === 'error' ? (
         <ErrorState
-          title={agendaStrings.errorTitle}
+          title={texts.errorTitle}
           message={agenda.state.message}
-          retryLabel={agendaStrings.retry}
+          retryLabel={texts.retry}
           onRetry={agenda.retry}
         />
       ) : null}
@@ -106,7 +109,7 @@ export function AgendaSection({
           <AgendaLegend />
           {selected !== null ? (
             <AgendaDayList
-              title={agendaStrings.bookingsOf(dayLabel(selected))}
+              title={agendaStrings.bookingsOf(dayLabel(selected, t), t)}
               bookings={selectedDay?.bookings ?? []}
               timeOff={timeOffDays.has(selected)}
             />

@@ -2,6 +2,7 @@ import {
   barBoxes,
   barPath,
   columnAt,
+  plotOffset,
   gridValues,
   labelledIndexes,
   niceMax,
@@ -87,5 +88,19 @@ describe('columnAt', () => {
   it('answers null when there is no column', () => {
     expect(columnAt(10, 35, 0)).toBeNull();
     expect(columnAt(10, 0, 8)).toBeNull();
+  });
+});
+
+describe('plotOffset', () => {
+  it('measures from the axis on the left, left to right', () => {
+    expect(plotOffset(40, 300, 32, false)).toBe(8);
+  });
+
+  it('measures from the axis on the right when the chart is mirrored', () => {
+    // A tap 40 pt from the left of a 300 pt chart is 260 pt from the right, 228 pt after the axis.
+    expect(plotOffset(40, 300, 32, true)).toBe(228);
+    // The first column is now on the right.
+    expect(columnAt(plotOffset(290, 300, 32, true), 35, 8)).toBe(0);
+    expect(columnAt(plotOffset(40, 300, 32, true), 35, 8)).toBe(6);
   });
 });

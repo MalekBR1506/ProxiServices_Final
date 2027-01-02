@@ -1,5 +1,6 @@
 import Feather from '@expo/vector-icons/Feather';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 
 import { Button, Card, Select, TextField, useToast } from '@/components/ui';
@@ -24,6 +25,7 @@ export function ReportForm({
   onDone,
 }: Readonly<{ bookingId: string; onDone: () => void }>) {
   const { colors, typography, spacing } = useTheme();
+  const { t } = useTranslation();
   const toast = useToast();
   const { user } = useAuth();
   const [reason, setReason] = useState<ReportReason | null>(null);
@@ -34,7 +36,7 @@ export function ReportForm({
   const [sent, setSent] = useState(false);
 
   const submit = async () => {
-    const found = validateReport({ reason, description });
+    const found = validateReport({ reason, description }, t);
     setErrors(found);
     setFailure('');
     if (found.reason || found.description || reason === null) return;
@@ -43,20 +45,20 @@ export function ReportForm({
     try {
       await api.post('/api/reports', reportBody(bookingId, { reason, description }));
       setSent(true);
-      toast.show('Signalement envoyé', 'success');
+      toast.show(t('reports.form.sent'), 'success');
     } catch (error) {
       const code = error instanceof ApiError ? error.code : 'UNKNOWN';
       // A field the server refuses is shown under it; anything else above the button.
       const fields = error instanceof ApiError ? error.fields : undefined;
       if (code === 'VALIDATION_ERROR' && fields) {
         setErrors({
-          reason: fields.reason ? 'Choisissez un motif.' : undefined,
+          reason: fields.reason ? t('reports.validation.reasonRequired') : undefined,
           description: fields.description
-            ? validateReport({ reason, description }).description
+            ? validateReport({ reason, description }, t).description
             : undefined,
         });
       }
-      setFailure(sendErrorMessage(code));
+      setFailure(sendErrorMessage(code, t));
     } finally {
       setSending(false);
     }
@@ -71,12 +73,12 @@ export function ReportForm({
             accessibilityRole="header"
             style={[typography.heading, { color: colors.text, textAlign: 'center' }]}
           >
-            Merci, votre signalement est envoyé
+            {t('reports.form.thanksTitle')}
           </Text>
           <Text style={[typography.body, { color: colors.textMuted, textAlign: 'center' }]}>
-            Un administrateur va l&apos;examiner. Vous serez contacté si besoin.
+            {t('reports.form.thanksText')}
           </Text>
-          <Button label="Retour" variant="primary" onPress={onDone} />
+          <Button label={t('buttons.back')} variant="primary" onPress={onDone} />
         </View>
       </Card>
     );
@@ -85,9 +87,9 @@ export function ReportForm({
   return (
     <View style={{ gap: spacing.lg }}>
       <Select
-        label="Motif"
-        placeholder="Choisir un motif"
-        options={reasonsFor(user?.role)}
+        label={t('reports.form.reason')}
+        placeholder={t('reports.form.reasonPlaceholder')}
+        options={reasonsFor(user?.role, t)}
         value={reason}
         onValueChange={(value) => {
           setReason(value);
@@ -99,8 +101,8 @@ export function ReportForm({
       />
       <View style={{ gap: spacing.xs }}>
         <TextField
-          label="Décrivez le problème"
-          placeholder="Que s'est-il passé ?"
+          label={t('reports.form.description')}
+          placeholder={t('reports.form.descriptionPlaceholder')}
           value={description}
           onChangeText={(value) => {
             setDescription(value);
@@ -114,7 +116,10 @@ export function ReportForm({
         />
         <Text
           style={[typography.small, { color: colors.textMuted, textAlign: 'right' }]}
-          accessibilityLabel={`${description.length} caractères sur ${DESCRIPTION_MAX}`}
+          accessibilityLabel={t('reports.form.counterSpoken', {
+            length: description.length,
+            max: DESCRIPTION_MAX,
+          })}
         >
           {description.length} / {DESCRIPTION_MAX}
         </Text>
@@ -131,7 +136,7 @@ export function ReportForm({
         </View>
       ) : null}
       <Button
-        label="Envoyer le signalement"
+        label={t('reports.form.submit')}
         variant="primary"
         loading={sending}
         disabled={sending}

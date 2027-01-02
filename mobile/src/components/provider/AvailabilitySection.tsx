@@ -1,9 +1,11 @@
 import Feather from '@expo/vector-icons/Feather';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Keyboard, Switch, Text, View } from 'react-native';
 
 import { FormError } from '@/components/auth/FormError';
 import { Button, Card, ErrorState, LoadingState, Select, useToast } from '@/components/ui';
+import { textsWith } from '@/i18n/live';
 import { useTheme } from '@/lib/theme';
 import {
   dayName,
@@ -16,7 +18,7 @@ import {
   type Interval,
 } from '@/lib/schedule';
 
-import { calendarStrings, saveAvailability, saveErrorMessage } from './calendar';
+import { calendarKeys, calendarStrings, saveAvailability, saveErrorMessage } from './calendar';
 import { RefreshNotice } from './RefreshNotice';
 import type { RemoteHook } from './useRemote';
 
@@ -26,18 +28,16 @@ export function AvailabilitySection({
   availability,
 }: Readonly<{ availability: RemoteHook<Interval[]> }>) {
   const { state } = availability;
+  const { t } = useTranslation();
+  const texts = textsWith(t, calendarKeys);
   return (
     <>
       <RefreshNotice message={availability.notice} />
       {state.status === 'loading' ? (
-        <LoadingState variant="skeleton" rows={3} label={calendarStrings.loading} />
+        <LoadingState variant="skeleton" rows={3} label={texts.loading} />
       ) : null}
       {state.status === 'error' ? (
-        <ErrorState
-          title={calendarStrings.errorTitle}
-          message={state.message}
-          onRetry={availability.retry}
-        />
+        <ErrorState title={texts.errorTitle} message={state.message} onRetry={availability.retry} />
       ) : null}
       {state.status === 'ready' ? (
         // The key makes the editor start again from what the server has (after a save or a reload).
@@ -56,6 +56,8 @@ function WeekEditor({
   onSaved,
 }: Readonly<{ saved: readonly Interval[]; onSaved: (week: Interval[]) => void }>) {
   const { colors, typography, spacing } = useTheme();
+  const { t } = useTranslation();
+  const texts = textsWith(t, calendarKeys);
   const toast = useToast();
   const [rows, setRows] = useState<DayRow[]>(() => rowsFromAvailability(saved));
   const [busy, setBusy] = useState(false);
@@ -75,14 +77,14 @@ function WeekEditor({
     if (busy) return;
     Keyboard.dismiss();
     if (invalid.length > 0) {
-      setFormError(calendarStrings.fixBeforeSaving);
+      setFormError(texts.fixBeforeSaving);
       return;
     }
     setBusy(true);
     setFormError(null);
     try {
       const week = await saveAvailability(rows);
-      toast.show(calendarStrings.saved, 'success');
+      toast.show(texts.saved, 'success');
       onSaved(week);
     } catch (error) {
       setFormError(saveErrorMessage(error));
@@ -93,14 +95,12 @@ function WeekEditor({
 
   return (
     <View style={{ gap: spacing.md }}>
-      <Text style={[typography.small, { color: colors.textMuted }]}>
-        {calendarStrings.hoursHint}
-      </Text>
+      <Text style={[typography.small, { color: colors.textMuted }]}>{texts.hoursHint}</Text>
       {saved.length === 0 ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
           <Feather name="info" size={spacing.lg} color={colors.textMuted} />
           <Text style={[typography.small, { color: colors.textMuted, flexShrink: 1 }]}>
-            {calendarStrings.noHoursNotice}
+            {texts.noHoursNotice}
           </Text>
         </View>
       ) : null}
@@ -118,11 +118,11 @@ function WeekEditor({
           accessibilityLiveRegion="polite"
           style={[typography.small, { color: colors.textMuted }]}
         >
-          {calendarStrings.unsaved}
+          {texts.unsaved}
         </Text>
       ) : null}
       <Button
-        label={calendarStrings.save}
+        label={texts.save}
         loading={busy}
         disabled={!dirty}
         onPress={save}
@@ -138,7 +138,9 @@ function DayCard({
   onChange,
 }: Readonly<{ row: DayRow; problem: boolean; onChange: (patch: Partial<DayRow>) => void }>) {
   const { colors, typography, spacing } = useTheme();
-  const day = dayName(row.weekday);
+  const { t } = useTranslation();
+  const texts = textsWith(t, calendarKeys);
+  const day = dayName(row.weekday, t);
 
   const startOptions = timeOptions('start', row.startMinute).map((minute) => ({
     value: String(minute),
@@ -163,13 +165,13 @@ function DayCard({
           <View style={{ flex: 1 }}>
             <Text style={[typography.bodyStrong, { color: colors.text }]}>{day}</Text>
             <Text style={[typography.small, { color: colors.textMuted }]}>
-              {row.enabled ? calendarStrings.open : calendarStrings.closed}
+              {row.enabled ? texts.open : texts.closed}
             </Text>
           </View>
           <Switch
             value={row.enabled}
             onValueChange={(enabled) => onChange({ enabled })}
-            accessibilityLabel={`${day} : ${row.enabled ? calendarStrings.open : calendarStrings.closed}`}
+            accessibilityLabel={`${day} : ${row.enabled ? texts.open : texts.closed}`}
             trackColor={{ false: colors.line, true: colors.primary }}
             thumbColor={colors.surface}
             testID={`switch-${row.weekday}`}
@@ -180,18 +182,18 @@ function DayCard({
             <View style={{ flexDirection: 'row', gap: spacing.md }}>
               <Select
                 containerStyle={{ flex: 1 }}
-                label={calendarStrings.from}
-                sheetTitle={calendarStrings.startSheet(day)}
-                closeLabel={calendarStrings.close}
+                label={texts.from}
+                sheetTitle={calendarStrings.startSheet(day, t)}
+                closeLabel={texts.close}
                 options={startOptions}
                 value={String(row.startMinute)}
                 onValueChange={(value) => onChange({ startMinute: Number(value) })}
               />
               <Select
                 containerStyle={{ flex: 1 }}
-                label={calendarStrings.to}
-                sheetTitle={calendarStrings.endSheet(day)}
-                closeLabel={calendarStrings.close}
+                label={texts.to}
+                sheetTitle={calendarStrings.endSheet(day, t)}
+                closeLabel={texts.close}
                 options={endOptions}
                 value={String(row.endMinute)}
                 onValueChange={(value) => onChange({ endMinute: Number(value) })}
@@ -204,7 +206,7 @@ function DayCard({
               >
                 <Feather name="alert-circle" size={spacing.lg} color={colors.error} />
                 <Text style={[typography.small, { color: colors.error, flexShrink: 1 }]}>
-                  {calendarStrings.endAfterStart}
+                  {texts.endAfterStart}
                 </Text>
               </View>
             ) : null}

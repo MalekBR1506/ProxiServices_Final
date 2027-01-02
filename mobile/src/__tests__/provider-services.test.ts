@@ -4,6 +4,7 @@ import {
   deleteService,
   deleteErrorMessage,
   describeServiceFailure,
+  confirmDeleteMessage,
   durationText,
   EMPTY_VALUES,
   fetchServices,
@@ -189,14 +190,39 @@ describe('buildServiceBody', () => {
   });
 });
 
+// The prices use no-break spaces (lib/format.ts): plain spaces here, to read the tests easily.
+const plain = (text: string | null) => (text ?? '').replace(/[\u00a0\u202f]/g, ' ');
+
 describe('texts of the list', () => {
   it('writes the price range', () => {
-    expect(priceRangeText({ priceMin: 40, priceMax: 80 })).toBe('40 – 80 DT');
-    expect(priceRangeText({ priceMin: 40, priceMax: 80.5 })).toBe('40 – 80,5 DT');
-    expect(priceRangeText({ priceMin: 60, priceMax: 60 })).toBe('60 DT');
-    expect(priceRangeText({ priceMin: 40, priceMax: null })).toBe('À partir de 40 DT');
-    expect(priceRangeText({ priceMin: null, priceMax: 80 })).toBe("Jusqu'à 80 DT");
+    expect(plain(priceRangeText({ priceMin: 40, priceMax: 80 }))).toBe('40 – 80 DT');
+    expect(plain(priceRangeText({ priceMin: 40, priceMax: 80.5 }))).toBe('40 – 80,5 DT');
+    expect(plain(priceRangeText({ priceMin: 60, priceMax: 60 }))).toBe('60 DT');
+    expect(plain(priceRangeText({ priceMin: 40, priceMax: null }))).toBe('À partir de 40 DT');
+    expect(plain(priceRangeText({ priceMin: null, priceMax: 80 }))).toBe("Jusqu'à 80 DT");
     expect(priceRangeText({ priceMin: null, priceMax: null })).toBe(serviceStrings.noPrice);
+  });
+
+  it('writes the price range in English and Arabic', () => {
+    expect(plain(priceRangeText({ priceMin: 40, priceMax: 80.5 }, 'en'))).toBe('40 – 80.5 DT');
+    expect(plain(priceRangeText({ priceMin: 40, priceMax: null }, 'en'))).toBe('From 40 DT');
+    expect(plain(priceRangeText({ priceMin: null, priceMax: null }, 'en'))).toBe(
+      'Price on request',
+    );
+    expect(plain(priceRangeText({ priceMin: null, priceMax: 80 }, 'ar'))).toMatch(/^حتى .*د\.ت$/);
+  });
+
+  it('writes the duration in English and Arabic', () => {
+    expect(durationText({ durationMin: 90 }, 'en')).toBe('1 h 30');
+    expect(durationText({ durationMin: 45 }, 'ar')).toBe('45 د');
+    expect(durationText({ durationMin: 90 }, 'ar')).toBe('1 س 30 د');
+  });
+
+  it('writes the delete confirmation with the title of the service', () => {
+    expect(confirmDeleteMessage('Fuite', 'fr')).toBe(
+      '« Fuite » sera supprimé. Les réservations déjà faites sont conservées.',
+    );
+    expect(confirmDeleteMessage('Leak', 'en')).toContain('“Leak”');
   });
 
   it('writes the duration', () => {

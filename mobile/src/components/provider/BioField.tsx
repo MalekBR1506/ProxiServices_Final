@@ -1,9 +1,11 @@
 import Feather from '@expo/vector-icons/Feather';
+import { useTranslation } from 'react-i18next';
 import { Text, TextInput, View } from 'react-native';
 
+import { textsWith } from '@/i18n/live';
 import { useTheme } from '@/lib/theme';
 
-import { bioCounter, BIO_MAX, editStrings } from './profile-edit';
+import { bioCounter, BIO_MAX, editKeys } from './profile-edit';
 
 // The bio field: several lines (TextField is a single line), same look as TextField, with the counter.
 export function BioField({
@@ -11,6 +13,8 @@ export function BioField({
   onChangeText,
   error,
 }: Readonly<{ value: string; onChangeText: (value: string) => void; error?: string }>) {
+  const { t } = useTranslation();
+  const editTexts = textsWith(t, editKeys);
   const { colors, typography, radius, spacing, textField } = useTheme();
   const tooLong = value.trim().length > BIO_MAX;
 
@@ -19,17 +23,17 @@ export function BioField({
       <Text
         style={[typography.bodyStrong, { fontSize: textField.labelFontSize, color: colors.text }]}
       >
-        {editStrings.bioLabel}
+        {editTexts.bioLabel}
       </Text>
       <TextInput
         multiline
         textAlignVertical="top"
         value={value}
         onChangeText={onChangeText}
-        placeholder={editStrings.bioPlaceholder}
+        placeholder={editTexts.bioPlaceholder}
         placeholderTextColor={colors.textMuted}
         selectionColor={colors.primary}
-        accessibilityLabel={editStrings.bioLabel}
+        accessibilityLabel={editTexts.bioLabel}
         accessibilityHint={bioCounter(value)}
         style={[
           typography.body,

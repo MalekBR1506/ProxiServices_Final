@@ -1,12 +1,17 @@
 import type Feather from '@expo/vector-icons/Feather';
 import type { Href } from 'expo-router';
+import type { TFunction } from 'i18next';
+
+import i18n from '@/i18n';
 
 import { relativeDate } from './admin-log';
+import { formatNumber } from './format';
 
 // The reports about bookings (docs/api-contract.md, "Reports"): types of the answers and the pure
 // helpers of the admin list, the report form and the "Signaler un problème" button. No React here, so everything
-// is tested in __tests__/reports.test.ts. The texts are French for now: they move to i18n when it is
-// added.
+// is tested in __tests__/reports.test.ts. The texts come from the dictionaries (group "reports" of
+// src/i18n/*.json). A component passes the `t` of useTranslation() as the last argument, so React
+// Compiler sees the language change; without it, the text is read in the current language.
 
 export type ReportReason = 'NO_SHOW' | 'QUALITY' | 'PRICE' | 'BEHAVIOUR' | 'OTHER';
 export type ReportStatus = 'OPEN' | 'IN_REVIEW' | 'RESOLVED' | 'REJECTED';
@@ -43,38 +48,63 @@ export type AdminReportsPage = {
   counts: ReportCounts;
 };
 
+// A text of the dictionary, with the `t` of the component when there is one.
+function text(t: TFunction | undefined, key: string, values?: Record<string, unknown>): string {
+  return values === undefined ? (t ?? i18n.t)(key) : (t ?? i18n.t)(key, values);
+}
+
+// An object whose `label` is read in the current language each time (for the lists of constants).
+function withLabel<T extends object>(entry: T, key: string): T & { readonly label: string } {
+  return Object.defineProperty({ ...entry }, 'label', {
+    enumerable: true,
+    get: () => i18n.t(key),
+  }) as T & { readonly label: string };
+}
+
 // ---------- Reasons ----------
 
-export const REASONS: readonly { value: ReportReason; label: string }[] = [
-  { value: 'NO_SHOW', label: 'Absence au rendez-vous' },
-  { value: 'QUALITY', label: 'Travail mal fait ou non terminé' },
-  { value: 'PRICE', label: 'Prix différent du devis' },
-  { value: 'BEHAVIOUR', label: 'Comportement inapproprié' },
-  { value: 'OTHER', label: 'Autre problème' },
+const REASON_VALUES: readonly ReportReason[] = [
+  'NO_SHOW',
+  'QUALITY',
+  'PRICE',
+  'BEHAVIOUR',
+  'OTHER',
 ];
 
+export const REASONS: readonly { value: ReportReason; readonly label: string }[] =
+  REASON_VALUES.map((value) => withLabel({ value }, `reports.reasons.${value}`));
+
 // The same reasons, worded for who writes the report: the client speaks about the provider, and the
-// provider about the client.
-const WORDING: Record<'CLIENT' | 'PROVIDER', Partial<Record<ReportReason, string>>> = {
-  CLIENT: { NO_SHOW: "L'artisan n'est pas venu" },
-  PROVIDER: {
-    NO_SHOW: "Le client n'était pas présent",
-    QUALITY: 'Désaccord sur la qualité du travail',
-    PRICE: 'Désaccord sur le prix',
-  },
+// provider about the client. The reasons without a wording of their own keep the common label.
+const WORDING: Record<'client' | 'provider', readonly ReportReason[]> = {
+  client: ['NO_SHOW'],
+  provider: ['NO_SHOW', 'QUALITY', 'PRICE'],
 };
 
-export function reasonsFor(role: string | undefined): { value: ReportReason; label: string }[] {
-  const wording = WORDING[role === 'PROVIDER' ? 'PROVIDER' : 'CLIENT'];
-  return REASONS.map(({ value, label }) => ({ value, label: wording[value] ?? label }));
+export function reasonsFor(
+  role: string | undefined,
+  t?: TFunction,
+): { value: ReportReason; label: string }[] {
+  const who = role === 'PROVIDER' ? 'provider' : 'client';
+  return REASON_VALUES.map((value) => ({
+    value,
+    label: WORDING[who].includes(value)
+      ? text(t, `reports.reasonsByRole.${who}.${value}`)
+      : text(t, `reports.reasons.${value}`),
+  }));
 }
 
 // ---------- The button on a booking ----------
 
+export function reportLabel(t?: TFunction): string {
+  return text(t, 'reports.report');
+}
+
+// The French label, for the code that has not moved to reportLabel(t) yet.
 export const REPORT_LABEL = 'Signaler un problème';
 
-export function reportAccessibilityLabel(name: string): string {
-  return `${REPORT_LABEL} avec ${name}`;
+export function reportAccessibilityLabel(name: string, t?: TFunction): string {
+  return text(t, 'reports.reportWith', { name });
 }
 
 export function reportHref(bookingId: string): Href {
@@ -96,6 +126,11 @@ export function canReport(booking: { status: string; acceptedAt?: string | null 
   }
 }
 
+export function openReportLabel(t?: TFunction): string {
+  return text(t, 'reports.openReport');
+}
+
+// The French label, for the code that has not moved to openReportLabel(t) yet.
 export const OPEN_REPORT_LABEL = 'Signalement en cours';
 export const MY_REPORTS_PATH = '/api/reports/mine?limit=50';
 
@@ -111,8 +146,10 @@ export function openReportIds(
 }
 
 // The title of a report in the admin list.
-export function reasonLabel(reason: string): string {
-  return REASONS.find((entry) => entry.value === reason)?.label ?? 'Problème signalé';
+export function reasonLabel(reason: string, t?: TFunction): string {
+  return (REASON_VALUES as readonly string[]).includes(reason)
+    ? text(t, `reports.reasons.${reason}`)
+    : text(t, 'reports.unknownReason');
 }
 
 // ---------- Status → label and badge ----------
@@ -124,19 +161,19 @@ export type StatusLook = {
 };
 
 // Each badge has an icon and a word, so the colour is never the only signal.
-export function describeStatus(status: string): StatusLook {
+export function describeStatus(status: string, t?: TFunction): StatusLook {
   switch (status) {
     case 'OPEN':
-      return { label: 'Ouvert', variant: 'critical', icon: 'alert-triangle' };
+      return { label: text(t, 'reports.status.OPEN'), variant: 'critical', icon: 'alert-triangle' };
     case 'IN_REVIEW':
-      return { label: 'En cours', variant: 'warning', icon: 'clock' };
+      return { label: text(t, 'reports.status.IN_REVIEW'), variant: 'warning', icon: 'clock' };
     case 'RESOLVED':
-      return { label: 'Résolu', variant: 'good', icon: 'check' };
+      return { label: text(t, 'reports.status.RESOLVED'), variant: 'good', icon: 'check' };
     case 'REJECTED':
-      return { label: 'Rejeté', variant: 'neutral', icon: 'slash' };
+      return { label: text(t, 'reports.status.REJECTED'), variant: 'neutral', icon: 'slash' };
     default:
       // A status added by the server after this version of the app.
-      return { label: 'Signalement', variant: 'neutral', icon: 'flag' };
+      return { label: text(t, 'admin.history.targets.report'), variant: 'neutral', icon: 'flag' };
   }
 }
 
@@ -156,11 +193,20 @@ const TRANSITIONS: Record<RequestableStatus, readonly ReportStatus[]> = {
   REJECTED: ['OPEN', 'IN_REVIEW'],
 };
 
-export const ACTION_LABELS: Record<RequestableStatus, string> = {
-  IN_REVIEW: 'Prendre en charge',
-  RESOLVED: 'Marquer comme résolu',
-  REJECTED: 'Rejeter le signalement',
-};
+export function actionLabel(status: RequestableStatus, t?: TFunction): string {
+  return text(t, `reports.actions.${status}`);
+}
+
+// The same labels as an object, each read in the current language.
+export const ACTION_LABELS: Readonly<Record<RequestableStatus, string>> = Object.defineProperties(
+  {} as Record<RequestableStatus, string>,
+  Object.fromEntries(
+    (['IN_REVIEW', 'RESOLVED', 'REJECTED'] as const).map((status) => [
+      status,
+      { enumerable: true, get: () => actionLabel(status) },
+    ]),
+  ),
+);
 
 // The actions offered for a report in `status`, in the order of the buttons. None for a closed report.
 export function nextActions(status: string): RequestableStatus[] {
@@ -173,15 +219,20 @@ export const NOTE_MAX = 500;
 
 // ---------- Filters ----------
 
+// `label` is read in the current language; filterLabel(value, t) is the same text for a component.
 export const REPORT_FILTERS = [
-  { value: 'all', label: 'Tous', status: undefined },
-  { value: 'open', label: 'Ouverts', status: 'OPEN' },
-  { value: 'review', label: 'En cours', status: 'IN_REVIEW' },
-  { value: 'resolved', label: 'Résolus', status: 'RESOLVED' },
-  { value: 'rejected', label: 'Rejetés', status: 'REJECTED' },
+  withLabel({ value: 'all', status: undefined } as const, 'reports.filters.all'),
+  withLabel({ value: 'open', status: 'OPEN' } as const, 'reports.filters.open'),
+  withLabel({ value: 'review', status: 'IN_REVIEW' } as const, 'reports.filters.review'),
+  withLabel({ value: 'resolved', status: 'RESOLVED' } as const, 'reports.filters.resolved'),
+  withLabel({ value: 'rejected', status: 'REJECTED' } as const, 'reports.filters.rejected'),
 ] as const;
 
 export type ReportFilter = (typeof REPORT_FILTERS)[number]['value'];
+
+export function filterLabel(filter: ReportFilter, t?: TFunction): string {
+  return text(t, `reports.filters.${filter}`);
+}
 
 export const REPORTS_PAGE_SIZE = 20;
 
@@ -194,33 +245,38 @@ export function reportsPath(filter: ReportFilter, page: number): string {
 }
 
 // The label of a chip: "Ouverts · 2". "Tous" and a count that is not known yet have no number.
-export function chipLabel(filter: ReportFilter, counts: ReportCounts | null): string {
+export function chipLabel(
+  filter: ReportFilter,
+  counts: ReportCounts | null,
+  t?: TFunction,
+): string {
   const entry = REPORT_FILTERS.find((candidate) => candidate.value === filter);
   if (!entry) return '';
-  if (!entry.status || counts === null) return entry.label;
-  return `${entry.label} · ${counts[entry.status]}`;
+  const label = filterLabel(entry.value, t);
+  if (!entry.status || counts === null) return label;
+  return `${label} · ${formatNumber(counts[entry.status])}`;
 }
 
 // ---------- Rows ----------
 
 // "Réservation #4F2A": the last four characters of the id, in capitals, so a row can be told apart.
-export function bookingRef(bookingId: string): string {
-  return `Réservation #${bookingId.slice(-4).toUpperCase()}`;
+export function bookingRef(bookingId: string, t?: TFunction): string {
+  return text(t, 'reports.bookingRef', { ref: bookingId.slice(-4).toUpperCase() });
 }
 
 // "Leila contre Sami": who wrote the report, against the other person of the booking.
-export function parties(report: Pick<AdminReport, 'reporter' | 'booking'>): string {
+export function parties(report: Pick<AdminReport, 'reporter' | 'booking'>, t?: TFunction): string {
   const { reporter, booking } = report;
   const other = reporter.id === booking.client.id ? booking.provider : booking.client;
-  return `${reporter.name} contre ${other.name}`;
+  return text(t, 'reports.parties', { reporter: reporter.name, other: other.name });
 }
 
 // The second line of a row: the booking and who reports whom. A closed report shows what the admin
 // wrote instead of the parties, when there is a note ("Réservation #0998 · remboursé 40 DT").
-export function rowSubtitle(report: AdminReport): string {
-  const ref = bookingRef(report.booking.id);
+export function rowSubtitle(report: AdminReport, t?: TFunction): string {
+  const ref = bookingRef(report.booking.id, t);
   if (isClosed(report.status) && report.adminNote) return `${ref} · ${report.adminNote}`;
-  return `${ref} · ${parties(report)}`;
+  return `${ref} · ${parties(report, t)}`;
 }
 
 // The date of a row, relative to `now` ("il y a 2 h", "hier", "28 nov.").
@@ -229,8 +285,13 @@ export function rowDate(report: Pick<AdminReport, 'createdAt'>, now: Date = new 
 }
 
 // The whole row as one sentence for a screen reader.
-export function rowSpoken(report: AdminReport, now: Date = new Date()): string {
-  return `${describeStatus(report.status).label}, ${reasonLabel(report.reason)}, ${rowSubtitle(report)}, ${rowDate(report, now)}`;
+export function rowSpoken(report: AdminReport, now: Date = new Date(), t?: TFunction): string {
+  return [
+    describeStatus(report.status, t).label,
+    reasonLabel(report.reason, t),
+    rowSubtitle(report, t),
+    rowDate(report, now),
+  ].join(', ');
 }
 
 // ---------- Paging ----------
@@ -251,43 +312,48 @@ export function hasMoreReports(shown: number, total: number): boolean {
 // The goal of the team, written on the card of the design: "objectif : moins de 2 jours".
 export const RESOLUTION_GOAL_DAYS = 2;
 
-// "1,6 j" (French comma). "—" when no report was closed yet.
-export function resolutionValue(days: number | null): string {
+// "1,6 j" in French, "1.6 d" in English. "—" when no report was closed yet.
+export function resolutionValue(days: number | null, t?: TFunction): string {
   if (days === null || !Number.isFinite(days)) return '—';
-  return `${String(days).replace('.', ',')} j`;
+  return text(t, 'reports.resolution.value', { value: formatNumber(days) });
 }
 
+export function resolutionGoalText(t?: TFunction): string {
+  return text(t, 'reports.resolution.goal', { count: RESOLUTION_GOAL_DAYS });
+}
+
+// The French text, for the code that has not moved to resolutionGoalText(t) yet.
 export const RESOLUTION_GOAL_TEXT = `objectif : moins de ${RESOLUTION_GOAL_DAYS} jours`;
 
 // ---------- Messages ----------
 
-// The French message of a failed load, from the code of the ApiError.
-export function loadErrorMessage(code: string): string {
+// The message of a failed load, from the code of the ApiError.
+export function loadErrorMessage(code: string, t?: TFunction): string {
   switch (code) {
     case 'NETWORK_ERROR':
     case 'NO_API_URL':
-      return 'Impossible de joindre le serveur. Vérifiez la connexion.';
+      return text(t, 'admin.history.loadErrors.network');
     case 'FORBIDDEN':
-      return "Vous n'avez pas accès aux signalements.";
+      return text(t, 'reports.loadErrors.forbidden');
     default:
-      return "Les signalements n'ont pas pu être chargés.";
+      return text(t, 'reports.loadErrors.generic');
   }
 }
 
-// The French message of a failed change of status.
-export function changeErrorMessage(code: string): string {
+// The message of a failed change of status.
+export function changeErrorMessage(code: string, t?: TFunction): string {
   switch (code) {
     case 'NETWORK_ERROR':
     case 'NO_API_URL':
-      return 'Impossible de joindre le serveur. Vérifiez la connexion.';
+      return text(t, 'admin.history.loadErrors.network');
     case 'INVALID_TRANSITION':
-      return 'Ce signalement a déjà été traité par un autre administrateur.';
+      return text(t, 'reports.changeErrors.alreadyHandled');
     case 'NOT_FOUND':
-      return "Ce signalement n'existe plus.";
+      return text(t, 'reports.changeErrors.gone');
     case 'VALIDATION_ERROR':
-      return 'La note est trop longue.';
+      return text(t, 'reports.changeErrors.noteTooLong');
     default:
-      return "Le signalement n'a pas pu être modifié. Réessayez.";
+      return text(t, 'reports.changeErrors.generic');
   }
 }
 
@@ -301,17 +367,21 @@ export type ReportDraftErrors = { reason?: string; description?: string };
 
 // The same rules as the server (lib/validation/report.ts): a reason, and a description of 10 to 1000
 // characters once trimmed. An empty object means the form can be sent.
-export function validateReport(draft: ReportDraft): ReportDraftErrors {
+export function validateReport(draft: ReportDraft, t?: TFunction): ReportDraftErrors {
   const errors: ReportDraftErrors = {};
-  if (draft.reason === null) errors.reason = 'Choisissez un motif.';
+  if (draft.reason === null) errors.reason = text(t, 'reports.validation.reasonRequired');
 
   const length = draft.description.trim().length;
   if (length === 0) {
-    errors.description = 'Décrivez le problème.';
+    errors.description = text(t, 'reports.validation.descriptionRequired');
   } else if (length < DESCRIPTION_MIN) {
-    errors.description = `Écrivez au moins ${DESCRIPTION_MIN} caractères.`;
+    errors.description = text(t, 'reports.validation.descriptionTooShort', {
+      count: DESCRIPTION_MIN,
+    });
   } else if (length > DESCRIPTION_MAX) {
-    errors.description = `Écrivez au plus ${DESCRIPTION_MAX} caractères.`;
+    errors.description = text(t, 'reports.validation.descriptionTooLong', {
+      count: DESCRIPTION_MAX,
+    });
   }
   return errors;
 }
@@ -324,21 +394,21 @@ export function reportBody(
   return { bookingId, reason: draft.reason, description: draft.description.trim() };
 }
 
-// The French message of a failed send, from the code of the ApiError.
-export function sendErrorMessage(code: string): string {
+// The message of a failed send, from the code of the ApiError.
+export function sendErrorMessage(code: string, t?: TFunction): string {
   switch (code) {
     case 'NETWORK_ERROR':
     case 'NO_API_URL':
-      return 'Impossible de joindre le serveur. Vérifiez votre connexion.';
+      return text(t, 'errors.network');
     case 'REPORT_ALREADY_EXISTS':
-      return 'Vous avez déjà un signalement en cours pour cette réservation.';
+      return text(t, 'reports.sendErrors.alreadyOpen');
     case 'BOOKING_NOT_REPORTABLE':
-      return "Cette réservation ne peut pas être signalée : elle n'a pas été acceptée.";
+      return text(t, 'reports.sendErrors.notReportable');
     case 'NOT_FOUND':
-      return 'Cette réservation est introuvable.';
+      return text(t, 'reports.sendErrors.notFound');
     case 'FORBIDDEN':
-      return 'Vous ne pouvez pas signaler cette réservation.';
+      return text(t, 'reports.sendErrors.forbidden');
     default:
-      return "Le signalement n'a pas pu être envoyé. Réessayez.";
+      return text(t, 'reports.sendErrors.generic');
   }
 }
