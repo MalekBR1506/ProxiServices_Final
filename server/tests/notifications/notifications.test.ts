@@ -65,6 +65,7 @@ describe('the types of the contract', () => {
       'BOOKING_STARTED',
       'BOOKING_COMPLETED',
       'BOOKING_CANCELLED',
+      'BOOKING_EXPIRED',
       'REVIEW_RECEIVED',
       'REPORT_STATUS_CHANGED',
       'MESSAGE_RECEIVED',

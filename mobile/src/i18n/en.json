@@ -274,6 +274,9 @@
     "view2d": "2D",
     "view3d": "3D"
   },
+  "bookingNotes": {
+    "expired": "The provider did not answer in time."
+  },
   "quickReplies": {
     "arriving": "I'll be there in 10 min",
     "atDoor": "I'm at the door",
