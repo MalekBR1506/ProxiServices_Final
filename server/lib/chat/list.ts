@@ -2,6 +2,7 @@ import type { Role } from '@/app/generated/prisma/client';
 import { ownBookings } from '@/lib/booking/access';
 import { prisma } from '@/lib/prisma';
 
+import { isBlockedSender } from './block';
 import { chatScope, findConversation } from './conversation';
 import { canSendMessages, messageSelect, serializeMessage, type MessageObject } from './serialize';
 
@@ -11,7 +12,7 @@ import { canSendMessages, messageSelect, serializeMessage, type MessageObject } 
 export const MESSAGES_MAX = 200;
 
 export type ListMessagesResult =
-  | { kind: 'found'; items: MessageObject[]; canSend: boolean }
+  | { kind: 'found'; items: MessageObject[]; canSend: boolean; blocked: boolean }
   | { kind: 'not-found' }
   | { kind: 'unknown-after' };
 
@@ -30,11 +31,14 @@ export async function listMessages(
     select: { status: true, clientId: true, providerId: true },
   });
   if (!booking) return { kind: 'not-found' };
-  const canSend = canSendMessages(booking.status);
   const conversation = await findConversation(prisma, {
     clientId: booking.clientId,
     providerId: booking.providerId,
   });
+  // `blocked`: the provider blocked the client (R36). A blocked client can not send.
+  const blocked = conversation !== null && conversation.blockedAt !== null;
+  const canSend =
+    canSendMessages(booking.status) && !isBlockedSender(conversation, booking.clientId, user.id);
   const scope = chatScope(bookingId, conversation);
 
   if (after === undefined) {
@@ -44,7 +48,7 @@ export async function listMessages(
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       take: MESSAGES_MAX,
     });
-    return { kind: 'found', items: latest.reverse().map(serializeMessage), canSend };
+    return { kind: 'found', items: latest.reverse().map(serializeMessage), canSend, blocked };
   }
 
   // The message must be one of this chat: an id of another chat tells nothing.
@@ -66,5 +70,5 @@ export async function listMessages(
     orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
     take: MESSAGES_MAX,
   });
-  return { kind: 'found', items: rows.map(serializeMessage), canSend };
+  return { kind: 'found', items: rows.map(serializeMessage), canSend, blocked };
 }

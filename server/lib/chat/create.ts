@@ -3,13 +3,17 @@ import { ownBookings } from '@/lib/booking/access';
 import { notifyMessageReceived } from '@/lib/notifications';
 import { prisma } from '@/lib/prisma';
 
+import { isBlockedSender } from './block';
 import { ensureConversation } from './conversation';
 import { canSendMessages, messageSelect, serializeMessage, type MessageObject } from './serialize';
 
 // Sending a message in the chat of a booking (docs/api-contract.md, "Send a message").
 
 export type CreateMessageResult =
-  { kind: 'created'; message: MessageObject } | { kind: 'not-found' } | { kind: 'closed' };
+  | { kind: 'created'; message: MessageObject }
+  | { kind: 'not-found' }
+  | { kind: 'closed' }
+  | { kind: 'blocked' };
 
 // In ONE transaction: the booking is read with the ownership filter (a booking that is not the
 // caller's is "not found"), then its row is locked and its status read again, so a message can not be
@@ -43,6 +47,8 @@ export function createMessage(
         clientId: own.clientId,
         providerId: own.providerId,
       });
+      // A client that the provider blocked can not write (R36); the provider still can.
+      if (isBlockedSender(conversation, own.clientId, user.id)) return { kind: 'blocked' };
       const row = await tx.bookingMessage.create({
         data: { bookingId, senderId: user.id, text, conversationId: conversation.id },
         select: messageSelect,

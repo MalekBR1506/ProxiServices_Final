@@ -1173,12 +1173,14 @@ answer does not reveal that the booking exists.
 The chat between the client and the provider of a booking. Only those two can use it; anybody else
 gets `404`, as for a booking that does not exist.
 
-| Method | Path                               | Who can call it           |
-| ------ | ---------------------------------- | ------------------------- |
-| `GET`  | `/api/bookings/{id}/messages`      | The booking's two parties |
-| `POST` | `/api/bookings/{id}/messages`      | The booking's two parties |
-| `POST` | `/api/bookings/{id}/messages/read` | The booking's two parties |
-| `GET`  | `/api/messages/unread`             | A client or a provider    |
+| Method   | Path                               | Who can call it           |
+| -------- | ---------------------------------- | ------------------------- |
+| `GET`    | `/api/bookings/{id}/messages`      | The booking's two parties |
+| `POST`   | `/api/bookings/{id}/messages`      | The booking's two parties |
+| `POST`   | `/api/bookings/{id}/messages/read` | The booking's two parties |
+| `GET`    | `/api/messages/unread`             | A client or a provider    |
+| `POST`   | `/api/bookings/{id}/chat/block`    | The booking's provider    |
+| `DELETE` | `/api/bookings/{id}/chat/block`    | The booking's provider    |
 
 A message can be **sent** only while the booking is `ACCEPTED` or `IN_PROGRESS`. It can be **read**
 in any status, so the history stays after the booking is cancelled or completed.
@@ -1207,10 +1209,11 @@ Each message still belongs to the booking it was sent from (the unread counts st
 
 `GET /api/bookings/{id}/messages?after=<message id>`
 
-Success: `200` with `{ "items": [...], "canSend": true }`, **oldest first**. Without `after` the answer
+Success: `200` with `{ "items": [...], "canSend": true, "blocked": false }`, **oldest first**. Without `after` the answer
 holds the latest 200 messages. With `after` (the id of the last message the app has) it holds only the
 newer ones. `canSend` says if a message can be sent now. The items are the messages of the whole
-conversation of the booking's client and provider, from all their bookings (R36).
+conversation of the booking's client and provider, from all their bookings (R36). `blocked` is `true`
+when the provider blocked the client from the chat; then `canSend` is `false` for the client.
 
 | Error                  | When                                              |
 | ---------------------- | ------------------------------------------------- |
@@ -1231,7 +1234,27 @@ Success: `201` with `{ "message": { ... } }`. The sender is the logged-in user.
 | 401 `UNAUTHENTICATED`  | Not logged in                                     |
 | 403 `FORBIDDEN`        | An admin                                          |
 | 404 `NOT_FOUND`        | The booking does not exist or is not the caller's |
+| 403 `CHAT_BLOCKED`     | The caller is a client the provider blocked (R36) |
 | 409 `CHAT_CLOSED`      | The booking is not `ACCEPTED` or `IN_PROGRESS`    |
+
+### Block a client from the chat
+
+`POST /api/bookings/{id}/chat/block` blocks, `DELETE /api/bookings/{id}/chat/block` unblocks (R36). No
+request body. Only the provider of the booking can call it. The block is on the conversation of the
+two people, so it covers all their bookings. A blocked client can still read the chat, but gets
+`403 CHAT_BLOCKED` when writing; the provider can still write. Bookings, messages and notifications are
+not changed, and no text is stored. Blocking twice keeps the first date.
+
+Success: `200` with `{ "blocked": true }` (or `false` after `DELETE`).
+
+To **report** the client as well, the app also calls `POST /api/reports` with the booking (see
+"Reports"): the admin then sees the report with its evidence.
+
+| Error                 | When                                              |
+| --------------------- | ------------------------------------------------- |
+| 401 `UNAUTHENTICATED` | Not logged in                                     |
+| 403 `FORBIDDEN`       | A client or an admin                              |
+| 404 `NOT_FOUND`       | The booking does not exist or is not the caller's |
 
 ## Reviews
 

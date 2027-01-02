@@ -14,7 +14,8 @@ import { createMessageSchema, listMessagesQuerySchema } from '@/lib/validation/m
 
 type Context = { params: Promise<{ id: string }> };
 
-// Answers 200 { items, canSend }, oldest first; ?after=<message id> for the newer ones only.
+// Answers 200 { items, canSend, blocked }, oldest first; ?after=<message id> for the newer ones only.
+// `blocked`: the provider blocked the client from the chat (R36).
 export async function GET(request: Request, context: Context) {
   const auth = await requireRole(request, 'CLIENT', 'PROVIDER');
   if (auth instanceof Response) return auth;
@@ -34,12 +35,16 @@ export async function GET(request: Request, context: Context) {
     case 'unknown-after':
       return withNoStore(validationErrorResponse({ after: 'Must be a message of this booking' }));
     case 'found':
-      return authJson({ items: result.items, canSend: result.canSend }, 200);
+      return authJson(
+        { items: result.items, canSend: result.canSend, blocked: result.blocked },
+        200,
+      );
   }
 }
 
 // Send a message: { text }. Only while the booking is ACCEPTED or IN_PROGRESS (409 CHAT_CLOSED
-// otherwise). Answers 201 { message }.
+// otherwise), and not by a client that the provider blocked (403 CHAT_BLOCKED, R36). Answers
+// 201 { message }.
 export async function POST(request: Request, context: Context) {
   const auth = await requireRole(request, 'CLIENT', 'PROVIDER');
   if (auth instanceof Response) return auth;
@@ -66,6 +71,16 @@ export async function POST(request: Request, context: Context) {
           },
         },
         409,
+      );
+    case 'blocked':
+      return authJson(
+        {
+          error: {
+            code: 'CHAT_BLOCKED',
+            message: 'The provider blocked you from this chat: you can read it but not write.',
+          },
+        },
+        403,
       );
     case 'created':
       return authJson({ message: result.message }, 201);
