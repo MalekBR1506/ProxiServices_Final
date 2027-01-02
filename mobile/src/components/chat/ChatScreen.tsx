@@ -3,6 +3,7 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
+  Alert,
   FlatList,
   I18nManager,
   KeyboardAvoidingView,
@@ -15,12 +16,21 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { EmptyState, ErrorState, LoadingState, Screen, useToast } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
-import { isRtlText, MESSAGE_MAX, messageToSend, partnerName, readOnlyText } from '@/lib/chat';
+import {
+  isRtlText,
+  MESSAGE_MAX,
+  messageToSend,
+  needsConfirmation,
+  partnerName,
+  quickReplies,
+  readOnlyText,
+} from '@/lib/chat';
 import { errorMessage } from '@/lib/error-messages';
 import { minTouchTarget, useTheme } from '@/lib/theme';
 import { voiceErrorKey } from '@/lib/voice';
 
 import { MessageBubble } from './MessageBubble';
+import { QuickReplies } from './QuickReplies';
 import { useChat } from './useChat';
 import { useVoiceRecorder } from './useVoiceRecorder';
 import { VoiceNotice, VoiceRecordingBar } from './VoiceRecordingBar';
@@ -46,12 +56,29 @@ export function ChatScreen({ bookingId }: Readonly<{ bookingId: string }>) {
   const ready = messageToSend(draft) !== null && !chat.sending;
   const rtlDraft = isRtlText(draft);
 
-  const onSend = async () => {
-    const failed = await chat.send(draft);
-    if (failed === null) setDraft('');
-    else if (failed !== 'IGNORED' && failed !== 'CHAT_CLOSED') {
+  // True when it was sent. A failure is shown, except the closed chat: the banner says it.
+  const sendText = async (text: string) => {
+    const failed = await chat.send(text);
+    if (failed !== null && failed !== 'IGNORED' && failed !== 'CHAT_CLOSED') {
       toast.show(errorMessage(failed), 'error');
     }
+    return failed === null;
+  };
+
+  // "C'est terminé" is not sent by a slip of the finger: the provider confirms first.
+  const onQuickReply = (text: string) => {
+    if (!needsConfirmation(text)) {
+      void sendText(text);
+      return;
+    }
+    Alert.alert(t('quickReplies.confirmTitle'), t('quickReplies.confirmMessage'), [
+      { text: t('buttons.cancel'), style: 'cancel' },
+      { text: t('quickReplies.confirmSend'), onPress: () => void sendText(text) },
+    ]);
+  };
+
+  const onSend = async () => {
+    if (await sendText(draft)) setDraft('');
   };
 
   // Stops the recording if it is still running, sends it, and keeps it when the sending failed so the
@@ -154,12 +181,19 @@ export function ChatScreen({ bookingId }: Readonly<{ bookingId: string }>) {
   let footer = null;
   if (chat.status === 'ready' && chat.booking) {
     footer = chat.canSend ? (
-      <View>
+      <View style={{ paddingBottom: insets.bottom + spacing.sm }}>
         {voiceNotice ? (
           <VoiceNotice
             message={t(voiceNotice)}
             settings={voice.problem === 'denied'}
             onClose={voice.clearProblem}
+          />
+        ) : null}
+        {voice.status === 'idle' ? (
+          <QuickReplies
+            replies={quickReplies(user?.role ?? '')}
+            disabled={chat.sending}
+            onPick={onQuickReply}
           />
         ) : null}
         <View
@@ -169,7 +203,6 @@ export function ChatScreen({ bookingId }: Readonly<{ bookingId: string }>) {
             gap: spacing.sm,
             paddingHorizontal: spacing.page,
             paddingTop: spacing.sm,
-            paddingBottom: insets.bottom + spacing.sm,
           }}
         >
           {voice.status === 'idle' ? (

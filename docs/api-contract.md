@@ -56,6 +56,7 @@ Every error has the same shape. `fields` is present only for validation errors.
 | 409  | `EMAIL_TAKEN`            | Register with an email that already has an account                                         |
 | 409  | `SLOT_TAKEN`             | The provider already has an active booking at that time                                    |
 | 409  | `INVALID_TRANSITION`     | The booking (or the provider, for an admin) cannot go from its status to the requested one |
+| 409  | `REQUEST_EXPIRED`        | The provider answers a request that was not answered in time                               |
 | 409  | `BOOKING_TOO_EARLY`      | A job cannot be started before the day of the booking                                      |
 | 409  | `BOOKING_NOT_REPORTABLE` | A report was sent for a booking that was never accepted                                    |
 | 409  | `REPORT_ALREADY_EXISTS`  | The caller already has an open report about this booking                                   |
@@ -63,6 +64,7 @@ Every error has the same shape. `fields` is present only for validation errors.
 | 409  | `REVIEW_ALREADY_EXISTS`  | The booking already has a review                                                           |
 | 413  | `FILE_TOO_LARGE`         | An uploaded file is bigger than allowed (a profile photo: 2 MB)                            |
 | 415  | `UNSUPPORTED_FILE_TYPE`  | An uploaded file is not of an accepted type (a profile photo: JPEG, PNG or WebP)           |
+| 429  | `RATE_LIMITED`           | Too many requests: wait `Retry-After` seconds (see [Chat](#chat))                          |
 | 500  | `INTERNAL_ERROR`         | A change and its log could not be saved: nothing was changed (see Admin)                   |
 
 The `message` is in English and meant for developers. The app shows its own translated text, chosen
@@ -310,6 +312,27 @@ or `IN_PROGRESS` booking. The answer never says who booked.
 | 400 `VALIDATION_ERROR` | `day` is missing or is not a date                |
 | 404 `NOT_FOUND`        | The provider does not exist or is not `APPROVED` |
 
+## Search order
+
+`GET /api/providers?sort=distance|rating|price|best` (no login). Without `sort` the order is the nearest
+first when `lat` and `lng` are sent, otherwise the best rated first.
+
+`sort=best` is the **smart ranking** (M16): a score from 0 to 1, the best first, equal scores by id so
+the order never changes between two calls. It adds up distance (0.35, closer is better, 0 at 30 km),
+rating (0.40), then three optional signals (response time 0.10, available today 0.10, completion rate
+0.05). A value we do not have (no `lat` and `lng`, no data yet) is left out and the other weights are
+scaled up: missing data is neither a bonus nor a penalty. The rating is a Bayesian average (5 imaginary
+reviews at the average of the providers found, or at 4.0 when they have fewer than 50 reviews together), so one 5-star review does not beat forty reviews
+at 4.8. `sort=best` works without `lat` and `lng`.
+
+With `sort=best` each item also has `reasons`, a list of `near` (3 km or less), `top_rated` (4.5 or more
+with at least 5 reviews) and `available_today`. The app turns them into short labels. The response
+time, availability and completion rate are not read from the database yet, so for now the score is made
+of distance and rating.
+
+A badge bonus is ready in `server/lib/search/ranking.ts` (`badgeBonus`, 0.05 at most) and is **off**: its
+default is 0 and nothing sets it.
+
 ## Public provider
 
 | Method | Path                  | Who can call it   |
@@ -459,8 +482,11 @@ Every route under `/api/admin/` is for admins only. The rules are the same for a
 
 ### Stats
 
-`GET /api/admin/stats` (admin only). No parameters. Success: `200` with `{ "stats": { ... } }`.
-Everything is counted by the database. Every key is always present: a value with nothing to count is
+`GET /api/admin/stats?period=7d` (admin only). `period` is `7d`, `30d` or `12m`; without it, `7d`. Any
+other value (an empty one too) is a `400 VALIDATION_ERROR` with `fields.period`. A client or a provider
+gets `403 FORBIDDEN`. Success: `200` with `{ "stats": { ... } }`. Everything is counted by the database,
+read-only, and nothing personal is in the answer (no name, email, phone or address).
+The fields before `period` are about **all time** and do not change with `period`. Every key is always present: a value with nothing to count is
 `0` (or `null` for the average of no review).
 
 ```json
@@ -477,7 +503,8 @@ Everything is counted by the database. Every key is always present: a value with
         "DECLINED": 1,
         "IN_PROGRESS": 1,
         "COMPLETED": 7,
-        "CANCELLED": 1
+        "CANCELLED": 1,
+        "EXPIRED": 0
       }
     },
     "reports": { "open": 2, "avgResolutionDays": 1.6 },
@@ -490,17 +517,67 @@ Everything is counted by the database. Every key is always present: a value with
       { "weekStart": "2026-11-23", "count": 1 },
       { "weekStart": "2026-11-30", "count": 5 },
       { "weekStart": "2026-12-07", "count": 3 }
-    ]
+    ],
+    "period": {
+      "period": "7d",
+      "unit": "day",
+      "from": "2026-12-03",
+      "to": "2026-12-09",
+      "newClients": 4,
+      "newProviders": 1,
+      "pendingProviders": 2,
+      "bookings": {
+        "total": 6,
+        "byStatus": {
+          "PENDING": 1,
+          "ACCEPTED": 1,
+          "DECLINED": 0,
+          "IN_PROGRESS": 0,
+          "COMPLETED": 3,
+          "CANCELLED": 1
+        },
+        "completionRate": 50,
+        "cancellationRate": 16.7,
+        "series": [
+          {
+            "start": "2026-12-03",
+            "total": 1,
+            "byStatus": {
+              "PENDING": 0,
+              "ACCEPTED": 0,
+              "DECLINED": 0,
+              "IN_PROGRESS": 0,
+              "COMPLETED": 1,
+              "CANCELLED": 0
+            }
+          }
+        ]
+      },
+      "topTrades": [
+        {
+          "slug": "plumbing",
+          "nameFr": "Plomberie",
+          "nameAr": "سباكة",
+          "nameEn": "Plumbing",
+          "icon": "droplet",
+          "bookings": 3
+        }
+      ],
+      "topDelegations": [{ "delegation": "Ben Arous", "bookings": 2 }],
+      "reports": { "open": 2, "resolved": 1, "avgResolutionDays": 0.5 }
+    }
   }
 }
 ```
+
+(The example shows one item of `series`; a `7d` answer has 7.)
 
 | Field                         | Meaning                                                                                      |
 | ----------------------------- | -------------------------------------------------------------------------------------------- |
 | `users`                       | Accounts by role (`total` is the sum)                                                        |
 | `providers`                   | Provider profiles by validation status                                                       |
 | `reviews`                     | Number of reviews, and the average rating rounded to 1 decimal (`null` when there is none)   |
-| `bookings.byStatus`           | Bookings by status, the six values of `BookingStatus`                                        |
+| `bookings.byStatus`           | Bookings by status, the seven values of `BookingStatus`                                      |
 | `bookings.thisWeek`           | Bookings **made** this week (`createdAt`); it is the last item of `bookingsPerWeek`          |
 | `reports.open`                | Reports still to handle: status `OPEN` or `IN_REVIEW`                                        |
 | `reports.avgResolutionDays`   | Average days from the creation of a closed report to its closing, 1 decimal (`null` if none) |
@@ -510,10 +587,41 @@ Everything is counted by the database. Every key is always present: a value with
 A week starts on **Monday at 00:00 in Tunis time (Africa/Tunis)**, not in UTC: a booking made on
 Sunday at 23:59 in Tunis is in the old week, one made on Monday at 00:00 is in the new one.
 
-Not in the answer yet:
+**The period** (`stats.period`). Days start at midnight in Tunis, and a period ends at the end of today
+in Tunis:
 
-- The bookings by trade ("Par métier" of the overview screen) and a choice of period (7 days,
-  30 days, 12 months): on request, when the overview screen needs them.
+| `period` | The period                                 | `unit`  | `series`                                                              |
+| -------- | ------------------------------------------ | ------- | --------------------------------------------------------------------- |
+| `7d`     | The last 7 days, today included            | `day`   | 7 days                                                                |
+| `30d`    | The last 30 days, today included           | `week`  | One per week (Monday), 5 or 6; the first week only counts from `from` |
+| `12m`    | This month and the 11 before, from the 1st | `month` | 12 months                                                             |
+
+The items of `series` touch each other and cover the whole period, oldest first: their `total`s add up
+to `bookings.total`. `series[].start` is the first day of the item (`YYYY-MM-DD`): the day, the Monday
+of the week, or the 1st of the month.
+
+| Field                                 | Meaning                                                                                               |
+| ------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `from`, `to`                          | The first and the last day of the period in Tunis, both included                                      |
+| `newClients`, `newProviders`          | Accounts (role `CLIENT`, `PROVIDER`) created in the period; a deleted account still counts            |
+| `pendingProviders`                    | **Now**, not in the period: provider profiles `PENDING` (waiting for validation)                      |
+| `bookings.total`, `bookings.byStatus` | Bookings **made** (`createdAt`) in the period, by their status today                                  |
+| `bookings.completionRate`             | `COMPLETED` / `total`, in %, 1 decimal; `null` when `total` is 0                                      |
+| `bookings.cancellationRate`           | `CANCELLED` / `total`, in %, 1 decimal; `null` when `total` is 0 (`DECLINED` is not a cancellation)   |
+| `topTrades`                           | The 5 trades with the most bookings in the period (by the trade of the booked service), most first    |
+| `topDelegations`                      | The 5 delegations (of the provider) with the most bookings in the period, most first                  |
+| `reports.open`                        | **Now**: reports `OPEN` or `IN_REVIEW` (the same as `stats.reports.open`)                             |
+| `reports.resolved`                    | Reports closed (`RESOLVED` or `REJECTED`) in the period                                               |
+| `reports.avgResolutionDays`           | Average days from creation to closing of the reports closed in the period, 1 decimal (`null` if none) |
+
+In the rankings, a trade or a delegation without a booking is not listed, and equal counts are sorted by
+name. A booking whose service was deleted has no trade: it counts everywhere except in `topTrades`.
+
+| Error                  | When                                     |
+| ---------------------- | ---------------------------------------- |
+| 400 `VALIDATION_ERROR` | `period` is not `7d`, `30d` or `12m`     |
+| 401 `UNAUTHENTICATED`  | No token or an invalid token             |
+| 403 `FORBIDDEN`        | The caller is a `CLIENT` or a `PROVIDER` |
 
 ### Providers
 
@@ -1029,6 +1137,7 @@ Every booking route returns this object.
     "ratingAvg": 4.9,
     "ratingCount": 32
   },
+  "categorySlug": "plumbing",
   "service": {
     "id": "cm4sv0001",
     "title": "Réparation chauffe-eau",
@@ -1042,6 +1151,8 @@ Every booking route returns this object.
 - `service` is `null` when the booking has no service. Prices are in Tunisian dinars, sent as strings
   so that no precision is lost, and can be `null`.
 - `review` is `null` or a [review object](#the-review-object).
+- `categorySlug` is the trade of the booking: the one of the service, else the provider's first one.
+- `status` is `EXPIRED` when the provider did not answer in time ([bookings.md](bookings.md)).
 - Phone numbers are visible only to the two parties of the booking. The `client.phone` is `null` when the client deleted their account (R17).
 
 - Phone numbers are visible only to the two parties of the booking. The client's phone number is
@@ -1098,7 +1209,7 @@ Returns only the caller's own bookings, latest `scheduledAt` first.
 
 | Parameter | Type   | Required | Rule                          |
 | --------- | ------ | -------- | ----------------------------- |
-| `status`  | string | no       | One of the six statuses       |
+| `status`  | string | no       | One of the seven statuses     |
 | `page`    | number | no       | See [Pagination](#pagination) |
 | `limit`   | number | no       | See [Pagination](#pagination) |
 
@@ -1184,6 +1295,7 @@ Success: `200` with `{ "booking": <booking object> }`.
 | 404 `NOT_FOUND`          | The booking does not exist or is not the caller's                          |
 | 409 `INVALID_TRANSITION` | The current status does not allow this change                              |
 | 409 `BOOKING_TOO_EARLY`  | `IN_PROGRESS` before the day of the booking                                |
+| 409 `REQUEST_EXPIRED`    | `ACCEPTED` or `DECLINED` on a request that expired                         |
 
 The 409 error of this route also says the status of the booking now (`from`) and the status that was
 asked for (`to`), so the app can tell the user why:
@@ -1464,6 +1576,7 @@ local notifications.
 | `BOOKING_STARTED`       | Client          | The provider starts the work    |
 | `BOOKING_COMPLETED`     | Client          | The provider completes the work |
 | `BOOKING_CANCELLED`     | Provider        | The client cancels              |
+| `BOOKING_EXPIRED`       | Client          | Nobody answered in time         |
 | `REVIEW_RECEIVED`       | Provider        | The client posts a review       |
 | `MESSAGE_RECEIVED`      | The other party | A chat message is sent          |
 | `REPORT_STATUS_CHANGED` | Reporter        | An admin moves their report     |
@@ -1471,6 +1584,36 @@ local notifications.
 The app builds the translated text from `type`. `title` and `body` are a French fallback. `data` is
 `{ bookingId }`; for a report it is `{ reportId, bookingId }`, and `title` and `body` depend on the new
 status (the admin's note is never in them).
+
+A user can turn off `BOOKING_STARTED` and `BOOKING_COMPLETED` (see Notification settings). Then they
+are not created at all.
+
+### Notification settings
+
+`GET /api/me/notification-settings` and `PATCH /api/me/notification-settings` (any logged in user,
+for their own settings only).
+
+```json
+{ "settings": { "messages": true, "bookingUpdates": true, "reminders": true, "tips": false } }
+```
+
+`PATCH` takes one or more of the four switches as `true` or `false`, for example
+`{ "bookingUpdates": false }`, and answers all four.
+
+| Switch           | What it turns off                                                        |
+| ---------------- | ------------------------------------------------------------------------ |
+| `messages`       | New message in a booking chat (the message is always saved and shown)    |
+| `bookingUpdates` | `BOOKING_STARTED` and `BOOKING_COMPLETED` only                           |
+| `reminders`      | Reminders before a job (nothing sends them yet)                          |
+| `tips`           | Tips and news, off until the user turns them on (nothing sends them yet) |
+
+Warnings, suspensions, report updates, new requests, accepted, declined, cancelled and reviews are
+always sent.
+
+| Error                  | When                                                          |
+| ---------------------- | ------------------------------------------------------------- |
+| 400 `VALIDATION_ERROR` | No switch, an unknown name, or a value that is not true/false |
+| 401 `UNAUTHENTICATED`  | Not logged in                                                 |
 
 ### List my notifications
 
@@ -1543,6 +1686,146 @@ No request body. Success: `200`. `updated` is the number of notifications that w
 | Error                 | When          |
 | --------------------- | ------------- |
 | 401 `UNAUTHENTICATED` | Not logged in |
+
+## Chat
+
+The chatbot of the app: the user describes a problem, the model finds the trade and the urgency. How it
+works (prompt, languages, privacy) is in [chatbot.md](chatbot.md). Built in M9, step by step: today the
+route answers from Gemini, or from Groq when Gemini fails, or from a keyword fallback when both fail,
+and saves the conversation, with a limit of 20 messages per 10 minutes for each user.
+
+### Send a message
+
+`POST /api/chat` (any logged in user)
+
+| Field            | Type   | Required | Rule                                                                                                     |
+| ---------------- | ------ | -------- | -------------------------------------------------------------------------------------------------------- |
+| `message`        | string | yes      | 1 to 1000 characters, after the spaces around it are removed                                             |
+| `conversationId` | string | no       | The `id` of one of the caller's conversations, 1 to 64 characters. Without it, a new conversation starts |
+| `lat`            | number | no       | Latitude of the user, from -90 to 90. Sent together with `lng`, or not at all                            |
+| `lng`            | number | no       | Longitude of the user, from -180 to 180. Sent together with `lat`, or not at all                         |
+
+```json
+{ "message": "3andi fuite fel robinet", "lat": 36.8065, "lng": 10.1815 }
+```
+
+`lat` and `lng` are optional: without them the app can still talk to the bot, but the providers it
+suggests can not be sorted by distance (`distanceKm` is then `null`). A message with only one of the two is refused, with
+the problem under the missing field (`fields.lng` or `fields.lat`), like the search of providers.
+
+A message without `conversationId` starts a new conversation. The answer gives its `id`: the app keeps
+it and sends it with every next message of the same chat, and the model then reads the last 10
+messages of the conversation (the 10 most recent ones, oldest first) before the new message. A
+conversation belongs to the user who started it: nobody else can continue it, not even an admin.
+
+Success: `200` with the id of the conversation and the answer of the model, checked by the server (the
+model is never trusted):
+
+```json
+{
+  "conversationId": "cmxa7cnlr0000moercod3ldxi",
+  "messageId": "cmxa7cnlr0001moercod3ldxi",
+  "reply": "Fhemtek, 3andek mochkla fel robinet. Hethom el plombiers elli 9rab lik, akhtar we7ed w reservi.",
+  "category": "plumbing",
+  "urgency": "normal",
+  "action": "suggest_providers",
+  "language": "derja",
+  "quickReplies": [],
+  "summary": "Mochkla fel robinet",
+  "providers": [
+    {
+      "id": "cmxa6k2ab0003moerx1y2z3w4",
+      "name": "Karim Ben Salah",
+      "rating": 4.8,
+      "reviewCount": 23,
+      "distanceKm": 2.4,
+      "priceMin": 40
+    }
+  ]
+}
+```
+
+| Field            | Type           | Values                                                                                                                                                                                                                                                                                                                                     |
+| ---------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `conversationId` | string         | The conversation of this message: the one that was sent, or the new one                                                                                                                                                                                                                                                                    |
+| `messageId`      | string         | The id of the saved answer (the assistant message). The app sends it to flag the answer (`POST /api/chat/flags`)                                                                                                                                                                                                                           |
+| `reply`          | string         | The text to show, in the language and the script of the message (1 to 600 characters)                                                                                                                                                                                                                                                      |
+| `category`       | string or null | A category slug (`plumbing`, `electricity`, `ac-repair`, `carpentry`, `painting`, `cleaning`, `locksmith`, `appliances`), or `null` when no trade fits                                                                                                                                                                                     |
+| `urgency`        | string         | `low`, `normal` or `urgent`                                                                                                                                                                                                                                                                                                                |
+| `action`         | string         | `ask_more`, `suggest_providers`, `open_booking`, `offer_save_need` or `answer` (what the app does next)                                                                                                                                                                                                                                    |
+| `language`       | string         | `fr`, `ar`, `derja` (any script) or `en`                                                                                                                                                                                                                                                                                                   |
+| `quickReplies`   | string[]       | 0 to 4 short answers (30 characters at most each) to the question of `reply`, in the language and script of the client. Not empty only when `action` is `ask_more`                                                                                                                                                                         |
+| `summary`        | string or null | One short line (120 characters at most) that describes the problem, in the language and script of the client. Not `null` only with `suggest_providers` or `open_booking`                                                                                                                                                                   |
+| `providers`      | object[]       | 0 to 3 providers of `category`, best first. Not empty only when `action` is `suggest_providers` (see below)                                                                                                                                                                                                                                |
+| `need`           | string or null | The client's own words for what they look for, as written (100 characters at most). Not `null` only with `offer_save_need`: the app offers "Enregistrer ma demande" and sends it to `POST /api/needs`                                                                                                                                      |     |
+| `providerId`     | string or null | The best provider of `category` (the first result of the search, near the client when `lat` and `lng` were sent). Not `null` only with `open_booking`: the app opens the booking screen for this provider, with the `category` and the `summary`. When the search finds nobody the server sends a plain `answer` instead of `open_booking` |
+
+**`providers`.** With `action: "suggest_providers"` the server calls the search of providers
+(`searchProviders` in `server/lib/search/query.ts`, the one behind `GET /api/providers`) with the `category` and, when
+the request has `lat` and `lng`, the position, and keeps the first 3 results. The usual ranking applies:
+nearest first with a position, best rated first without. The server adds no filter of its own: which
+providers are listed at all is the rule of the search. Each provider has only these fields:
+
+| Field         | Type           | Meaning                                                                           |
+| ------------- | -------------- | --------------------------------------------------------------------------------- |
+| `id`          | string         | The id of the provider profile (the same id as in the search)                     |
+| `name`        | string         | The name of the provider                                                          |
+| `rating`      | number         | The average rating (`ratingAvg` of the search)                                    |
+| `reviewCount` | number         | The number of reviews (`ratingCount` of the search)                               |
+| `distanceKm`  | number or null | Kilometres from `lat`/`lng`, one decimal; `null` when the request has no position |
+| `priceMin`    | number or null | The lowest `priceMin` of the provider's services; `null` when no service has one  |
+
+No e-mail, phone or password hash. If the search fails or finds nothing the answer is still `200` with
+the reply and `providers: []`: the bot never answers an error because of the search. The position is
+only used for the search; it is not stored and not sent to the model.
+
+The answer is never cached (`Cache-Control: no-store`). The model also judges the message (`ok`, `off_topic`,
+`abusive` or `harmful`, see [chatbot.md](chatbot.md#safety)); a message that is not `ok` is saved as flagged for
+the admin. That judgment is **not** in the answer: the app only gets the fields above. The server removes phone numbers and e-mail
+addresses from the message before it goes to the model; names and addresses are not removed. Dates and
+times (`05-12-2026`, `2026-12-05`, `10:30`, `08.30-12.30`) are kept. The text that is **stored** is the
+same cleaned text: the original message is never written in the database. The user message and the
+reply are saved as two messages of the conversation.
+
+| Error                  | When                                                                                                                                                                               |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 400 `VALIDATION_ERROR` | `message` is missing, empty or longer than 1000 characters; `lat` or `lng` is out of range, not a number, or sent without the other; the body is not a JSON object (`fields.body`) |
+| 401 `UNAUTHENTICATED`  | Not logged in                                                                                                                                                                      |
+| 404 `NOT_FOUND`        | `conversationId` does not exist, or belongs to somebody else (the same answer for both)                                                                                            |
+| 429 `RATE_LIMITED`     | The user sent more than 20 messages in the last 10 minutes (see below)                                                                                                             |
+
+There is **no `503`** on this route. When Gemini and Groq both fail (not set up on the server, no answer in
+8 seconds, refused, or an answer that is invalid twice), the server answers `200` with a **keyword
+fallback**: a fixed reply in the language of the message, with the same fields (see
+[chatbot.md](chatbot.md#fallback)); it suggests providers like any other `suggest_providers` answer. A message about gas, fire, sparks, an electric shock or somebody
+who is hurt gets an emergency reply first (`urgency: "urgent"`, `category: null`, `action: "answer"`,
+with the Protection Civile 198, and the SAMU 190 when somebody is hurt); a message with a known trade gets
+`suggest_providers`; any other message gets `ask_more`. The app handles these replies like any other.
+The user message and the fallback reply are saved like a normal exchange, and the message is never flagged.
+Only a failure of our own database gives an error (`500`).
+
+**Questions and quick replies.** Before it suggests providers, the bot may ask up to 3 short questions,
+one per message, that anyone can answer by looking or listening ("where is it?", "since when?"). A
+question has `action: "ask_more"` and `category: null`, and its `quickReplies` are the answers the client can
+tap. The app (M10) shows them as chips under the reply; a tap sends the text of the chip as the next
+`message` of the same conversation. When the problem is clear the bot answers `suggest_providers` (or
+`open_booking`) with a `summary`, which the app uses to prefill the description of the booking (with `open_booking` also the `providerId` and the `category`). An
+emergency is never a question: it has no chip and no summary. Both fields are always in the answer
+(`[]` and `null` when empty), so the app does not test for their presence. `safety` is still not in the
+answer.
+
+**Rate limit.** A user can send 20 messages in any 10 minutes. The 21st gets:
+
+```json
+{ "error": { "code": "RATE_LIMITED", "message": "Too many requests. Try again later." } }
+```
+
+with `429` and a `Retry-After` header: the number of **seconds** to wait before the next message will be
+accepted (at least 1). The app shows its own text ("Please wait a moment"), and can disable the send
+button for that time. The limit is checked after the login and the validation, and **before** anything
+is saved or any model is called: a refused message is not stored and costs nothing. A message that is
+refused with `400` does not count. The counter is per user; it is kept in the memory of the server (see
+[chatbot.md](chatbot.md#privacy-and-limits)).
 
 ## Reports
 
@@ -1767,5 +2050,5 @@ contract needs and that commit does not have yet:
 | `ReviewPhoto`  | model does not exist                                                                                                      | `id`, `reviewId`, `data` (`MediumText`), `position` |
 | `Notification` | `id`, `userId`, `type`, `title`, `body`, `data?` (JSON), `readAt?`, `createdAt`                                           | nothing                                             |
 
-`BookingStatus` has the six values `PENDING`, `ACCEPTED`, `DECLINED`, `IN_PROGRESS`, `COMPLETED` and
-`CANCELLED`.
+`BookingStatus` has the seven values `PENDING`, `ACCEPTED`, `DECLINED`, `IN_PROGRESS`, `COMPLETED`,
+`CANCELLED` and `EXPIRED`.

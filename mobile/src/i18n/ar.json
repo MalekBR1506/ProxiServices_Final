@@ -22,7 +22,9 @@
     "retry": "إعادة المحاولة",
     "back": "رجوع",
     "cancel": "إلغاء",
-    "close": "إغلاق"
+    "close": "إغلاق",
+    "seeDetail": "عرض التفاصيل",
+    "open": "فتح"
   },
   "states": {
     "loading": "جارٍ التحميل"
@@ -126,6 +128,7 @@
     "summary": "الملخص",
     "history": {
       "title": "سجل الإجراءات",
+      "hint": "يفتح قائمة ما قام به المشرفون",
       "emptyTitle": "لا توجد إجراءات حتى الآن",
       "emptyText": "ستظهر هنا إجراءات المشرفين.",
       "loading": "جارٍ تحميل السجل",
@@ -155,6 +158,157 @@
         "generic": "تعذّر تحميل السجل."
       },
       "by": "بواسطة {{name}}"
+    },
+    "overview": {
+      "statsTitle": "أهم الأرقام",
+      "loading": "جارٍ تحميل الأرقام",
+      "tiles": {
+        "users": "المستخدمون",
+        "pendingProviders": "حرفيون بانتظار الموافقة",
+        "bookingsThisWeek": "حجوزات هذا الأسبوع",
+        "openReports": "بلاغات مفتوحة"
+      },
+      "toHandle": "للمعالجة",
+      "chart": {
+        "title": "الحجوزات في الأسبوع",
+        "empty": "لا توجد حجوزات في الأسابيع الثمانية الأخيرة.",
+        "bookings_zero": "{{value}} حجز",
+        "bookings_one": "حجز واحد",
+        "bookings_two": "حجزان",
+        "bookings_few": "{{value}} حجوزات",
+        "bookings_many": "{{value}} حجزًا",
+        "bookings_other": "{{value}} حجز",
+        "weekOf": "أسبوع {{date}}",
+        "showFigures": "عرض الأرقام",
+        "hideFigures": "إخفاء الأرقام",
+        "summary": {
+          "up": "{{title}}، من {{min}} إلى {{max}}، في ارتفاع",
+          "down": "{{title}}، من {{min}} إلى {{max}}، في انخفاض",
+          "flat": "{{title}}، من {{min}} إلى {{max}}، مستقرة"
+        }
+      }
+    },
+    "providers": {
+      "filterLabel": "حالة الحرفيين",
+      "filters": {
+        "PENDING": "بانتظار الموافقة",
+        "APPROVED": "مقبولون",
+        "SUSPENDED": "موقوفون"
+      },
+      "status": {
+        "PENDING": "قيد الانتظار",
+        "APPROVED": "مقبول",
+        "SUSPENDED": "موقوف"
+      },
+      "loading": "جارٍ تحميل الحرفيين",
+      "loadingMore": "جارٍ تحميل المزيد",
+      "empty": {
+        "PENDING": "لا يوجد حرفي بانتظار الموافقة",
+        "APPROVED": "لا يوجد حرفي مقبول",
+        "SUSPENDED": "لا يوجد حرفي موقوف"
+      },
+      "emptyText": "اسحب إلى الأسفل لتحديث القائمة.",
+      "services_zero": "{{value}} خدمة",
+      "services_one": "خدمة واحدة",
+      "services_two": "خدمتان",
+      "services_few": "{{value}} خدمات",
+      "services_many": "{{value}} خدمة",
+      "services_other": "{{value}} خدمة",
+      "registered": "سجّل في {{date}}",
+      "actions": {
+        "approve": "قبول",
+        "reinstate": "إعادة التفعيل",
+        "reject": "رفض",
+        "suspend": "إيقاف"
+      },
+      "confirm": {
+        "approve": {
+          "title": "قبول هذا الحرفي؟",
+          "message": "سيظهر {{name}} في البحث ويمكنه تلقي الحجوزات."
+        },
+        "reinstate": {
+          "title": "إعادة تفعيل هذا الحرفي؟",
+          "message": "سيتمكن {{name}} من تسجيل الدخول مجددًا وسيظهر في البحث."
+        },
+        "reject": {
+          "title": "رفض هذا الحرفي؟",
+          "message": "لن يتمكن {{name}} من تسجيل الدخول ولن يظهر في البحث."
+        },
+        "suspend": {
+          "title": "إيقاف هذا الحرفي؟",
+          "message": "لن يتمكن {{name}} من تسجيل الدخول وسيختفي من البحث."
+        }
+      },
+      "done": {
+        "approve": "تم قبول {{name}}.",
+        "reinstate": "تمت إعادة تفعيل {{name}}.",
+        "reject": "تم رفض {{name}}.",
+        "suspend": "تم إيقاف {{name}}."
+      },
+      "errors": {
+        "emailNotVerified": "لم يؤكد هذا الحرفي بريده الإلكتروني بعد: لا يمكن قبوله.",
+        "invalidTransition": "تغيّرت حالة هذا الحرفي بالفعل. يتم تحديث القائمة.",
+        "notFound": "هذا الحرفي لم يعد موجودًا. يتم تحديث القائمة.",
+        "forbidden": "هذا الإجراء للمسؤول فقط."
+      }
+    },
+    "search": {
+      "label": "بحث",
+      "providersPlaceholder": "الاسم، البريد، الهاتف، المعتمدية، المهنة",
+      "reportsPlaceholder": "الاسم، الوصف، رقم الحجز",
+      "trade": "المهنة",
+      "allTrades": "كل المهن",
+      "reason": "السبب",
+      "allReasons": "كل الأسباب",
+      "reasons": {
+        "NO_SHOW": "عدم الحضور إلى الموعد",
+        "QUALITY": "عمل سيئ أو غير مكتمل",
+        "PRICE": "سعر مختلف عن التقدير",
+        "BEHAVIOUR": "سلوك غير لائق",
+        "OTHER": "مشكلة أخرى"
+      },
+      "noResult": "لا توجد نتائج",
+      "noResultText": "جرّب كلمة أخرى أو أزل التصفية.",
+      "clear": "مسح البحث"
+    },
+    "stats": {
+      "periodLabel": "الفترة",
+      "periods": {
+        "7d": "7 أيام",
+        "30d": "30 يومًا",
+        "12m": "12 شهرًا"
+      },
+      "range": "من {{from}} إلى {{to}}",
+      "tiles": {
+        "newClients": "حرفاء جدد",
+        "newProviders": "حرفيون جدد",
+        "pendingProviders": "حرفيون بانتظار الموافقة",
+        "bookings": "الحجوزات",
+        "completionRate": "نسبة الإنجاز",
+        "cancellationRate": "نسبة الإلغاء",
+        "openReports": "بلاغات مفتوحة",
+        "resolvedReports": "بلاغات معالجة",
+        "avgResolutionDays": "متوسط مدة المعالجة"
+      },
+      "days_zero": "{{value}} يوم",
+      "days_one": "يوم واحد",
+      "days_two": "يومان",
+      "days_few": "{{value}} أيام",
+      "days_many": "{{value}} يومًا",
+      "days_other": "{{value}} يوم",
+      "noBookings": "لا توجد حجوزات",
+      "noneClosed": "لم تتم معالجة أي بلاغ",
+      "openList": "يفتح القائمة",
+      "chart": {
+        "day": "الحجوزات في اليوم",
+        "week": "الحجوزات في الأسبوع",
+        "month": "الحجوزات في الشهر",
+        "empty": "لا توجد حجوزات في هذه الفترة."
+      },
+      "topTrades": "الحرف الأكثر طلبًا",
+      "topDelegations": "المعتمديات الأكثر نشاطًا",
+      "rankingEmpty": "لا توجد حجوزات في هذه الفترة بعد.",
+      "allTime": "منذ البداية"
     }
   },
   "units": {
@@ -176,9 +330,32 @@
     "hoursAgo_many": "قبل {{count}} ساعة",
     "hoursAgo_other": "قبل {{count}} ساعة"
   },
+  "search": {
+    "ranking": {
+      "near": "قريب",
+      "topRated": "تقييم ممتاز",
+      "availableToday": "متاح اليوم"
+    }
+  },
   "searchMap": {
     "view2d": "ثنائي الأبعاد",
     "view3d": "ثلاثي الأبعاد"
+  },
+  "bookingNotes": {
+    "expired": "لم يردّ مقدّم الخدمة في الوقت المناسب."
+  },
+  "quickReplies": {
+    "arriving": "نوصل بعد 10 دقائق",
+    "atDoor": "أنا أمام الباب",
+    "late": "أنا متأخر 15 دقيقة",
+    "done": "الخدمة تمت",
+    "here": "أنا هنا",
+    "ring": "اضغط على جرس الباب",
+    "where": "وينك؟",
+    "hint": "يرسل هذه الرسالة فورًا",
+    "confirmTitle": "إرسال «الخدمة تمت»؟",
+    "confirmMessage": "سيرى الحريف أن الخدمة انتهت.",
+    "confirmSend": "إرسال"
   },
   "photo": {
     "change": "تغيير الصورة",
