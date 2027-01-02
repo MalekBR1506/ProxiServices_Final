@@ -193,3 +193,79 @@ export function dateTimeText(iso: string | null): string | null {
   const [year, month, day] = tunisDate(new Date(iso)).split('-');
   return `${day}/${month}/${year} ${hourText(iso)}`;
 }
+
+// ---------- The decision (step 2) ----------
+
+// The side that did not file the report: the admin asks it for its version by hand, by phone or by
+// message (there is no route for it yet), before deciding.
+export function otherSide(filedBy: Side | null): Side | null {
+  if (filedBy === 'CLIENT') return 'PROVIDER';
+  if (filedBy === 'PROVIDER') return 'CLIENT';
+  return null;
+}
+
+// The user id to warn, from the evidence: the client or the provider of the booking.
+export function userIdOf(evidence: Evidence, who: Side): string | null {
+  return who === 'CLIENT' ? evidence.client.userId : evidence.provider.userId;
+}
+
+export const WARNING_REASONS = ['NO_SHOW', 'QUALITY', 'PRICE', 'BEHAVIOUR', 'OTHER'] as const;
+export type WarningReason = (typeof WARNING_REASONS)[number];
+export type WarningSeverity = 'NORMAL' | 'SERIOUS';
+export const DECISION_NOTE_MAX = 500;
+
+export type WarningDraft = {
+  who: Side;
+  reason: WarningReason;
+  severity: WarningSeverity;
+  note: string;
+};
+
+// The body of POST /api/admin/users/{id}/warnings (docs/api-contract.md, "Give a warning").
+export function warningBody(reportId: string, draft: WarningDraft) {
+  const note = draft.note.trim();
+  return {
+    reportId,
+    reason: draft.reason,
+    severity: draft.severity,
+    ...(note === '' ? {} : { note: note.slice(0, DECISION_NOTE_MAX) }),
+  };
+}
+
+export function warningPath(userId: string): string {
+  return `/api/admin/users/${encodeURIComponent(userId)}/warnings`;
+}
+
+export type Decision = 'RESOLVED' | 'REJECTED';
+
+// The body of PATCH /api/admin/reports/{id}: the decision, with the note of the admin. The note is
+// required here (the guide of admin.md: "write the decision in the note of the report"), even if the
+// route accepts none.
+export function decisionBody(decision: Decision, note: string) {
+  return { status: decision, adminNote: note.trim().slice(0, DECISION_NOTE_MAX) };
+}
+
+export function canDecide(note: string, busy: boolean): boolean {
+  return !busy && note.trim().length > 0;
+}
+
+// The effects of a warning as the server answers them (suspension, ranking penalty...), or null.
+export type WarningEffects = {
+  warningsInLast3Months: number | null;
+  suspendedUntil: string | null;
+  suspendedIndefinitely: boolean;
+  rankingPenaltyUntil: string | null;
+  confirmEachBooking: boolean;
+};
+
+export function readEffects(body: unknown): WarningEffects | null {
+  if (!isObject(body) || !isObject(body.effects)) return null;
+  const effects = body.effects;
+  return {
+    warningsInLast3Months: count(effects.warningsInLast3Months),
+    suspendedUntil: text(effects.suspendedUntil),
+    suspendedIndefinitely: effects.suspendedIndefinitely === true,
+    rankingPenaltyUntil: text(effects.rankingPenaltyUntil),
+    confirmEachBooking: effects.confirmEachBooking === true,
+  };
+}
