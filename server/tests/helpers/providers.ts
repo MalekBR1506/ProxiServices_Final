@@ -110,9 +110,55 @@ export function createProvider(options: CreateProviderOptions = {}): ProviderRow
 type Range = { gte?: number; lte?: number };
 
 // The keys of the search that this fake understands: status, services.some, categories.some.slug,
-// delegation and the latitude / longitude range of the radius. A key it does not know makes the
-// test fail, so a query that builds a filter nobody tested is noticed.
-const KNOWN = ['status', 'services', 'categories', 'delegation', 'latitude', 'longitude'];
+// delegation, the latitude / longitude range of the radius and `id: { in }` (the rows of one page).
+// A key it does not know makes the test fail, so a query that builds a filter nobody tested is noticed.
+const KNOWN = [
+  'status',
+  'services',
+  'categories',
+  'delegation',
+  'latitude',
+  'longitude',
+  'id',
+  'OR',
+];
+
+// SQL LIKE '%text%' of the text search: the `\%` and `\_` of escapeLike are plain characters, and the
+// collation of the columns ignores case (accents are not needed by these tests).
+function contains(value: string | null, pattern: string): boolean {
+  if (value === null) return false;
+  return value.toLowerCase().includes(pattern.replace(/\\([\\%_])/g, '$1').toLowerCase());
+}
+
+type TextCondition = Record<string, unknown>;
+
+// One branch of the text search of lib/search/query.ts (name, bio, a service title, a category name).
+function matchesText(provider: ProviderRow, condition: TextCondition): boolean {
+  const user = condition.user as { name: { contains: string } } | undefined;
+  if (user) return contains(provider.user.name, user.name.contains);
+  const bio = condition.bio as { contains: string } | undefined;
+  if (bio) return contains(provider.bio, bio.contains);
+  const services = condition.services as { some: { title: { contains: string } } } | undefined;
+  if (services) {
+    return provider.services.some((service) =>
+      contains(service.title, services.some.title.contains),
+    );
+  }
+  const categories = condition.categories as { some: { OR: TextCondition[] } } | undefined;
+  if (categories) {
+    return provider.categories.some((category) =>
+      categories.some.OR.some((names) =>
+        Object.entries(names).some(([key, value]) =>
+          contains(
+            (category as unknown as Record<string, string>)[key],
+            (value as { contains: string }).contains,
+          ),
+        ),
+      ),
+    );
+  }
+  throw new Error(`the fake findMany does not know the text condition ${Object.keys(condition)}`);
+}
 
 function inRange(value: number | null, range: Range): boolean {
   if (value === null) return false;
@@ -133,6 +179,14 @@ export function matchesWhere(provider: ProviderRow, where: Record<string, unknow
     if (!provider.categories.some((category) => category.slug === slug)) return false;
   }
   if (where.delegation !== undefined && provider.delegation !== where.delegation) return false;
+  if (where.id !== undefined && !(where.id as { in: string[] }).in.includes(provider.id))
+    return false;
+  if (
+    where.OR !== undefined &&
+    !(where.OR as TextCondition[]).some((condition) => matchesText(provider, condition))
+  ) {
+    return false;
+  }
   if (where.latitude !== undefined && !inRange(provider.latitude, where.latitude as Range)) {
     return false;
   }
@@ -142,8 +196,66 @@ export function matchesWhere(provider: ProviderRow, where: Record<string, unknow
   return true;
 }
 
-// A stand-in for `prisma.providerProfile.findMany` over `providers`.
+type Select = { [key: string]: true | { select: Select } | undefined };
+type OrderBy = Record<string, 'asc' | 'desc'>[];
+
+// Only the fields that `select` asks for, like Prisma: code that reads a field it did not select
+// gets `undefined` and the test notices it.
+function pick(row: Record<string, unknown>, select: Select): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const [key, wanted] of Object.entries(select)) {
+    if (wanted === undefined) continue;
+    const value = row[key];
+    if (wanted === true) out[key] = value;
+    else if (Array.isArray(value))
+      out[key] = value.map((item: Record<string, unknown>) => pick(item, wanted.select));
+    else if (value !== null && typeof value === 'object')
+      out[key] = pick(value as Record<string, unknown>, wanted.select);
+    else out[key] = value;
+  }
+  return out;
+}
+
+// Sorts like SQL ORDER BY on plain columns (numbers and the ids).
+function compareBy(orderBy: OrderBy) {
+  return (a: ProviderRow, b: ProviderRow): number => {
+    for (const part of orderBy) {
+      const [key, direction] = Object.entries(part)[0];
+      const x = (a as unknown as Record<string, number | string>)[key];
+      const y = (b as unknown as Record<string, number | string>)[key];
+      if (x === y) continue;
+      const order = x < y ? -1 : 1;
+      return direction === 'asc' ? order : -order;
+    }
+    return 0;
+  };
+}
+
+// A stand-in for `prisma.providerProfile.findMany` over `providers`: the `where`, then `orderBy`,
+// `skip`, `take` and `select` when the query gives them.
 export function fakeFindMany(providers: readonly ProviderRow[]) {
+  return async ({
+    where,
+    select,
+    orderBy,
+    skip,
+    take,
+  }: {
+    where: Record<string, unknown>;
+    select?: Select;
+    orderBy?: OrderBy;
+    skip?: number;
+    take?: number;
+  }) => {
+    let rows = providers.filter((provider) => matchesWhere(provider, where));
+    if (orderBy) rows = [...rows].sort(compareBy(orderBy));
+    rows = rows.slice(skip ?? 0, take === undefined ? undefined : (skip ?? 0) + take);
+    return select ? rows.map((row) => pick(row, select)) : rows;
+  };
+}
+
+// A stand-in for `prisma.providerProfile.count` over the same `providers`.
+export function fakeCount(providers: readonly ProviderRow[]) {
   return async ({ where }: { where: Record<string, unknown> }) =>
-    providers.filter((provider) => matchesWhere(provider, where));
+    providers.filter((provider) => matchesWhere(provider, where)).length;
 }

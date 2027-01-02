@@ -150,6 +150,8 @@ model Booking {
   @@index([clientId])
   @@index([providerId])
   @@index([status])
+  // The admin overview counts the bookings made each week (lib/admin/stats.ts, createdAt ranges).
+  @@index([createdAt])
   @@map("bookings")
 }
 
