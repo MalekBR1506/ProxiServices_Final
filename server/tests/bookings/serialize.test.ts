@@ -25,12 +25,14 @@ const row: BookingRow = {
     ratingAvg: 4.9,
     ratingCount: 32,
     user: { name: 'Sami Trabelsi' },
+    categories: [{ slug: 'electricity' }],
   },
   service: {
     id: 'cm4sv0001',
     title: 'Réparation chauffe-eau',
     priceMin: new Prisma.Decimal('40'),
     priceMax: new Prisma.Decimal('90'),
+    category: { slug: 'plumbing' },
   },
   review: null,
 };
@@ -60,6 +62,7 @@ describe('serializeBooking', () => {
         ratingAvg: 4.9,
         ratingCount: 32,
       },
+      categorySlug: 'plumbing',
       service: {
         id: 'cm4sv0001',
         title: 'Réparation chauffe-eau',
@@ -78,11 +81,12 @@ describe('serializeBooking', () => {
         title: 'T',
         priceMin: new Prisma.Decimal('0.5'),
         priceMax: new Prisma.Decimal('1234.5675'),
+        category: { slug: 's' },
       },
     });
     const free = serializeBooking({
       ...row,
-      service: { id: 's', title: 'T', priceMin: null, priceMax: null },
+      service: { id: 's', title: 'T', priceMin: null, priceMax: null, category: { slug: 's' } },
     });
 
     expect(priced.service).toMatchObject({ priceMin: '0.500', priceMax: '1234.568' });
