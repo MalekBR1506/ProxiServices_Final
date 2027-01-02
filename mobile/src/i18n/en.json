@@ -273,5 +273,8 @@
   "searchMap": {
     "view2d": "2D",
     "view3d": "3D"
+  },
+  "bookingNotes": {
+    "expired": "The provider did not answer in time."
   }
 }

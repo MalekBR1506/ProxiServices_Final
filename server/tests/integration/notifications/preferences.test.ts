@@ -111,7 +111,8 @@ describe('a booking update that was turned off (real database)', () => {
       data: {
         clientId: me.user.id,
         providerId: profile.id,
-        scheduledAt: new Date(),
+        // In the future: a request whose time has passed expires and can no longer be accepted.
+        scheduledAt: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000),
         address: 'Rue de la République, Ben Arous',
         description: 'Fuite chauffe-eau. Vanne déjà fermée.',
       },
@@ -129,6 +130,10 @@ describe('a booking update that was turned off (real database)', () => {
 
     for (const status of ['ACCEPTED', 'IN_PROGRESS', 'COMPLETED']) {
       expect((await change(status)).status).toBe(200);
+      // A job can only start once its time has come: after the acceptance, the time is now.
+      if (status === 'ACCEPTED') {
+        await prisma.booking.update({ where: { id }, data: { scheduledAt: new Date() } });
+      }
     }
 
     const told = await prisma.notification.findMany({ where: { userId: me.user.id } });

@@ -15,7 +15,7 @@ export type ChatMessage = {
 export type MessagesAnswer = { items: ChatMessage[]; canSend: boolean };
 
 export type BookingStatus =
-  'PENDING' | 'ACCEPTED' | 'DECLINED' | 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED';
+  'PENDING' | 'ACCEPTED' | 'DECLINED' | 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED' | 'EXPIRED';
 
 // Only what the chat needs from GET /api/bookings/{id}.
 export type ChatBooking = {
