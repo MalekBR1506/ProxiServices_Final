@@ -116,7 +116,6 @@
     "summary": "Résumé",
     "history": {
       "title": "Historique des actions",
-      "hint": "Ouvre la liste de ce que les administrateurs ont fait",
       "emptyTitle": "Aucune action pour l'instant",
       "emptyText": "Les actions des administrateurs apparaîtront ici.",
       "loading": "Chargement de l'historique",
@@ -145,7 +144,8 @@
         "forbidden": "Vous n'avez pas accès à cet historique.",
         "generic": "L'historique n'a pas pu être chargé."
       },
-      "by": "par {{name}}"
+      "by": "par {{name}}",
+      "hint": "Ouvre la liste de ce que les administrateurs ont fait"
     },
     "overview": {
       "statsTitle": "Chiffres clés",

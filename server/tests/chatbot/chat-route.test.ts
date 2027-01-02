@@ -4,6 +4,8 @@ import { POST } from '@/app/api/chat/route';
 import { signToken } from '@/lib/auth/session';
 import { NO_PROVIDER_REPLY } from '@/lib/chatbot/no-providers';
 import { SYSTEM_PROMPT } from '@/lib/chatbot/prompt';
+import type { ChatLanguage } from '@/lib/chatbot/types';
+import { whenChips, whenVariant } from '@/lib/chatbot/when';
 import { resetRateLimits } from '@/lib/rate-limit';
 
 // No database and no Gemini. Prisma is a fake that keeps users, conversations and messages in memory
@@ -164,9 +166,16 @@ const SUGGESTED_BY_DEFAULT = {
   reviewCount: 10,
   distanceKm: null,
   priceMin: 40,
+  reasons: [],
+  freeAt: null,
 };
 // What the route answers: the same without `safety` (it is for the server and the admin), with the two
 // optional fields always there (a list and null when the model sent none), and the id of the conversation.
+// The "Waktech ?" chips come with a list of providers only.
+const GOOD_CHIPS_FOR = (reply: Record<string, unknown>) =>
+  reply.action === 'suggest_providers'
+    ? whenChips(whenVariant(reply.language as ChatLanguage, String(reply.reply)))
+    : null;
 const forTheApp = (reply: Record<string, unknown>) => ({
   ...Object.fromEntries(Object.entries(reply).filter(([key]) => key !== 'safety')),
   quickReplies: reply.quickReplies ?? [],
@@ -175,6 +184,7 @@ const forTheApp = (reply: Record<string, unknown>) => ({
   // test says otherwise, so a suggest_providers answer keeps its reply.
   providers: [SUGGESTED_BY_DEFAULT],
   need: null,
+  whenChips: GOOD_CHIPS_FOR(reply),
   providerId: null,
   messageId: expect.any(String),
 });
@@ -325,6 +335,8 @@ describe('POST /api/chat: the providers of the category', () => {
         reviewCount: 10,
         distanceKm: 1.2,
         priceMin: 40,
+        reasons: [],
+        freeAt: null,
       },
       {
         id: 'p2',
@@ -333,6 +345,8 @@ describe('POST /api/chat: the providers of the category', () => {
         reviewCount: 10,
         distanceKm: 2.5,
         priceMin: 40,
+        reasons: [],
+        freeAt: null,
       },
       {
         id: 'p3',
@@ -341,6 +355,8 @@ describe('POST /api/chat: the providers of the category', () => {
         reviewCount: 10,
         distanceKm: 3.1,
         priceMin: 40,
+        reasons: [],
+        freeAt: null,
       },
     ]);
     const text = JSON.stringify(body);
@@ -355,6 +371,7 @@ describe('POST /api/chat: the providers of the category', () => {
     expect(search.searchProviders).toHaveBeenCalledTimes(1);
     expect(search.searchProviders).toHaveBeenCalledWith({
       category: 'plumbing',
+      sort: 'best',
       lat: 36.75,
       lng: 10.22,
     });
@@ -365,7 +382,7 @@ describe('POST /api/chat: the providers of the category', () => {
 
     const body = await (await send({ message: 'fuite' })).json();
 
-    expect(search.searchProviders).toHaveBeenCalledWith({ category: 'plumbing' });
+    expect(search.searchProviders).toHaveBeenCalledWith({ category: 'plumbing', sort: 'best' });
     expect(body.providers[0].distanceKm).toBeNull();
   });
 
@@ -376,6 +393,7 @@ describe('POST /api/chat: the providers of the category', () => {
       'category',
       'lat',
       'lng',
+      'sort',
     ]);
   });
 
@@ -463,6 +481,7 @@ describe('POST /api/chat: open_booking', () => {
 
     expect(search.searchProviders).toHaveBeenCalledWith({
       category: GOOD.category,
+      sort: 'best',
       lat: 36.75,
       lng: 10.2,
     });
@@ -612,6 +631,7 @@ describe('POST /api/chat: the answer', () => {
       'reply',
       'summary',
       'urgency',
+      'whenChips',
     ]);
   });
 
@@ -1075,6 +1095,7 @@ describe('POST /api/chat: when no model can answer, the keyword fallback does', 
       summary: null,
       providers: [],
       need: null,
+      whenChips: null,
       providerId: null,
       messageId: expect.any(String),
     });
@@ -1277,6 +1298,15 @@ describe('POST /api/chat: Gemini first, Groq as the backup', () => {
       summary: null,
       providers: [SUGGESTED_BY_DEFAULT],
       need: null,
+      whenChips: {
+        question: 'Waktech ?',
+        options: [
+          { id: 'now', label: 'Tawa' },
+          { id: 'today', label: 'Lyoum' },
+          { id: 'tomorrow', label: 'Ghodwa' },
+          { id: 'flexible', label: 'Nkhayar nhar' },
+        ],
+      },
       providerId: null,
       messageId: expect.any(String),
     });
@@ -1474,6 +1504,7 @@ describe('POST /api/chat: the safety of the message', () => {
         'reply',
         'summary',
         'urgency',
+        'whenChips',
       ].sort(),
     );
     expect(JSON.stringify(body)).not.toMatch(/safety|abusive|flag/);
@@ -1717,6 +1748,7 @@ describe('POST /api/chat: questions with quick replies, then providers with a su
       summary: null,
       providers: [],
       need: null,
+      whenChips: null,
       providerId: null,
       messageId: expect.any(String),
     });
@@ -1727,6 +1759,7 @@ describe('POST /api/chat: questions with quick replies, then providers with a su
       summary: null,
       providers: [],
       need: null,
+      whenChips: null,
       providerId: null,
       messageId: expect.any(String),
     });
@@ -1741,6 +1774,15 @@ describe('POST /api/chat: questions with quick replies, then providers with a su
       summary: 'Sabbela fl koujina: l mee ycharcher barcha',
       providers: [SUGGESTED_BY_DEFAULT],
       need: null,
+      whenChips: {
+        question: 'Waktech ?',
+        options: [
+          { id: 'now', label: 'Tawa' },
+          { id: 'today', label: 'Lyoum' },
+          { id: 'tomorrow', label: 'Ghodwa' },
+          { id: 'flexible', label: 'Nkhayar nhar' },
+        ],
+      },
       providerId: null,
       messageId: expect.any(String),
     });
@@ -1769,6 +1811,7 @@ describe('POST /api/chat: questions with quick replies, then providers with a su
       summary: null,
       providers: [],
       need: null,
+      whenChips: null,
       providerId: null,
       messageId: expect.any(String),
     };
@@ -1783,6 +1826,7 @@ describe('POST /api/chat: questions with quick replies, then providers with a su
       summary: null,
       providers: [],
       need: null,
+      whenChips: null,
       providerId: null,
       messageId: expect.any(String),
     });
@@ -1853,6 +1897,7 @@ describe('POST /api/chat: questions with quick replies, then providers with a su
         'reply',
         'summary',
         'urgency',
+        'whenChips',
       ].sort(),
     );
   });

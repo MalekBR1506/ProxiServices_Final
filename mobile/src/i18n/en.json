@@ -116,7 +116,6 @@
     "summary": "Summary",
     "history": {
       "title": "Action history",
-      "hint": "Opens the list of what the administrators did",
       "emptyTitle": "No actions yet",
       "emptyText": "Administrator actions will appear here.",
       "loading": "Loading the history",
@@ -145,7 +144,8 @@
         "forbidden": "You don't have access to this history.",
         "generic": "The history could not be loaded."
       },
-      "by": "by {{name}}"
+      "by": "by {{name}}",
+      "hint": "Opens the list of what the administrators did"
     },
     "overview": {
       "statsTitle": "Key figures",

@@ -2,6 +2,7 @@ import { authJson } from '@/lib/auth/responses';
 
 import type { SuggestedProvider } from './suggestions';
 import type { ChatReply } from './types';
+import type { WhenChips } from './when';
 
 // 404: the conversation does not exist, or it belongs to somebody else. The same answer for both, so
 // nobody can find out which conversation ids exist.
@@ -24,6 +25,7 @@ export function chatAnswer(
   answer: ChatReply,
   providers: readonly SuggestedProvider[] = [],
   messageId: string | null = null,
+  whenChips: WhenChips | null = null,
 ): Response {
   const { reply, category, urgency, action, language } = answer;
   const asksMore = action === 'ask_more';
@@ -41,6 +43,8 @@ export function chatAnswer(
       summary: hasProblem ? (answer.summary ?? null) : null,
       providers: action === 'suggest_providers' ? providers : [],
       need: action === 'offer_save_need' ? (answer.need ?? null) : null,
+      // "Waktech ?": the question and the 4 chips (now, today, tomorrow, flexible), only with a list of providers.
+      whenChips: action === 'suggest_providers' ? whenChips : null,
       providerId: action === 'open_booking' ? (providers[0]?.id ?? null) : null,
     },
     200,
