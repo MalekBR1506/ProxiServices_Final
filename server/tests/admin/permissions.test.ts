@@ -12,6 +12,7 @@ import { GET as reportsGET } from '@/app/api/admin/reports/route';
 import { PATCH as reportPATCH } from '@/app/api/admin/reports/[id]/route';
 import { GET as statsGET } from '@/app/api/admin/stats/route';
 import { GET as evidenceGET } from '@/app/api/admin/bookings/[id]/evidence/route';
+import { POST as decisionPOST } from '@/app/api/admin/reports/[id]/decision/route';
 import { DELETE as suspensionDELETE } from '@/app/api/admin/users/[id]/suspension/route';
 import {
   GET as warningsGET,
@@ -280,6 +281,22 @@ const ROUTES: Record<string, Route> = {
         { params: Promise.resolve({ id: 'booking-001' }) },
       ),
     admin: 404,
+  },
+  // No action: the fake report is closed as REJECTED and both people are told.
+  'POST /api/admin/reports/[id]/decision': {
+    call: (token) =>
+      decisionPOST(
+        new Request('http://localhost/api/admin/reports/report-001/decision', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
+          body: JSON.stringify({ outcome: 'NO_ACTION', reason: 'Not enough proof' }),
+        }),
+        { params: Promise.resolve({ id: 'report-001' }) },
+      ),
+    admin: 200,
   },
   'DELETE /api/admin/users/[id]/suspension': {
     call: (token) =>
