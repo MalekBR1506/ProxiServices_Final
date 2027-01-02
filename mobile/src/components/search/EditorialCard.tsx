@@ -2,6 +2,8 @@ import { Image } from 'expo-image';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { FavouriteButton } from '@/components/favourites/FavouriteButton';
+import { tradeFallbackColors } from '@/components/home/trade-fallback';
+import { TradeFallbackIcon } from '@/components/home/TradeFallbackIcon';
 import { tradePhoto } from '@/components/home/trade-photos';
 import { Badge } from '@/components/ui';
 import type { AppLocale } from '@/lib/locale';
@@ -20,7 +22,7 @@ export function EditorialCard({
   provider,
   locale,
 }: Readonly<{ provider: ProviderListItem; locale: AppLocale }>) {
-  const { colors, typography, radius, search, home } = useTheme();
+  const { colors, typography, radius, search, home, isDark } = useTheme();
   const { editorial } = search;
   const openProvider = useOpenProvider();
   const summary = summarizeProvider(provider, locale);
@@ -38,7 +40,9 @@ export function EditorialCard({
           height: editorial.height,
           borderRadius: editorial.radius,
           overflow: 'hidden',
-          backgroundColor: colors.primaryDeep,
+          backgroundColor: photo
+            ? colors.primaryDeep
+            : tradeFallbackColors(colors, isDark).background,
         }}
       >
         {photo ? (
@@ -50,7 +54,9 @@ export function EditorialCard({
             accessible={false}
             style={StyleSheet.absoluteFill}
           />
-        ) : null}
+        ) : (
+          <TradeFallbackIcon icon={provider.categories[0]?.icon} size={72} />
+        )}
         {summary.categoryName ? (
           <Badge
             variant="trade"

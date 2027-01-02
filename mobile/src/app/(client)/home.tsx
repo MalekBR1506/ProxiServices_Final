@@ -9,13 +9,14 @@ import { AssistantCard } from '@/components/home/AssistantCard';
 import { EditorialRail } from '@/components/home/EditorialRail';
 import { HomeHero } from '@/components/home/HomeHero';
 import { HomeTopBar } from '@/components/home/HomeTopBar';
-import { PLACEHOLDER_CITY, PLACEHOLDER_FIRST_NAME } from '@/components/home/placeholders';
 import { getHomeStrings } from '@/components/home/strings';
 import { TradesRail } from '@/components/home/TradesRail';
 import { TrustSection } from '@/components/home/TrustSection';
+import { firstNameOf } from '@/components/home/user';
 import { useTabBarClearance } from '@/components/navigation/FloatingTabBar';
 import { useTabBarScroll } from '@/components/navigation/tab-bar-scroll';
 import { useToast } from '@/components/ui';
+import { useAuth } from '@/lib/auth';
 import { getAppLocale } from '@/lib/locale';
 import { useTheme } from '@/lib/theme';
 
@@ -33,6 +34,8 @@ export default function HomeScreen() {
   const scrollY = useScrollOffset(scrollRef);
   const [barSolid, setBarSolid] = useState(false);
   const locale = getAppLocale();
+  const { user } = useAuth();
+  const firstName = firstNameOf(user);
 
   // The top bar turns into glass when the bottom of the hero reaches it.
   const barHeight = insets.top + home.topBar.paddingVertical * 2 + home.topBar.rowHeight;
@@ -61,7 +64,7 @@ export default function HomeScreen() {
       >
         <HomeHero
           scrollY={scrollY}
-          firstName={PLACEHOLDER_FIRST_NAME}
+          firstName={firstName}
           onFind={() => router.navigate('/search')}
         />
         <AssistantCard
@@ -75,9 +78,10 @@ export default function HomeScreen() {
           onSelect={(category) => router.navigate({ pathname: '/search', params: { category } })}
         />
         <EditorialRail locale={locale} />
-        <TrustSection scrollY={scrollY} bottomInset={tabBarClearance} />
+        <TrustSection bottomInset={tabBarClearance} />
       </Animated.ScrollView>
-      <HomeTopBar solid={barSolid} city={PLACEHOLDER_CITY} userName={PLACEHOLDER_FIRST_NAME} />
+      {/* No city: it will be shown when the position of the phone is known (expo-location). */}
+      <HomeTopBar solid={barSolid} userName={user?.name ?? ''} />
     </View>
   );
 }

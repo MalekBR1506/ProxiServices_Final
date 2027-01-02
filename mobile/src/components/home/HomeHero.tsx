@@ -18,6 +18,7 @@ import { useTheme } from '@/lib/theme';
 import { HeadlineReveal } from './HeadlineReveal';
 import { Reveal } from './Reveal';
 import { getHomeStrings } from './strings';
+import { greetingText } from './user';
 
 // Bundled craft clip (618 KB, 7 s, no audio) and its poster. Credits: docs/design/media-credits.md.
 const heroVideo = require('../../../assets/videos/home-hero.mp4');
@@ -129,7 +130,7 @@ export function HomeHero({ scrollY, firstName, onFind }: HomeHeroProps) {
               },
             ]}
           >
-            {`${strings.greeting} ${firstName}`}
+            {greetingText(strings.greeting, firstName)}
           </Text>
         </Reveal>
         <HeadlineReveal lines={strings.headlineLines} delay={headlineDelay} />

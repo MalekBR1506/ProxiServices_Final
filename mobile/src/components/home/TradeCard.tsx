@@ -6,8 +6,15 @@ import type { AppLocale } from '@/lib/locale';
 import { useTheme } from '@/lib/theme';
 
 import { Reveal } from './Reveal';
+import { tradeFallbackColors } from './trade-fallback';
+import { TradeFallbackIcon } from './TradeFallbackIcon';
 import { tradePhoto } from './trade-photos';
 import { categoryName, providerCountLabel, type Category } from './trades';
+
+// A trade without a photo shows its icon: 48 points, moved up by 64 so its centre is 56 points from the
+// top, above the text (the text of a two-line name starts at 92).
+const FALLBACK_ICON_SIZE = 48;
+const FALLBACK_ICON_LIFT = 64;
 
 // One tall photo card of the trades rail (132 x 176, radius 20): the photo, a dark gradient at the
 // bottom and, on it, the name of the trade and "N artisans proches". The whole card is the button.
@@ -17,7 +24,7 @@ export function TradeCard({
   index,
   onPress,
 }: Readonly<{ category: Category; locale: AppLocale; index: number; onPress: () => void }>) {
-  const { colors, typography, home } = useTheme();
+  const { colors, typography, home, isDark } = useTheme();
   const { trades } = home;
   const photo = tradePhoto(category.slug);
   const name = categoryName(category, locale);
@@ -34,7 +41,9 @@ export function TradeCard({
         style={{
           width: trades.cardWidth,
           height: trades.cardHeight,
-          backgroundColor: colors.primaryDeep,
+          backgroundColor: photo
+            ? colors.primaryDeep
+            : tradeFallbackColors(colors, isDark).background,
         }}
       >
         {photo ? (
@@ -46,7 +55,13 @@ export function TradeCard({
             accessible={false}
             style={StyleSheet.absoluteFill}
           />
-        ) : null}
+        ) : (
+          <TradeFallbackIcon
+            icon={category.icon}
+            size={FALLBACK_ICON_SIZE}
+            lift={FALLBACK_ICON_LIFT}
+          />
+        )}
         <View
           pointerEvents="none"
           style={[StyleSheet.absoluteFill, { backgroundImage: trades.shade }]}

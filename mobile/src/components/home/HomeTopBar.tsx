@@ -13,7 +13,7 @@ import { getHomeStrings } from './strings';
 
 // Logo and location in one colour. The bar draws this twice (white over the hero, the text colour of
 // the theme over the glass) and cross-fades the two, because an icon colour cannot be animated.
-function BarLabels({ color, city }: Readonly<{ color: string; city: string }>) {
+function BarLabels({ color, city }: Readonly<{ color: string; city?: string }>) {
   const strings = getHomeStrings();
   const { typography, home } = useTheme();
 
@@ -22,32 +22,34 @@ function BarLabels({ color, city }: Readonly<{ color: string; city: string }>) {
       <Text numberOfLines={1} style={[typography.logo, { color, flexShrink: 1 }]}>
         {strings.logo}
       </Text>
-      <View
-        accessible
-        accessibilityLabel={`${strings.locationLabel} : ${city}`}
-        style={{
-          marginStart: 'auto',
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: home.topBar.locationGap,
-        }}
-      >
-        <Feather name="map-pin" size={home.topBar.iconSize} color={color} />
-        <Text numberOfLines={1} style={[typography.bodyStrong, { color }]}>
-          {city}
-        </Text>
-      </View>
+      {city ? (
+        <View
+          accessible
+          accessibilityLabel={`${strings.locationLabel} : ${city}`}
+          style={{
+            marginStart: 'auto',
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: home.topBar.locationGap,
+          }}
+        >
+          <Feather name="map-pin" size={home.topBar.iconSize} color={color} />
+          <Text numberOfLines={1} style={[typography.bodyStrong, { color }]}>
+            {city}
+          </Text>
+        </View>
+      ) : null}
     </View>
   );
 }
 
-// Top bar of the home screen: logo, location and the user's avatar. It floats over the hero in
+// Top bar of the home screen: logo, location (only when a real position is known: `city`) and the user's avatar. It floats over the hero in
 // white and turns into glass (the surface colour of the theme, blurred, with a hairline) once the hero has scrolled away.
 export function HomeTopBar({
   solid,
   city,
   userName,
-}: Readonly<{ solid: boolean; city: string; userName: string }>) {
+}: Readonly<{ solid: boolean; city?: string; userName: string }>) {
   const { colors, spacing, home, isDark } = useTheme();
   const insets = useSafeAreaInsets();
   const reduceMotion = useReduceMotion();

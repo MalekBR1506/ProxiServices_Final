@@ -2,6 +2,8 @@ import { Image } from 'expo-image';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { FavouriteButton } from '@/components/favourites/FavouriteButton';
+import { tradeFallbackColors } from '@/components/home/trade-fallback';
+import { TradeFallbackIcon } from '@/components/home/TradeFallbackIcon';
 import { tradePhoto } from '@/components/home/trade-photos';
 import { Badge } from '@/components/ui';
 import { type AppLocale } from '@/lib/locale';
@@ -27,7 +29,7 @@ export function ProviderRow({
   // The hairline under the row; turn it off for the last one.
   divider?: boolean;
 }>) {
-  const { colors, typography, search } = useTheme();
+  const { colors, typography, search, isDark } = useTheme();
   const { row } = search;
   const strings = searchStrings[locale];
   const openProvider = useOpenProvider();
@@ -59,7 +61,9 @@ export function ProviderRow({
             height: row.photoHeight,
             borderRadius: row.photoRadius,
             overflow: 'hidden',
-            backgroundColor: colors.primaryDeep,
+            backgroundColor: photo
+              ? colors.primaryDeep
+              : tradeFallbackColors(colors, isDark).background,
           }}
         >
           {photo ? (
@@ -71,7 +75,9 @@ export function ProviderRow({
               accessible={false}
               style={StyleSheet.absoluteFill}
             />
-          ) : null}
+          ) : (
+            <TradeFallbackIcon icon={provider.categories[0]?.icon} size={32} />
+          )}
         </View>
         <View style={{ flex: 1, gap: row.textGap }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: row.metaGap }}>
