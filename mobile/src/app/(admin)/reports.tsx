@@ -1,4 +1,5 @@
 import Feather from '@expo/vector-icons/Feather';
+import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, FlatList, RefreshControl, ScrollView, Text, View } from 'react-native';
@@ -12,6 +13,7 @@ import { useResolutionTime } from '@/components/reports/useResolutionTime';
 import { useTabBarClearance } from '@/components/navigation/FloatingTabBar';
 import { Button, Card, Chip, EmptyState, Screen, StatTile } from '@/components/ui';
 import { ALL, filterReports, isFiltering, REPORT_REASONS } from '@/lib/admin-search';
+import { pickParam } from '@/lib/admin-stats';
 import {
   chipLabel,
   loadErrorMessage,
@@ -31,7 +33,19 @@ import { useTheme } from '@/lib/theme';
 export default function ReportsScreen() {
   const { colors, typography, spacing } = useTheme();
   const clearance = useTabBarClearance();
-  const [filter, setFilter] = useState<ReportFilter>('all');
+  // A tile of the Résumé tab opens this tab with ?filter=open (or resolved): that filter is chosen, when
+  // the tab opens and each time the param changes.
+  const params = useLocalSearchParams<{ filter?: string }>();
+  const filterValues = REPORT_FILTERS.map((entry) => entry.value);
+  const [filter, setFilter] = useState<ReportFilter>(
+    pickParam(params.filter, filterValues) ?? 'all',
+  );
+  const [seenFilter, setSeenFilter] = useState(params.filter);
+  if (params.filter !== seenFilter) {
+    setSeenFilter(params.filter);
+    const wanted = pickParam(params.filter, filterValues);
+    if (wanted) setFilter(wanted);
+  }
   const [open, setOpen] = useState<AdminReport | null>(null);
   const { t } = useTranslation();
   const [query, setQuery] = useState('');

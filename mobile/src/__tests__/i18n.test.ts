@@ -98,6 +98,7 @@ describe('the dictionaries', () => {
       'activity.unpriced',
       'admin.overview.chart.bookings',
       'admin.providers.services',
+      'admin.stats.days',
       'auth.errors.maxBytes',
       'auth.errors.maxChars',
       'auth.errors.minChars',
