@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { Prisma } from '@/app/generated/prisma/client';
+
 import { DELETE } from '@/app/api/account/route';
 import { POST as login } from '@/app/api/auth/login/route';
 import { GET as me } from '@/app/api/auth/me/route';
@@ -250,7 +252,14 @@ describe('DELETE /api/account: a provider', () => {
     const profile = calls.find((call) => call.name === 'providerProfile.updateMany');
     expect(profile?.args).toEqual({
       where: { userId: 'provider-1' },
-      data: { status: 'SUSPENDED', bio: '', phone: '', latitude: null, longitude: null },
+      data: {
+        status: 'SUSPENDED',
+        bio: '',
+        phone: '',
+        latitude: null,
+        longitude: null,
+        serviceArea: Prisma.DbNull,
+      },
     });
     expect(db.users[1].name).toBe(DELETED_NAME);
   });

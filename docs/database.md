@@ -170,6 +170,22 @@ It was written without a database (from `prisma migrate diff` and by hand). Revi
 with `npx prisma migrate deploy` (it does not reset anything), and run the seed again if you want the
 new demo data.
 
+## Service area (R15)
+
+A provider can say where it works, instead of only a point: `provider_profiles.serviceArea`
+(migration `20270102120000_add_provider_service_area`), `JSON NULL`. It only adds a column: no data
+changes, and every existing provider has `NULL`.
+
+| Value                                                        | Meaning                                                                                     |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------- |
+| `NULL`                                                       | No area: the search uses the radius around the client and the base position, as before      |
+| `{ "type": "circle", "center": [lng, lat], "radiusKm": 12 }` | A circle, 5 to 50 km                                                                        |
+| `{ "type": "Polygon", "coordinates": [[[lng, lat], ...]] }`  | A GeoJSON polygon: one ring, closed (the last point is the first), 3 to 50 different points |
+
+The order is GeoJSON's: longitude first. The server checks the shape and that the area is in Tunisia
+(`server/lib/validation/service-area.ts`); the app never writes the column directly. The area is
+where the provider works, so it is erased with the position when the account is deleted.
+
 ## Deleting an account
 
 A user can delete their own account (task R17). The row of `users` is **not removed**: the personal data
@@ -181,7 +197,7 @@ active account. This keeps the bookings and the reviews that other people rely o
 - name, email, phone (`users.phone` is nullable for this reason) and the password hash: the account can
   not be used to log in again;
 - the bio and the photo of a provider (there is no photo column yet: it is erased when it exists), and
-  the latitude and longitude of its profile (where it works);
+  the latitude, the longitude and the service area of its profile (where it works);
 - the chat messages and conversations of the user, the notifications of the user and the favourites of the user.
 
 **Kept:**

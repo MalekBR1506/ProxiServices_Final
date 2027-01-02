@@ -91,6 +91,10 @@ model ProviderProfile {
   longitude   Float?
   governorate Governorate?
   area        String?
+  // The zone the provider works in (R15), optional: { type: 'circle', center: [lng, lat], radiusKm }
+  // or a GeoJSON Polygon. Checked by server/lib/validation/service-area.ts. Null: the search uses the
+  // radius around the client, as before.
+  serviceArea Json?
   ratingAvg   Float          @default(0)
   ratingCount Int            @default(0)
   status      ProviderStatus @default(PENDING)

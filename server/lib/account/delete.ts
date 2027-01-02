@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 
-import type { Role } from '@/app/generated/prisma/client';
+import { Prisma, type Role } from '@/app/generated/prisma/client';
 import { verifyPassword } from '@/lib/auth/password';
 import { prisma } from '@/lib/prisma';
 
@@ -34,8 +34,8 @@ export type DeleteAccountResult =
 //     notifications of the user (their text can name a person or a place), and so are the favourites
 //     of the user (the user row stays, so the cascade of the foreign key does not fire);
 //  3. a provider profile is hidden: status SUSPENDED (the search only lists APPROVED), bio and phone
-//     emptied (both columns are required, so they become an empty text), latitude and longitude
-//     cleared (where the provider works is personal data);
+//     emptied (both columns are required, so they become an empty text), latitude, longitude and the
+//     service area cleared (where the provider works is personal data);
 //  4. the user is anonymised: fixed name, an unusable email, no phone, a random password hash that
 //     nothing can match, and deletedAt = now.
 // If any step fails, nothing is changed.
@@ -72,7 +72,14 @@ export function deleteAccount(
 
     await tx.providerProfile.updateMany({
       where: { userId: user.id },
-      data: { status: 'SUSPENDED', bio: '', phone: '', latitude: null, longitude: null },
+      data: {
+        status: 'SUSPENDED',
+        bio: '',
+        phone: '',
+        latitude: null,
+        longitude: null,
+        serviceArea: Prisma.DbNull,
+      },
     });
 
     // Only a user that is not deleted yet: two requests at the same moment can not both succeed.

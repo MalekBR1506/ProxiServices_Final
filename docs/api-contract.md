@@ -280,7 +280,8 @@ transaction. If one step fails, nothing is changed.
 3. The chat messages and conversations of the user are deleted, and so are the user's own
    notifications.
 4. A provider profile is hidden: `status` becomes `SUSPENDED` (the search only lists `APPROVED`), and
-   `bio` and `phone` of the profile become an empty text, and `latitude` and `longitude` become `null`.
+   `bio` and `phone` of the profile become an empty text, and `latitude`, `longitude` and
+   `serviceArea` become `null`.
    An admin can not approve it again.
 5. The account is anonymised: `name` is `Utilisateur supprimé`, `email` is
    `deleted-<id>@deleted.invalid`, `phone` is `null`, the password hash is a random value, and
