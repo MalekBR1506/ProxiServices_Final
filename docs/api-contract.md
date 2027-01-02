@@ -43,6 +43,27 @@ Every error has the same shape. `fields` is present only for validation errors.
 }
 ```
 
+| HTTP | `code`                   | When                                                                                                              |
+| ---- | ------------------------ | ----------------------------------------------------------------------------------------------------------------- |
+| 400  | `VALIDATION_ERROR`       | The body or a query parameter is missing, has the wrong type or breaks a rule                                     |
+| 400  | `INVALID_SLOT`           | A booking time that is not a bookable slot (see Create a booking)                                                 |
+| 400  | `OUT_OF_RANGE`           | A booking day in the past or more than 28 days ahead                                                              |
+| 401  | `UNAUTHENTICATED`        | No token, or the token is invalid or expired                                                                      |
+| 401  | `INVALID_CREDENTIALS`    | Login with a wrong email or a wrong password                                                                      |
+| 403  | `FORBIDDEN`              | The user's role is not allowed to do this                                                                         |
+| 403  | `ACCOUNT_SUSPENDED`      | Login of a provider that an admin suspended, or of a user suspended by the warning steps (the password was right) |
+| 404  | `NOT_FOUND`              | The resource does not exist, or it belongs to someone else                                                        |
+| 409  | `CONFIRMATION_REQUIRED`  | A client who must confirm each booking sent one without `confirmed: true`                                         |
+| 409  | `EMAIL_TAKEN`            | Register with an email that already has an account                                                                |
+| 409  | `SLOT_TAKEN`             | The provider already has an active booking at that time                                                           |
+| 409  | `INVALID_TRANSITION`     | The booking (or the provider, for an admin) cannot go from its status to the requested one                        |
+| 409  | `BOOKING_TOO_EARLY`      | A job cannot be started before the day of the booking                                                             |
+| 409  | `BOOKING_NOT_REPORTABLE` | A report was sent for a booking that was never accepted                                                           |
+| 409  | `REPORT_ALREADY_EXISTS`  | The caller already has an open report about this booking                                                          |
+| 409  | `BOOKING_NOT_COMPLETED`  | A review was sent for a booking that is not `COMPLETED`                                                           |
+| 409  | `REVIEW_ALREADY_EXISTS`  | The booking already has a review                                                                                  |
+| 500  | `INTERNAL_ERROR`         | A change and its log could not be saved: nothing was changed (see Admin)                                          |
+
 | HTTP | `code`                   | When                                                                                       |
 | ---- | ------------------------ | ------------------------------------------------------------------------------------------ |
 | 400  | `VALIDATION_ERROR`       | The body or a query parameter is missing, has the wrong type or breaks a rule              |
@@ -55,7 +76,9 @@ Every error has the same shape. `fields` is present only for validation errors.
 | 404  | `NOT_FOUND`              | The resource does not exist, or it belongs to someone else                                 |
 | 409  | `EMAIL_TAKEN`            | Register with an email that already has an account                                         |
 | 409  | `SLOT_TAKEN`             | The provider already has an active booking at that time                                    |
+| 409  | `PROVIDER_PAUSED`        | A booking request to a provider who is "En pause" (see [Provider pause](#provider-pause))  |
 | 409  | `INVALID_TRANSITION`     | The booking (or the provider, for an admin) cannot go from its status to the requested one |
+| 409  | `REQUEST_EXPIRED`        | The provider answers a request that was not answered in time                               |
 | 409  | `BOOKING_TOO_EARLY`      | A job cannot be started before the day of the booking                                      |
 | 409  | `BOOKING_NOT_REPORTABLE` | A report was sent for a booking that was never accepted                                    |
 | 409  | `REPORT_ALREADY_EXISTS`  | The caller already has an open report about this booking                                   |
@@ -312,6 +335,8 @@ same object as an item of `GET /api/providers`, with the `description` of each s
   "longitude": 10.2245,
   "ratingAvg": 4.67,
   "ratingCount": 3,
+  "paused": false,
+  "pausedUntil": null,
   "categories": [
     {
       "slug": "plumbing",
@@ -362,6 +387,11 @@ same object as an item of `GET /api/providers`, with the `description` of each s
 - `latitude` and `longitude` can be `null`. `priceMin`, `priceMax` (in DT) and `durationMin` (in
   minutes) can be `null`. `services` are sorted by title and `categories` by French name.
 - The phone, the email and the password hash are **never** in the answer.
+- `paused` is `true` while the provider is "En pause" (see [Provider pause](#provider-pause)). The page
+  still opens, but the provider can not be booked: the app shows "Indisponible pour le moment" and
+  turns the booking button off. `pausedUntil` is the end of the pause (ISO date), or `null` when there
+  is none (not paused, or paused "until I come back"). These two fields are only on this page, not on
+  the items of `GET /api/providers`.
 
 | Error           | When                                                                                      |
 | --------------- | ----------------------------------------------------------------------------------------- |
@@ -438,8 +468,11 @@ Every route under `/api/admin/` is for admins only. The rules are the same for a
 
 ### Stats
 
-`GET /api/admin/stats` (admin only). No parameters. Success: `200` with `{ "stats": { ... } }`.
-Everything is counted by the database. Every key is always present: a value with nothing to count is
+`GET /api/admin/stats?period=7d` (admin only). `period` is `7d`, `30d` or `12m`; without it, `7d`. Any
+other value (an empty one too) is a `400 VALIDATION_ERROR` with `fields.period`. A client or a provider
+gets `403 FORBIDDEN`. Success: `200` with `{ "stats": { ... } }`. Everything is counted by the database,
+read-only, and nothing personal is in the answer (no name, email, phone or address).
+The fields before `period` are about **all time** and do not change with `period`. Every key is always present: a value with nothing to count is
 `0` (or `null` for the average of no review).
 
 ```json
@@ -456,7 +489,8 @@ Everything is counted by the database. Every key is always present: a value with
         "DECLINED": 1,
         "IN_PROGRESS": 1,
         "COMPLETED": 7,
-        "CANCELLED": 1
+        "CANCELLED": 1,
+        "EXPIRED": 0
       }
     },
     "reports": { "open": 2, "avgResolutionDays": 1.6 },
@@ -469,17 +503,67 @@ Everything is counted by the database. Every key is always present: a value with
       { "weekStart": "2026-11-23", "count": 1 },
       { "weekStart": "2026-11-30", "count": 5 },
       { "weekStart": "2026-12-07", "count": 3 }
-    ]
+    ],
+    "period": {
+      "period": "7d",
+      "unit": "day",
+      "from": "2026-12-03",
+      "to": "2026-12-09",
+      "newClients": 4,
+      "newProviders": 1,
+      "pendingProviders": 2,
+      "bookings": {
+        "total": 6,
+        "byStatus": {
+          "PENDING": 1,
+          "ACCEPTED": 1,
+          "DECLINED": 0,
+          "IN_PROGRESS": 0,
+          "COMPLETED": 3,
+          "CANCELLED": 1
+        },
+        "completionRate": 50,
+        "cancellationRate": 16.7,
+        "series": [
+          {
+            "start": "2026-12-03",
+            "total": 1,
+            "byStatus": {
+              "PENDING": 0,
+              "ACCEPTED": 0,
+              "DECLINED": 0,
+              "IN_PROGRESS": 0,
+              "COMPLETED": 1,
+              "CANCELLED": 0
+            }
+          }
+        ]
+      },
+      "topTrades": [
+        {
+          "slug": "plumbing",
+          "nameFr": "Plomberie",
+          "nameAr": "سباكة",
+          "nameEn": "Plumbing",
+          "icon": "droplet",
+          "bookings": 3
+        }
+      ],
+      "topDelegations": [{ "delegation": "Ben Arous", "bookings": 2 }],
+      "reports": { "open": 2, "resolved": 1, "avgResolutionDays": 0.5 }
+    }
   }
 }
 ```
+
+(The example shows one item of `series`; a `7d` answer has 7.)
 
 | Field                         | Meaning                                                                                      |
 | ----------------------------- | -------------------------------------------------------------------------------------------- |
 | `users`                       | Accounts by role (`total` is the sum)                                                        |
 | `providers`                   | Provider profiles by validation status                                                       |
 | `reviews`                     | Number of reviews, and the average rating rounded to 1 decimal (`null` when there is none)   |
-| `bookings.byStatus`           | Bookings by status, the six values of `BookingStatus`                                        |
+| `bookings.byStatus`           | Bookings by status, the seven values of `BookingStatus`                                      |
 | `bookings.thisWeek`           | Bookings **made** this week (`createdAt`); it is the last item of `bookingsPerWeek`          |
 | `reports.open`                | Reports still to handle: status `OPEN` or `IN_REVIEW`                                        |
 | `reports.avgResolutionDays`   | Average days from the creation of a closed report to its closing, 1 decimal (`null` if none) |
@@ -489,10 +573,41 @@ Everything is counted by the database. Every key is always present: a value with
 A week starts on **Monday at 00:00 in Tunis time (Africa/Tunis)**, not in UTC: a booking made on
 Sunday at 23:59 in Tunis is in the old week, one made on Monday at 00:00 is in the new one.
 
-Not in the answer yet:
+**The period** (`stats.period`). Days start at midnight in Tunis, and a period ends at the end of today
+in Tunis:
 
-- The bookings by trade ("Par métier" of the overview screen) and a choice of period (7 days,
-  30 days, 12 months): on request, when the overview screen needs them.
+| `period` | The period                                 | `unit`  | `series`                                                              |
+| -------- | ------------------------------------------ | ------- | --------------------------------------------------------------------- |
+| `7d`     | The last 7 days, today included            | `day`   | 7 days                                                                |
+| `30d`    | The last 30 days, today included           | `week`  | One per week (Monday), 5 or 6; the first week only counts from `from` |
+| `12m`    | This month and the 11 before, from the 1st | `month` | 12 months                                                             |
+
+The items of `series` touch each other and cover the whole period, oldest first: their `total`s add up
+to `bookings.total`. `series[].start` is the first day of the item (`YYYY-MM-DD`): the day, the Monday
+of the week, or the 1st of the month.
+
+| Field                                 | Meaning                                                                                               |
+| ------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `from`, `to`                          | The first and the last day of the period in Tunis, both included                                      |
+| `newClients`, `newProviders`          | Accounts (role `CLIENT`, `PROVIDER`) created in the period; a deleted account still counts            |
+| `pendingProviders`                    | **Now**, not in the period: provider profiles `PENDING` (waiting for validation)                      |
+| `bookings.total`, `bookings.byStatus` | Bookings **made** (`createdAt`) in the period, by their status today                                  |
+| `bookings.completionRate`             | `COMPLETED` / `total`, in %, 1 decimal; `null` when `total` is 0                                      |
+| `bookings.cancellationRate`           | `CANCELLED` / `total`, in %, 1 decimal; `null` when `total` is 0 (`DECLINED` is not a cancellation)   |
+| `topTrades`                           | The 5 trades with the most bookings in the period (by the trade of the booked service), most first    |
+| `topDelegations`                      | The 5 delegations (of the provider) with the most bookings in the period, most first                  |
+| `reports.open`                        | **Now**: reports `OPEN` or `IN_REVIEW` (the same as `stats.reports.open`)                             |
+| `reports.resolved`                    | Reports closed (`RESOLVED` or `REJECTED`) in the period                                               |
+| `reports.avgResolutionDays`           | Average days from creation to closing of the reports closed in the period, 1 decimal (`null` if none) |
+
+In the rankings, a trade or a delegation without a booking is not listed, and equal counts are sorted by
+name. A booking whose service was deleted has no trade: it counts everywhere except in `topTrades`.
+
+| Error                  | When                                     |
+| ---------------------- | ---------------------------------------- |
+| 400 `VALIDATION_ERROR` | `period` is not `7d`, `30d` or `12m`     |
+| 401 `UNAUTHENTICATED`  | No token or an invalid token             |
+| 403 `FORBIDDEN`        | The caller is a `CLIENT` or a `PROVIDER` |
 
 ### Providers
 
@@ -587,7 +702,7 @@ date, so a page never repeats or skips a row). It is **read only**.
 | ------------ | ------- | ------- | ----------------------------------------------------------------------------------------------------------------- |
 | `page`       | integer | `1`     | 1 or more                                                                                                         |
 | `limit`      | integer | `20`    | from 1 to 50                                                                                                      |
-| `targetType` | string  | all     | `PROVIDER`, `REPORT` or `CHAT_MESSAGE` (capitals); no value lists them all                                        |
+| `targetType` | string  | all     | `PROVIDER`, `REPORT`, `CHAT_MESSAGE` or `USER` (capitals); no value lists them all                                |
 | `targetId`   | string  | all     | 1 to 64 characters: only the rows about this one target (a provider profile id, a report id or a chat message id) |
 
 The page, the filters and the `total` are done by the database. Success: `200` with
@@ -615,7 +730,7 @@ not an error. A bad parameter (a page below 1, a `limit` over 50, an unknown `ta
 }
 ```
 
-- `action`: `PROVIDER_APPROVED`, `PROVIDER_SUSPENDED`, `REPORT_STATUS_CHANGED` or `CHAT_FLAG_REVIEWED`.
+- `action`: `PROVIDER_APPROVED`, `PROVIDER_SUSPENDED`, `REPORT_STATUS_CHANGED`, `CHAT_FLAG_REVIEWED`, `USER_WARNED`, `USER_SUSPENDED`, `USER_SUSPENSION_LIFTED` (`targetType` `USER`, `targetId` the id of the **user**) or `REPORT_OPENED` (an admin opened the case file of a report: `targetType` `REPORT`).
 - `targetId` is the id of the provider **profile**, the report or the chat message. It has no foreign
   key: the row stays readable when its target is deleted.
 - `note` is the free text the admin left, or `null`.
@@ -717,6 +832,47 @@ after the update.
 | 401 `UNAUTHENTICATED`  | No token, or an invalid or expired token                                                                                                    |
 | 403 `FORBIDDEN`        | The caller is not a provider                                                                                                                |
 | 404 `NOT_FOUND`        | The provider has no profile (an account made by hand)                                                                                       |
+
+## Provider pause
+
+| Method   | Path                  | Who can call it        |
+| -------- | --------------------- | ---------------------- |
+| `GET`    | `/api/provider/pause` | The logged-in provider |
+| `PUT`    | `/api/provider/pause` | The logged-in provider |
+| `DELETE` | `/api/provider/pause` | The logged-in provider |
+
+"Disponible / En pause" of the logged-in provider. The profile is always the caller's own, found from
+the token, never from an id. The three routes answer `200` with the pause as it is after the call:
+
+```json
+{ "pause": { "paused": true, "until": "2026-12-25T00:00:00.000Z" } }
+```
+
+- `GET` reads the pause. `PUT` starts a pause (it replaces the one that was running). `DELETE` ends it:
+  the provider is available again (safe to call when not paused).
+- Body of `PUT`: `{ "until": "2026-12-25T00:00:00.000Z" }`, the end of the pause (ISO 8601, in the
+  future, at most 365 days away). `until` left out or `null` = "until I come back": the pause lasts
+  until the provider calls `DELETE`, and `until` is `null` in the answer.
+- A pause ends by itself when its end date has passed: nothing runs at that time, every read
+  compares the date with the current time.
+- While paused, the provider is **not in the search** (`GET /api/providers`) nor in the provider count
+  of the categories, and `POST /api/bookings` answers `409 PROVIDER_PAUSED`. The public page still
+  opens, with `paused: true`. The bookings already sent or accepted are not touched: the provider can
+  still accept, decline, start and complete them, and the client can still cancel.
+- The favourites of a client (`GET /api/favourites`) still list a paused provider, as usual: the list
+  items have no `paused` field. The client sees the pause on the provider's page, and a booking
+  request gets `409 PROVIDER_PAUSED`.
+- The app's presets ("Jusqu'à demain", 3 days, 1 week) send the end of the last day (midnight on the
+  phone), so "Jusqu'à demain" lasts the whole of tomorrow.
+- Stored in one column, `provider_profiles.pausedUntil`: `NULL` = available, a date = paused until
+  then, `9999-12-31 23:59:59` = "until I come back".
+
+| Error                  | When                                                                            |
+| ---------------------- | ------------------------------------------------------------------------------- |
+| 400 `VALIDATION_ERROR` | `until` is not an ISO date, is not in the future, or is more than 365 days away |
+| 401 `UNAUTHENTICATED`  | No token, or an invalid or expired token                                        |
+| 403 `FORBIDDEN`        | The caller is not a provider (a client or an admin can not pause anyone)        |
+| 404 `NOT_FOUND`        | The provider has no profile (an account made by hand)                           |
 
 ## Provider services
 
@@ -994,6 +1150,7 @@ Every booking route returns this object.
     "ratingAvg": 4.9,
     "ratingCount": 32
   },
+  "categorySlug": "plumbing",
   "service": {
     "id": "cm4sv0001",
     "title": "Réparation chauffe-eau",
@@ -1007,6 +1164,8 @@ Every booking route returns this object.
 - `service` is `null` when the booking has no service. Prices are in Tunisian dinars, sent as strings
   so that no precision is lost, and can be `null`.
 - `review` is `null` or a [review object](#the-review-object).
+- `categorySlug` is the trade of the booking: the one of the service, else the provider's first one.
+- `status` is `EXPIRED` when the provider did not answer in time ([bookings.md](bookings.md)).
 - Phone numbers are visible only to the two parties of the booking. The `client.phone` is `null` when the client deleted their account (R17).
 
 - Phone numbers are visible only to the two parties of the booking. The client's phone number is
@@ -1054,6 +1213,7 @@ clients cannot take one slot at the same moment.
 | 400 `INVALID_SLOT`     | Not a slot: outside 07:00 to 20:00, off the half hour, or too soon   |
 | 400 `OUT_OF_RANGE`     | The day is in the past or more than 28 days ahead                    |
 | 409 `SLOT_TAKEN`       | The slot is taken                                                    |
+| 409 `PROVIDER_PAUSED`  | The provider is "En pause" ([Provider pause](#provider-pause))       |
 
 ### List my bookings
 
@@ -1063,7 +1223,7 @@ Returns only the caller's own bookings, latest `scheduledAt` first.
 
 | Parameter | Type   | Required | Rule                          |
 | --------- | ------ | -------- | ----------------------------- |
-| `status`  | string | no       | One of the six statuses       |
+| `status`  | string | no       | One of the seven statuses     |
 | `page`    | number | no       | See [Pagination](#pagination) |
 | `limit`   | number | no       | See [Pagination](#pagination) |
 
@@ -1149,6 +1309,7 @@ Success: `200` with `{ "booking": <booking object> }`.
 | 404 `NOT_FOUND`          | The booking does not exist or is not the caller's                          |
 | 409 `INVALID_TRANSITION` | The current status does not allow this change                              |
 | 409 `BOOKING_TOO_EARLY`  | `IN_PROGRESS` before the day of the booking                                |
+| 409 `REQUEST_EXPIRED`    | `ACCEPTED` or `DECLINED` on a request that expired                         |
 
 The 409 error of this route also says the status of the booking now (`from`) and the status that was
 asked for (`to`), so the app can tell the user why:
@@ -1396,13 +1557,54 @@ local notifications.
 | `BOOKING_STARTED`       | Client          | The provider starts the work    |
 | `BOOKING_COMPLETED`     | Client          | The provider completes the work |
 | `BOOKING_CANCELLED`     | Provider        | The client cancels              |
+| `BOOKING_EXPIRED`       | Client          | Nobody answered in time         |
 | `REVIEW_RECEIVED`       | Provider        | The client posts a review       |
 | `MESSAGE_RECEIVED`      | The other party | A chat message is sent          |
 | `REPORT_STATUS_CHANGED` | Reporter        | An admin moves their report     |
+| `REPORT_RECEIVED`       | Reported person | A report is made about them     |
+| `REPORT_DECIDED`        | Both people     | An admin decides the report     |
 
 The app builds the translated text from `type`. `title` and `body` are a French fallback. `data` is
 `{ bookingId }`; for a report it is `{ reportId, bookingId }`, and `title` and `body` depend on the new
 status (the admin's note is never in them).
+
+A user can turn off `BOOKING_STARTED` and `BOOKING_COMPLETED` (see Notification settings). Then they
+are not created at all.
+
+### Notification settings
+
+`GET /api/me/notification-settings` and `PATCH /api/me/notification-settings` (any logged in user,
+for their own settings only).
+
+```json
+{ "settings": { "messages": true, "bookingUpdates": true, "reminders": true, "tips": false } }
+```
+
+`PATCH` takes one or more of the four switches as `true` or `false`, for example
+`{ "bookingUpdates": false }`, and answers all four.
+
+| Switch           | What it turns off                                                        |
+| ---------------- | ------------------------------------------------------------------------ |
+| `messages`       | New message in a booking chat (the message is always saved and shown)    |
+| `bookingUpdates` | `BOOKING_STARTED` and `BOOKING_COMPLETED` only                           |
+| `reminders`      | Reminders before a job (nothing sends them yet)                          |
+| `tips`           | Tips and news, off until the user turns them on (nothing sends them yet) |
+
+Warnings, suspensions, report updates, new requests, accepted, declined, cancelled and reviews are
+always sent.
+
+| Error                  | When                                                          |
+| ---------------------- | ------------------------------------------------------------- |
+| 400 `VALIDATION_ERROR` | No switch, an unknown name, or a value that is not true/false |
+| 401 `UNAUTHENTICATED`  | Not logged in                                                 |
+
+`REPORT_RECEIVED` is for the person a report is about: `data` is `{ reportId, bookingId, deadline, key,
+params }` (`deadline`: 48 hours after the report was made, `params` `{ hours: 48 }`); they can answer with
+`POST /api/reports/{id}/response`. The text of what the reporter wrote is never in it. `REPORT_DECIDED` is
+for the author and the person the report is about; `data` is `{ reportId, bookingId, outcome, key, params
+}` with `key` `notifications.REPORT_DECIDED_<outcome>` and `params` `{ reason }`; the reason of the admin
+is in the body (both people read it). `key` and `params` are the key of the dictionaries of the app and its
+values; `title` and `body` are the French fallback.
 
 ### List my notifications
 
@@ -1735,6 +1937,245 @@ conditional update, so two admins who click at the same moment can not both win.
 | 409 `INVALID_TRANSITION` | The report's status does not allow it (a closed report, or `IN_REVIEW` again)                 |
 | 500 `INTERNAL_ERROR`     | The change or its log row failed: nothing was changed                                         |
 
+### Report response
+
+`POST /api/reports/{id}/response` (client or provider). The version of the person the report is about
+(the other person of the booking than the author). Body `{ "text", "photos"? }`: `text` 10 to 1000
+characters; `photos` at most 3 urls (`https://` or a path) of the uploads. One answer only, within 48 hours
+of the creation of the report, and not once an admin closed the report. Answers `201 { "response": { id,
+text, photos, createdAt } }`, `no-store`.
+
+| Error                        | When                                                                          |
+| ---------------------------- | ----------------------------------------------------------------------------- |
+| 400 `VALIDATION_ERROR`       | The text is missing, too short or too long, or a photo is not valid           |
+| 401, 403                     | Not logged in, or an admin                                                    |
+| 404 `NOT_FOUND`              | No such report, or it is not about the caller (the same answer for both)      |
+| 409 `RESPONSE_ALREADY_SENT`  | The person already answered                                                   |
+| 409 `RESPONSE_WINDOW_CLOSED` | More than 48 hours since the report was made, or the report is already closed |
+
+### Report decision (admin)
+
+`POST /api/admin/reports/{id}/decision` (admin only). Body `{ "outcome": "NO_ACTION" | "WARNING" | "CREDIT"
+| "SUSPENSION", "reason", "userId"? }`. The `reason` is required (5 to 500 characters): both people receive
+the outcome and the reason. `userId` is who is warned or suspended; by default the person the report is
+about, and it must be the client or the provider of the booking (an admin can turn a false report against
+its author). In ONE transaction the server closes the report, gives the warning if there is one, writes
+the admin log and notifies the author and the other person (`REPORT_DECIDED`).
+
+| Outcome      | The report becomes | What else                                                                                 |
+| ------------ | ------------------ | ----------------------------------------------------------------------------------------- |
+| `NO_ACTION`  | `REJECTED`         | Nothing                                                                                   |
+| `WARNING`    | `RESOLVED`         | A normal warning: the steps of "Give a warning" apply (3 in 3 months = 7 days suspension) |
+| `CREDIT`     | `RESOLVED`         | A "geste commercial", only recorded: the app has no payment, nothing is refunded          |
+| `SUSPENSION` | `RESOLVED`         | A serious warning: suspended until an admin lifts it                                      |
+
+The report keeps `outcome` and the `reason` as its `adminNote`. The log row is `REPORT_STATUS_CHANGED` with
+the note `OPEN -> RESOLVED: WARNING: <reason>` (and `USER_WARNED`, `USER_SUSPENDED` of the warning).
+Answers `200 { "report": { id, status, outcome, adminNote, resolvedAt }, "effects": <as "Give a warning"> | null }`.
+
+| Error                    | When                                                                 |
+| ------------------------ | -------------------------------------------------------------------- |
+| 400 `VALIDATION_ERROR`   | No outcome, an unknown one, no reason, or a reason too short or long |
+| 404 `NOT_FOUND`          | No such report, or the user does not exist (or is an admin)          |
+| 409 `INVALID_TRANSITION` | The report is already closed                                         |
+| 409 `USER_NOT_IN_REPORT` | `userId` is not the client or the provider of the booking            |
+| 500 `INTERNAL_ERROR`     | Nothing was changed                                                  |
+
+## Warnings
+
+Task M37. An admin gives a warning to a user after a report; the server applies the steps by itself
+(see [admin.md](admin.md), "Dispute resolution guide"). All routes are for an `ADMIN` (401 without a login,
+403 for anybody else) and are never cached. Errors have the usual shape `{ error: { code, message } }`.
+
+### Give a warning
+
+`POST /api/admin/users/{id}/warnings`, `{id}` is the id of the **user** (not of the provider profile).
+
+| Field      | Type   | Rule                                                                                                    |
+| ---------- | ------ | ------------------------------------------------------------------------------------------------------- |
+| `reportId` | string | Required. The report the warning comes from; the user must be the client or the provider of its booking |
+| `reason`   | string | Required: `NO_SHOW`, `QUALITY`, `PRICE`, `BEHAVIOUR` or `OTHER`                                         |
+| `severity` | string | `NORMAL` (default) or `SERIOUS`                                                                         |
+| `note`     | string | Optional, 500 characters at most; copied in the admin log                                               |
+
+Answers `201 { warning, effects }`:
+
+```json
+{
+  "warning": {
+    "id": "cm...",
+    "userId": "cm...",
+    "reportId": "cm...",
+    "reason": "NO_SHOW",
+    "severity": "NORMAL",
+    "note": null,
+    "createdAt": "2027-03-15T10:00:00.000Z",
+    "admin": { "id": "cm...", "name": "Admin ProxiService" }
+  },
+  "effects": {
+    "warningsInLast3Months": 2,
+    "suspendedUntil": null,
+    "suspendedIndefinitely": false,
+    "rankingPenaltyUntil": "2027-06-15T10:00:00.000Z",
+    "confirmEachBooking": false
+  }
+}
+```
+
+The steps, counted over the last 3 months (the new warning included): 2nd warning, a **provider** gets
+`rankingPenaltyUntil` (3 months; the ranking reads `providerProfile.rankingPenaltyUntil > now`); 3rd
+warning, `suspendedUntil` is 7 days ahead; a `SERIOUS` warning, `suspendedIndefinitely` is `true`
+until an admin lifts it. A **client** with 3 `NO_SHOW` warnings (all time) gets
+`confirmEachBooking: true`. A suspended user cannot log in (403 `ACCOUNT_SUSPENDED`) and the token they
+hold stops working at once (the usual 401). The suspension of 7 days ends by itself. A step never
+shortens a penalty that is already longer. The warning, its steps and the rows of the admin log
+(`USER_WARNED`, and `USER_SUSPENDED` when a suspension starts) are one transaction.
+
+| Status | Code                 | When                                                                                    |
+| ------ | -------------------- | --------------------------------------------------------------------------------------- |
+| 400    | `VALIDATION_ERROR`   | Missing report or reason, bad severity, note too long                                   |
+| 404    | `NOT_FOUND`          | The user (an admin or a deleted account counts as unknown) or the report does not exist |
+| 409    | `USER_NOT_IN_REPORT` | The user is neither the client nor the provider of the booking of the report            |
+
+### List the warnings of a user
+
+`GET /api/admin/users/{id}/warnings` answers `200 { warnings, summary }`: the warnings newest first (100 at
+most, same fields as above) and `summary`: `total`, `warningsInLast3Months`, `suspendedUntil` (null
+when over), `suspendedIndefinitely`, `rankingPenaltyUntil` (null when over), `confirmEachBooking`. 404 for
+an unknown user.
+
+### Lift a suspension
+
+`DELETE /api/admin/users/{id}/suspension`, optional body `{ "note": "..." }` (500 characters at most).
+Answers `200 { "lifted": true }`, 404, or 409 `NOT_SUSPENDED` when there is nothing to lift. Written in the
+admin log (`USER_SUSPENSION_LIFTED`). It does not remove the warnings.
+
+### Booking evidence
+
+`GET /api/admin/bookings/{id}/evidence?reportId={reportId}` (admin only). The **case file** of a report:
+everything an admin needs to decide it, in one answer. An admin is not a participant of the booking, so
+this is the only route that shows the chat and the dates. `reportId` is required and must be a report of
+this booking: a booking that nobody reported has no case file. **Every opening is written in the admin
+log** (`REPORT_OPENED`, `targetType` `REPORT`, `targetId` the report id, with the admin and the time), and
+a refused call writes nothing. `no-store`. Answers `200 { evidence }`, 400 (no `reportId`), 401, 403, or 404
+when the booking does not exist or has no such report.
+
+```json
+{
+  "evidence": {
+    "booking": {
+      "id": "cm4bk0001",
+      "status": "ACCEPTED",
+      "scheduledAt": "2027-01-05T09:00:00.000Z",
+      "address": "Rue de la République, Ben Arous",
+      "description": "Fuite chauffe-eau.",
+      "createdAt": "2027-01-01T10:00:00.000Z",
+      "service": { "id": "cm4sv0001", "title": "Dépannage plomberie" }
+    },
+    "client": { "userId": "cm4us0001", "name": "Leila" },
+    "provider": { "userId": "cm4us0002", "profileId": "cm4pp0001", "name": "Sami" },
+    "timeline": [
+      { "status": "PENDING", "at": "2027-01-01T10:00:00.000Z", "by": "CLIENT" },
+      { "status": "ACCEPTED", "at": "2027-01-02T10:00:00.000Z", "by": "PROVIDER" }
+    ],
+    "messages": [
+      {
+        "id": "cm4ms0001",
+        "sender": "CLIENT",
+        "text": "Vous êtes où ?",
+        "createdAt": "2027-01-05T09:10:00.000Z",
+        "readAt": null
+      }
+    ],
+    "messagesTruncated": false,
+    "reports": [
+      {
+        "id": "cm4rp0001",
+        "reason": "NO_SHOW",
+        "status": "OPEN",
+        "filedBy": "CLIENT",
+        "createdAt": "2027-01-05T10:00:00.000Z"
+      }
+    ],
+    "review": { "rating": 1, "comment": "Jamais venu.", "createdAt": "2027-01-06T08:00:00.000Z" },
+    "case": {
+      "reportId": "cm4rp0001",
+      "respondent": { "userId": "cm4us0002", "side": "PROVIDER" },
+      "responseDeadline": "2027-01-07T10:00:00.000Z",
+      "response": {
+        "text": "Le client était absent.",
+        "photos": ["/uploads/porte.jpg"],
+        "createdAt": "2027-01-05T18:00:00.000Z"
+      },
+      "responseStatus": "ANSWERED",
+      "decision": null
+    },
+    "estimate": null,
+    "finalPrice": null,
+    "enRouteAt": null,
+    "arrivedAt": null,
+    "photos": null,
+    "history": {
+      "client": {
+        "userId": "cm4us0001",
+        "name": "Leila",
+        "reportsAgainst": 0,
+        "cancelledBookings": 1,
+        "completedBookings": 3,
+        "warnings": { "total": 0, "inLast3Months": 0, "noShow": 0, "latest": [] },
+        "rating": null
+      },
+      "provider": {
+        "userId": "cm4us0002",
+        "name": "Sami",
+        "reportsAgainst": 1,
+        "cancelledBookings": 1,
+        "completedBookings": 12,
+        "warnings": {
+          "total": 1,
+          "inLast3Months": 1,
+          "noShow": 1,
+          "latest": [
+            {
+              "id": "cm4wn0001",
+              "reason": "NO_SHOW",
+              "severity": "NORMAL",
+              "createdAt": "2027-01-06T09:00:00.000Z"
+            }
+          ]
+        },
+        "rating": { "average": 4.5, "count": 8 }
+      }
+    }
+  }
+}
+```
+
+- `timeline`: each status with its date and who made the change (`CLIENT` or `PROVIDER`; only a client
+  can cancel, so a cancellation is the client's, dated by the last update of the booking). Oldest first.
+- `review`: the review of the client, or `null`.
+- `case`: the report that was opened. `respondent` is the person it is about. `response` is their version
+  (text and photos), `responseStatus` is `ANSWERED`, `WAITING` (inside the 48 hours of `responseDeadline`)
+  or `NO_ANSWER` (nothing was sent and the time is over, or the report was closed first). `decision` is
+  what the admin decided (`{ outcome, reason, at }`), `null` while the report is open.
+- `messages`: the chat, oldest first, 500 at most (`messagesTruncated` is `true` beyond). `sender` is the
+  role in this booking.
+- `reports`: all the reports of this booking, with who filed them.
+- `history`: for each person, the reports filed against them on any booking, their cancelled and
+  completed bookings, their warnings (`inLast3Months` is the window of the warning steps; `latest` is the
+  5 newest) and the rating of a provider (`null` for a client).
+- **Fields that come from pull requests that are not merged are `null`** and will be filled by those
+  pull requests without a change of the route: `estimate` and `finalPrice` (#153, #135), `enRouteAt` and
+  `arrivedAt` (the "En route" button, not built), `photos` (before / after, branch `feature/job-photos`).
+
+### Confirming each booking
+
+A client with 3 no-show warnings has `confirmEachBooking` set (see "Warnings"). For that client,
+`POST /api/bookings` without `"confirmed": true` in the body answers `409 CONFIRMATION_REQUIRED` and
+creates nothing; the app asks "Confirmez-vous ce rendez-vous ?" and sends the same request again with
+`"confirmed": true`. Other clients are not affected and may omit the field. The check is in
+`lib/admin/booking-confirmation.ts`; the route that calls it is part of the patch for Imen.
+
 ## Categories
 
 | Method | Path              | Who can call it   |
@@ -1748,7 +2189,8 @@ conditional update, so two admins who click at the same moment can not both win.
 Ordered by French name. `providerCount` is the number of providers listed for the category: the
 same providers that `GET /api/providers?category={slug}` finds. Only `APPROVED` providers are listed
 and counted: a `PENDING` or `SUSPENDED` provider is not (a provider is listed when it is approved and
-has at least one service). The answer is cached for an hour (`Cache-Control: public, s-maxage=3600`), so a
+has at least one service). A provider "En pause" ([Provider pause](#provider-pause)) is not counted, as the
+search does not find them. The answer is cached for an hour (`Cache-Control: public, s-maxage=3600`), so a
 count can be up to an hour old. No request body. Success: `200`.
 
 ```json
@@ -1821,9 +2263,20 @@ contract needs and that commit does not have yet:
 - `Notification` does not change. `type` is a string, so new values need no migration.
 - `AdminAction` (task M21, migration `add_admin_action_log`, reviewed by Rania) is the log of what the admins do:
   `id`, `adminId` (relation to the admin `User`, `onDelete: Restrict`), `action` (`PROVIDER_APPROVED`,
-  `PROVIDER_SUSPENDED`, `REPORT_STATUS_CHANGED`, `CHAT_FLAG_REVIEWED`), `targetType` (`PROVIDER`, `REPORT`,
-  `CHAT_MESSAGE`), `targetId` (no foreign key), `note?`, `createdAt`; indexes on `createdAt` and on
+  `PROVIDER_SUSPENDED`, `REPORT_STATUS_CHANGED`, `CHAT_FLAG_REVIEWED`, `USER_WARNED`, `USER_SUSPENDED`,
+  `USER_SUSPENSION_LIFTED`, `REPORT_OPENED`), `targetType` (`PROVIDER`, `REPORT`, `CHAT_MESSAGE`, `USER`), `targetId` (no foreign key), `note?`, `createdAt`; indexes on `createdAt` and on
   (`targetType`, `targetId`). It only adds a table. The routes come in the next steps of M21.
+- `UserWarning` (task M37, migration `add_user_warnings`, to be reviewed by Rania) is a warning an admin gives to a user after a report:
+  `id`, `userId` and `adminId` (relations to `User`, `onDelete: Restrict`), `reportId` (relation to `Report`, `onDelete: Restrict`),
+  `reason` (the `ReportReason` values), `severity` (`NORMAL` or `SERIOUS`), `note?` (500 characters), `createdAt`; index on
+  (`userId`, `createdAt`). The same migration adds to `users`: `suspendedUntil?`, `suspendedIndefinitely` (default false),
+  `confirmEachBooking` (default false); to `provider_profiles`: `rankingPenaltyUntil?`; and the values `USER_WARNED`,
+  `USER_SUSPENDED`, `USER_SUSPENSION_LIFTED` (`AdminActionType`) and `USER` (`AdminTargetType`).
+- `ReportResponse` (task M37, migration `add_report_responses`, to be reviewed by Rania) is the version of the person a
+  report is about: `id`, `reportId` (unique, relation to `Report`, `onDelete: Restrict`), `responderId` (relation to `User`,
+  `onDelete: Restrict`), `text`, `photos?` (JSON list of urls), `createdAt`. The same migration adds `reports.outcome?`
+  (`ReportOutcome`: `NO_ACTION`, `WARNING`, `CREDIT`, `SUSPENSION`). The migration `add_report_opened_log` adds the value
+  `REPORT_OPENED` to `AdminActionType`.
 - `Report` (task I18, migration `add_reports`, to be reviewed by Rania) is a problem that the client or the provider of a
   booking reports about it: `id`, `reporterId` (relation to their `User`, `onDelete: Restrict`), `bookingId`
   (relation to `Booking`, `onDelete: Restrict`), `reason` (`NO_SHOW`, `QUALITY`, `PRICE`, `BEHAVIOUR`, `OTHER`),
@@ -1831,6 +2284,9 @@ contract needs and that commit does not have yet:
   `resolvedAt?`, `createdAt`, `updatedAt`;
   one open report per person and booking (checked by the route); indexes on (`reporterId`, `bookingId`), on
   (`status`, `createdAt`) and on `bookingId`. The migration only adds the table.
+- `ProviderProfile.pausedUntil` (task R22, migration `add_provider_pause`, written by hand, to be reviewed by Rania)
+  is "Disponible / En pause" ([Provider pause](#provider-pause)): `DateTime?`, `NULL` = available. The
+  migration only adds the nullable column.
 
 | Model          | Fields already in the schema                                                                                              | To add                                              |
 | -------------- | ------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
@@ -1839,5 +2295,5 @@ contract needs and that commit does not have yet:
 | `ReviewPhoto`  | model does not exist                                                                                                      | `id`, `reviewId`, `data` (`MediumText`), `position` |
 | `Notification` | `id`, `userId`, `type`, `title`, `body`, `data?` (JSON), `readAt?`, `createdAt`                                           | nothing                                             |
 
-`BookingStatus` has the six values `PENDING`, `ACCEPTED`, `DECLINED`, `IN_PROGRESS`, `COMPLETED` and
-`CANCELLED`.
+`BookingStatus` has the seven values `PENDING`, `ACCEPTED`, `DECLINED`, `IN_PROGRESS`, `COMPLETED`,
+`CANCELLED` and `EXPIRED`.

@@ -276,6 +276,19 @@ describe('GET /api/admin/log: the list', () => {
     expect(both.total).toBe(2);
     expect(none).toEqual({ items: [], page: 1, limit: 20, total: 0 });
   });
+
+  it('accepts targetType=USER (the warnings and suspensions of users)', async () => {
+    db.log = [
+      row('log-1', 1),
+      row('log-2', 2, { action: 'USER_WARNED', targetType: 'USER', targetId: 'user-1' }),
+    ];
+
+    const response = await asAdmin('?targetType=USER');
+    const body = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(body.items.map((item: { id: string }) => item.id)).toEqual(['log-2']);
+  });
 });
 
 describe('GET /api/admin/log: the fields', () => {
@@ -377,8 +390,8 @@ describe('GET /api/admin/log: bad queries give 400', () => {
     ['limit=51'],
     ['limit=1000'],
     ['limit=abc'],
-    ['targetType=USER'],
     ['targetType=provider'],
+    ['targetType=user'],
     ['targetType='],
     ['targetId='],
     [`targetId=${'x'.repeat(65)}`],

@@ -6,6 +6,7 @@ import {
   AdminActionType,
   AdminTargetType,
   ProviderStatus,
+  ReportOutcome,
   Role,
 } from '../../app/generated/prisma/client';
 import { registerSchema } from '../../lib/validation/auth';
@@ -22,17 +23,25 @@ describe('the enums of the schema', () => {
     expect(Object.values(ProviderStatus)).toEqual(['PENDING', 'APPROVED', 'SUSPENDED']);
   });
 
-  it('AdminActionType has the four actions of the admin log', () => {
+  it('AdminActionType has the eight actions of the admin log', () => {
     expect(Object.values(AdminActionType)).toEqual([
       'PROVIDER_APPROVED',
       'PROVIDER_SUSPENDED',
       'REPORT_STATUS_CHANGED',
       'CHAT_FLAG_REVIEWED',
+      'USER_WARNED',
+      'USER_SUSPENDED',
+      'USER_SUSPENSION_LIFTED',
+      'REPORT_OPENED',
     ]);
   });
 
-  it('AdminTargetType has the three things an admin can act on', () => {
-    expect(Object.values(AdminTargetType)).toEqual(['PROVIDER', 'REPORT', 'CHAT_MESSAGE']);
+  it('ReportOutcome has the four decisions of an admin on a report', () => {
+    expect(Object.values(ReportOutcome)).toEqual(['NO_ACTION', 'WARNING', 'CREDIT', 'SUSPENSION']);
+  });
+
+  it('AdminTargetType has the four things an admin can act on', () => {
+    expect(Object.values(AdminTargetType)).toEqual(['PROVIDER', 'REPORT', 'CHAT_MESSAGE', 'USER']);
   });
 });
 
@@ -402,6 +411,46 @@ describe('the migration add_availability', () => {
     expect(statements).toHaveLength(4);
     expect(statements.filter((statement) => statement.startsWith('CREATE TABLE'))).toHaveLength(2);
     expect(statements.filter((statement) => statement.startsWith('ALTER TABLE'))).toHaveLength(2);
+    expect(sql).not.toMatch(/\b(INSERT|TRUNCATE|DROP|RENAME|MODIFY)\b|^UPDATE |^DELETE /im);
+  });
+});
+
+describe('the migrations of the case file (M37)', () => {
+  const read = (name: string) =>
+    readFileSync(new URL(`../../prisma/migrations/${name}/migration.sql`, import.meta.url), 'utf8');
+  const statementsOf = (sql: string) =>
+    sql
+      .replace(/^--.*$/gm, '')
+      .split(';')
+      .map((statement) => statement.trim())
+      .filter((statement) => statement !== '');
+
+  it('add_report_opened_log only adds REPORT_OPENED to the values of the admin log', () => {
+    const sql = read('20270102170000_add_report_opened_log');
+    expect(statementsOf(sql)).toHaveLength(1);
+    expect(sql).toMatch(
+      /ALTER TABLE `admin_actions` MODIFY `action` ENUM\(.*'REPORT_OPENED'\) NOT NULL/,
+    );
+    // Every earlier value stays, in the same order.
+    expect(sql).toContain(
+      "'PROVIDER_APPROVED', 'PROVIDER_SUSPENDED', 'REPORT_STATUS_CHANGED', 'CHAT_FLAG_REVIEWED', 'USER_WARNED', 'USER_SUSPENDED', 'USER_SUSPENSION_LIFTED', 'REPORT_OPENED'",
+    );
+    expect(sql).not.toMatch(/\b(INSERT|TRUNCATE|DROP|RENAME)\b|^UPDATE |^DELETE /im);
+  });
+
+  it('add_report_responses creates report_responses (one per report) and the outcome of a report', () => {
+    const sql = read('20270102170100_add_report_responses');
+    expect(sql).toMatch(
+      /ALTER TABLE `reports` ADD COLUMN `outcome` ENUM\('NO_ACTION', 'WARNING', 'CREDIT', 'SUSPENSION'\) NULL/,
+    );
+    expect(sql).toMatch(/CREATE TABLE `report_responses`/);
+    expect(sql).toMatch(/UNIQUE INDEX `report_responses_reportId_key`\(`reportId`\)/);
+    expect(sql).toMatch(/`photos` JSON NULL/);
+    for (const key of ['reportId', 'responderId']) {
+      expect(sql).toMatch(
+        new RegExp(`report_responses_${key}_fkey\` FOREIGN KEY .* ON DELETE RESTRICT`),
+      );
+    }
     expect(sql).not.toMatch(/\b(INSERT|TRUNCATE|DROP|RENAME|MODIFY)\b|^UPDATE |^DELETE /im);
   });
 });

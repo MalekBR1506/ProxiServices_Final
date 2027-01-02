@@ -1,4 +1,5 @@
 import type { Prisma } from '../../app/generated/prisma/client';
+import { isSuspended } from '../admin/warning-rules';
 import { prisma } from '../prisma';
 import { getBearerToken } from './bearer';
 import { verifyToken } from './session';
@@ -35,11 +36,15 @@ export async function getCurrentUser(request: Request): Promise<CurrentUser | nu
     select: {
       ...currentUserSelect,
       deletedAt: true,
+      suspendedUntil: true,
+      suspendedIndefinitely: true,
       providerProfile: { select: { status: true } },
     },
   });
   if (found === null) return null;
 
-  const { providerProfile, deletedAt, ...user } = found;
-  return deletedAt instanceof Date || providerProfile?.status === 'SUSPENDED' ? null : user;
+  const { providerProfile, deletedAt, suspendedUntil, suspendedIndefinitely, ...user } = found;
+  // A user an admin suspended (a provider by status, anybody by the warning steps) has no session.
+  if (deletedAt instanceof Date || providerProfile?.status === 'SUSPENDED') return null;
+  return isSuspended({ suspendedUntil, suspendedIndefinitely }) ? null : user;
 }

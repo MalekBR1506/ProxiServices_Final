@@ -19,6 +19,10 @@ export async function resetDb(): Promise<void> {
     prisma.chatConversation.deleteMany(),
     prisma.notification.deleteMany(),
     prisma.review.deleteMany(),
+    // A warning keeps its user, its admin and its report (foreign key RESTRICT): it goes first.
+    prisma.userWarning.deleteMany(),
+    // The version of the reported person keeps its report and its author (RESTRICT): it goes first.
+    prisma.reportResponse.deleteMany(),
     // A report keeps its booking and its author (foreign key RESTRICT): it goes before both.
     prisma.report.deleteMany(),
     prisma.booking.deleteMany(),

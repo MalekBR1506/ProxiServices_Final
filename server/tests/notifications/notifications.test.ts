@@ -21,7 +21,11 @@ const booking: BookingParties = {
 
 function fakeDb() {
   const create = vi.fn().mockResolvedValue({});
-  return { db: { notification: { create } }, create };
+  // Nobody turned anything off.
+  const user = {
+    findUnique: vi.fn(async () => ({ notifyMessages: true, notifyBookingUpdates: true })),
+  };
+  return { db: { notification: { create }, user }, create };
 }
 
 describe('notify', () => {
@@ -53,7 +57,7 @@ describe('notify', () => {
 });
 
 describe('the types of the contract', () => {
-  it('are the eight of docs/api-contract.md', () => {
+  it('are the ten of docs/api-contract.md', () => {
     expect([...NOTIFICATION_TYPES]).toEqual([
       'BOOKING_REQUESTED',
       'BOOKING_ACCEPTED',
@@ -61,8 +65,11 @@ describe('the types of the contract', () => {
       'BOOKING_STARTED',
       'BOOKING_COMPLETED',
       'BOOKING_CANCELLED',
+      'BOOKING_EXPIRED',
       'REVIEW_RECEIVED',
       'REPORT_STATUS_CHANGED',
+      'REPORT_RECEIVED',
+      'REPORT_DECIDED',
       'MESSAGE_RECEIVED',
     ]);
   });
@@ -83,6 +90,8 @@ describe('the types of the contract', () => {
       (item) =>
         item !== 'REVIEW_RECEIVED' &&
         item !== 'REPORT_STATUS_CHANGED' &&
+        item !== 'REPORT_RECEIVED' &&
+        item !== 'REPORT_DECIDED' &&
         item !== 'MESSAGE_RECEIVED',
     );
     for (const type of bookingTypes) {

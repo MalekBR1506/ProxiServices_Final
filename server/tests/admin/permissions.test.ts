@@ -11,6 +11,13 @@ import { PATCH as providerPATCH } from '@/app/api/admin/providers/[id]/route';
 import { GET as reportsGET } from '@/app/api/admin/reports/route';
 import { PATCH as reportPATCH } from '@/app/api/admin/reports/[id]/route';
 import { GET as statsGET } from '@/app/api/admin/stats/route';
+import { GET as evidenceGET } from '@/app/api/admin/bookings/[id]/evidence/route';
+import { POST as decisionPOST } from '@/app/api/admin/reports/[id]/decision/route';
+import { DELETE as suspensionDELETE } from '@/app/api/admin/users/[id]/suspension/route';
+import {
+  GET as warningsGET,
+  POST as warningsPOST,
+} from '@/app/api/admin/users/[id]/warnings/route';
 import { signToken } from '@/lib/auth/session';
 
 // The permissions of the admin API in one table: for EVERY admin route and method, what each kind of
@@ -68,12 +75,14 @@ const REPORT = {
   resolvedAt: null,
   createdAt: new Date(),
   updatedAt: new Date(),
+  reporterId: 'client-1',
   reporter: { id: 'client-1', name: 'Leila' },
   booking: {
     id: 'booking-001',
     status: 'ACCEPTED',
     scheduledAt: new Date(),
-    provider: { id: 'profile-001', user: { name: 'Sami' } },
+    clientId: 'client-1',
+    provider: { id: 'profile-001', userId: 'provider-approved', user: { name: 'Sami' } },
   },
 };
 
@@ -98,14 +107,20 @@ const prismaMock = vi.hoisted(() => ({
     groupBy: vi.fn(async () => []),
     findMany: vi.fn(async () => []),
     findUnique: vi.fn(async () => REPORT),
+    findFirst: vi.fn(async () => null),
     updateMany: vi.fn(async () => ({ count: 1 })),
   },
   notification: { create: vi.fn(async () => ({})) },
+  userWarning: { findMany: vi.fn(async () => []), count: vi.fn(async () => 0) },
   // The average time to close a report: no report is closed.
   $queryRaw: vi.fn(async () => [{ seconds: null }]),
   // The change of a provider and its log row are one transaction: the fake just runs it.
   $transaction: vi.fn(async (run: (tx: unknown) => unknown) => run(prismaMock)),
-  booking: { groupBy: vi.fn(async () => []), count: vi.fn(async () => 0) },
+  booking: {
+    groupBy: vi.fn(async () => []),
+    count: vi.fn(async () => 0),
+    findUnique: vi.fn(async () => null),
+  },
   review: { aggregate: vi.fn(async () => ({ _count: { _all: 0 }, _avg: { rating: null } })) },
 }));
 vi.mock('@/lib/prisma', () => ({ prisma: prismaMock }));
@@ -125,11 +140,15 @@ const dataMocks = [
   prismaMock.$queryRaw,
   prismaMock.report.findMany,
   prismaMock.report.findUnique,
+  prismaMock.report.findFirst,
   prismaMock.report.updateMany,
   prismaMock.notification.create,
+  prismaMock.userWarning.findMany,
+  prismaMock.userWarning.count,
   prismaMock.$transaction,
   prismaMock.booking.groupBy,
   prismaMock.booking.count,
+  prismaMock.booking.findUnique,
   prismaMock.review.aggregate,
 ];
 const dataCalls = () => dataMocks.reduce((total, mock) => total + mock.mock.calls.length, 0);
@@ -221,6 +240,74 @@ const ROUTES: Record<string, Route> = {
         { params: Promise.resolve({ id: 'report-001' }) },
       ),
     admin: 200,
+  },
+  // The admin reads the warnings of a client (none). For the two others, the user of the path does not
+  // exist in the fake database: 404 and nothing is written.
+  'GET /api/admin/users/[id]/warnings': {
+    call: (token) =>
+      warningsGET(
+        new Request('http://localhost/api/admin/users/client-1/warnings', {
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+        }),
+        { params: Promise.resolve({ id: 'client-1' }) },
+      ),
+    admin: 200,
+  },
+  'POST /api/admin/users/[id]/warnings': {
+    call: (token) =>
+      warningsPOST(
+        new Request('http://localhost/api/admin/users/user-001/warnings', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
+          body: JSON.stringify({ reportId: 'report-001', reason: 'NO_SHOW' }),
+        }),
+        { params: Promise.resolve({ id: 'user-001' }) },
+      ),
+    admin: 404,
+  },
+  // The booking has no such report in the fake database: 404, and nothing is logged.
+  'GET /api/admin/bookings/[id]/evidence': {
+    call: (token) =>
+      evidenceGET(
+        new Request(
+          'http://localhost/api/admin/bookings/booking-001/evidence?reportId=report-001',
+          {
+            headers: token ? { Authorization: `Bearer ${token}` } : {},
+          },
+        ),
+        { params: Promise.resolve({ id: 'booking-001' }) },
+      ),
+    admin: 404,
+  },
+  // No action: the fake report is closed as REJECTED and both people are told.
+  'POST /api/admin/reports/[id]/decision': {
+    call: (token) =>
+      decisionPOST(
+        new Request('http://localhost/api/admin/reports/report-001/decision', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
+          body: JSON.stringify({ outcome: 'NO_ACTION', reason: 'Not enough proof' }),
+        }),
+        { params: Promise.resolve({ id: 'report-001' }) },
+      ),
+    admin: 200,
+  },
+  'DELETE /api/admin/users/[id]/suspension': {
+    call: (token) =>
+      suspensionDELETE(
+        new Request('http://localhost/api/admin/users/user-001/suspension', {
+          method: 'DELETE',
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+        }),
+        { params: Promise.resolve({ id: 'user-001' }) },
+      ),
+    admin: 404,
   },
 };
 
