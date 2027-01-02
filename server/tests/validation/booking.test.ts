@@ -45,6 +45,59 @@ async function fieldsOf(input: unknown) {
   return body.error.fields as Record<string, string>;
 }
 
+describe('createBookingSchema: the point of the client', () => {
+  it('keeps a latitude and a longitude, or none', () => {
+    expect(
+      createBookingSchema.parse({ ...valid, latitude: 36.75, longitude: 10.22 }),
+    ).toMatchObject({
+      latitude: 36.75,
+      longitude: 10.22,
+    });
+    const without = createBookingSchema.parse(valid);
+    expect(without.latitude).toBeUndefined();
+    expect(without.longitude).toBeUndefined();
+  });
+
+  it.each([
+    [{ latitude: 36.75 }, { longitude: 'Required with latitude' }],
+    [{ longitude: 10.2 }, { latitude: 'Required with longitude' }],
+    [{ latitude: 90.5, longitude: 10 }, { latitude: 'Must be between -90 and 90' }],
+    [{ latitude: 36, longitude: 180.5 }, { longitude: 'Must be between -180 and 180' }],
+    [{ latitude: '36', longitude: 10 }, { latitude: 'Must be a number' }],
+  ])('refuses %j', async (point, fields) => {
+    expect(await fieldsOf({ ...valid, ...point })).toEqual(fields);
+  });
+
+  it('accepts the limits of the map', () => {
+    expect(createBookingSchema.safeParse({ ...valid, latitude: -90, longitude: 180 }).success).toBe(
+      true,
+    );
+  });
+});
+
+describe('updateBookingStatusSchema: the position of the provider', () => {
+  it('keeps the position that comes with a status', () => {
+    expect(
+      updateBookingStatusSchema.parse({ status: 'ON_THE_WAY', latitude: 36.8, longitude: 10.18 }),
+    ).toEqual({ status: 'ON_THE_WAY', latitude: 36.8, longitude: 10.18 });
+  });
+
+  it('accepts the status alone', () => {
+    expect(updateBookingStatusSchema.parse({ status: 'ON_THE_WAY' })).toEqual({
+      status: 'ON_THE_WAY',
+    });
+  });
+
+  it.each([{ latitude: 36.8 }, { longitude: 10.18 }, { latitude: 95, longitude: 10 }])(
+    'refuses the position %j',
+    (position) => {
+      expect(
+        updateBookingStatusSchema.safeParse({ status: 'ON_THE_WAY', ...position }).success,
+      ).toBe(false);
+    },
+  );
+});
+
 describe('createBookingSchema: valid input', () => {
   it('accepts the example of the contract and turns the date into a Date', () => {
     const parsed = createBookingSchema.parse(valid);
@@ -277,6 +330,7 @@ describe('listBookingsQuerySchema', () => {
     expect([...BOOKING_STATUSES]).toEqual([
       'PENDING',
       'ACCEPTED',
+      'ON_THE_WAY',
       'DECLINED',
       'IN_PROGRESS',
       'COMPLETED',
@@ -312,16 +366,17 @@ describe('bookingIdSchema', () => {
 });
 
 describe('updateBookingStatusSchema', () => {
-  it.each(['ACCEPTED', 'DECLINED', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED'])(
+  it.each(['ACCEPTED', 'ON_THE_WAY', 'DECLINED', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED'])(
     'accepts %s',
     (status) => {
       expect(updateBookingStatusSchema.parse({ status })).toEqual({ status });
     },
   );
 
-  it('knows the five statuses that can be asked for, and not PENDING', () => {
+  it('knows the six statuses that can be asked for, and not PENDING', () => {
     expect([...REQUESTABLE_STATUSES]).toEqual([
       'ACCEPTED',
+      'ON_THE_WAY',
       'DECLINED',
       'IN_PROGRESS',
       'COMPLETED',

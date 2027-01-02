@@ -44,6 +44,7 @@ describe('describeNotification', () => {
   it.each([
     ['BOOKING_REQUESTED', 'Nouvelle demande'],
     ['BOOKING_ACCEPTED', 'Réservation acceptée'],
+    ['BOOKING_ON_THE_WAY', 'Artisan en route'],
     ['BOOKING_DECLINED', 'Réservation refusée'],
     ['BOOKING_STARTED', 'Intervention commencée'],
     ['BOOKING_COMPLETED', 'Intervention terminée'],

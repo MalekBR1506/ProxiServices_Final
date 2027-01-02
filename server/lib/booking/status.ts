@@ -4,6 +4,7 @@ import type { RequestableStatus } from '@/lib/validation/booking';
 
 import { ownBookings } from './access';
 import { expireRequests } from './expire';
+import { estimateMinutes } from './eta';
 import { notifyStatusChanged } from '@/lib/notifications';
 
 import { bookingWithPartiesSelect, serializeBooking, type BookingObject } from './serialize';
@@ -22,8 +23,8 @@ export type ChangeStatusResult =
 
 // Everything happens in ONE transaction:
 //  1. read the booking with the ownership filter (a booking that is not the caller's is "not found");
-//  2. check the change against the lifecycle (canTransition), and that a job is not started before
-//     its day (canStartOn);
+//  2. check the change against the lifecycle (canTransition), and that a job is not started, or the
+//     provider on the way, before its day (canStartOn);
 //  3. write it only if the status is STILL the one that was read: the update is
 //     `WHERE id = ? AND status = <the status that was read>`, so it is atomic. If somebody changed the
 //     booking in between (for example the client cancelled while the provider accepted), no row is
@@ -32,6 +33,8 @@ export async function changeBookingStatus(
   user: { id: string; role: Role },
   id: string,
   to: RequestableStatus,
+  // Where the provider is, for ON_THE_WAY: read once on their phone when they tap.
+  position?: { latitude: number; longitude: number },
 ): Promise<ChangeStatusResult> {
   // Before anything else: an answer that comes too late must not be accepted. Outside the
   // transaction, so the expiry is kept even though the answer is refused.
@@ -40,7 +43,7 @@ export async function changeBookingStatus(
   return prisma.$transaction(async (tx): Promise<ChangeStatusResult> => {
     const current = await tx.booking.findFirst({
       where: { id, ...ownBookings(user) },
-      select: { status: true, scheduledAt: true },
+      select: { status: true, scheduledAt: true, latitude: true, longitude: true },
     });
     if (!current) return { kind: 'not-found' };
 
@@ -52,7 +55,10 @@ export async function changeBookingStatus(
       return { kind: 'invalid-transition', from: current.status, to };
     }
 
-    if (to === 'IN_PROGRESS' && !canStartOn(current.scheduledAt, new Date())) {
+    if (
+      (to === 'IN_PROGRESS' || to === 'ON_THE_WAY') &&
+      !canStartOn(current.scheduledAt, new Date())
+    ) {
       return { kind: 'too-early' };
     }
 
@@ -60,6 +66,18 @@ export async function changeBookingStatus(
     const data: Prisma.BookingUpdateManyMutationInput = { status: to };
     const now = new Date();
     if (to === 'ACCEPTED') data.acceptedAt = now;
+    // The time is known only when both the client's point and the provider's point are.
+    let etaMinutes: number | null = null;
+    if (to === 'ON_THE_WAY') {
+      data.onTheWayAt = now;
+      if (position && current.latitude !== null && current.longitude !== null) {
+        etaMinutes = estimateMinutes(position, {
+          latitude: current.latitude,
+          longitude: current.longitude,
+        });
+      }
+      data.etaMinutes = etaMinutes;
+    }
     if (to === 'IN_PROGRESS') data.startedAt = now;
     if (to === 'COMPLETED') data.completedAt = now;
 
@@ -80,7 +98,7 @@ export async function changeBookingStatus(
       select: bookingWithPartiesSelect,
     });
     // The other party is told in the same transaction: no change without its notification.
-    await notifyStatusChanged(tx, row, to);
+    await notifyStatusChanged(tx, row, to, etaMinutes);
     return { kind: 'updated', booking: serializeBooking(row) };
   });
 }

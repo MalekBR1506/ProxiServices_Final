@@ -24,25 +24,54 @@ const id = () =>
 
 // An ISO 8601 date and time (for example 2026-12-08T09:30:00.000Z, an offset such as +01:00 is
 // accepted), turned into a Date. Which moments can be booked is in lib/booking/slot.ts.
+// A point of the map: both numbers or none (the check is in `pointOrNothing`).
+const latitude = () =>
+  z
+    .number({ error: 'Must be a number' })
+    .min(-90, 'Must be between -90 and 90')
+    .max(90, 'Must be between -90 and 90');
+const longitude = () =>
+  z
+    .number({ error: 'Must be a number' })
+    .min(-180, 'Must be between -180 and 180')
+    .max(180, 'Must be between -180 and 180');
+
+function pointOrNothing(
+  value: { latitude?: number; longitude?: number },
+  context: z.core.$RefinementCtx,
+) {
+  if (value.latitude !== undefined && value.longitude === undefined) {
+    context.addIssue({ code: 'custom', path: ['longitude'], message: 'Required with latitude' });
+  }
+  if (value.longitude !== undefined && value.latitude === undefined) {
+    context.addIssue({ code: 'custom', path: ['latitude'], message: 'Required with longitude' });
+  }
+}
+
 const isoDate = text()
   .pipe(z.iso.datetime({ offset: true, error: 'Must be a valid ISO 8601 date' }))
   .transform((value) => new Date(value));
 
 // POST /api/bookings. Whatever else the body contains (status, clientId, id...) is ignored: the
 // client of a booking is the logged-in user and its status always starts as PENDING.
-export const createBookingSchema = z.object({
-  providerId: id(),
-  serviceId: id().optional(),
-  scheduledAt: isoDate,
-  address: text()
-    .trim()
-    .min(ADDRESS_MIN, `Must be at least ${ADDRESS_MIN} characters`)
-    .max(ADDRESS_MAX, `Must be at most ${ADDRESS_MAX} characters`),
-  description: text()
-    .trim()
-    .min(DESCRIPTION_MIN, `Must be at least ${DESCRIPTION_MIN} characters`)
-    .max(DESCRIPTION_MAX, `Must be at most ${DESCRIPTION_MAX} characters`),
-});
+export const createBookingSchema = z
+  .object({
+    providerId: id(),
+    serviceId: id().optional(),
+    scheduledAt: isoDate,
+    address: text()
+      .trim()
+      .min(ADDRESS_MIN, `Must be at least ${ADDRESS_MIN} characters`)
+      .max(ADDRESS_MAX, `Must be at most ${ADDRESS_MAX} characters`),
+    description: text()
+      .trim()
+      .min(DESCRIPTION_MIN, `Must be at least ${DESCRIPTION_MIN} characters`)
+      .max(DESCRIPTION_MAX, `Must be at most ${DESCRIPTION_MAX} characters`),
+    // Where the client is, from the map (optional; both or none). It gives the arrival time later.
+    latitude: latitude().optional(),
+    longitude: longitude().optional(),
+  })
+  .superRefine(pointOrNothing);
 
 export type CreateBookingInput = z.infer<typeof createBookingSchema>;
 
@@ -50,6 +79,7 @@ export type CreateBookingInput = z.infer<typeof createBookingSchema>;
 export const BOOKING_STATUSES = [
   'PENDING',
   'ACCEPTED',
+  'ON_THE_WAY',
   'DECLINED',
   'IN_PROGRESS',
   'COMPLETED',
@@ -87,6 +117,7 @@ export const bookingIdSchema = z.string().min(1).max(MAX_ID_LENGTH);
 // a booking starts as PENDING when it is created and never goes back to it.
 export const REQUESTABLE_STATUSES = [
   'ACCEPTED',
+  'ON_THE_WAY',
   'DECLINED',
   'IN_PROGRESS',
   'COMPLETED',
@@ -96,11 +127,16 @@ export const REQUESTABLE_STATUSES = [
 export type RequestableStatus = (typeof REQUESTABLE_STATUSES)[number];
 
 // PATCH /api/bookings/{id}/status (docs/api-contract.md, "Change the status").
-export const updateBookingStatusSchema = z.object({
-  status: z.enum(REQUESTABLE_STATUSES, {
-    error: (issue) =>
-      issue.input === undefined
-        ? 'Required'
-        : 'Must be one of ACCEPTED, DECLINED, IN_PROGRESS, COMPLETED or CANCELLED',
-  }),
-});
+export const updateBookingStatusSchema = z
+  .object({
+    status: z.enum(REQUESTABLE_STATUSES, {
+      error: (issue) =>
+        issue.input === undefined
+          ? 'Required'
+          : 'Must be one of ACCEPTED, ON_THE_WAY, DECLINED, IN_PROGRESS, COMPLETED or CANCELLED',
+    }),
+    // Only for ON_THE_WAY: where the provider is, read once when they tap (both or none).
+    latitude: latitude().optional(),
+    longitude: longitude().optional(),
+  })
+  .superRefine(pointOrNothing);

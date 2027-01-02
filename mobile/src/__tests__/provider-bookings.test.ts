@@ -1,3 +1,6 @@
+import ar from '@/i18n/ar.json';
+import en from '@/i18n/en.json';
+import fr from '@/i18n/fr.json';
 import {
   isOutdated,
   bookingCounters,
@@ -5,6 +8,10 @@ import {
   START_TOO_EARLY_HINT,
   counterStats,
   jobBody,
+  jobBodyFor,
+  JOB_ALERT_TITLES,
+  JOB_LABELS,
+  JOB_SUCCESS,
   jobErrorMessage,
   jobAccessibilityLabel,
   nextAction,
@@ -122,7 +129,8 @@ describe('answering a request', () => {
 
 describe('start and complete', () => {
   it('gives the move a job can make', () => {
-    expect(nextAction('ACCEPTED')).toBe('IN_PROGRESS');
+    expect(nextAction('ACCEPTED')).toBe('ON_THE_WAY');
+    expect(nextAction('ON_THE_WAY')).toBe('IN_PROGRESS');
     expect(nextAction('IN_PROGRESS')).toBe('COMPLETED');
     expect(nextAction('PENDING')).toBeNull();
     expect(nextAction('COMPLETED')).toBeNull();
@@ -133,6 +141,71 @@ describe('start and complete', () => {
   it('sends the status of the move', () => {
     expect(jobBody('IN_PROGRESS')).toEqual({ status: 'IN_PROGRESS' });
     expect(jobBody('COMPLETED')).toEqual({ status: 'COMPLETED' });
+  });
+
+  it('sends the position of the provider only when they leave', () => {
+    const position = { latitude: 36.8, longitude: 10.18 };
+    expect(jobBody('ON_THE_WAY', position)).toEqual({
+      status: 'ON_THE_WAY',
+      latitude: 36.8,
+      longitude: 10.18,
+    });
+    expect(jobBody('ON_THE_WAY', null)).toEqual({ status: 'ON_THE_WAY' });
+    expect(jobBody('IN_PROGRESS', position)).toEqual({ status: 'IN_PROGRESS' });
+  });
+
+  it('reads the position once for leaving, and never for the other moves', async () => {
+    const read = jest.fn().mockResolvedValue({ latitude: 36.8, longitude: 10.18 });
+
+    expect(await jobBodyFor('ON_THE_WAY', read)).toEqual({
+      status: 'ON_THE_WAY',
+      latitude: 36.8,
+      longitude: 10.18,
+    });
+    expect(await jobBodyFor('IN_PROGRESS', read)).toEqual({ status: 'IN_PROGRESS' });
+    expect(await jobBodyFor('COMPLETED', read)).toEqual({ status: 'COMPLETED' });
+    expect(read).toHaveBeenCalledTimes(1);
+  });
+
+  it('still leaves when the position cannot be read', async () => {
+    expect(await jobBodyFor('ON_THE_WAY', () => Promise.resolve(null))).toEqual({
+      status: 'ON_THE_WAY',
+    });
+  });
+
+  it('has the texts of leaving in French', () => {
+    expect(JOB_LABELS.ON_THE_WAY).toBe('Je suis en route');
+    expect(JOB_ALERT_TITLES.ON_THE_WAY).toBe('Partir pour ce rendez-vous ?');
+    expect(JOB_SUCCESS.ON_THE_WAY).toBe('Le client est prévenu.');
+  });
+
+  it('keeps an accepted job, a job on the way and a started job in the active section', () => {
+    const ids = requestSections([
+      booking({ id: 'a', status: 'ACCEPTED' }),
+      booking({ id: 'b', status: 'ON_THE_WAY' }),
+      booking({ id: 'c', status: 'IN_PROGRESS' }),
+      booking({ id: 'd', status: 'COMPLETED' }),
+    ]).active.map((item) => item.id);
+    expect(ids.sort()).toEqual(['a', 'b', 'c']);
+  });
+});
+
+describe('the dictionaries of leaving', () => {
+  it('have the same texts in French, English and Arabic', () => {
+    for (const dictionary of [fr, en, ar]) {
+      expect(Object.keys(dictionary.onTheWay).sort()).toEqual(
+        [
+          'alertTitle',
+          'button',
+          'eta',
+          'etaSpoken',
+          'notification',
+          'status',
+          'step',
+          'success',
+        ].sort(),
+      );
+    }
   });
 
   it('writes the labels and the error texts', () => {

@@ -9,6 +9,7 @@ import type { RequestableStatus } from '@/lib/validation/booking';
 export const NOTIFICATION_TYPES = [
   'BOOKING_REQUESTED',
   'BOOKING_ACCEPTED',
+  'BOOKING_ON_THE_WAY',
   'BOOKING_DECLINED',
   'BOOKING_STARTED',
   'BOOKING_COMPLETED',
@@ -84,6 +85,7 @@ export async function notify(
 // the provider did; the provider is told when the client cancels.
 export const STATUS_NOTIFICATIONS = {
   ACCEPTED: { type: 'BOOKING_ACCEPTED', to: 'client' },
+  ON_THE_WAY: { type: 'BOOKING_ON_THE_WAY', to: 'client' },
   DECLINED: { type: 'BOOKING_DECLINED', to: 'client' },
   IN_PROGRESS: { type: 'BOOKING_STARTED', to: 'client' },
   COMPLETED: { type: 'BOOKING_COMPLETED', to: 'client' },
@@ -103,6 +105,8 @@ type Text = { title: string; body: string };
 export function bookingNotificationText(
   type: Exclude<NotificationType, 'REVIEW_RECEIVED' | 'REPORT_STATUS_CHANGED' | 'MESSAGE_RECEIVED'>,
   names: NotificationNames,
+  // For BOOKING_ON_THE_WAY: the minutes before the arrival, when they are known.
+  etaMinutes?: number | null,
 ): Text {
   const client = authorName(names.client);
   switch (type) {
@@ -113,6 +117,14 @@ export function bookingNotificationText(
       };
     case 'BOOKING_ACCEPTED':
       return { title: 'Réservation acceptée', body: `${names.provider} a accepté votre demande.` };
+    case 'BOOKING_ON_THE_WAY':
+      return {
+        title: 'Votre artisan est en route',
+        body:
+          etaMinutes == null
+            ? `${names.provider} est en route.`
+            : `${names.provider} arrive dans ${etaMinutes} min.`,
+      };
     case 'BOOKING_DECLINED':
       return { title: 'Réservation refusée', body: `${names.provider} a refusé votre demande.` };
     case 'BOOKING_STARTED':
@@ -182,14 +194,18 @@ export async function notifyStatusChanged(
   db: NotificationDb,
   booking: BookingParties,
   status: RequestableStatus,
+  // The minutes before the arrival, for ON_THE_WAY (null when they are not known).
+  etaMinutes: number | null = null,
 ) {
   const { type, to } = STATUS_NOTIFICATIONS[status];
-  const { title, body } = bookingNotificationText(type, names(booking));
+  const { title, body } = bookingNotificationText(type, names(booking), etaMinutes);
   const userId = to === 'client' ? booking.clientId : booking.provider.userId;
   if (OPTIONAL_BOOKING_TYPES.has(type) && (await turnedOff(db, userId, 'notifyBookingUpdates'))) {
     return;
   }
-  return notify(db, userId, type, title, body, { bookingId: booking.id });
+  const data =
+    etaMinutes === null ? { bookingId: booking.id } : { bookingId: booking.id, etaMinutes };
+  return notify(db, userId, type, title, body, data);
 }
 
 // A request that nobody answered in time: tell the client.

@@ -18,6 +18,8 @@ type Row = {
   status: string;
   clientId: string;
   acceptedAt: Date | null;
+  onTheWayAt: Date | null;
+  etaMinutes: number | null;
   startedAt: Date | null;
   completedAt: Date | null;
   provider: { id: string; userId: string; [key: string]: unknown };
@@ -87,6 +89,8 @@ function booking(status: string, over: Partial<Row> = {}): Row {
     createdAt: new Date('2026-12-01T08:00:00.000Z'),
     updatedAt: new Date('2026-12-02T08:00:00.000Z'),
     acceptedAt: status === 'PENDING' ? null : ACCEPTED_AT,
+    onTheWayAt: null,
+    etaMinutes: null,
     startedAt: null,
     completedAt: null,
     client: { id: 'client-1', name: 'Leila Karoui', phone: '+21620000001' },
@@ -187,6 +191,8 @@ describe('a client cancels their booking', () => {
       id: 'booking-1',
       status: 'CANCELLED',
       acceptedAt: null,
+      onTheWayAt: null,
+      etaMinutes: null,
       startedAt: null,
       completedAt: null,
     });
@@ -223,7 +229,9 @@ describe('a client cancels their booking', () => {
       'completedAt',
       'createdAt',
       'description',
+      'etaMinutes',
       'id',
+      'onTheWayAt',
       'provider',
       'review',
       'scheduledAt',

@@ -22,6 +22,7 @@ import {
   reviewAccessibilityLabel,
   reviewHref,
   serviceTitle,
+  etaText,
   STATUS_BADGES,
   STATUS_LABELS,
   type ClientBooking,
@@ -46,6 +47,9 @@ export function BookingRow({ booking, onCancel, reported = false }: BookingRowPr
   const { colors, typography, spacing } = useTheme();
   const router = useRouter();
   const price = priceRange(booking);
+  // Read again when the language changes.
+  useTranslation();
+  const eta = etaText(booking);
   const [cancelling, setCancelling] = useState(false);
 
   const confirmCancel = () => {
@@ -82,6 +86,7 @@ export function BookingRow({ booking, onCancel, reported = false }: BookingRowPr
         <Text style={[typography.small, { color: colors.textMuted }]}>
           {bookingWhen(booking.scheduledAt)}
         </Text>
+        {eta ? <Text style={[typography.small, { color: colors.text }]}>{eta}</Text> : null}
         <View
           style={{
             flexDirection: 'row',

@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { readPositionOnce } from '@/components/bookings/readPosition';
 import { api, ApiError } from '@/lib/api';
 import { appendBookings, bookingsPath, hasMoreBookings } from '@/lib/bookings';
 import {
   answerBody,
   answerPath,
   applyStatus,
-  jobBody,
+  jobBodyFor,
   type ProviderBooking,
   type JobAction,
   type ProviderBookingsPage,
@@ -145,8 +146,13 @@ export function useProviderBookings() {
   // failure is thrown as the ApiError, for the screen to show.
   const advance = useCallback(async (id: string, action: JobAction) => {
     const body = await api.patch<{
-      booking: { id: string; status: ProviderBooking['status']; completedAt?: string | null };
-    }>(answerPath(id), jobBody(action));
+      booking: {
+        id: string;
+        status: ProviderBooking['status'];
+        completedAt?: string | null;
+        etaMinutes?: number | null;
+      };
+    }>(answerPath(id), await jobBodyFor(action, readPositionOnce));
     // The status and the end date the server answers: the counters read them.
     setState((previous) => ({
       ...previous,
@@ -156,6 +162,7 @@ export function useProviderBookings() {
               ...item,
               status: body.booking.status,
               completedAt: body.booking.completedAt ?? item.completedAt,
+              etaMinutes: body.booking.etaMinutes ?? item.etaMinutes,
             }
           : item,
       ),

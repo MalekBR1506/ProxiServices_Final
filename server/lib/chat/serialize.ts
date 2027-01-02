@@ -39,5 +39,5 @@ export function serializeMessage(row: MessageRow): MessageObject {
 // New messages can be written only while the booking is accepted or in progress. Before that the chat
 // is not open yet; after it (declined, cancelled, completed) it can only be read.
 export function canSendMessages(status: BookingStatus): boolean {
-  return status === 'ACCEPTED' || status === 'IN_PROGRESS';
+  return status === 'ACCEPTED' || status === 'ON_THE_WAY' || status === 'IN_PROGRESS';
 }

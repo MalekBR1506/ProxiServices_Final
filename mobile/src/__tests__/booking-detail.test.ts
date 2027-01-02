@@ -13,6 +13,7 @@ const dates = {
   createdAt: '2026-12-01T08:00:00.000Z',
   updatedAt: '2026-12-09T10:00:00.000Z',
   acceptedAt: null as string | null,
+  onTheWayAt: null as string | null,
   startedAt: null as string | null,
   completedAt: null as string | null,
 };
@@ -23,6 +24,7 @@ describe('historySteps', () => {
     expect(steps.map((step) => [step.key, step.state])).toEqual([
       ['PENDING', 'current'],
       ['ACCEPTED', 'todo'],
+      ['ON_THE_WAY', 'todo'],
       ['IN_PROGRESS', 'todo'],
       ['COMPLETED', 'todo'],
     ]);
@@ -74,6 +76,57 @@ describe('historySteps', () => {
     const waiting = historySteps({ ...dates, status: 'CANCELLED' });
     expect(waiting.map((step) => step.key)).toEqual(['PENDING', 'CANCELLED']);
     expect(waiting[1].label).toBe('Réservation annulée');
+  });
+});
+
+describe('historySteps with the provider on the way', () => {
+  const onTheWay = {
+    ...dates,
+    status: 'ON_THE_WAY' as const,
+    acceptedAt: '2026-12-02T09:00:00.000Z',
+    onTheWayAt: '2026-12-08T08:30:00.000Z',
+  };
+
+  it('shows the step as the current one, with its date', () => {
+    const steps = historySteps(onTheWay);
+    expect(steps.map((step) => [step.key, step.state])).toEqual([
+      ['PENDING', 'done'],
+      ['ACCEPTED', 'done'],
+      ['ON_THE_WAY', 'current'],
+      ['IN_PROGRESS', 'todo'],
+      ['COMPLETED', 'todo'],
+    ]);
+    expect(steps[2].at).toBe('2026-12-08T08:30:00.000Z');
+  });
+
+  it('keeps the step once the work started, and hides it when the provider never left', () => {
+    const started = historySteps({
+      ...onTheWay,
+      status: 'IN_PROGRESS',
+      startedAt: dates.updatedAt,
+    });
+    expect(started.map((step) => step.key)).toContain('ON_THE_WAY');
+    const skipped = historySteps({
+      ...dates,
+      status: 'IN_PROGRESS',
+      acceptedAt: '2026-12-02T09:00:00.000Z',
+      startedAt: dates.updatedAt,
+    });
+    expect(skipped.map((step) => step.key)).not.toContain('ON_THE_WAY');
+  });
+
+  it('keeps the step of a booking cancelled while the provider was on the way', () => {
+    const steps = historySteps({ ...onTheWay, status: 'CANCELLED' });
+    expect(steps.map((step) => step.key)).toEqual([
+      'PENDING',
+      'ACCEPTED',
+      'ON_THE_WAY',
+      'CANCELLED',
+    ]);
+  });
+
+  it('shows the phone of the client while the provider is on the way', () => {
+    expect(canShowClientPhone('ON_THE_WAY')).toBe(true);
   });
 });
 

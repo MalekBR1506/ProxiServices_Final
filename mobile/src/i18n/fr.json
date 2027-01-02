@@ -324,5 +324,15 @@
     "confirmTitle": "Envoyer « C'est terminé » ?",
     "confirmMessage": "Le client verra que l'intervention est terminée.",
     "confirmSend": "Envoyer"
+  },
+  "onTheWay": {
+    "button": "Je suis en route",
+    "alertTitle": "Partir pour ce rendez-vous ?",
+    "success": "Le client est prévenu.",
+    "status": "En route",
+    "eta": "Arrivée estimée dans {{minutes}} min",
+    "etaSpoken": "En route, arrivée estimée dans {{minutes}} minutes",
+    "step": "Artisan en route",
+    "notification": "Artisan en route"
   }
 }

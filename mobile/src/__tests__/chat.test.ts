@@ -117,9 +117,12 @@ describe('bubbleAccessibilityLabel', () => {
 });
 
 describe('canOpenChat', () => {
-  it.each(['ACCEPTED', 'IN_PROGRESS', 'COMPLETED'] as const)('is open for %s', (status) => {
-    expect(canOpenChat({ status })).toBe(true);
-  });
+  it.each(['ACCEPTED', 'ON_THE_WAY', 'IN_PROGRESS', 'COMPLETED'] as const)(
+    'is open for %s',
+    (status) => {
+      expect(canOpenChat({ status })).toBe(true);
+    },
+  );
   it.each(['PENDING', 'DECLINED'] as const)('has no chat for %s', (status) => {
     expect(canOpenChat({ status, acceptedAt: null })).toBe(false);
   });

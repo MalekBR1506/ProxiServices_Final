@@ -118,6 +118,7 @@ model Service {
 enum BookingStatus {
   PENDING
   ACCEPTED
+  ON_THE_WAY
   DECLINED
   IN_PROGRESS
   COMPLETED
@@ -135,8 +136,14 @@ model Booking {
   description String        @db.Text
   status      BookingStatus @default(PENDING)
   acceptedAt  DateTime?
+  onTheWayAt  DateTime?
   startedAt   DateTime?
   completedAt DateTime?
+  // Where the client is (picked on the map when booking); null for a booking made without a point.
+  latitude    Float?
+  longitude   Float?
+  // The time the provider gave when they left, in minutes (null when the point of one side is missing).
+  etaMinutes  Int?
   createdAt   DateTime      @default(now())
   updatedAt   DateTime      @updatedAt
 

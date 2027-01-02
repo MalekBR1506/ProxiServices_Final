@@ -46,6 +46,7 @@ import {
   BOOK_AGAIN_LABEL,
   bookAgainHref,
   bookingWhen,
+  etaText,
   priceRange,
   serviceTitle,
   STATUS_BADGES,
@@ -135,6 +136,7 @@ export default function BookingDetailScreen() {
     const price = priceRange(booking);
     const steps = historySteps(booking);
     const badge = STATUS_BADGES[booking.status];
+    const eta = etaText(booking);
 
     return (
       <View style={{ gap: spacing.xl }}>
@@ -152,6 +154,11 @@ export default function BookingDetailScreen() {
         <View style={{ alignSelf: 'flex-start' }}>
           <Badge label={STATUS_LABELS[booking.status]} variant={badge.variant} icon={badge.icon} />
         </View>
+        {eta ? (
+          <Text accessibilityLiveRegion="polite" style={[typography.body, { color: colors.text }]}>
+            {eta}
+          </Text>
+        ) : null}
 
         {isProvider ? (
           <BookingActions booking={booking} onAnswer={answerBooking} onAdvance={advanceBooking} />

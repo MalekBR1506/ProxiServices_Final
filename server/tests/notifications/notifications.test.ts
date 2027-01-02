@@ -57,10 +57,11 @@ describe('notify', () => {
 });
 
 describe('the types of the contract', () => {
-  it('are the eight of docs/api-contract.md', () => {
+  it('are the nine of docs/api-contract.md', () => {
     expect([...NOTIFICATION_TYPES]).toEqual([
       'BOOKING_REQUESTED',
       'BOOKING_ACCEPTED',
+      'BOOKING_ON_THE_WAY',
       'BOOKING_DECLINED',
       'BOOKING_STARTED',
       'BOOKING_COMPLETED',
@@ -75,6 +76,7 @@ describe('the types of the contract', () => {
   it('tell the client what the provider did, and the provider when the client cancels', () => {
     expect(STATUS_NOTIFICATIONS).toEqual({
       ACCEPTED: { type: 'BOOKING_ACCEPTED', to: 'client' },
+      ON_THE_WAY: { type: 'BOOKING_ON_THE_WAY', to: 'client' },
       DECLINED: { type: 'BOOKING_DECLINED', to: 'client' },
       IN_PROGRESS: { type: 'BOOKING_STARTED', to: 'client' },
       COMPLETED: { type: 'BOOKING_COMPLETED', to: 'client' },
@@ -112,6 +114,42 @@ describe('the types of the contract', () => {
     });
     expect(text.body).toContain('Leila K.');
     expect(text.body).not.toContain('Ben');
+  });
+});
+
+describe('the on the way notification', () => {
+  const names = { client: 'Leila Karoui', provider: 'Sami Trabelsi' };
+
+  it('says the minutes when they are known', () => {
+    expect(bookingNotificationText('BOOKING_ON_THE_WAY', names, 15)).toEqual({
+      title: 'Votre artisan est en route',
+      body: 'Sami Trabelsi arrive dans 15 min.',
+    });
+  });
+
+  it.each([null, undefined])(
+    'says only that the provider is on the way without minutes (%s)',
+    (eta) => {
+      expect(bookingNotificationText('BOOKING_ON_THE_WAY', names, eta).body).toBe(
+        'Sami Trabelsi est en route.',
+      );
+    },
+  );
+
+  it('is told to the client, with the minutes in its data', async () => {
+    const { db, create } = fakeDb();
+    await notifyStatusChanged(db, booking, 'ON_THE_WAY', 12);
+    expect(create.mock.calls[0][0].data).toMatchObject({
+      userId: 'client-1',
+      type: 'BOOKING_ON_THE_WAY',
+      data: { bookingId: 'booking-1', etaMinutes: 12 },
+    });
+  });
+
+  it('has no etaMinutes in its data when the time is not known', async () => {
+    const { db, create } = fakeDb();
+    await notifyStatusChanged(db, booking, 'ON_THE_WAY');
+    expect(create.mock.calls[0][0].data.data).toEqual({ bookingId: 'booking-1' });
   });
 });
 

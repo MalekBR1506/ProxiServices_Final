@@ -77,15 +77,18 @@ function change(world: World, role: Role, bookingId: string, status: BookingStat
   );
 }
 
-const DATES = ['acceptedAt', 'startedAt', 'completedAt'] as const;
+const DATES = ['acceptedAt', 'onTheWayAt', 'startedAt', 'completedAt'] as const;
 
 describe('PATCH /api/bookings/[id]/status: every allowed change (real database)', () => {
   it.each([
     ['PENDING', 'ACCEPTED', 'PROVIDER', 'acceptedAt', 'BOOKING_ACCEPTED'],
     ['PENDING', 'DECLINED', 'PROVIDER', null, 'BOOKING_DECLINED'],
     ['PENDING', 'CANCELLED', 'CLIENT', null, 'BOOKING_CANCELLED'],
+    ['ACCEPTED', 'ON_THE_WAY', 'PROVIDER', 'onTheWayAt', 'BOOKING_ON_THE_WAY'],
     ['ACCEPTED', 'IN_PROGRESS', 'PROVIDER', 'startedAt', 'BOOKING_STARTED'],
     ['ACCEPTED', 'CANCELLED', 'CLIENT', null, 'BOOKING_CANCELLED'],
+    ['ON_THE_WAY', 'IN_PROGRESS', 'PROVIDER', 'startedAt', 'BOOKING_STARTED'],
+    ['ON_THE_WAY', 'CANCELLED', 'CLIENT', null, 'BOOKING_CANCELLED'],
     ['IN_PROGRESS', 'COMPLETED', 'PROVIDER', 'completedAt', 'BOOKING_COMPLETED'],
   ] as const)(
     '%s to %s by the %s is saved, and the other party is told',
@@ -109,20 +112,21 @@ describe('PATCH /api/bookings/[id]/status: every allowed change (real database)'
     },
   );
 
-  it('goes through the whole job: pending, accepted, in progress, completed', async () => {
+  it('goes through the whole job: pending, accepted, on the way, in progress, completed', async () => {
     const world = await setup();
     const { id } = await createBooking(world, 'PENDING');
 
     expect((await change(world, 'PROVIDER', id, 'ACCEPTED')).status).toBe(200);
     // The day of the visit arrives.
     await prisma.booking.update({ where: { id }, data: { scheduledAt: new Date() } });
+    expect((await change(world, 'PROVIDER', id, 'ON_THE_WAY')).status).toBe(200);
     expect((await change(world, 'PROVIDER', id, 'IN_PROGRESS')).status).toBe(200);
     expect((await change(world, 'PROVIDER', id, 'COMPLETED')).status).toBe(200);
 
     const saved = await prisma.booking.findUniqueOrThrow({ where: { id } });
     expect(saved.status).toBe('COMPLETED');
     expect(DATES.filter((field) => saved[field] === null)).toEqual([]);
-    expect(await prisma.notification.count({ where: { userId: world.users.CLIENT.id } })).toBe(3);
+    expect(await prisma.notification.count({ where: { userId: world.users.CLIENT.id } })).toBe(4);
   });
 });
 
@@ -131,24 +135,35 @@ describe('PATCH /api/bookings/[id]/status: every allowed change (real database)'
 const STATUSES = [
   'PENDING',
   'ACCEPTED',
+  'ON_THE_WAY',
   'IN_PROGRESS',
   'DECLINED',
   'CANCELLED',
   'COMPLETED',
 ] as const;
-const REQUESTABLE = ['ACCEPTED', 'DECLINED', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED'] as const;
+const REQUESTABLE = [
+  'ACCEPTED',
+  'ON_THE_WAY',
+  'DECLINED',
+  'IN_PROGRESS',
+  'COMPLETED',
+  'CANCELLED',
+] as const;
 const ALLOWED = [
   'PENDING>ACCEPTED>PROVIDER',
   'PENDING>DECLINED>PROVIDER',
   'PENDING>CANCELLED>CLIENT',
+  'ACCEPTED>ON_THE_WAY>PROVIDER',
   'ACCEPTED>IN_PROGRESS>PROVIDER',
   'ACCEPTED>CANCELLED>CLIENT',
+  'ON_THE_WAY>IN_PROGRESS>PROVIDER',
+  'ON_THE_WAY>CANCELLED>CLIENT',
   'IN_PROGRESS>COMPLETED>PROVIDER',
 ];
 // What a role may ask for at all. Anything else is 403, whatever the booking is.
 const MAY_ASK: Record<Role, readonly string[]> = {
   CLIENT: ['CANCELLED'],
-  PROVIDER: ['ACCEPTED', 'DECLINED', 'IN_PROGRESS', 'COMPLETED'],
+  PROVIDER: ['ACCEPTED', 'ON_THE_WAY', 'DECLINED', 'IN_PROGRESS', 'COMPLETED'],
 };
 
 const FORBIDDEN = STATUSES.flatMap((from) =>
@@ -166,8 +181,8 @@ async function expectUntouched(before: { id: string }) {
 }
 
 describe('PATCH /api/bookings/[id]/status: every forbidden change (real database)', () => {
-  it('has 54 of them: every status, target and role, without the 6 allowed ones', () => {
-    expect(FORBIDDEN).toHaveLength(6 * 5 * 2 - 6);
+  it('has 75 of them: every status, target and role, without the 9 allowed ones', () => {
+    expect(FORBIDDEN).toHaveLength(7 * 6 * 2 - 9);
   });
 
   it.each(FORBIDDEN)('%s to %s by the %s: %i, nothing changes', async (from, to, role, code) => {

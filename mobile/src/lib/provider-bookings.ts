@@ -12,6 +12,10 @@ import {
   type ClientBooking,
 } from '@/lib/bookings';
 import { errorMessage } from '@/lib/error-messages';
+import i18n from '@/i18n';
+
+// A point of the map, as the position of the provider.
+type Position = Readonly<{ latitude: number; longitude: number }>;
 
 export type ProviderBooking = {
   id: string;
@@ -22,6 +26,8 @@ export type ProviderBooking = {
   description: string;
   // ISO date of the end of the job, null until the booking is COMPLETED.
   completedAt: string | null;
+  // The minutes the provider gave when they left (ON_THE_WAY), null without a time.
+  etaMinutes?: number | null;
   // The phone is null when the client deleted their account.
   client: { id: string; name: string; phone: string | null };
   // null when the booking was made without a chosen service.
@@ -41,17 +47,18 @@ export type RequestSections = {
   active: ProviderBooking[];
 };
 
+// The jobs that go on: accepted, on the way, or started.
+const ACTIVE_STATUSES: readonly BookingStatus[] = ['ACCEPTED', 'ON_THE_WAY', 'IN_PROGRESS'];
+
 const byVisit = (a: ProviderBooking, b: ProviderBooking): number =>
   new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime();
 
-// New requests are the PENDING bookings; active jobs are the ACCEPTED and IN_PROGRESS ones. The
+// New requests are the PENDING bookings; active jobs are the ACCEPTED, ON_THE_WAY and IN_PROGRESS ones. The
 // soonest visit comes first in both, because that is the one to deal with first.
 export function requestSections(items: ProviderBooking[]): RequestSections {
   return {
     requests: items.filter((booking) => booking.status === 'PENDING').sort(byVisit),
-    active: items
-      .filter((booking) => booking.status === 'ACCEPTED' || booking.status === 'IN_PROGRESS')
-      .sort(byVisit),
+    active: items.filter((booking) => ACTIVE_STATUSES.includes(booking.status)).sort(byVisit),
   };
 }
 
@@ -150,12 +157,15 @@ export function answerErrorMessage(code: string): string {
 
 // ---------- Start and complete ----------
 
-// The two moves of a job: ACCEPTED -> IN_PROGRESS (start) and IN_PROGRESS -> COMPLETED (complete).
-export type JobAction = 'IN_PROGRESS' | 'COMPLETED';
+// The three moves of a job: ACCEPTED -> ON_THE_WAY (leave), ON_THE_WAY -> IN_PROGRESS (start) and
+// IN_PROGRESS -> COMPLETED (complete). The server also lets a provider start straight from ACCEPTED, but
+// the app offers the road in order.
+export type JobAction = 'ON_THE_WAY' | 'IN_PROGRESS' | 'COMPLETED';
 
 // The move a job can make now, or null when its status has no button.
 export function nextAction(status: BookingStatus): JobAction | null {
-  if (status === 'ACCEPTED') return 'IN_PROGRESS';
+  if (status === 'ACCEPTED') return 'ON_THE_WAY';
+  if (status === 'ON_THE_WAY') return 'IN_PROGRESS';
   if (status === 'IN_PROGRESS') return 'COMPLETED';
   return null;
 }
@@ -167,7 +177,7 @@ const TUNIS_OFFSET_MS = 60 * 60 * 1000;
 const tunisDay = (date: Date): string =>
   new Date(date.getTime() + TUNIS_OFFSET_MS).toISOString().slice(0, 10);
 
-// A job can be started from 00:00 (Tunisia time) of the day of the visit, not before.
+// A job can be started, or left for, from 00:00 (Tunisia time) of the day of the visit, not before.
 export function canStartJob(booking: { scheduledAt: string }, now: Date = new Date()): boolean {
   const visit = new Date(booking.scheduledAt);
   return !Number.isNaN(visit.getTime()) && tunisDay(now) >= tunisDay(visit);
@@ -175,8 +185,24 @@ export function canStartJob(booking: { scheduledAt: string }, now: Date = new Da
 
 export const START_TOO_EARLY_HINT = 'Vous pourrez démarrer le jour du rendez-vous.';
 
-export function jobBody(action: JobAction): { status: JobAction } {
+export type JobBody = { status: JobAction; latitude?: number; longitude?: number };
+
+// The body of the PATCH. Leaving (ON_THE_WAY) carries the position of the provider when it is known, so
+// the server can give the client an arrival time; without it the status still changes.
+export function jobBody(action: JobAction, position: Position | null = null): JobBody {
+  if (action === 'ON_THE_WAY' && position !== null) {
+    return { status: action, latitude: position.latitude, longitude: position.longitude };
+  }
   return { status: action };
+}
+
+// The body, with the position read once when the provider leaves (`read` is readPositionOnce). The
+// other moves do not read the position.
+export async function jobBodyFor(
+  action: JobAction,
+  read: () => Promise<Position | null>,
+): Promise<JobBody> {
+  return jobBody(action, action === 'ON_THE_WAY' ? await read() : null);
 }
 
 export const START_LABEL = 'Démarrer';
@@ -187,17 +213,27 @@ export const START_ALERT_TITLE = 'Démarrer ce travail ?';
 export const COMPLETE_ALERT_TITLE = 'Terminer ce travail ?';
 export const JOB_KEEP_LABEL = 'Pas maintenant';
 
+// The texts of leaving are in the dictionary (fr, ar, en); the getters read the language of the moment.
 export const JOB_LABELS: Record<JobAction, string> = {
+  get ON_THE_WAY() {
+    return i18n.t('onTheWay.button');
+  },
   IN_PROGRESS: START_LABEL,
   COMPLETED: COMPLETE_LABEL,
 };
 
 export const JOB_ALERT_TITLES: Record<JobAction, string> = {
+  get ON_THE_WAY() {
+    return i18n.t('onTheWay.alertTitle');
+  },
   IN_PROGRESS: START_ALERT_TITLE,
   COMPLETED: COMPLETE_ALERT_TITLE,
 };
 
 export const JOB_SUCCESS: Record<JobAction, string> = {
+  get ON_THE_WAY() {
+    return i18n.t('onTheWay.success');
+  },
   IN_PROGRESS: START_SUCCESS,
   COMPLETED: COMPLETE_SUCCESS,
 };
@@ -232,7 +268,7 @@ export function bookingCounters(items: ProviderBooking[], now: Date = new Date()
   for (const booking of items) {
     if (booking.status === 'PENDING') {
       counters.pending += 1;
-    } else if (booking.status === 'ACCEPTED' || booking.status === 'IN_PROGRESS') {
+    } else if (ACTIVE_STATUSES.includes(booking.status)) {
       counters.active += 1;
     } else if (booking.status === 'COMPLETED' && booking.completedAt !== null) {
       const done = new Date(booking.completedAt);

@@ -248,6 +248,7 @@ describe('GET /api/admin/stats: the answer', () => {
           PENDING: 0,
           ACCEPTED: 0,
           DECLINED: 0,
+          ON_THE_WAY: 0,
           IN_PROGRESS: 0,
           COMPLETED: 0,
           CANCELLED: 0,
@@ -390,6 +391,7 @@ describe('GET /api/admin/stats: the answer', () => {
     expect(result.bookings.byStatus).toEqual({
       PENDING: 2,
       ACCEPTED: 0,
+      ON_THE_WAY: 0,
       DECLINED: 0,
       IN_PROGRESS: 0,
       COMPLETED: 1,

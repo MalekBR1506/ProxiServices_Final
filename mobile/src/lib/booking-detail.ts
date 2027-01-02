@@ -5,6 +5,7 @@
 import type { Href } from 'expo-router';
 
 import { errorMessage } from '@/lib/error-messages';
+import i18n from '@/i18n';
 import type { BookingStatus } from '@/lib/bookings';
 import type { ProviderBooking } from '@/lib/provider-bookings';
 
@@ -16,6 +17,7 @@ export type BookingDetail = ProviderBooking & {
   createdAt: string;
   updatedAt: string;
   acceptedAt: string | null;
+  onTheWayAt: string | null;
   startedAt: string | null;
   provider: BookingParty;
   categorySlug: string | null;
@@ -47,13 +49,21 @@ export type HistoryStep = {
 
 type Dates = Pick<
   BookingDetail,
-  'status' | 'createdAt' | 'updatedAt' | 'acceptedAt' | 'startedAt' | 'completedAt'
+  'status' | 'createdAt' | 'updatedAt' | 'acceptedAt' | 'onTheWayAt' | 'startedAt' | 'completedAt'
 >;
 
 // The normal road of a booking, in order.
 const ROAD: readonly { status: BookingStatus; label: string; date: keyof Dates }[] = [
   { status: 'PENDING', label: 'Demande envoyée', date: 'createdAt' },
   { status: 'ACCEPTED', label: 'Demande acceptée', date: 'acceptedAt' },
+  {
+    status: 'ON_THE_WAY',
+    // In the dictionary, so it follows the language of the app.
+    get label() {
+      return i18n.t('onTheWay.step');
+    },
+    date: 'onTheWayAt',
+  },
   { status: 'IN_PROGRESS', label: 'Travail démarré', date: 'startedAt' },
   { status: 'COMPLETED', label: 'Travail terminé', date: 'completedAt' },
 ];
@@ -66,7 +76,12 @@ const ENDED_LABELS = {
 
 // The client gives their number to the provider only once the request is accepted.
 export function canShowClientPhone(status: BookingStatus): boolean {
-  return status === 'ACCEPTED' || status === 'IN_PROGRESS' || status === 'COMPLETED';
+  return (
+    status === 'ACCEPTED' ||
+    status === 'ON_THE_WAY' ||
+    status === 'IN_PROGRESS' ||
+    status === 'COMPLETED'
+  );
 }
 
 export const PHONE_AFTER_ACCEPT = 'Le numéro s’affiche après acceptation.';
@@ -84,6 +99,15 @@ export function historySteps(booking: Dates): HistoryStep[] {
     if (booking.acceptedAt !== null) {
       steps.push({ key: 'ACCEPTED', label: ROAD[1].label, at: booking.acceptedAt, state: 'done' });
     }
+    // ... and the one where the provider had left.
+    if (booking.onTheWayAt !== null) {
+      steps.push({
+        key: 'ON_THE_WAY',
+        label: ROAD[2].label,
+        at: booking.onTheWayAt,
+        state: 'done',
+      });
+    }
     steps.push({
       key: status,
       label: ENDED_LABELS[status],
@@ -93,15 +117,22 @@ export function historySteps(booking: Dates): HistoryStep[] {
     return steps;
   }
   const reached = ROAD.findIndex((step) => step.status === status);
-  return ROAD.map((step, index) => {
-    if (index > reached) return { key: step.status, label: step.label, at: null, state: 'todo' };
+  // "En route" is optional: a provider can start straight from ACCEPTED. When they did, the step is not
+  // shown (it would stay empty for ever).
+  const road = ROAD.filter(
+    (step, index) =>
+      step.status !== 'ON_THE_WAY' || booking.onTheWayAt !== null || index >= reached,
+  );
+  const position = road.findIndex((step) => step.status === status);
+  return road.map((step, index) => {
+    if (index > position) return { key: step.status, label: step.label, at: null, state: 'todo' };
     const at = booking[step.date] as string | null;
     return {
       key: step.status,
       label: step.label,
       at,
       // A finished job has nothing left to do: its last step is filled like the others.
-      state: index === reached && status !== 'COMPLETED' ? 'current' : 'done',
+      state: index === position && status !== 'COMPLETED' ? 'current' : 'done',
     };
   });
 }

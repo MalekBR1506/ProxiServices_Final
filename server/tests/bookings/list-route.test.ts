@@ -55,6 +55,8 @@ function booking(id: string, over: Partial<Row> = {}): Row {
     createdAt: new Date('2026-12-01T08:00:00.000Z'),
     updatedAt: new Date('2026-12-01T08:00:00.000Z'),
     acceptedAt: null,
+    onTheWayAt: null,
+    etaMinutes: null,
     startedAt: null,
     completedAt: null,
     client: { id: 'client-1', name: 'Leila Karoui', phone: '+21620000001' },
@@ -214,6 +216,8 @@ describe('GET /api/bookings: a client', () => {
         createdAt: '2026-12-01T08:00:00.000Z',
         updatedAt: '2026-12-01T08:00:00.000Z',
         acceptedAt: null,
+        onTheWayAt: null,
+        etaMinutes: null,
         startedAt: null,
         completedAt: null,
         // No phone before the provider accepts.
@@ -299,12 +303,17 @@ describe('GET /api/bookings: the status filter', () => {
     expect((await (await asClient()).json()).total).toBe(3);
   });
 
-  it.each(['PENDING', 'ACCEPTED', 'DECLINED', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED'])(
-    'accepts %s',
-    async (status) => {
-      expect((await asClient(`?status=${status}`)).status).toBe(200);
-    },
-  );
+  it.each([
+    'PENDING',
+    'ACCEPTED',
+    'ON_THE_WAY',
+    'DECLINED',
+    'IN_PROGRESS',
+    'COMPLETED',
+    'CANCELLED',
+  ])('accepts %s', async (status) => {
+    expect((await asClient(`?status=${status}`)).status).toBe(200);
+  });
 });
 
 describe('GET /api/bookings: order and pagination', () => {

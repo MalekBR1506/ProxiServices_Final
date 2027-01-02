@@ -265,6 +265,13 @@ describe('GET messages', () => {
     expect((await response.json()).error.fields.after).toBeDefined();
   });
 
+  it('lets both parties write while the provider is on the way', async () => {
+    db.bookings[0].status = 'ON_THE_WAY';
+    const body = await (await get('client-1')).json();
+    expect(body.canSend).toBe(true);
+    expect((await post('provider-user-1', { text: 'Je suis devant.' })).status).toBe(201);
+  });
+
   it.each(['PENDING', 'DECLINED', 'COMPLETED', 'CANCELLED'])(
     'can still be read when the booking is %s, but says it is read-only',
     async (status) => {

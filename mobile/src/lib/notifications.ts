@@ -50,6 +50,7 @@ type TypeLook = { title: string; icon: keyof typeof Feather.glyphMap };
 const KNOWN_TYPES: Record<string, TypeLook> = {
   BOOKING_REQUESTED: { title: 'Nouvelle demande', icon: 'inbox' },
   BOOKING_ACCEPTED: { title: 'Réservation acceptée', icon: 'check-circle' },
+  BOOKING_ON_THE_WAY: { title: 'Artisan en route', icon: 'navigation' },
   BOOKING_DECLINED: { title: 'Réservation refusée', icon: 'x-circle' },
   BOOKING_STARTED: { title: 'Intervention commencée', icon: 'play-circle' },
   BOOKING_COMPLETED: { title: 'Intervention terminée', icon: 'check' },

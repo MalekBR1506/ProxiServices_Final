@@ -324,5 +324,15 @@
     "confirmTitle": "Send \"All done\"?",
     "confirmMessage": "The client will see that the job is finished.",
     "confirmSend": "Send"
+  },
+  "onTheWay": {
+    "button": "I'm on my way",
+    "alertTitle": "Leave for this appointment?",
+    "success": "The client has been told.",
+    "status": "On the way",
+    "eta": "Estimated arrival in {{minutes}} min",
+    "etaSpoken": "On the way, estimated arrival in {{minutes}} minutes",
+    "step": "Provider on the way",
+    "notification": "Provider on the way"
   }
 }

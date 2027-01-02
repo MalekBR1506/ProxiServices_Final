@@ -13,6 +13,8 @@ type Row = {
   status: string;
   clientId: string;
   acceptedAt: Date | null;
+  onTheWayAt: Date | null;
+  etaMinutes: number | null;
   startedAt: Date | null;
   completedAt: Date | null;
   provider: { id: string; userId: string; [key: string]: unknown };
@@ -85,6 +87,8 @@ function booking(status: string, over: Partial<Row> = {}): Row {
     createdAt: new Date('2026-12-01T08:00:00.000Z'),
     updatedAt: new Date('2026-12-02T08:00:00.000Z'),
     acceptedAt: null,
+    onTheWayAt: null,
+    etaMinutes: null,
     startedAt: null,
     completedAt: null,
     client: { id: 'client-1', name: 'Leila Karoui', phone: '+21620000001' },
@@ -132,7 +136,14 @@ beforeEach(() => {
   });
   findFirst.mockReset().mockImplementation(async ({ where }) => {
     const row = db.bookings.find((candidate) => matches(candidate, where));
-    return row ? { status: row.status, scheduledAt: row.scheduledAt } : null;
+    return row
+      ? {
+          status: row.status,
+          scheduledAt: row.scheduledAt,
+          latitude: row.latitude ?? null,
+          longitude: row.longitude ?? null,
+        }
+      : null;
   });
   updateMany.mockReset().mockImplementation(async ({ where, data }) => {
     db.beforeUpdate?.();
@@ -194,8 +205,11 @@ describe('PATCH /api/bookings/[id]/status: the allowed changes', () => {
     ['PENDING', 'ACCEPTED', 'PROVIDER', 'acceptedAt'],
     ['PENDING', 'DECLINED', 'PROVIDER', undefined],
     ['PENDING', 'CANCELLED', 'CLIENT', undefined],
+    ['ACCEPTED', 'ON_THE_WAY', 'PROVIDER', 'onTheWayAt'],
     ['ACCEPTED', 'IN_PROGRESS', 'PROVIDER', 'startedAt'],
     ['ACCEPTED', 'CANCELLED', 'CLIENT', undefined],
+    ['ON_THE_WAY', 'IN_PROGRESS', 'PROVIDER', 'startedAt'],
+    ['ON_THE_WAY', 'CANCELLED', 'CLIENT', undefined],
     ['IN_PROGRESS', 'COMPLETED', 'PROVIDER', 'completedAt'],
   ] as const)('%s to %s by the %s: 200, with the date %s', async (from, to, role, dateField) => {
     // A job can only be started from the day of the booking.
@@ -209,7 +223,7 @@ describe('PATCH /api/bookings/[id]/status: the allowed changes', () => {
     expect(body.id).toBe('booking-1');
     expect(body.status).toBe(to);
     expect(db.bookings[0].status).toBe(to);
-    for (const field of ['acceptedAt', 'startedAt', 'completedAt'] as const) {
+    for (const field of ['acceptedAt', 'onTheWayAt', 'startedAt', 'completedAt'] as const) {
       expect(body[field]).toBe(field === dateField ? NOW.toISOString() : null);
     }
   });
@@ -227,6 +241,8 @@ describe('PATCH /api/bookings/[id]/status: the allowed changes', () => {
         createdAt: '2026-12-01T08:00:00.000Z',
         updatedAt: NOW.toISOString(),
         acceptedAt: NOW.toISOString(),
+        onTheWayAt: null,
+        etaMinutes: null,
         startedAt: null,
         completedAt: null,
         client: { id: 'client-1', name: 'Leila Karoui', phone: '+21620000001' },
@@ -294,7 +310,7 @@ describe('PATCH /api/bookings/[id]/status: 401 and 403', () => {
     expect(updateMany).not.toHaveBeenCalled();
   });
 
-  it.each(['ACCEPTED', 'DECLINED', 'IN_PROGRESS', 'COMPLETED'])(
+  it.each(['ACCEPTED', 'ON_THE_WAY', 'DECLINED', 'IN_PROGRESS', 'COMPLETED'])(
     'answers 403 to a client who asks for %s, even on their own booking',
     async (status) => {
       const response = await asClient(status);
@@ -622,5 +638,191 @@ describe('PATCH /api/bookings/[id]/status: the phone of the client', () => {
     const response = await asProvider(to);
 
     expect((await response.json()).booking.client.phone).toBe(phone);
+  });
+});
+
+describe('PATCH /api/bookings/[id]/status: the provider is on the way', () => {
+  // Ben Arous (the client) and Tunis centre (the provider) are about 7 km apart in a straight line.
+  const CLIENT_POINT = { latitude: 36.7531, longitude: 10.2189 };
+  const PROVIDER_POINT = { latitude: 36.8065, longitude: 10.1815 };
+
+  const leave = async (body: Record<string, unknown> = {}) => {
+    const token = await signToken({ userId: 'provider-user-1', role: 'PROVIDER' });
+    return patch(token, 'booking-1', { status: 'ON_THE_WAY', ...body });
+  };
+
+  function accepted(over: Partial<Row> = {}) {
+    db.bookings = [booking('ACCEPTED', { scheduledAt: NOW, ...CLIENT_POINT, ...over })];
+  }
+
+  it('stores the moment and the minutes, computed from both points', async () => {
+    accepted();
+
+    const response = await leave(PROVIDER_POINT);
+
+    expect(response.status).toBe(200);
+    const data = updateMany.mock.calls[0][0].data;
+    expect(data).toMatchObject({ status: 'ON_THE_WAY', onTheWayAt: NOW });
+    expect(Number.isInteger(data.etaMinutes)).toBe(true);
+    expect(data.etaMinutes).toBeGreaterThanOrEqual(10);
+    expect(data.etaMinutes).toBeLessThanOrEqual(25);
+    const { booking: body } = await response.json();
+    expect(body.etaMinutes).toBe(data.etaMinutes);
+    expect(body.onTheWayAt).toBe(NOW.toISOString());
+  });
+
+  it('never gives the points back: the booking object has no latitude or longitude', async () => {
+    accepted();
+
+    const { booking: body } = await (await leave(PROVIDER_POINT)).json();
+
+    expect(body).not.toHaveProperty('latitude');
+    expect(body).not.toHaveProperty('longitude');
+  });
+
+  it.each([
+    ['without a position of the provider', {}, CLIENT_POINT],
+    ['with no point for the client', PROVIDER_POINT, { latitude: null, longitude: null }],
+  ])('changes the status without a time %s', async (_name, body, clientPoint) => {
+    accepted(clientPoint);
+
+    const response = await leave(body);
+
+    expect(response.status).toBe(200);
+    expect(updateMany.mock.calls[0][0].data).toEqual({
+      status: 'ON_THE_WAY',
+      onTheWayAt: NOW,
+      etaMinutes: null,
+    });
+    expect((await response.json()).booking.etaMinutes).toBeNull();
+  });
+
+  it('tells the client the minutes, and keeps them in the data of the notification', async () => {
+    accepted();
+
+    await leave(PROVIDER_POINT);
+
+    const minutes = updateMany.mock.calls[0][0].data.etaMinutes;
+    expect(db.notifications).toEqual([
+      {
+        userId: 'client-1',
+        type: 'BOOKING_ON_THE_WAY',
+        title: 'Votre artisan est en route',
+        body: `Sami Trabelsi arrive dans ${minutes} min.`,
+        data: { bookingId: 'booking-1', etaMinutes: minutes },
+      },
+    ]);
+  });
+
+  it('tells the client without a time when none is known', async () => {
+    accepted();
+
+    await leave();
+
+    expect(db.notifications).toEqual([
+      {
+        userId: 'client-1',
+        type: 'BOOKING_ON_THE_WAY',
+        title: 'Votre artisan est en route',
+        body: 'Sami Trabelsi est en route.',
+        data: { bookingId: 'booking-1' },
+      },
+    ]);
+  });
+
+  it('does not notify when the change is refused', async () => {
+    db.bookings = [booking('PENDING', { scheduledAt: NOW })];
+
+    expect((await leave(PROVIDER_POINT)).status).toBe(409);
+    expect(db.notifications).toEqual([]);
+  });
+
+  it('refuses a job booked for tomorrow: 409 BOOKING_TOO_EARLY', async () => {
+    accepted({ scheduledAt: new Date('2026-12-08T09:30:00.000Z') });
+
+    const response = await leave(PROVIDER_POINT);
+
+    expect(response.status).toBe(409);
+    expect((await response.json()).error.code).toBe('BOOKING_TOO_EARLY');
+    expect(updateMany).not.toHaveBeenCalled();
+  });
+
+  it.each(['PENDING', 'ON_THE_WAY', 'IN_PROGRESS', 'COMPLETED'])(
+    'answers 409 INVALID_TRANSITION from %s',
+    async (from) => {
+      db.bookings = [booking(from, { scheduledAt: NOW, ...CLIENT_POINT })];
+
+      const response = await leave(PROVIDER_POINT);
+
+      expect(response.status).toBe(409);
+      expect(await response.json()).toEqual(invalidTransition(from, 'ON_THE_WAY'));
+    },
+  );
+
+  it('does not read the position for the other statuses', async () => {
+    db.bookings = [booking('ON_THE_WAY', { scheduledAt: NOW, ...CLIENT_POINT })];
+
+    await asProvider('IN_PROGRESS');
+
+    expect(updateMany.mock.calls[0][0].data).toEqual({ status: 'IN_PROGRESS', startedAt: NOW });
+  });
+
+  it('lets the client cancel while the provider is on the way, and tells the provider', async () => {
+    db.bookings = [booking('ON_THE_WAY', { scheduledAt: NOW })];
+
+    const response = await asClient('CANCELLED');
+
+    expect(response.status).toBe(200);
+    expect(db.notifications.map((item) => [item.userId, item.type])).toEqual([
+      ['provider-user-1', 'BOOKING_CANCELLED'],
+    ]);
+  });
+
+  it('shows the phone of the client while the provider is on the way', async () => {
+    accepted();
+
+    const { booking: body } = await (await leave(PROVIDER_POINT)).json();
+
+    expect(body.client.phone).toBe('+21620000001');
+  });
+
+  describe('the position in the body', () => {
+    const fieldsOf = async (response: Response) => {
+      expect(response.status).toBe(400);
+      return (await response.json()).error.fields as Record<string, string>;
+    };
+
+    it.each([
+      [
+        'a latitude without a longitude',
+        { latitude: 36.8 },
+        { longitude: 'Required with latitude' },
+      ],
+      [
+        'a longitude without a latitude',
+        { longitude: 10.2 },
+        { latitude: 'Required with longitude' },
+      ],
+      [
+        'a latitude over 90',
+        { latitude: 91, longitude: 10 },
+        { latitude: 'Must be between -90 and 90' },
+      ],
+      [
+        'a longitude under -180',
+        { latitude: 36, longitude: -181 },
+        { longitude: 'Must be between -180 and 180' },
+      ],
+      [
+        'a latitude that is a text',
+        { latitude: '36.8', longitude: 10 },
+        { latitude: 'Must be a number' },
+      ],
+    ])('refuses %s', async (_name, body, fields) => {
+      accepted();
+
+      expect(await fieldsOf(await leave(body))).toEqual(fields);
+      expect(updateMany).not.toHaveBeenCalled();
+    });
   });
 });

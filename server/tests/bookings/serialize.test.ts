@@ -12,6 +12,8 @@ const row: BookingRow = {
   createdAt: new Date('2026-12-01T08:43:00.000Z'),
   updatedAt: new Date('2026-12-02T08:43:00.000Z'),
   acceptedAt: new Date('2026-12-02T08:43:00.000Z'),
+  onTheWayAt: null,
+  etaMinutes: null,
   startedAt: null,
   completedAt: null,
   client: { id: 'cm4us0001', name: 'Leila Karoui', phone: '+21620000001' },
@@ -44,6 +46,8 @@ describe('serializeBooking', () => {
       createdAt: '2026-12-01T08:43:00.000Z',
       updatedAt: '2026-12-02T08:43:00.000Z',
       acceptedAt: '2026-12-02T08:43:00.000Z',
+      onTheWayAt: null,
+      etaMinutes: null,
       startedAt: null,
       completedAt: null,
       client: { id: 'cm4us0001', name: 'Leila Karoui', phone: '+21620000001' },
@@ -121,7 +125,39 @@ describe('serializeBooking', () => {
   });
 });
 
+describe('serializeBooking: on the way', () => {
+  const onTheWay = {
+    ...row,
+    status: 'ON_THE_WAY' as const,
+    onTheWayAt: new Date('2026-12-08T08:30:00.000Z'),
+    etaMinutes: 15,
+  };
+
+  it('gives the moment the provider left and the minutes they gave', () => {
+    const booking = serializeBooking(onTheWay);
+
+    expect(booking.onTheWayAt).toBe('2026-12-08T08:30:00.000Z');
+    expect(booking.etaMinutes).toBe(15);
+  });
+
+  it('gives a null time when none was known', () => {
+    expect(serializeBooking({ ...onTheWay, etaMinutes: null }).etaMinutes).toBeNull();
+  });
+
+  it('shows the phone of the client, like after the acceptance', () => {
+    expect(serializeBooking(onTheWay).client.phone).toBe('+21620000001');
+  });
+
+  it('never has the point of the client in the object', () => {
+    expect(JSON.stringify(serializeBooking(onTheWay))).not.toMatch(/latitude|longitude/i);
+  });
+});
+
 describe('bookingSelect', () => {
+  it('does not select the point of the client', () => {
+    expect(JSON.stringify(bookingSelect)).not.toMatch(/latitude|longitude/i);
+  });
+
   it('never selects an email, a password or the id of a user account', () => {
     const text = JSON.stringify(bookingSelect);
 

@@ -54,7 +54,7 @@ describe('GET /api/providers/[id]/taken-slots', () => {
 
     expect(prismaMock.booking.findMany.mock.calls[0][0].where).toEqual({
       providerId: 'profile-1',
-      status: { in: ['PENDING', 'ACCEPTED', 'IN_PROGRESS'] },
+      status: { in: ['PENDING', 'ACCEPTED', 'ON_THE_WAY', 'IN_PROGRESS'] },
       scheduledAt: {
         gte: new Date('2026-12-23T23:00:00.000Z'),
         lt: new Date('2026-12-24T23:00:00.000Z'),

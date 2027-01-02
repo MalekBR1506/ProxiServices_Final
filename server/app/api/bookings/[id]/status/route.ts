@@ -38,7 +38,14 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
 
   if (!canRequestStatus(parsed.data.status, auth.user.role)) return forbidden();
 
-  const result = await changeBookingStatus(auth.user, id.data, parsed.data.status);
+  const result = await changeBookingStatus(
+    auth.user,
+    id.data,
+    parsed.data.status,
+    parsed.data.latitude === undefined || parsed.data.longitude === undefined
+      ? undefined
+      : { latitude: parsed.data.latitude, longitude: parsed.data.longitude },
+  );
   switch (result.kind) {
     case 'updated':
       return authJson({ booking: result.booking }, 200);

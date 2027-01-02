@@ -14,8 +14,11 @@ describe('canTransition: the allowed changes', () => {
     ['PENDING', 'ACCEPTED', 'PROVIDER'],
     ['PENDING', 'DECLINED', 'PROVIDER'],
     ['PENDING', 'CANCELLED', 'CLIENT'],
+    ['ACCEPTED', 'ON_THE_WAY', 'PROVIDER'],
     ['ACCEPTED', 'IN_PROGRESS', 'PROVIDER'],
     ['ACCEPTED', 'CANCELLED', 'CLIENT'],
+    ['ON_THE_WAY', 'IN_PROGRESS', 'PROVIDER'],
+    ['ON_THE_WAY', 'CANCELLED', 'CLIENT'],
     ['IN_PROGRESS', 'COMPLETED', 'PROVIDER'],
   ] as const)('%s to %s is allowed for the %s', (from, to, role) => {
     expect(canTransition(from, to, role)).toBe(true);
@@ -23,7 +26,7 @@ describe('canTransition: the allowed changes', () => {
 });
 
 describe('canTransition: everything else is refused', () => {
-  it('allows exactly the six changes of the lifecycle, over every status and every role', () => {
+  it('allows exactly the nine changes of the lifecycle, over every status and every role', () => {
     const allowed: string[] = [];
     for (const from of BOOKING_STATUSES) {
       for (const to of BOOKING_STATUSES) {
@@ -37,6 +40,9 @@ describe('canTransition: everything else is refused', () => {
       [
         'ACCEPTED>CANCELLED>CLIENT',
         'ACCEPTED>IN_PROGRESS>PROVIDER',
+        'ACCEPTED>ON_THE_WAY>PROVIDER',
+        'ON_THE_WAY>CANCELLED>CLIENT',
+        'ON_THE_WAY>IN_PROGRESS>PROVIDER',
         'IN_PROGRESS>COMPLETED>PROVIDER',
         'PENDING>ACCEPTED>PROVIDER',
         'PENDING>CANCELLED>CLIENT',
@@ -92,8 +98,8 @@ describe('canTransition: everything else is refused', () => {
 });
 
 describe('canRequestStatus: 403 or 409', () => {
-  it('lets the provider ask for ACCEPTED, DECLINED, IN_PROGRESS and COMPLETED, and not CANCELLED', () => {
-    for (const to of ['ACCEPTED', 'DECLINED', 'IN_PROGRESS', 'COMPLETED'] as const) {
+  it('lets the provider ask for ACCEPTED, ON_THE_WAY, DECLINED, IN_PROGRESS and COMPLETED, and not CANCELLED', () => {
+    for (const to of ['ACCEPTED', 'ON_THE_WAY', 'DECLINED', 'IN_PROGRESS', 'COMPLETED'] as const) {
       expect(canRequestStatus(to, 'PROVIDER')).toBe(true);
     }
     expect(canRequestStatus('CANCELLED', 'PROVIDER')).toBe(false);
@@ -133,7 +139,7 @@ describe('the map and docs/bookings.md', () => {
 
     const fromCode = TRANSITIONS.map(({ from, to, role }) => `${from}>${to}>${role}`);
 
-    expect(rows).toHaveLength(6);
+    expect(rows).toHaveLength(9);
     expect(fromCode.sort()).toEqual(rows.sort());
   });
 });
