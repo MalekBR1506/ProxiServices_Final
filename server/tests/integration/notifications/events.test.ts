@@ -75,7 +75,9 @@ async function change(token: string, bookingId: string, status: string) {
     new Request(`http://localhost/api/bookings/${bookingId}/status`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ status }),
+      body: JSON.stringify(
+        status === 'COMPLETED' ? { status, finalPriceMillimes: 45000 } : { status },
+      ),
     }),
     { params: Promise.resolve({ id: bookingId }) },
   );

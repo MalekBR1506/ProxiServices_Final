@@ -16,6 +16,7 @@ export const bookingSelect = {
   acceptedAt: true,
   startedAt: true,
   completedAt: true,
+  finalPriceMillimes: true,
   client: { select: { id: true, name: true, phone: true } },
   provider: {
     select: {
@@ -55,6 +56,7 @@ export const bookingWithPartiesSelect = {
   acceptedAt: true,
   startedAt: true,
   completedAt: true,
+  finalPriceMillimes: true,
   clientId: true,
   client: { select: { id: true, name: true, phone: true } },
   provider: {
@@ -91,6 +93,8 @@ export type BookingObject = {
   acceptedAt: string | null;
   startedAt: string | null;
   completedAt: string | null;
+  // What the provider was paid, in millimes (1 DT = 1000): set when the job is completed, else null.
+  finalPriceMillimes: number | null;
   // The phone of the client is null until the provider has accepted the booking.
   client: { id: string; name: string; phone: string | null };
   provider: { id: string; name: string; phone: string; ratingAvg: number; ratingCount: number };
@@ -130,6 +134,7 @@ export function serializeBooking(row: BookingRow): BookingObject {
     acceptedAt: iso(row.acceptedAt),
     startedAt: iso(row.startedAt),
     completedAt: iso(row.completedAt),
+    finalPriceMillimes: row.finalPriceMillimes,
     client: {
       id: row.client.id,
       name: row.client.name,

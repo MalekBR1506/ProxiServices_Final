@@ -19,6 +19,7 @@ import { bookingIdSchema, updateBookingStatusSchema } from '@/lib/validation/boo
 //    The answer does not depend on the booking, so it tells nothing about it.
 //  - 404: the booking does not exist or is not the caller's (the same answer for both).
 //  - 409 INVALID_TRANSITION: the current status does not allow the change; the answer says `from` and `to`.
+//  - 400 VALIDATION_ERROR on `finalPriceMillimes`: a price that is not a whole number in range, or a price with another status. COMPLETED without a price is accepted.
 //  - 409 REQUEST_EXPIRED: the provider answers a request that expired (docs/bookings.md, "Expiry").
 //  - 409 BOOKING_TOO_EARLY: IN_PROGRESS before the day of the booking, Tunisia time.
 // See docs/api-contract.md, "Change the status".
@@ -38,7 +39,12 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
 
   if (!canRequestStatus(parsed.data.status, auth.user.role)) return forbidden();
 
-  const result = await changeBookingStatus(auth.user, id.data, parsed.data.status);
+  const result = await changeBookingStatus(
+    auth.user,
+    id.data,
+    parsed.data.status,
+    parsed.data.finalPriceMillimes,
+  );
   switch (result.kind) {
     case 'updated':
       return authJson({ booking: result.booking }, 200);

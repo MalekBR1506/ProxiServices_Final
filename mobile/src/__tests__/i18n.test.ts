@@ -94,6 +94,8 @@ describe('the dictionaries', () => {
     );
 
     expect(counted).toEqual([
+      'activity.jobsCount',
+      'activity.unpriced',
       'admin.overview.chart.bookings',
       'admin.providers.services',
       'admin.stats.days',

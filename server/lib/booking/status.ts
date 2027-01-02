@@ -32,6 +32,7 @@ export async function changeBookingStatus(
   user: { id: string; role: Role },
   id: string,
   to: RequestableStatus,
+  finalPriceMillimes?: number,
 ): Promise<ChangeStatusResult> {
   // Before anything else: an answer that comes too late must not be accepted. Outside the
   // transaction, so the expiry is kept even though the answer is refused.
@@ -56,12 +57,18 @@ export async function changeBookingStatus(
       return { kind: 'too-early' };
     }
 
+    // The final price is optional for now: the app of today completes a job without it. When it is sent
+    // it was already validated (whole millimes, 1 to 100 000 000) and is saved; without it the job is
+    // completed with no price (`null`), as before.
     // The date of the moment, for the three changes that have one (the table of the contract).
     const data: Prisma.BookingUpdateManyMutationInput = { status: to };
     const now = new Date();
     if (to === 'ACCEPTED') data.acceptedAt = now;
     if (to === 'IN_PROGRESS') data.startedAt = now;
-    if (to === 'COMPLETED') data.completedAt = now;
+    if (to === 'COMPLETED') {
+      data.completedAt = now;
+      data.finalPriceMillimes = finalPriceMillimes;
+    }
 
     const changed = await tx.booking.updateMany({
       where: { id, status: current.status },

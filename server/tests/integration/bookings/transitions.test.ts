@@ -71,7 +71,10 @@ function change(world: World, role: Role, bookingId: string, status: BookingStat
         'Content-Type': 'application/json',
         Authorization: `Bearer ${world.tokens[role]}`,
       },
-      body: JSON.stringify({ status }),
+      // A job is completed with its final price (M22): 85 DT. Ignored by the other changes.
+      body: JSON.stringify(
+        status === 'COMPLETED' ? { status, finalPriceMillimes: 85_000 } : { status },
+      ),
     }),
     { params: Promise.resolve({ id: bookingId }) },
   );
