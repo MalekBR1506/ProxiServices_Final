@@ -119,6 +119,8 @@ const NO_BOOKINGS = {
   IN_PROGRESS: 0,
   COMPLETED: 0,
   CANCELLED: 0,
+  // A request nobody answered in time (I21).
+  EXPIRED: 0,
 };
 const NOW = new Date('2026-12-09T10:00:00Z'); // a Wednesday; this week starts Monday 2026-12-07 in Tunis
 
