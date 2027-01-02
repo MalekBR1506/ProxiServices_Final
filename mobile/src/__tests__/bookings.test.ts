@@ -14,7 +14,8 @@ import {
   BOOKING_TABS,
   filterBookings,
   STATUS_BADGES,
-  TAB_EMPTY,
+  BOOKING_TAB_STRINGS,
+  firstTab,
   bookingSpoken,
   bookingsPath,
   bookingWhen,
@@ -168,23 +169,32 @@ describe('filterBookings', () => {
   const ids = (tab: Parameters<typeof filterBookings>[1]) =>
     filterBookings(all, tab).map((item) => item.id);
 
-  it('shows the bookings to come, the finished ones and the cancelled ones', () => {
-    expect(ids('upcoming')).toEqual(['p', 'a', 'i']);
+  it('shows one step of the life of a booking per chip', () => {
+    expect(ids('pending')).toEqual(['p']);
+    expect(ids('accepted')).toEqual(['a']);
+    expect(ids('active')).toEqual(['i']);
     expect(ids('done')).toEqual(['c']);
     expect(ids('cancelled')).toEqual(['d', 'x']);
   });
 
-  it('puts every booking in exactly one tab, and keeps the order', () => {
-    const shown = BOOKING_TABS.flatMap((tab) => ids(tab.value));
+  it('puts every booking in exactly one chip', () => {
+    const shown = BOOKING_TABS.flatMap((tab) => ids(tab));
     expect([...shown].sort()).toEqual(all.map((item) => item.id).sort());
   });
 
-  it('gives an empty list when nothing matches', () => {
-    expect(filterBookings([], 'upcoming')).toEqual([]);
+  it('opens on the first chip that has a booking', () => {
+    expect(firstTab(all)).toBe('pending');
+    expect(firstTab([booking({ status: 'COMPLETED' })])).toBe('done');
+    expect(firstTab([])).toBe('pending');
   });
 
-  it('has an empty text for every tab', () => {
-    for (const tab of BOOKING_TABS) expect(TAB_EMPTY[tab.value].title).not.toBe('');
+  it('has a label and an empty text for every chip, in the three languages', () => {
+    for (const locale of ['fr', 'ar', 'en'] as const) {
+      for (const tab of BOOKING_TABS) {
+        const texts = BOOKING_TAB_STRINGS[locale][tab];
+        expect([texts.label, texts.emptyTitle, texts.emptyText]).not.toContain('');
+      }
+    }
   });
 });
 
@@ -251,7 +261,7 @@ describe('review', () => {
 describe('emptyContent', () => {
   it('sends a client without any booking to the search', () => {
     for (const tab of BOOKING_TABS) {
-      expect(emptyContent(false, tab.value)).toEqual(NO_BOOKINGS_EMPTY);
+      expect(emptyContent(false, tab)).toEqual(NO_BOOKINGS_EMPTY);
     }
     expect(NO_BOOKINGS_EMPTY.title).toBe('Aucune réservation');
     expect(NO_BOOKINGS_EMPTY.actionLabel).toBe('Trouver un artisan');
@@ -259,7 +269,7 @@ describe('emptyContent', () => {
 
   it('only says what the tab is for when the client has bookings elsewhere', () => {
     const content = emptyContent(true, 'cancelled');
-    expect(content).toEqual(TAB_EMPTY.cancelled);
+    expect(content.title).toBe(BOOKING_TAB_STRINGS.fr.cancelled.emptyTitle);
     expect(content.actionLabel).toBeUndefined();
   });
 });
@@ -268,7 +278,7 @@ describe('an expired request', () => {
   it('is in the cancelled tab and can not be cancelled or reviewed', () => {
     const expired = booking({ status: 'EXPIRED' });
     expect(filterBookings([expired], 'cancelled')).toEqual([expired]);
-    expect(filterBookings([expired], 'upcoming')).toEqual([]);
+    expect(filterBookings([expired], 'pending')).toEqual([]);
     expect(canCancel(expired.status)).toBe(false);
     expect(canReview(expired)).toBe(false);
   });

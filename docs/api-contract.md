@@ -1490,8 +1490,9 @@ local notifications.
 | `REPORT_STATUS_CHANGED` | Reporter        | An admin moves their report     |
 
 The app builds the translated text from `type`. `title` and `body` are a French fallback. `data` is
-`{ bookingId }`; for a report it is `{ reportId, bookingId }`, and `title` and `body` depend on the new
-status (the admin's note is never in them).
+`{ bookingId }`; `REVIEW_RECEIVED` also holds `providerId`, the profile that was reviewed; for a report it is
+`{ reportId, bookingId }`, and `title` and `body` depend on the new status (the admin's note is never in
+them).
 
 A user can turn off `BOOKING_STARTED` and `BOOKING_COMPLETED` (see Notification settings). Then they
 are not created at all.

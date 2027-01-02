@@ -16,6 +16,7 @@ export type ChatMessage = {
 
 export type MessagesAnswer = { items: ChatMessage[]; canSend: boolean };
 
+// Same statuses as lib/bookings.ts; an EXPIRED request (nobody answered) has no chat.
 export type BookingStatus =
   'PENDING' | 'ACCEPTED' | 'DECLINED' | 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED' | 'EXPIRED';
 
