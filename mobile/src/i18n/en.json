@@ -36,7 +36,8 @@
     "loadFailedTitle": "Could not load",
     "offline": "No internet connection",
     "crashTitle": "A problem occurred",
-    "crashMessage": "Try again, or go back to the home screen."
+    "crashMessage": "Try again, or go back to the home screen.",
+    "requestFailed": "The request could not be sent. Try again."
   },
   "language": {
     "title": "Language",
@@ -367,6 +368,24 @@
     "recordFailed": "The recording could not start. Try again.",
     "failed": "The voice message could not be sent. Try again.",
     "tooLarge": "The voice message is too large.",
-    "badType": "This audio format is not accepted."
+    "badType": "This audio format is not accepted.",
+    "playFailed": "This voice message could not be played."
+  },
+  "chatScreen": {
+    "title": "Chat",
+    "emptyTitle": "No message",
+    "emptyText": "Write the first message.",
+    "placeholder": "Your message",
+    "send": "Send",
+    "open": "Message",
+    "you": "You",
+    "sendTo": "Send a message to {{name}}",
+    "unread_one": "{{count}} unread message",
+    "unread_other": "{{count}} unread messages",
+    "readOnlyPending": "The chat opens when the request is accepted.",
+    "readOnlyDeclined": "Request declined. The chat is read only.",
+    "readOnlyCancelled": "Booking cancelled. The chat is read only.",
+    "readOnlyCompleted": "Job finished. The chat is read only.",
+    "readOnly": "The chat is read only."
   }
 }

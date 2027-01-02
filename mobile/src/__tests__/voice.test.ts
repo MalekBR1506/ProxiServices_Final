@@ -2,6 +2,7 @@ import ar from '@/i18n/ar.json';
 import en from '@/i18n/en.json';
 import fr from '@/i18n/fr.json';
 import { isVoiceMessage } from '@/lib/chat';
+
 import {
   claimPlayback,
   formatDuration,
@@ -12,6 +13,13 @@ import {
   voiceErrorKey,
   voiceForm,
 } from '@/lib/voice';
+
+// The native module is not there in Jest: a File only remembers its uri.
+jest.mock('expo-file-system', () => ({
+  File: function File(this: { uri: string }, uri: string) {
+    this.uri = uri;
+  },
+}));
 
 describe('formatDuration', () => {
   it('writes minutes and seconds', () => {
@@ -46,13 +54,25 @@ describe('voiceForm', () => {
     expect(form.get('durationMs')).toBe('5000');
     expect(form.has('audio')).toBe(true);
   });
+
+  it('sends the sound as an expo-file-system File (Expo SDK 58 refuses { uri, name, type })', () => {
+    const append = jest.spyOn(FormData.prototype, 'append');
+    voiceForm({ uri: 'file:///cache/a.m4a', durationMs: 5000 });
+    const [field, file] = append.mock.calls[0] as unknown as [string, { uri: string }];
+    expect(field).toBe('audio');
+    expect(file.uri).toBe('file:///cache/a.m4a');
+    expect(file).not.toHaveProperty('name');
+    append.mockRestore();
+  });
 });
 
 describe('voiceErrorKey', () => {
   it('chooses the message from the code of the server', () => {
     expect(voiceErrorKey('FILE_TOO_LARGE')).toBe('voice.tooLarge');
     expect(voiceErrorKey('UNSUPPORTED_FILE_TYPE')).toBe('voice.badType');
-    expect(voiceErrorKey('NETWORK_ERROR')).toBe('errors.network');
+    // Without network it is still the voice message that failed (not the general network text).
+    expect(voiceErrorKey('NETWORK_ERROR')).toBe('voice.failed');
+    expect(voiceErrorKey('REQUEST_FAILED')).toBe('voice.failed');
     expect(voiceErrorKey('UNKNOWN')).toBe('voice.failed');
   });
 });

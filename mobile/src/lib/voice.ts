@@ -1,3 +1,5 @@
+import { File } from 'expo-file-system';
+
 // The voice messages of the chat (docs/api-contract.md, "Send a voice message"): the limits of a
 // recording, the multipart body, and the helpers of the player. No React and no expo-audio here, so
 // everything is tested in __tests__/voice.test.ts.
@@ -28,23 +30,23 @@ export function voiceDurationMs(measuredMs: number): number | null {
 
 export type VoiceClip = { uri: string; durationMs: number };
 
-// The multipart body of POST /api/bookings/{id}/messages. React Native sends a file from its local uri.
+// The multipart body of POST /api/bookings/{id}/messages. Since Expo SDK 58 the global fetch does not
+// accept the old { uri, name, type } object in a FormData: the file is an expo-file-system File.
 export function voiceForm({ uri, durationMs }: VoiceClip): FormData {
   const form = new FormData();
-  form.append('audio', { uri, name: 'voice.m4a', type: 'audio/mp4' } as unknown as Blob);
+  form.append('audio', new File(uri) as unknown as Blob);
   form.append('durationMs', String(durationMs));
   return form;
 }
 
-// The i18n key of the message to show when the server code says the voice message was not sent.
+// The i18n key of the message to show when the voice message was not sent. Without network it is the
+// voice message too ("could not be sent, try again"), not the general network text.
 export function voiceErrorKey(code: string): string {
   switch (code) {
     case 'FILE_TOO_LARGE':
       return 'voice.tooLarge';
     case 'UNSUPPORTED_FILE_TYPE':
       return 'voice.badType';
-    case 'NETWORK_ERROR':
-      return 'errors.network';
     default:
       return 'voice.failed';
   }

@@ -1,4 +1,5 @@
 import { api, ApiError, configureApi } from '@/lib/api';
+
 import {
   AVATAR_QUALITY,
   AVATAR_SIDE,
@@ -8,6 +9,13 @@ import {
   squareCrop,
   uploadAvatar,
 } from '@/lib/profile-photo';
+
+// The native module is not there in Jest: a File only remembers its uri.
+jest.mock('expo-file-system', () => ({
+  File: function File(this: { uri: string }, uri: string) {
+    this.uri = uri;
+  },
+}));
 
 const API = 'http://192.168.1.20:3000';
 const fetchMock = jest.fn();
@@ -80,16 +88,13 @@ describe('uploadAvatar and deleteAvatar', () => {
     expect(init.headers.Authorization).toBe('Bearer token-1');
   });
 
-  it('names the file field "photo", as a JPEG', () => {
-    // React Native sends { uri, name, type } as a file; the FormData of Node (Jest) would turn it into
-    // text, so the test looks at what is appended.
+  it('sends the photo as an expo-file-system File (Expo SDK 58 refuses { uri, name, type })', () => {
     const append = jest.spyOn(FormData.prototype, 'append');
     avatarForm('file:///cache/avatar.jpg');
-    expect(append).toHaveBeenCalledWith('photo', {
-      uri: 'file:///cache/avatar.jpg',
-      name: 'avatar.jpg',
-      type: 'image/jpeg',
-    });
+    const [field, file] = append.mock.calls[0] as unknown as [string, { uri: string }];
+    expect(field).toBe('photo');
+    expect(file.uri).toBe('file:///cache/avatar.jpg');
+    expect(file).not.toHaveProperty('name');
     append.mockRestore();
   });
 

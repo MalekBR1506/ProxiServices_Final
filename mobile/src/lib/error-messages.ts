@@ -12,6 +12,8 @@ import i18n from '@/i18n';
 const CODE_KEYS = {
   // The phone could not reach the server (no network, wrong IP, server down).
   NETWORK_ERROR: 'errors.network',
+  // The request could not be built or sent (not a network problem).
+  REQUEST_FAILED: 'errors.requestFailed',
   // 429: too many requests (the chatbot, docs/chatbot.md).
   RATE_LIMITED: 'errors.rateLimited',
 } as const;

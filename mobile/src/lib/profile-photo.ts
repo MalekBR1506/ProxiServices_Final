@@ -1,3 +1,5 @@
+import { File } from 'expo-file-system';
+
 import { api, ApiError } from './api';
 
 // The profile photo of the logged-in user (docs/api-contract.md, "Profile photo"). The picture comes
@@ -22,10 +24,11 @@ export function squareCrop({ width, height }: { width: number; height: number })
   };
 }
 
-// The multipart body of PUT /api/account/avatar. React Native sends a file from its local uri.
+// The multipart body of PUT /api/account/avatar. Since Expo SDK 58 the global fetch does not accept the
+// old { uri, name, type } object in a FormData: the file is an expo-file-system File.
 export function avatarForm(uri: string): FormData {
   const form = new FormData();
-  form.append('photo', { uri, name: 'avatar.jpg', type: 'image/jpeg' } as unknown as Blob);
+  form.append('photo', new File(uri) as unknown as Blob);
   return form;
 }
 

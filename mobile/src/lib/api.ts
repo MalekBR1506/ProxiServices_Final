@@ -15,9 +15,17 @@ import { getApiUrl } from './session';
 //  - A 401 UNAUTHENTICATED on a request that carried the current token logs the user out (the token
 //    expired or the account was deleted). The ApiError is still thrown to the caller.
 
-// The codes of the contract come from the server. These three are made by the client, so that a
+// The codes of the contract come from the server. These are made by the client, so that a
 // failure that never reached the server (or that the server did not explain) has a code too.
-export type ClientErrorCode = 'NETWORK_ERROR' | 'NO_API_URL' | 'INVALID_RESPONSE';
+export type ClientErrorCode =
+  'NETWORK_ERROR' | 'REQUEST_FAILED' | 'NO_API_URL' | 'INVALID_RESPONSE';
+
+// What fetch throws when the connection fails: "Network request failed" (React Native), "Failed to
+// fetch" or "Load failed" (browsers), or a timeout. Any other error was thrown before the request left.
+export function isNetworkFailure(error: unknown): boolean {
+  const text = error instanceof Error ? `${error.name} ${error.message}` : String(error);
+  return /network|failed to fetch|load failed|timed? ?out|offline|internet|connection/i.test(text);
+}
 
 export class ApiError extends Error {
   // The HTTP status, or 0 when there was no answer (NETWORK_ERROR, NO_API_URL).
@@ -134,10 +142,14 @@ async function request<T = unknown>(path: string, options: ApiOptions = {}): Pro
         `[api] NETWORK_ERROR ${options.method ?? 'GET'} ${url}: ${error instanceof Error ? error.message : String(error)}`,
       );
     }
+    // The phone could not reach the server, or the request could not even be built (a body that fetch
+    // refuses, for example): the second one is not the fault of the network, so it has its own code.
     throw new ApiError({
       status: 0,
-      code: 'NETWORK_ERROR',
-      message: 'The server could not be reached',
+      code: isNetworkFailure(error) ? 'NETWORK_ERROR' : 'REQUEST_FAILED',
+      message: isNetworkFailure(error)
+        ? 'The server could not be reached'
+        : 'The request could not be sent',
       url: __DEV__ ? url : undefined,
     });
   }

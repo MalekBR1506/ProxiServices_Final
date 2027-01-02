@@ -36,7 +36,8 @@
     "loadFailedTitle": "Chargement impossible",
     "offline": "Pas de connexion internet",
     "crashTitle": "Un problème est survenu",
-    "crashMessage": "Réessayez, ou revenez à l'accueil."
+    "crashMessage": "Réessayez, ou revenez à l'accueil.",
+    "requestFailed": "La demande n'a pas pu être envoyée. Réessayez."
   },
   "language": {
     "title": "Langue",
@@ -367,6 +368,24 @@
     "recordFailed": "L'enregistrement n'a pas pu démarrer. Réessayez.",
     "failed": "Le message vocal n'a pas pu être envoyé. Réessayez.",
     "tooLarge": "Le message vocal est trop lourd.",
-    "badType": "Ce format audio n'est pas accepté."
+    "badType": "Ce format audio n'est pas accepté.",
+    "playFailed": "Ce message vocal n'a pas pu être lu."
+  },
+  "chatScreen": {
+    "title": "Discussion",
+    "emptyTitle": "Aucun message",
+    "emptyText": "Écrivez le premier message.",
+    "placeholder": "Votre message",
+    "send": "Envoyer",
+    "open": "Message",
+    "you": "Vous",
+    "sendTo": "Envoyer un message à {{name}}",
+    "unread_one": "{{count}} message non lu",
+    "unread_other": "{{count}} messages non lus",
+    "readOnlyPending": "La discussion ouvrira quand la demande sera acceptée.",
+    "readOnlyDeclined": "Demande refusée. La discussion est en lecture seule.",
+    "readOnlyCancelled": "Réservation annulée. La discussion est en lecture seule.",
+    "readOnlyCompleted": "Intervention terminée. La discussion est en lecture seule.",
+    "readOnly": "La discussion est en lecture seule."
   }
 }
