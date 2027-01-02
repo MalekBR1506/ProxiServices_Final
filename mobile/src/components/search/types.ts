@@ -30,4 +30,6 @@ export type ProviderListItem = Readonly<{
   services: readonly ProviderService[];
   // Only when the request has a position (lat and lng).
   distanceKm?: number;
+  // Only with sort=best: why the provider is ranked high ('near', 'top_rated', 'available_today').
+  reasons?: readonly string[];
 }>;

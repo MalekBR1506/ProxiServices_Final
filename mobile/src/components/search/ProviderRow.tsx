@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { FavouriteButton } from '@/components/favourites/FavouriteButton';
 import { tradePhoto } from '@/components/home/trade-photos';
+import { RankingReasons } from '@/components/search-ranking/RankingReasons';
 import { Badge, PressableCard } from '@/components/ui';
 import { type AppLocale } from '@/lib/locale';
 import { useTheme } from '@/lib/theme';
@@ -150,6 +151,7 @@ export function ProviderRow({
               {summary.priceFrom}
             </Text>
           ) : null}
+          <RankingReasons reasons={provider.reasons} />
         </View>
       </View>
     </PressableCard>
