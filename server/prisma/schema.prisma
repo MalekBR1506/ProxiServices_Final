@@ -47,6 +47,13 @@ model User {
   createdAt             DateTime  @default(now())
   updatedAt             DateTime  @updatedAt
 
+  // Notification settings (I26): false stops that kind of notification. Warnings, suspensions and report
+  // updates have no setting: they are always sent. The tips are promotional, so they are opt-in.
+  notifyMessages       Boolean @default(true)
+  notifyBookingUpdates Boolean @default(true)
+  notifyReminders      Boolean @default(true)
+  notifyTips           Boolean @default(false)
+
   providerProfile ProviderProfile?
   bookings        Booking[]
   reviews         Review[]
@@ -77,6 +84,10 @@ model ProviderProfile {
   // The 2nd warning in 3 months puts the provider down in the ranking until this date: the ranking reads
   // it (`rankingPenaltyUntil > now`). null: no penalty.
   rankingPenaltyUntil DateTime?
+  // The provider is "En pause" until this date: hidden from the search, not bookable. null = available.
+  // A date in the past = available again (the pause ended by itself). "Until I come back" is stored as
+  // 9999-12-31 23:59:59.000 UTC (lib/providers/pause.ts, PAUSED_UNTIL_BACK).
+  pausedUntil         DateTime?
 
   user               User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
   categories         Category[]
@@ -131,6 +142,7 @@ enum BookingStatus {
   IN_PROGRESS
   COMPLETED
   CANCELLED
+  EXPIRED
 }
 
 model Booking {

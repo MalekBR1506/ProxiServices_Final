@@ -16,6 +16,7 @@ import { getProviderStrings } from '@/components/provider/strings';
 import { useProvider } from '@/components/provider/useProvider';
 import { EmptyState, ErrorState, LoadingState, Screen, useToast } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
+import { isProviderPaused } from '@/lib/providers';
 import { minTouchTarget, useTheme } from '@/lib/theme';
 
 // Public page of one provider (docs/design/screens/04-provider.png), fed by GET /api/providers/{id}.
@@ -153,7 +154,12 @@ export default function ProviderScreen() {
           </Text>
           <RatingSummary provider={provider} strings={strings} />
           {provider.ratingCount > 0 ? (
-            <ReviewList key={provider.id} providerId={provider.id} strings={strings} />
+            <ReviewList
+              key={provider.id}
+              providerId={provider.id}
+              strings={strings}
+              count={provider.ratingCount}
+            />
           ) : null}
         </View>
       </View>
@@ -182,6 +188,7 @@ export default function ProviderScreen() {
           providerName={state.provider.name}
           strings={strings}
           onBook={() => router.push(bookingHref(state.provider.id))}
+          paused={isProviderPaused(state.provider)}
           onHeight={setBarHeight}
         />
       ) : null}
