@@ -52,6 +52,7 @@
       "NOT_FOUND": "This item was not found or no longer exists.",
       "OUT_OF_RANGE": "Booking is possible from today up to 28 days ahead.",
       "PAYLOAD_TOO_LARGE": "The request is too large (1 MB at most).",
+      "PROVIDER_PAUSED": "This provider is paused for now. Try again later.",
       "REPORT_ALREADY_EXISTS": "You already reported this booking.",
       "REQUEST_EXPIRED": "This request has expired.",
       "REVIEW_ALREADY_EXISTS": "You already left a review for this booking.",

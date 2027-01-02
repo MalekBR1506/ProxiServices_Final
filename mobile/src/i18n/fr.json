@@ -52,6 +52,7 @@
       "NOT_FOUND": "Cet élément est introuvable ou n'existe plus.",
       "OUT_OF_RANGE": "La réservation est possible d'aujourd'hui jusqu'à 28 jours.",
       "PAYLOAD_TOO_LARGE": "La requête est trop volumineuse (1 Mo au plus).",
+      "PROVIDER_PAUSED": "Cet artisan est en pause pour le moment. Réessayez plus tard.",
       "REPORT_ALREADY_EXISTS": "Vous avez déjà signalé cette réservation.",
       "REQUEST_EXPIRED": "Cette demande a expiré.",
       "REVIEW_ALREADY_EXISTS": "Vous avez déjà laissé un avis pour cette réservation.",
