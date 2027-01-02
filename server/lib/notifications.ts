@@ -15,6 +15,8 @@ export const NOTIFICATION_TYPES = [
   'BOOKING_CANCELLED',
   'REVIEW_RECEIVED',
   'REPORT_STATUS_CHANGED',
+  'REPORT_RECEIVED',
+  'REPORT_DECIDED',
   'MESSAGE_RECEIVED',
 ] as const;
 
@@ -22,7 +24,7 @@ export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 
 // What `notify` needs from the database: a transaction client or the shared one. Written as the one
 // method it calls, so TypeScript does not compare the whole Prisma client type.
-type NotificationDb = {
+export type NotificationDb = {
   notification: {
     create(args: {
       data: {
@@ -75,7 +77,14 @@ type Text = { title: string; body: string };
 
 // The French fallback text of a booking notification.
 export function bookingNotificationText(
-  type: Exclude<NotificationType, 'REVIEW_RECEIVED' | 'REPORT_STATUS_CHANGED' | 'MESSAGE_RECEIVED'>,
+  type: Exclude<
+    NotificationType,
+    | 'REVIEW_RECEIVED'
+    | 'REPORT_STATUS_CHANGED'
+    | 'REPORT_RECEIVED'
+    | 'REPORT_DECIDED'
+    | 'MESSAGE_RECEIVED'
+  >,
   names: NotificationNames,
 ): Text {
   const client = authorName(names.client);
