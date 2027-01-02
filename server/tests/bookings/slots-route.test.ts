@@ -13,6 +13,8 @@ const prismaFake = vi.hoisted<FakePrisma>(() => ({
   providerProfile: { findFirst: vi.fn() },
 }));
 vi.mock('@/lib/prisma', () => ({ prisma: prismaFake }));
+// Expiry has its own tests (expire.test.ts).
+vi.mock('@/lib/booking/expire', () => ({ expireRequests: vi.fn() }));
 
 const state: FakeState = { weekly: [], timeOffs: [], bookings: [], listed: [] };
 const NOW = '2026-12-20T12:00:00Z';
