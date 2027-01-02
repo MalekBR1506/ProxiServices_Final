@@ -1,14 +1,7 @@
-import { useEffect, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { Text, View } from 'react-native';
-import Animated, {
-  useAnimatedStyle,
-  useSharedValue,
-  withRepeat,
-  withTiming,
-} from 'react-native-reanimated';
 
-import { Button, Card } from '@/components/ui';
-import { dur, ease, useReduceMotion } from '@/lib/motion';
+import { Button, Card, Skeleton, SkeletonBlock } from '@/components/ui';
 import { useTheme } from '@/lib/theme';
 
 export type RailStatus = 'loading' | 'error' | 'empty' | 'ready';
@@ -24,33 +17,6 @@ export function railStatus({
   if (error) return 'error';
   if (data && !loading) return 'empty';
   return 'loading';
-}
-
-// Grey block with the shape of a card, while the data loads. It pulses softly (not with reduce motion).
-export function PulseBox({
-  width,
-  height,
-  borderRadius,
-}: Readonly<{ width: number; height: number; borderRadius: number }>) {
-  const { colors } = useTheme();
-  const reduceMotion = useReduceMotion();
-  const pulse = useSharedValue(1);
-
-  useEffect(() => {
-    pulse.set(
-      reduceMotion
-        ? 1
-        : withRepeat(withTiming(0.5, { duration: dur.slow, easing: ease }), -1, true),
-    );
-  }, [reduceMotion, pulse]);
-
-  const style = useAnimatedStyle(() => ({ opacity: pulse.get() }));
-
-  return (
-    <Animated.View
-      style={[{ width, height, borderRadius, backgroundColor: colors.surfaceAlt }, style]}
-    />
-  );
 }
 
 export type RailMessages = Readonly<{
@@ -102,22 +68,21 @@ export function RailSection({
       </View>
     );
   } else {
+    // The first load: cards of the real size in one Skeleton (#87), so nothing jumps.
     body = (
-      <View
-        accessible
-        accessibilityLabel={messages.loading}
-        accessibilityState={{ busy: true }}
+      <Skeleton
+        label={messages.loading}
         style={{ flexDirection: 'row', paddingHorizontal: spacing.page, gap: trades.gap }}
       >
         {Array.from({ length: skeleton.count }, (_, index) => (
-          <PulseBox
+          <SkeletonBlock
             key={index}
             width={skeleton.width}
             height={skeleton.height}
-            borderRadius={skeleton.borderRadius}
+            radius={skeleton.borderRadius}
           />
         ))}
-      </View>
+      </Skeleton>
     );
   }
 

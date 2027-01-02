@@ -3,10 +3,9 @@ import type { ReactElement } from 'react';
 import { ActivityIndicator, FlatList, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { PulseBox } from '@/components/home/RailSection';
 import { useTabBarClearance } from '@/components/navigation/FloatingTabBar';
 import { useTabBarScroll } from '@/components/navigation/tab-bar-scroll';
-import { Button, Card } from '@/components/ui';
+import { Button, Card, Skeleton, SkeletonBlock } from '@/components/ui';
 import type { AppLocale } from '@/lib/locale';
 import { useTheme } from '@/lib/theme';
 
@@ -84,36 +83,32 @@ export function ResultsList({
         </View>
       );
     } else {
+      // The first load: rows with the photo and the three lines of a real ProviderRow (Skeleton of #87).
       empty = (
-        <View
-          accessible
-          accessibilityLabel={text.loading}
-          accessibilityState={{ busy: true }}
-          style={{ marginTop: screen.listMarginTop }}
-        >
+        <Skeleton label={text.loading} style={{ marginTop: screen.listMarginTop }}>
           {Array.from({ length: screen.skeletonCount }, (_, index) => (
             <View
               key={index}
               style={{ flexDirection: 'row', gap: row.gap, paddingVertical: row.paddingVertical }}
             >
-              <PulseBox
+              <SkeletonBlock
                 width={row.photoWidth}
                 height={row.photoHeight}
-                borderRadius={row.photoRadius}
+                radius={row.photoRadius}
               />
               <View style={{ flex: 1, gap: spacing.sm, paddingTop: spacing.xs }}>
                 {[160, 110, 200].map((width) => (
-                  <PulseBox
+                  <SkeletonBlock
                     key={width}
                     width={width}
                     height={screen.skeletonLineHeight}
-                    borderRadius={radius.thumbnail / 2}
+                    radius={radius.thumbnail / 2}
                   />
                 ))}
               </View>
             </View>
           ))}
-        </View>
+        </Skeleton>
       );
     }
   }
