@@ -42,8 +42,8 @@ describe('the texts of the screen', () => {
 });
 
 describe('the settings that do nothing yet', () => {
-  it('are the reminders and the tips, and only them', () => {
-    expect(COMING_SOON_KEYS).toEqual(['reminders', 'tips']);
+  it('are the tips, and only them (the reminders work since #136)', () => {
+    expect(COMING_SOON_KEYS).toEqual(['tips']);
     for (const key of COMING_SOON_KEYS) expect(SETTING_KEYS).toContain(key);
   });
 });
