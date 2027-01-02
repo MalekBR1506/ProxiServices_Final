@@ -5,6 +5,7 @@ import { AccountSection } from '@/components/auth/AccountSection';
 import { MyBadgesRow } from '@/components/badges/MyBadgesRow';
 import { LanguagePicker } from '@/components/profile/LanguagePicker';
 import { FavouritesRow } from '@/components/favourites/FavouritesRow';
+import { NotificationSettingsRow } from '@/components/notifications/NotificationSettingsRow';
 import { Button, Screen } from '@/components/ui';
 import { useTheme } from '@/lib/theme';
 
@@ -19,6 +20,7 @@ export default function ProfileScreen() {
       <AccountSection />
       <FavouritesRow />
       <MyBadgesRow />
+      <NotificationSettingsRow />
       <LanguagePicker />
       {/* Developer shortcut: not in production builds. */}
       {__DEV__ ? (

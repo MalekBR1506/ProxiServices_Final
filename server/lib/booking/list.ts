@@ -4,6 +4,7 @@ import { prisma } from '@/lib/prisma';
 import { DEFAULT_LIMIT, type ListBookingsQuery } from '@/lib/validation/booking';
 
 import { ownBookings } from './access';
+import { expireRequests } from './expire';
 import { bookingSelect, serializeBooking, type BookingObject } from './serialize';
 
 // Listing the bookings of the caller (docs/api-contract.md, "List my bookings").
@@ -34,6 +35,9 @@ export async function listBookings(
     ...ownBookings(user),
     ...(query.status ? { status: query.status } : {}),
   };
+
+  // First, so that the page and the total show the requests as they are now.
+  await expireRequests(ownBookings(user));
 
   const [rows, total] = await prisma.$transaction([
     prisma.booking.findMany({

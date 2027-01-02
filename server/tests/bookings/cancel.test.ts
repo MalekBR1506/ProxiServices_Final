@@ -46,6 +46,9 @@ const {
 }));
 // The badges of the clients have their own tests (tests/badges/): here nobody has one.
 vi.mock('@/lib/badges/batch', () => ({ clientBadgesFor: async () => new Map() }));
+// Expiry has its own tests (expire.test.ts).
+vi.mock('@/lib/booking/expire', () => ({ expireRequests: vi.fn() }));
+
 vi.mock('@/lib/prisma', () => {
   const tx = {
     booking: { findFirst, updateMany, findUniqueOrThrow },
@@ -96,6 +99,7 @@ function booking(status: string, over: Partial<Row> = {}): Row {
       ratingAvg: 4.9,
       ratingCount: 32,
       user: { name: 'Sami Trabelsi' },
+      categories: [],
     },
     service: null,
     ...over,
@@ -216,6 +220,7 @@ describe('a client cancels their booking', () => {
     expect(Object.keys((await response.json()).booking).sort()).toEqual([
       'acceptedAt',
       'address',
+      'categorySlug',
       'client',
       'completedAt',
       'createdAt',

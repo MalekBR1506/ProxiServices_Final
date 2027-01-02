@@ -1,3 +1,4 @@
+import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, FlatList, RefreshControl, Text, View } from 'react-native';
@@ -25,6 +26,7 @@ import {
   type ProviderStatus,
 } from '@/lib/admin-providers';
 import { ALL, filterProviders, isFiltering, tradeOptions } from '@/lib/admin-search';
+import { pickParam } from '@/lib/admin-stats';
 import { currentLanguage } from '@/lib/format';
 import { useTheme } from '@/lib/theme';
 
@@ -38,7 +40,18 @@ export default function ProvidersScreen() {
   const { colors, typography, spacing } = useTheme();
   const clearance = useTabBarClearance();
   const toast = useToast();
-  const [filter, setFilter] = useState<ProviderStatus>('PENDING');
+  // A tile of the Résumé tab opens this tab with ?status=PENDING: the status of the param is chosen,
+  // when the tab opens and each time the param changes.
+  const params = useLocalSearchParams<{ status?: string }>();
+  const [filter, setFilter] = useState<ProviderStatus>(
+    pickParam(params.status, PROVIDER_FILTERS) ?? 'PENDING',
+  );
+  const [seenStatus, setSeenStatus] = useState(params.status);
+  if (params.status !== seenStatus) {
+    setSeenStatus(params.status);
+    const wanted = pickParam(params.status, PROVIDER_FILTERS);
+    if (wanted) setFilter(wanted);
+  }
   const [busyId, setBusyId] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [trade, setTrade] = useState<string>(ALL);
