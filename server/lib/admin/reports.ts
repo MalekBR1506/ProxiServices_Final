@@ -34,6 +34,7 @@ const reportSelect = {
   booking: {
     select: {
       id: true,
+      number: true,
       status: true,
       scheduledAt: true,
       client: { select: { id: true, name: true } },
@@ -57,6 +58,7 @@ export type AdminReport = {
   reporter: { id: string; name: string };
   booking: {
     id: string;
+    number: string;
     status: ReportRow['booking']['status'];
     scheduledAt: Date;
     client: { id: string; name: string };
@@ -77,6 +79,7 @@ function toAdminReport(row: ReportRow): AdminReport {
     reporter: row.reporter,
     booking: {
       id: row.booking.id,
+      number: row.booking.number,
       status: row.booking.status,
       scheduledAt: row.booking.scheduledAt,
       client: row.booking.client,
@@ -90,7 +93,11 @@ function toAdminReport(row: ReportRow): AdminReport {
 export async function listReports(query: AdminReportsQuery) {
   const page = query.page ?? 1;
   const limit = query.limit ?? DEFAULT_LIMIT;
-  const where: Prisma.ReportWhereInput = query.status ? { status: query.status } : {};
+  const where: Prisma.ReportWhereInput = {
+    ...(query.status ? { status: query.status } : {}),
+    // Case does not matter (the collation of the database ignores it): "dpn-26-1" finds "DPN-26-000123".
+    ...(query.q ? { booking: { number: { contains: query.q } } } : {}),
+  };
 
   const [total, groups, rows] = await Promise.all([
     prisma.report.count({ where }),

@@ -10,6 +10,14 @@ import { assertTestDatabase } from './test-database';
 
 export const TEST_PASSWORD = 'Test1234';
 
+// A booking number for a booking that a test writes straight into the database (the API gives its own,
+// lib/booking/number.ts): unique in the whole run.
+let bookingRank = 0;
+export function testBookingNumber(): string {
+  bookingRank += 1;
+  return `DPN-26-${String(bookingRank).padStart(6, '0')}`;
+}
+
 // Empties the whole database. Children go before their parents, so no foreign key refuses it.
 // Call it in beforeEach, so each test starts from nothing and does not depend on the others.
 export async function resetDb(): Promise<void> {
@@ -22,6 +30,7 @@ export async function resetDb(): Promise<void> {
     // A report keeps its booking and its author (foreign key RESTRICT): it goes before both.
     prisma.report.deleteMany(),
     prisma.booking.deleteMany(),
+    prisma.bookingCounter.deleteMany(),
     prisma.service.deleteMany(),
     prisma.providerProfile.deleteMany(),
     prisma.category.deleteMany(),

@@ -51,6 +51,7 @@ const report = (id: string, extra: Partial<AdminReport> = {}): AdminReport => ({
   reporter: { id: 'c1', name: 'Leila Karoui' },
   booking: {
     id: 'cmbooking0004f2a',
+    number: 'DPN-26-000123',
     status: 'ACCEPTED',
     scheduledAt: '2026-12-09T09:00:00.000Z',
     client: { id: 'c1', name: 'Leila Karoui' },
@@ -114,6 +115,7 @@ describe('filterReports', () => {
       reporter: { id: 'p2', name: 'Karim Ben Salah' },
       booking: {
         id: 'cmbooking0000998',
+        number: 'DPN-26-000456',
         status: 'COMPLETED',
         scheduledAt: '2026-12-08T09:00:00.000Z',
         client: { id: 'c2', name: 'Amel Jlassi' },
@@ -126,6 +128,12 @@ describe('filterReports', () => {
     expect(filterReports(items, 'amel', ALL).map((item) => item.id)).toEqual(['r2']);
     expect(filterReports(items, 'pas venu', ALL).map((item) => item.id)).toEqual(['r1']);
     expect(filterReports(items, '4f2a', ALL).map((item) => item.id)).toEqual(['r1']);
+  });
+
+  it('finds a report by the number of its booking, in any case', () => {
+    expect(filterReports(items, 'DPN-26-000456', ALL).map((item) => item.id)).toEqual(['r2']);
+    expect(filterReports(items, 'dpn-26-000123', ALL).map((item) => item.id)).toEqual(['r1']);
+    expect(filterReports(items, 'DPN-26', ALL)).toHaveLength(2);
   });
 
   it('keeps only the chosen reason', () => {

@@ -285,6 +285,11 @@
       "topDelegations": "Délégations les plus actives",
       "rankingEmpty": "Pas encore de réservation sur cette période.",
       "allTime": "Depuis le début"
+    },
+    "reportsEmpty": {
+      "title": "Aucun signalement",
+      "all": "Les problèmes signalés par les clients et les artisans apparaîtront ici.",
+      "category": "Aucun signalement dans cette catégorie."
     }
   },
   "units": {
@@ -324,5 +329,12 @@
     "confirmTitle": "Envoyer « C'est terminé » ?",
     "confirmMessage": "Le client verra que l'intervention est terminée.",
     "confirmSend": "Envoyer"
+  },
+  "bookingNumber": {
+    "label": "N° {{number}}",
+    "copy": "Copier",
+    "copied": "Numéro copié",
+    "copyHint": "Copie le numéro de réservation",
+    "copyFailed": "Impossible de copier le numéro"
   }
 }

@@ -11,10 +11,13 @@ import {
   type BookingStatus,
   type ClientBooking,
 } from '@/lib/bookings';
+import { bookingNumberSpoken } from '@/lib/booking-number';
 import { errorMessage } from '@/lib/error-messages';
 
 export type ProviderBooking = {
   id: string;
+  // "DPN-26-000123": the number people quote (lib/booking-number.ts).
+  number: string;
   status: BookingStatus;
   // ISO date. The time of the visit.
   scheduledAt: string;
@@ -75,6 +78,7 @@ export function requestSpoken(booking: ProviderBooking): string {
     booking.address,
     price,
     STATUS_LABELS[booking.status],
+    bookingNumberSpoken(booking.number),
   ]
     .filter((part): part is string => part !== null && part !== '')
     .join(', ');

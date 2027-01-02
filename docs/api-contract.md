@@ -1057,6 +1057,7 @@ Every booking route returns this object.
 ```json
 {
   "id": "cm4bk0001",
+  "number": "DPN-26-000123",
   "status": "PENDING",
   "scheduledAt": "2026-12-08T09:30:00.000Z",
   "address": "Rue de la République, Ben Arous",
@@ -1089,6 +1090,10 @@ Every booking route returns this object.
 }
 ```
 
+- `number` is the booking number that people quote to support: `DPN-<year on two digits>-<rank on six
+digits>`, for example `DPN-26-000123` (the 123rd booking made in 2026). The year is the year of creation
+  in Tunisia time, the rank restarts at 1 each year. It is unique, given when the booking is created, and
+  never changes. It is the same text in every language. The app shows it as "N° DPN-26-000123".
 - `service` is `null` when the booking has no service. Prices are in Tunisian dinars, sent as strings
   so that no precision is lost, and can be `null`.
 - `review` is `null` or a [review object](#the-review-object).
@@ -1791,14 +1796,15 @@ is not part of it.
 
 `GET /api/admin/reports` (admin only), newest first.
 
-| Parameter | Type    | Default | Rule                                                                         |
-| --------- | ------- | ------- | ---------------------------------------------------------------------------- |
-| `status`  | string  | all     | `OPEN`, `IN_REVIEW`, `RESOLVED` or `REJECTED` (capitals); no value lists all |
-| `page`    | integer | `1`     | 1 or more                                                                    |
-| `limit`   | integer | `20`    | from 1 to 50                                                                 |
+| Parameter | Type    | Default | Rule                                                                                                                                                                                             |
+| --------- | ------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `status`  | string  | all     | `OPEN`, `IN_REVIEW`, `RESOLVED` or `REJECTED` (capitals); no value lists all                                                                                                                     |
+| `q`       | string  | none    | a part of a booking number, 16 characters at most (`DPN-26-000123`, `26-000123`, `000123`); case ignored; characters other than letters, digits and `-` are dropped; an empty value is no search |
+| `page`    | integer | `1`     | 1 or more                                                                                                                                                                                        |
+| `limit`   | integer | `20`    | from 1 to 50                                                                                                                                                                                     |
 
 Success: `200` with `{ "items": [...], "page", "limit", "total", "counts" }`. `counts` is the number of
-reports in **each** status, whatever the filter (`{ "OPEN": 2, "IN_REVIEW": 1, "RESOLVED": 4, "REJECTED": 0 }`):
+reports in **each** status, whatever the filter or the search (`{ "OPEN": 2, "IN_REVIEW": 1, "RESOLVED": 4, "REJECTED": 0 }`):
 the chips of the admin screen show them. An item:
 
 ```json
@@ -1814,6 +1820,7 @@ the chips of the admin screen show them. An item:
   "reporter": { "id": "clx...", "name": "Leila Ben Salah" },
   "booking": {
     "id": "clx...",
+    "number": "DPN-26-000123",
     "status": "ACCEPTED",
     "scheduledAt": "2026-12-18T09:00:00.000Z",
     "client": { "id": "clx...", "name": "Leila Ben Salah" },

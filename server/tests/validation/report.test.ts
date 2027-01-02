@@ -150,6 +150,22 @@ describe('adminReportsQuerySchema', () => {
     expect(adminReportsQuerySchema.safeParse({ page: '0' }).success).toBe(false);
   });
 
+  it('trims the search, and an empty search is no search', () => {
+    const parse = (q: string) => {
+      const result = adminReportsQuerySchema.safeParse({ q });
+      return result.success ? result.data.q : 'refused';
+    };
+    expect(parse('  DPN-26-000123 ')).toBe('DPN-26-000123');
+    expect(parse('')).toBeUndefined();
+    expect(parse('   ')).toBeUndefined();
+    expect(parse('1'.repeat(16))).toBe('1'.repeat(16));
+    // Only what a booking number is made of is kept: no wildcard of the database gets through.
+    expect(parse('dpn 26_%0001')).toBe('dpn260001');
+    expect(parse('%')).toBeUndefined();
+    expect(parse('_%_')).toBeUndefined();
+    expect(parse('1'.repeat(17))).toBe('refused');
+  });
+
   it('refuses a status that does not exist', () => {
     expect(adminReportsQuerySchema.safeParse({ status: 'DONE' }).success).toBe(false);
     expect(adminReportsQuerySchema.safeParse({ status: 'open' }).success).toBe(false);

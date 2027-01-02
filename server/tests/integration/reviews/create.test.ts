@@ -4,7 +4,7 @@ import { POST as reviewRoute } from '@/app/api/bookings/[id]/review/route';
 import { signToken } from '@/lib/auth/session';
 import { prisma } from '@/lib/prisma';
 
-import { createUser, disconnectDb, resetDb } from '../../helpers/db';
+import { createUser, disconnectDb, resetDb, testBookingNumber } from '../../helpers/db';
 
 // The rating of a provider after reviews, against the real test database (npm run test:integration).
 // The unit tests of tests/reviews/ use a fake database; this one checks what a fake can not: that the
@@ -30,6 +30,7 @@ async function createProvider() {
 async function createCompletedBooking(clientId: string, providerId: string) {
   return prisma.booking.create({
     data: {
+      number: testBookingNumber(),
       clientId,
       providerId,
       scheduledAt: new Date('2026-12-01T09:00:00.000Z'),

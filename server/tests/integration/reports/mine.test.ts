@@ -5,7 +5,7 @@ import { POST } from '@/app/api/reports/route';
 import { signToken } from '@/lib/auth/session';
 import { prisma } from '@/lib/prisma';
 
-import { createUser, disconnectDb, resetDb } from '../../helpers/db';
+import { createUser, disconnectDb, resetDb, testBookingNumber } from '../../helpers/db';
 
 // Reports by both parties and the list of my reports, against the real test database: the ownership
 // filter of a provider goes through their profile.
@@ -33,6 +33,7 @@ async function world() {
   const { user: client } = await createUser();
   const booking = await prisma.booking.create({
     data: {
+      number: testBookingNumber(),
       clientId: client.id,
       providerId: own.profile.id,
       scheduledAt: new Date('2027-01-05T09:00:00.000Z'),

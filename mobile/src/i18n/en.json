@@ -285,6 +285,11 @@
       "topDelegations": "Most active delegations",
       "rankingEmpty": "No bookings in this period yet.",
       "allTime": "Since the start"
+    },
+    "reportsEmpty": {
+      "title": "No report",
+      "all": "Problems reported by clients and providers will appear here.",
+      "category": "No report in this category."
     }
   },
   "units": {
@@ -324,5 +329,12 @@
     "confirmTitle": "Send \"All done\"?",
     "confirmMessage": "The client will see that the job is finished.",
     "confirmSend": "Send"
+  },
+  "bookingNumber": {
+    "label": "No. {{number}}",
+    "copy": "Copy",
+    "copied": "Number copied",
+    "copyHint": "Copies the booking number",
+    "copyFailed": "The number could not be copied"
   }
 }

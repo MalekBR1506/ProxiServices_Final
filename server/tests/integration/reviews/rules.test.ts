@@ -5,7 +5,7 @@ import { POST as reviewRoute } from '@/app/api/bookings/[id]/review/route';
 import { signToken } from '@/lib/auth/session';
 import { prisma } from '@/lib/prisma';
 
-import { createUser, disconnectDb, resetDb } from '../../helpers/db';
+import { createUser, disconnectDb, resetDb, testBookingNumber } from '../../helpers/db';
 
 // Who can review a booking, when, how often and with which rating (docs/bookings.md, rule 7, and
 // docs/api-contract.md, "Review a booking"), against the real test database (npm run
@@ -44,6 +44,7 @@ async function setup(status: BookingStatus = 'COMPLETED') {
   const provider = await createProvider('Sami Trabelsi');
   const booking = await prisma.booking.create({
     data: {
+      number: testBookingNumber(),
       clientId: client.user.id,
       providerId: provider.profile.id,
       scheduledAt: new Date('2026-12-01T09:00:00.000Z'),

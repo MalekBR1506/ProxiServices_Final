@@ -14,8 +14,10 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { CopyNumberButton } from '@/components/bookings/CopyNumberButton';
 import { EmptyState, ErrorState, LoadingState, Screen, useToast } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
+import { bookingNumberText } from '@/lib/booking-number';
 import {
   isRtlText,
   MESSAGE_MAX,
@@ -108,13 +110,25 @@ export function ChatScreen({ bookingId }: Readonly<{ bookingId: string }>) {
           color={colors.text}
         />
       </Pressable>
-      <Text
-        accessibilityRole="header"
-        numberOfLines={1}
-        style={[typography.heading, { color: colors.text, flex: 1 }]}
-      >
-        {partner}
-      </Text>
+      <View style={{ flex: 1 }}>
+        <Text
+          accessibilityRole="header"
+          numberOfLines={1}
+          style={[typography.heading, { color: colors.text }]}
+        >
+          {partner}
+        </Text>
+        {chat.booking ? (
+          <Text
+            numberOfLines={1}
+            style={[typography.small, { color: colors.textMuted }]}
+            testID="chat-booking-number"
+          >
+            {bookingNumberText(chat.booking.number)}
+          </Text>
+        ) : null}
+      </View>
+      {chat.booking ? <CopyNumberButton number={chat.booking.number} /> : null}
     </View>
   );
 

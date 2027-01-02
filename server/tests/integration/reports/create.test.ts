@@ -4,7 +4,7 @@ import { POST } from '@/app/api/reports/route';
 import { signToken } from '@/lib/auth/session';
 import { prisma } from '@/lib/prisma';
 
-import { createUser, disconnectDb, resetDb } from '../../helpers/db';
+import { createUser, disconnectDb, resetDb, testBookingNumber } from '../../helpers/db';
 
 // The one-open-report rule against the real test database: it rests on the lock of the booking row,
 // which a fake can not show.
@@ -26,6 +26,7 @@ async function world() {
   const { user: client } = await createUser();
   const booking = await prisma.booking.create({
     data: {
+      number: testBookingNumber(),
       clientId: client.id,
       providerId: profile.id,
       scheduledAt: new Date('2027-01-05T09:00:00.000Z'),

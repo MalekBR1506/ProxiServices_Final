@@ -8,7 +8,7 @@ import { GET, PATCH } from '@/app/api/me/notification-settings/route';
 import { signToken } from '@/lib/auth/session';
 import { prisma } from '@/lib/prisma';
 
-import { createUser, disconnectDb, resetDb } from '../../helpers/db';
+import { createUser, disconnectDb, resetDb, testBookingNumber } from '../../helpers/db';
 
 // The notification settings in the real test database (npm run test:integration).
 
@@ -109,6 +109,7 @@ describe('a booking update that was turned off (real database)', () => {
     await PATCH(settingsRequest(me.token, '{"bookingUpdates":false}'));
     const { id } = await prisma.booking.create({
       data: {
+        number: testBookingNumber(),
         clientId: me.user.id,
         providerId: profile.id,
         // In the future: a request whose time has passed expires and can no longer be accepted.

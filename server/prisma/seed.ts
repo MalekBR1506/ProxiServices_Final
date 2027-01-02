@@ -5,6 +5,7 @@ import bcrypt from 'bcryptjs';
 import { PrismaClient, ProviderStatus, Role } from '../app/generated/prisma/client';
 import { createDatabaseAdapter } from '../lib/db-settings';
 import { delegations } from './data/delegations';
+import { nextBookingNumber } from '../lib/booking/number';
 import { createSampleBookings } from './data/sample-bookings';
 import { createSampleProviders, serviceTemplates } from './data/sample-providers';
 import { demoProviderHours, sampleProviderHours, type HoursRow } from './data/weekly-hours';
@@ -290,11 +291,18 @@ async function seedBookingsAndReviews() {
       address: plan.address,
       description: plan.description,
     };
+    // The number is given once, when the booking is created: a second run keeps it.
+    const existing = await prisma.booking.findUnique({
+      where: { id: plan.id },
+      select: { number: true },
+    });
+    const number = existing?.number ?? (await nextBookingNumber(prisma, plan.createdAt));
     await prisma.booking.upsert({
       where: { id: plan.id },
       update: fields,
       create: {
         id: plan.id,
+        number,
         ...fields,
         scheduledAt: plan.scheduledAt,
         createdAt: plan.createdAt,

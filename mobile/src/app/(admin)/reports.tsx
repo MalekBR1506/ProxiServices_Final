@@ -155,12 +155,10 @@ export default function ReportsScreen() {
             accessibilityRole="header"
             style={[typography.heading, { color: colors.text, textAlign: 'center' }]}
           >
-            Aucun signalement
+            {t('admin.reportsEmpty.title')}
           </Text>
           <Text style={[typography.body, { color: colors.textMuted, textAlign: 'center' }]}>
-            {filter === 'all'
-              ? 'Les problèmes signalés par les clients et les artisans apparaîtront ici.'
-              : 'Aucun signalement dans cette catégorie.'}
+            {filter === 'all' ? t('admin.reportsEmpty.all') : t('admin.reportsEmpty.category')}
           </Text>
         </View>
       </Card>

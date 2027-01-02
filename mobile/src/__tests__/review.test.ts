@@ -11,6 +11,7 @@ import {
 
 const booking = (patch: Partial<ClientBooking>): ClientBooking => ({
   id: 'b1',
+  number: 'DPN-26-000123',
   status: 'COMPLETED',
   scheduledAt: '2026-12-01T09:00:00.000Z',
   address: 'Ariana',

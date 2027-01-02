@@ -99,7 +99,7 @@ function Body({
             {reasonLabel(report.reason)}
           </Text>
           <Text style={[typography.small, { color: colors.textMuted }]}>
-            {bookingRef(report.booking.id)} · {parties(report)}
+            {bookingRef(report.booking)} · {parties(report)}
           </Text>
         </View>
 

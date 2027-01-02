@@ -85,7 +85,7 @@ export const REPORT_REASONS: readonly ReportReason[] = [
 ];
 
 // A report is kept when the query is in the names of the people (who reported, the client, the
-// provider), the description, the admin note or the end of the booking id ("4F2A"), and when it has
+// provider), the description, the admin note, the booking number ("DPN-26-000123") or the end of the booking id ("4F2A"), and when it has
 // the chosen reason.
 export function filterReports(
   reports: readonly AdminReport[],
@@ -101,6 +101,7 @@ export function filterReports(
       report.description,
       report.adminNote,
       report.booking.id.slice(-4),
+      report.booking.number,
     ]);
   });
 }

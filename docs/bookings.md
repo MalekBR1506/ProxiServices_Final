@@ -89,6 +89,14 @@ taken times of a provider are read, and when a booking is created or answered, a
 
 A scheduled job will come later, so that a client is told even when nobody opens the app.
 
+## Booking number
+
+Every booking has a number, `DPN-26-000123`: DPN, the year of creation on two digits (Tunisia time) and
+the rank in that year on six digits (the rank restarts at 1 each year). It is written when the booking is
+created (`lib/booking/number.ts`, from the table `booking_counters`, in the same transaction), is unique
+and never changes. The app, the reports and the receipt all show this one number, never a part of the id.
+Existing bookings were numbered by creation date when the migration ran.
+
 ## Tracking screen
 
 The booking tracking wireframe (screen 7 of the client designs) shows a timeline whose steps do not

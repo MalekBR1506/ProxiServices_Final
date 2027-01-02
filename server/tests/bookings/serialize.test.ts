@@ -5,6 +5,7 @@ import { bookingSelect, serializeBooking, type BookingRow } from '@/lib/booking/
 
 const row: BookingRow = {
   id: 'cm4bk0001',
+  number: 'DPN-26-000123',
   status: 'ACCEPTED',
   scheduledAt: new Date('2026-12-08T09:30:00.000Z'),
   address: 'Rue de la République, Ben Arous',
@@ -37,6 +38,7 @@ describe('serializeBooking', () => {
   it('builds the booking object of the contract', () => {
     expect(serializeBooking(row)).toEqual({
       id: 'cm4bk0001',
+      number: 'DPN-26-000123',
       status: 'ACCEPTED',
       scheduledAt: '2026-12-08T09:30:00.000Z',
       address: 'Rue de la République, Ben Arous',

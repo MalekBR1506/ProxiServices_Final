@@ -8,7 +8,7 @@ import { GET as listRoute, POST as createRoute } from '@/app/api/bookings/route'
 import { signToken } from '@/lib/auth/session';
 import { prisma } from '@/lib/prisma';
 
-import { createUser, disconnectDb, resetDb } from '../../helpers/db';
+import { createUser, disconnectDb, resetDb, testBookingNumber } from '../../helpers/db';
 
 // Expiry of unanswered requests (docs/bookings.md, "Expiry") against the real test database. There
 // is no scheduled job, so what matters is that every route that shows or takes a booking expires it
@@ -60,6 +60,7 @@ function request(
 ) {
   return prisma.booking.create({
     data: {
+      number: testBookingNumber(),
       clientId: world.client.id,
       providerId: world.profile.id,
       createdAt: fromNow(-sentHoursAgo),

@@ -1,6 +1,7 @@
 import type { Href } from 'expo-router';
 
 import type { BadgeProps } from '@/components/ui';
+import { bookingNumberSpoken } from '@/lib/booking-number';
 import { errorMessage } from '@/lib/error-messages';
 
 // What the client bookings screen needs (docs/api-contract.md, "The booking object" and "List my
@@ -19,6 +20,8 @@ export type BookingStatus =
 
 export type ClientBooking = {
   id: string;
+  // "DPN-26-000123": the number people quote (lib/booking-number.ts).
+  number: string;
   status: BookingStatus;
   // ISO date. The time of the visit.
   scheduledAt: string;
@@ -181,6 +184,7 @@ export function bookingSpoken(booking: ClientBooking): string {
     bookingWhen(booking.scheduledAt),
     STATUS_LABELS[booking.status],
     price,
+    bookingNumberSpoken(booking.number),
   ]
     .filter((part): part is string => part !== null && part !== '')
     .join(', ');
