@@ -126,6 +126,19 @@ const prismaMock = vi.hoisted(() => ({
   },
 }));
 vi.mock('@/lib/prisma', () => ({ prisma: prismaMock }));
+// The limiter keeps its counters in the database: these tests have no database, so they use the limiter of
+// the memory (the same algorithm). The shared one is tested in tests/integration/rate-limit.test.ts.
+vi.mock('@/lib/rate-limit', async () => {
+  const actual = await vi.importActual<typeof import('@/lib/rate-limit')>('@/lib/rate-limit');
+  const memory =
+    await vi.importActual<typeof import('@/lib/rate-limit-memory')>('@/lib/rate-limit-memory');
+  return {
+    ...actual,
+    rateLimit: async (key: string, options: { limit: number; windowMs: number }) =>
+      memory.memoryRateLimit(key, options),
+    resetRateLimits: async () => memory.resetMemoryRateLimits(),
+  };
+});
 
 // Rania's search of providers is replaced too: it is tested on its own (tests/search). Here only what the
 // route does with its result matters. By default it finds one provider.
@@ -195,8 +208,8 @@ function person(id: string, role: string) {
 let errorLog: ReturnType<typeof vi.spyOn>;
 let infoLog: ReturnType<typeof vi.spyOn>;
 
-beforeEach(() => {
-  resetRateLimits();
+beforeEach(async () => {
+  await resetRateLimits();
   vi.stubEnv('JWT_SECRET', SECRET);
   vi.stubEnv('LLM_API_KEY', KEY);
   vi.stubEnv('LLM_MODEL', MODEL);

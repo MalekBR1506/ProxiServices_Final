@@ -1,6 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { rateLimit, rateLimited, resetRateLimits } from '@/lib/rate-limit';
+import { rateLimited } from '@/lib/rate-limit';
+import {
+  memoryRateLimit as rateLimit,
+  resetMemoryRateLimits as resetRateLimits,
+} from '@/lib/rate-limit-memory';
+
+// The shared limiter needs Prisma only to count; this file tests the memory one and the 429 answer.
+vi.mock('@/lib/prisma', () => ({ prisma: {} }));
 
 const OPTIONS = { limit: 3, windowMs: 60_000 };
 

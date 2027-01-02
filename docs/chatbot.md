@@ -338,6 +338,42 @@ The fixed texts in derja were corrected by a native speaker (Malek); the Arabic 
 before the release. The `meta` field of `ChatMessage` is not written yet, so a stored fallback reply is
 not marked: the only trace is the log `provider: "fallback"`.
 
+## AI quotas
+
+Both models run on a **free plan**, so each has a quota that the whole app shares. What we know, and what we do not:
+
+| Provider       | Quota                                                                                                                                                                                                                              | Source                        |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
+| Gemini (first) | **Not measured here.** The free tier has its own requests per minute and per day, for each model, and Google changes them. Read the current numbers for `LLM_MODEL` in Google AI Studio (Rate limits).                             | Google AI Studio, to check    |
+| Groq (backup)  | Free plan: 30 requests per minute, 1,000 per day, 8,000 tokens per minute and 200,000 per day. **Measured for `qwen/qwen3.8-27b`: 7,000 input tokens per minute**, so about 4 requests per minute with the short prompt of 22 Dec. | Measured on 2026-12-18 and 22 |
+
+Do not write a Gemini number in this table without checking it the same day: an old number makes a wrong plan.
+
+**What happens when a quota is used up**
+
+1. Gemini answers HTTP 429 (or any failure): the server asks Groq with the same conversation. The client sees
+   nothing, only an answer that takes a little longer.
+2. Groq answers 429 too (it does after about 4 requests in a minute): `groq.ts` waits up to 2 seconds if the
+   provider says so, otherwise gives up at once.
+3. Then the **keyword fallback** answers (see "Fallback"): in the language and the script of the client,
+   with no model. **What the client sees:** a short fixed reply that names the trade ("Compris,
+   c'est pour la plomberie...") and the list of the best providers of that trade near them, or one fixed question
+   when no trade is found. Danger words (gas, fire, shock) still get the emergency text with the numbers 198 and 190. The client does **not** see an error, a 429 or a delay: `POST /api/chat` never answers 503. What they
+   lose is the understanding of a long or unclear message, the advice, and the follow-up questions.
+4. The next message tries Gemini again: there is no memory of the failure, so the good answers come back as soon
+   as the quota does.
+
+**How the limit per user protects the quotas.** The limit of 20 messages per 10 minutes for each logged in user
+(see "Privacy and limits") is checked **before** any model is called. One person, or a script with one account,
+can therefore use at most 20 requests of the quota in 10 minutes; the 21st costs nothing and gets `429
+RATE_LIMITED`. Since the counters are in the database (`rate_limit_hits`), the limit is the same on every
+instance of the server: a user can not get 20 messages on each of the 10 instances. Registering many accounts
+would get around it (there is no limit on registration yet), and the limit is per user, not for the whole app.
+
+**What is still missing.** A counter for the whole app (messages per minute for all users) to stop asking a
+provider that is certainly out of quota, and a paid plan when the free one is not enough. With 100 active users,
+the quotas run out within minutes and most clients get the keyword answer: see `docs/scaling.md`, point 3.
+
 ## Storage
 
 The schema already has what is needed (`server/prisma/schema.prisma`); no migration.
@@ -394,13 +430,13 @@ message and the `need` to `POST /api/needs` (`text` and `keyword`, task M31, ser
 - **History:** the last 10 messages of the conversation are sent, older ones are dropped.
 - **Rate limit:** our own, in front of the models: 20 messages per 10 minutes for each logged in user,
   then 429 `RATE_LIMITED` with a `Retry-After` header (seconds). It is checked before the message is saved
-  and before any model is called. It is a sliding window kept **in the memory of the server**
-  (`server/lib/rate-limit.ts`, reusable: login and password reset can use it with their own key and
-  limits): the counters reset when the server restarts, and on Vercel each instance has its own
-  counter, so the real limit can be higher. That is fine for now; a shared store would replace the file
-  later.
+  and before any model is called. It is a sliding window whose counters are **in the database** (table
+  `rate_limit_hits`, `server/lib/rate-limit.ts`, reusable: login and password reset can use it with their own
+  key and limits), so the limit is the same on every instance of the server (Vercel) and survives a restart.
+  If the database can not be reached, the limiter falls back on the memory of the instance (the limit is then
+  per instance) and the chat keeps working.
 - **Cost and quota:** the free tier has its own limits. When Gemini answers 429 the client does not
-  see it: the fallback answers (see above).
+  see it: Groq, then the fallback answer (see "AI quotas").
 - **No secret in logs:** the key, the full prompt and the full messages are not logged.
 
 ## Examples

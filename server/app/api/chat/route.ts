@@ -40,7 +40,7 @@ export async function POST(request: Request) {
 
   // The rate limit comes BEFORE anything is saved and before any model is called: a refused message
   // costs nothing. A message that is not valid (400) does not count.
-  const limited = rateLimit(`chat:${auth.user.id}`, CHAT_RATE_LIMIT);
+  const limited = await rateLimit(`chat:${auth.user.id}`, CHAT_RATE_LIMIT);
   if (!limited.allowed) return rateLimited(limited.retryAfter);
 
   const { message, conversationId: requestedId, lat, lng } = parsed.data;
