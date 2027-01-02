@@ -1,4 +1,5 @@
 import { useRouter } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { BookingActions } from '@/components/bookings/BookingActions';
@@ -6,7 +7,7 @@ import { MessageButton } from '@/components/chat/MessageButton';
 import { ReportButton } from '@/components/reports/ReportButton';
 import { Avatar, Badge, Card } from '@/components/ui';
 import {
-  bookingWhen,
+  bookingWhenText,
   priceRange,
   serviceTitle,
   STATUS_BADGES,
@@ -22,7 +23,9 @@ import {
   requestSpoken,
   REQUESTS_NEW_BADGE,
   type JobAction,
+  urgentTexts,
   type ProviderBooking,
+  type AnswerResult,
   type RequestAnswer,
 } from '@/lib/provider-bookings';
 import { canReport } from '@/lib/reports';
@@ -39,10 +42,16 @@ export function RequestCard({
   reported = false,
 }: Readonly<{
   booking: ProviderBooking;
-  onAnswer: (booking: ProviderBooking, answer: RequestAnswer) => Promise<void>;
+  onAnswer: (
+    booking: ProviderBooking,
+    answer: RequestAnswer,
+    arrivalAt?: string,
+  ) => Promise<AnswerResult>;
   onAdvance: (booking: ProviderBooking, action: JobAction) => Promise<void>;
   reported?: boolean;
 }>) {
+  // Renders again when the language changes (the texts of lib/provider-bookings.ts are live).
+  useTranslation();
   const { colors, typography, spacing } = useTheme();
   const router = useRouter();
   const price = priceRange(booking);
@@ -76,7 +85,9 @@ export function RequestCard({
               {serviceTitle(booking)}
             </Text>
           </View>
-          {isRequest ? (
+          {isRequest && booking.urgent ? (
+            <Badge label={urgentTexts.badge} variant="critical" icon="alert-triangle" />
+          ) : isRequest ? (
             <Badge label={REQUESTS_NEW_BADGE} variant="trade" />
           ) : (
             <Badge
@@ -91,7 +102,7 @@ export function RequestCard({
           importantForAccessibility="no"
         />
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md }}>
-          {field(FIELD_WHEN, bookingWhen(booking.scheduledAt))}
+          {field(FIELD_WHEN, bookingWhenText(booking))}
           {price ? field(FIELD_PRICE, price) : null}
           {field(FIELD_WHERE, booking.address, true)}
         </View>

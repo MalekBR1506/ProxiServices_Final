@@ -12,11 +12,15 @@ const HOUR = 60 * 60 * 1000;
 export const ANSWER_DELAY = 24 * HOUR;
 // A request still waiting this close to the visit expires, even before the 24 hours.
 export const VISIT_MARGIN = 2 * HOUR;
+// An urgent request ("C'est urgent") is for now: the provider has half an hour to answer it. Its
+// `scheduledAt` is the moment it was sent, so the rules above (visit time) would expire it at once.
+export const URGENT_ANSWER_DELAY = 30 * 60 * 1000;
 
 // The moment a PENDING request expires: 24 h after it was sent, or 2 h before the visit, whichever
-// comes first. A request sent less than 2 h before the visit would be expired as soon as it is
+// comes first. An urgent request expires 30 minutes after it was sent. A request sent less than 2 h before the visit would be expired as soon as it is
 // created: it stays open until the time of the visit instead.
-export function expiresAt(createdAt: Date, scheduledAt: Date): Date {
+export function expiresAt(createdAt: Date, scheduledAt: Date, urgent = false): Date {
+  if (urgent) return new Date(createdAt.getTime() + URGENT_ANSWER_DELAY);
   const visit = scheduledAt.getTime();
   const beforeVisit = visit - createdAt.getTime() > VISIT_MARGIN ? visit - VISIT_MARGIN : visit;
   return new Date(Math.min(createdAt.getTime() + ANSWER_DELAY, beforeVisit));
@@ -26,6 +30,7 @@ const select = {
   id: true,
   createdAt: true,
   scheduledAt: true,
+  urgent: true,
   clientId: true,
   client: { select: { name: true } },
   provider: { select: { userId: true, user: { select: { name: true } } } },
@@ -55,7 +60,7 @@ export async function expireRequests(
   });
 
   for (const booking of candidates) {
-    if (expiresAt(booking.createdAt, booking.scheduledAt) > now) continue;
+    if (expiresAt(booking.createdAt, booking.scheduledAt, booking.urgent) > now) continue;
     await prisma.$transaction(async (tx) => {
       const changed = await tx.booking.updateMany({
         where: { id: booking.id, status: 'PENDING' },

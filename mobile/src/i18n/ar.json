@@ -356,5 +356,15 @@
     "confirmTitle": "إرسال «الخدمة تمت»؟",
     "confirmMessage": "سيرى الحريف أن الخدمة انتهت.",
     "confirmSend": "إرسال"
+  },
+  "urgent": {
+    "badge": "عاجل",
+    "arrivalTitle": "في أي وقت تقريبًا ستصل؟",
+    "arrivalHint": "سيرى العميل وقت وصولك. ويتم إعلامه فورًا.",
+    "slotTaken": "لديك حجز آخر في هذا الوقت. اختر وقت وصول آخر.",
+    "inMinutes": "بعد {{minutes}} د",
+    "inHours": "بعد {{hours}} س",
+    "inHoursMinutes": "بعد {{hours}} س {{minutes}} د",
+    "confirm": "تأكيد، سأصل حوالي {{time}}"
   }
 }

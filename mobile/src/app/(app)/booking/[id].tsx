@@ -46,6 +46,7 @@ import {
   BOOK_AGAIN_LABEL,
   bookAgainHref,
   bookingWhen,
+  bookingWhenText,
   priceRange,
   serviceTitle,
   STATUS_BADGES,
@@ -61,6 +62,7 @@ import {
   DECLINE_SUCCESS,
   JOB_SUCCESS,
   jobErrorMessage,
+  type AnswerResult,
   type JobAction,
   type ProviderBooking,
   type RequestAnswer,
@@ -98,11 +100,17 @@ export default function BookingDetailScreen() {
   // The moves of a provider: the same texts and the same rules as the list (a booking that already
   // changed, 409, or is gone, 404, is read again).
   const code = (error: unknown) => (error instanceof ApiError ? error.code : 'UNKNOWN');
-  const answerBooking = async (booking: ProviderBooking, choice: RequestAnswer) => {
+  const answerBooking = async (
+    booking: ProviderBooking,
+    choice: RequestAnswer,
+    arrivalAt?: string,
+  ): Promise<AnswerResult> => {
     try {
-      await detail.answer(choice, booking.status);
+      await detail.answer(choice, booking.status, arrivalAt);
       toast.show(choice === 'ACCEPTED' ? ACCEPT_SUCCESS : DECLINE_SUCCESS, 'success');
     } catch (error) {
+      // The provider is booked at the arrival time: the sheet of the arrival time says it.
+      if (code(error) === 'SLOT_TAKEN') return 'SLOT_TAKEN';
       toast.show(answerErrorMessage(code(error)), 'error');
       if (isOutdated(code(error))) detail.reload();
     }
@@ -212,7 +220,7 @@ export default function BookingDetailScreen() {
             {section(
               SECTION_WHEN,
               <Text style={[typography.body, { color: colors.text }]}>
-                {bookingWhen(booking.scheduledAt)}
+                {bookingWhenText(booking)}
               </Text>,
             )}
             {price

@@ -47,6 +47,30 @@ export function invalidSlot(): Response {
   );
 }
 
+// 400: accepting an urgent request needs an arrival time that is now or later, within 12 hours; any
+// other booking has none.
+export function invalidArrival(reason: 'required' | 'not-allowed' | 'out-of-range'): Response {
+  const message = {
+    required: 'Required for an urgent request',
+    'not-allowed': 'Only an urgent request has an arrival time',
+    'out-of-range': 'Must be from now to 12 hours ahead',
+  }[reason];
+  return withNoStore(validationErrorResponse({ arrivalAt: message }));
+}
+
+// 400: an urgent request outside the hours when providers can be asked (lib/booking/slot.ts).
+export function outsideHours(): Response {
+  return authJson(
+    {
+      error: {
+        code: 'OUTSIDE_HOURS',
+        message: 'Urgent requests are possible from 07:00 to 20:00 (Tunisia time).',
+      },
+    },
+    400,
+  );
+}
+
 // 400: the day is in the past or too far ahead.
 export function outOfRange(): Response {
   return authJson(

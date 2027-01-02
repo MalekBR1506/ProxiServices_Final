@@ -21,6 +21,7 @@ import {
   REQUESTS_NEW_EMPTY,
   REQUESTS_NEW_TITLE,
   REQUESTS_TITLE,
+  type AnswerResult,
   type JobAction,
   type ProviderBooking,
   type RequestAnswer,
@@ -41,12 +42,18 @@ export default function RequestsScreen() {
 
   // Accepts or declines a request and tells the provider how it went. A request that already changed
   // (409) or is gone (404) is shown again as the server has it.
-  const answerRequest = async (booking: ProviderBooking, choice: RequestAnswer) => {
+  const answerRequest = async (
+    booking: ProviderBooking,
+    choice: RequestAnswer,
+    arrivalAt?: string,
+  ): Promise<AnswerResult> => {
     try {
-      await bookings.answer(booking.id, choice);
+      await bookings.answer(booking.id, choice, arrivalAt);
       toast.show(choice === 'ACCEPTED' ? ACCEPT_SUCCESS : DECLINE_SUCCESS, 'success');
     } catch (error) {
       const code = error instanceof ApiError ? error.code : 'UNKNOWN';
+      // The provider is booked at the arrival time: the sheet of the arrival time says it.
+      if (code === 'SLOT_TAKEN') return 'SLOT_TAKEN';
       toast.show(answerErrorMessage(code), 'error');
       if (isOutdated(code)) bookings.reload();
     }

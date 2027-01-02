@@ -65,6 +65,22 @@ describe('describeNotification', () => {
   });
 });
 
+describe('an urgent request notification', () => {
+  it('is titled "Demande urgente" with an alert icon, only when the server marks it', () => {
+    const urgent = { type: 'BOOKING_REQUESTED', title: 'x', data: { urgent: true } };
+    expect(describeNotification(urgent)).toEqual({
+      title: 'Demande urgente',
+      icon: 'alert-triangle',
+    });
+    expect(describeNotification({ ...urgent, data: { bookingId: 'b1' } }).title).toBe(
+      'Nouvelle demande',
+    );
+    expect(describeNotification({ ...urgent, type: 'BOOKING_ACCEPTED' }).title).toBe(
+      'Réservation acceptée',
+    );
+  });
+});
+
 describe('badgeLabel', () => {
   it.each([
     [0, null],

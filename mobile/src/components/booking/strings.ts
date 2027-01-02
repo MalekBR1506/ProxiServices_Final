@@ -18,6 +18,11 @@ export type BookingStrings = {
   taken: string;
   invalidSlot: string;
   outOfRange: string;
+  urgent: string;
+  urgentHint: string;
+  asap: string;
+  asapSummary: string;
+  urgentClosed: string;
   address: string;
   addressPlaceholder: string;
   description: string;
@@ -58,6 +63,11 @@ export const bookingStringsByLocale: Record<AppLocale, BookingStrings> = {
     taken: 'déjà pris',
     invalidSlot: 'Créneaux de 07:00 à 20:00, toutes les 30 minutes',
     outOfRange: 'Réservez entre aujourd’hui et dans 28 jours',
+    urgent: 'C’est urgent',
+    urgentHint: 'Le prestataire est prévenu tout de suite, sans choisir de créneau.',
+    asap: 'Dès que possible, aujourd’hui avant 20:00',
+    asapSummary: 'Dès que possible (urgent)',
+    urgentClosed: 'Les demandes urgentes sont possibles de 07:00 à 20:00',
     address: 'Adresse',
     addressPlaceholder: 'Rue, numéro, ville',
     description: 'Décrivez le problème',
@@ -110,6 +120,11 @@ export const bookingStringsByLocale: Record<AppLocale, BookingStrings> = {
     taken: 'محجوز',
     invalidSlot: 'المواعيد من 07:00 إلى 20:00 كل 30 دقيقة',
     outOfRange: 'احجز من اليوم إلى 28 يومًا',
+    urgent: 'الأمر مستعجل',
+    urgentHint: 'يُبلَّغ الحرفي فورًا، دون اختيار موعد.',
+    asap: 'في أقرب وقت، اليوم قبل 20:00',
+    asapSummary: 'في أقرب وقت (مستعجل)',
+    urgentClosed: 'الطلبات المستعجلة ممكنة من 07:00 إلى 20:00',
     address: 'العنوان',
     addressPlaceholder: 'النهج، الرقم، المدينة',
     description: 'صف المشكلة',
@@ -162,6 +177,11 @@ export const bookingStringsByLocale: Record<AppLocale, BookingStrings> = {
     taken: 'already booked',
     invalidSlot: 'Slots are from 07:00 to 20:00, every 30 minutes',
     outOfRange: 'Book from today to 28 days ahead',
+    urgent: 'It’s urgent',
+    urgentHint: 'The provider is told right away, with no time slot to choose.',
+    asap: 'As soon as possible, today before 20:00',
+    asapSummary: 'As soon as possible (urgent)',
+    urgentClosed: 'Urgent requests are possible from 07:00 to 20:00',
     address: 'Address',
     addressPlaceholder: 'Street, number, town',
     description: 'Describe the problem',
@@ -221,7 +241,7 @@ export function errorText(
   }
   if (field === 'day') return strings.errors.day;
   if (field === 'time') return error === 'past' ? strings.errors.past : strings.errors.time;
-  return error === 'past' ? undefined : strings.errors[field][error];
+  return error === 'past' || error === 'closed' ? undefined : strings.errors[field][error];
 }
 
 const DATE_TAGS: Record<AppLocale, string> = { fr: 'fr-TN', ar: 'ar-TN', en: 'en-GB' };

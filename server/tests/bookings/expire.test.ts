@@ -20,10 +20,11 @@ vi.mock('@/lib/prisma', () => {
 const at = (iso: string) => new Date(iso);
 const NOW = at('2026-12-19T12:00:00.000Z');
 
-const request = (createdAt: string, scheduledAt: string) => ({
+const request = (createdAt: string, scheduledAt: string, urgent = false) => ({
   id: 'b1',
   createdAt: at(createdAt),
   scheduledAt: at(scheduledAt),
+  urgent,
   clientId: 'client-1',
   client: { name: 'Leila Karoui' },
   provider: { userId: 'provider-user-1', user: { name: 'Sami Trabelsi' } },
@@ -46,6 +47,19 @@ describe('expiresAt', () => {
     expect(expiresAt(at('2026-12-19T08:00:00Z'), at('2026-12-19T09:30:00Z'))).toEqual(
       at('2026-12-19T09:30:00Z'),
     );
+  });
+});
+
+describe('expiresAt for an urgent request', () => {
+  it('is 30 minutes after it was sent, whatever its time (which is the moment it was sent)', () => {
+    const sent = at('2026-12-19T08:00:00Z');
+    expect(expiresAt(sent, sent, true)).toEqual(at('2026-12-19T08:30:00Z'));
+  });
+
+  it('is not the visit time: that would expire it the moment it is sent', () => {
+    const sent = at('2026-12-19T08:00:00Z');
+    expect(expiresAt(sent, sent, true).getTime()).toBeGreaterThan(sent.getTime());
+    expect(expiresAt(sent, sent, false)).toEqual(sent);
   });
 });
 
@@ -95,6 +109,18 @@ describe('expireRequests', () => {
     await expireRequests({}, NOW);
 
     expect(updateMany).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['29 minutes old stays open', '2026-12-19T11:31:00.000Z', 0],
+    ['exactly 30 minutes old expires', '2026-12-19T11:30:00.000Z', 1],
+    ['31 minutes old expires', '2026-12-19T11:29:00.000Z', 1],
+  ])('an urgent request %s', async (_, sent, updates) => {
+    findMany.mockResolvedValue([request(sent, sent, true)]);
+
+    await expireRequests({}, NOW);
+
+    expect(updateMany).toHaveBeenCalledTimes(updates);
   });
 
   it('sends nothing when the request was answered in between', async () => {

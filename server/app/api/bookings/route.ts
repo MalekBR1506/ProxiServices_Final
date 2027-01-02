@@ -8,12 +8,13 @@ import {
   bookingCreated,
   invalidSlot,
   outOfRange,
+  outsideHours,
   providerNotFound,
   serviceNotOfProvider,
   slotTaken,
   withNoStore,
 } from '@/lib/booking/responses';
-import { checkSlot } from '@/lib/booking/slot';
+import { checkSlot, isUrgentOpen } from '@/lib/booking/slot';
 import { createBookingSchema, listBookingsQuerySchema } from '@/lib/validation/booking';
 
 // Client route: send a booking request to a provider. Answers 201 { booking } with the status
@@ -29,11 +30,21 @@ export async function POST(request: Request) {
   const parsed = createBookingSchema.safeParse(read.body);
   if (!parsed.success) return withNoStore(validationError(parsed.error));
 
-  const refusal = checkSlot(parsed.data.scheduledAt, new Date());
-  if (refusal === 'out-of-range') return outOfRange();
-  if (refusal === 'invalid-slot') return invalidSlot();
+  const now = new Date();
+  const urgent = parsed.data.urgent === true;
+  // An urgent request is for now, and only while the day is open. Any other one is a chosen slot
+  // (the schema made sure that it has one).
+  let scheduledAt = now;
+  if (urgent) {
+    if (!isUrgentOpen(now)) return outsideHours();
+  } else if (parsed.data.scheduledAt) {
+    scheduledAt = parsed.data.scheduledAt;
+    const refusal = checkSlot(scheduledAt, now);
+    if (refusal === 'out-of-range') return outOfRange();
+    if (refusal === 'invalid-slot') return invalidSlot();
+  }
 
-  const result = await createBooking(auth.user.id, parsed.data);
+  const result = await createBooking(auth.user.id, { ...parsed.data, scheduledAt, urgent });
   switch (result.kind) {
     case 'created':
       return bookingCreated(result.booking);

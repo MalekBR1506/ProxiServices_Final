@@ -10,7 +10,7 @@ import {
   BOOK_AGAIN_LABEL,
   bookAgainHref,
   bookingSpoken,
-  bookingWhen,
+  bookingWhenText,
   canCancel,
   canReview,
   CANCEL_ALERT_TITLE,
@@ -80,7 +80,7 @@ export function BookingRow({ booking, onCancel, reported = false }: BookingRowPr
           {serviceTitle(booking)}
         </Text>
         <Text style={[typography.small, { color: colors.textMuted }]}>
-          {bookingWhen(booking.scheduledAt)}
+          {bookingWhenText(booking)}
         </Text>
         <View
           style={{
@@ -90,11 +90,16 @@ export function BookingRow({ booking, onCancel, reported = false }: BookingRowPr
             gap: spacing.md,
           }}
         >
-          <Badge
-            label={STATUS_LABELS[booking.status]}
-            variant={STATUS_BADGES[booking.status].variant}
-            icon={STATUS_BADGES[booking.status].icon}
-          />
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, flexShrink: 1 }}>
+            <Badge
+              label={STATUS_LABELS[booking.status]}
+              variant={STATUS_BADGES[booking.status].variant}
+              icon={STATUS_BADGES[booking.status].icon}
+            />
+            {booking.urgent === true && booking.status === 'PENDING' ? (
+              <Badge label={t('urgent.badge')} variant="critical" icon="alert-triangle" />
+            ) : null}
+          </View>
           {price ? (
             <Text style={[typography.bodyStrong, { color: colors.accentText }]}>{price}</Text>
           ) : null}

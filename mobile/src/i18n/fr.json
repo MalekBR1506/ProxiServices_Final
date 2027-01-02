@@ -324,5 +324,15 @@
     "confirmTitle": "Envoyer « C'est terminé » ?",
     "confirmMessage": "Le client verra que l'intervention est terminée.",
     "confirmSend": "Envoyer"
+  },
+  "urgent": {
+    "badge": "Urgent",
+    "arrivalTitle": "Vous arrivez vers quelle heure ?",
+    "arrivalHint": "Le client verra votre heure d’arrivée. Il est prévenu tout de suite.",
+    "slotTaken": "Vous avez déjà une réservation à cette heure. Choisissez une autre heure d’arrivée.",
+    "inMinutes": "Dans {{minutes}} min",
+    "inHours": "Dans {{hours}} h",
+    "inHoursMinutes": "Dans {{hours}} h {{minutes}}",
+    "confirm": "Confirmer, j’arrive vers {{time}}"
   }
 }

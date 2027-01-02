@@ -65,7 +65,7 @@ export function useBookingDetail(id: string) {
   // Accepts or declines. The status changes at once and goes back to `from` if the server refuses (the
   // ApiError is thrown, for the screen to show).
   const answer = useCallback(
-    async (choice: RequestAnswer, from: BookingStatus) => {
+    async (choice: RequestAnswer, from: BookingStatus, arrivalAt?: string) => {
       const setStatus = (status: BookingStatus) =>
         setState((previous) =>
           previous.status === 'ready'
@@ -74,7 +74,7 @@ export function useBookingDetail(id: string) {
         );
       setStatus(choice);
       try {
-        await api.patch(answerPath(id), answerBody(choice));
+        await api.patch(answerPath(id), answerBody(choice, arrivalAt));
         setVersion((value) => value + 1);
       } catch (error) {
         setStatus(from);
