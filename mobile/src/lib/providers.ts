@@ -54,11 +54,20 @@ export type PublicProvider = {
   ratingBreakdown: RatingCount[];
   // The 10 latest reviews, newest first. Empty when the provider has no review.
   reviews: ProviderReview[];
+  // "En pause": the page opens but the provider can not be booked. `pausedUntil` is the end of the
+  // pause (ISO date), null when there is none. Optional: an older server does not send them.
+  paused?: boolean;
+  pausedUntil?: string | null;
 };
 
 // Rejects with an ApiError: 404 NOT_FOUND for an unknown id or a provider that is not listed.
 export function fetchProvider(id: string, signal?: AbortSignal): Promise<PublicProvider> {
   return api.get<PublicProvider>(`/api/providers/${encodeURIComponent(id)}`, { signal });
+}
+
+// A paused provider can not be booked for now ("Indisponible pour le moment").
+export function isProviderPaused(provider: Pick<PublicProvider, 'paused'>): boolean {
+  return provider.paused === true;
 }
 
 // The lowest `priceMin` of the services, or null when none of them has one ("à partir de ...").
