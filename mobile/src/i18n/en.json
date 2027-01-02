@@ -353,5 +353,9 @@
       "keep": "Keep my account",
       "deleteForever": "Delete for good"
     }
+  },
+  "providerLocation": {
+    "allow": "Allow location",
+    "locating": "Finding your position…"
   }
 }

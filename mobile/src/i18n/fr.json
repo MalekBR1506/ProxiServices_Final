@@ -353,5 +353,9 @@
       "keep": "Garder mon compte",
       "deleteForever": "Supprimer définitivement"
     }
+  },
+  "providerLocation": {
+    "allow": "Autoriser la localisation",
+    "locating": "Recherche de votre position…"
   }
 }

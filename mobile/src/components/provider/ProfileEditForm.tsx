@@ -1,6 +1,8 @@
 import Feather from '@expo/vector-icons/Feather';
+import * as Location from 'expo-location';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 
 import { FormError } from '@/components/auth/FormError';
@@ -11,7 +13,14 @@ import { BioField } from './BioField';
 import type { ProviderProfile } from './profile';
 import { categoryLabel } from './profile';
 import { DELEGATION_OPTIONS, editStrings } from './profile-edit';
-import { formatCoordinates, fromParams, locationStrings, toParams } from './location';
+import {
+  formatCoordinates,
+  fromParams,
+  locateFailureMessage,
+  locateMe,
+  locationStrings,
+  toParams,
+} from './location';
 import { useCategories } from './useCategories';
 import { useProfileEditForm } from './useProfileEditForm';
 
@@ -26,6 +35,9 @@ export function ProfileEditForm({
   const form = useProfileEditForm(profile, onSaved);
   const categories = useCategories();
   const router = useRouter();
+  const { t } = useTranslation();
+  const [locating, setLocating] = useState(false);
+  const [locateError, setLocateError] = useState<string | null>(null);
   // The point chosen on the map screen comes back here as route params.
   const { lat, lng } = useLocalSearchParams<{ lat?: string; lng?: string }>();
   const { setLocation } = form;
@@ -34,6 +46,18 @@ export function ProfileEditForm({
     const picked = fromParams(lat, lng);
     if (picked !== null) setLocation(picked);
   }, [lat, lng, setLocation]);
+
+  // "Autoriser la localisation": asks the permission and takes the phone's position as the point. A
+  // refusal only shows a message: "Choisir sur la carte" still works.
+  const takeMyPosition = async () => {
+    if (locating) return;
+    setLocating(true);
+    setLocateError(null);
+    const result = await locateMe(Location);
+    setLocating(false);
+    if (result.ok) setLocation(result.point);
+    else setLocateError(locateFailureMessage(result.reason));
+  };
 
   const openMap = () => {
     const params = form.values.location ? toParams(form.values.location) : {};
@@ -121,9 +145,17 @@ export function ProfileEditForm({
 
       <View style={{ gap: textField.labelGap }}>
         <Button
+          label={locating ? t('providerLocation.locating') : t('providerLocation.allow')}
+          variant="primary"
+          icon="crosshair"
+          loading={locating}
+          onPress={takeMyPosition}
+        />
+        <Button
           label={locationStrings.button}
           variant="secondary"
           icon="map-pin"
+          disabled={locating}
           onPress={openMap}
         />
         <Text
@@ -134,6 +166,11 @@ export function ProfileEditForm({
             ? `${locationStrings.chosen} : ${formatCoordinates(form.values.location)}`
             : locationStrings.none}
         </Text>
+        {locateError ? (
+          <Text accessibilityRole="alert" style={[typography.small, { color: colors.error }]}>
+            {locateError}
+          </Text>
+        ) : null}
         {form.errors.location ? (
           <Text accessibilityRole="alert" style={[typography.small, { color: colors.error }]}>
             {form.errors.location}

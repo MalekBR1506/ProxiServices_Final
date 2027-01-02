@@ -1,3 +1,6 @@
+import ar from '@/i18n/ar.json';
+import en from '@/i18n/en.json';
+import fr from '@/i18n/fr.json';
 import {
   coordinatesOf,
   formatCoordinates,
@@ -233,5 +236,18 @@ describe('the location in the edit form', () => {
       }),
     );
     expect(failure.fields.location).toBe(locationStrings.invalid);
+  });
+});
+
+describe('the buttons of the location block', () => {
+  it('names the permission button and the map button in the three languages', () => {
+    const files = { fr, ar, en };
+    expect(files.fr.providerLocation.allow).toBe('Autoriser la localisation');
+    expect(files.ar.providerLocation.allow).toBe('السماح بتحديد الموقع');
+    expect(files.en.providerLocation.allow).toBe('Allow location');
+    for (const file of Object.values(files)) {
+      expect(file.providerLocation.locating.length).toBeGreaterThan(0);
+    }
+    expect(locationStrings.button).toBe('Choisir sur la carte');
   });
 });

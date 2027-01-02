@@ -123,7 +123,7 @@ export const searchScreenStrings: Record<AppLocale, ScreenStrings> = {
       denied: 'Autorisez la position pour filtrer ou trier par distance.',
       blocked: 'La position est refusée. Activez-la dans les réglages pour filtrer par distance.',
       failed: 'Votre position est introuvable pour le moment.',
-      allow: 'Autoriser',
+      allow: 'Autoriser la localisation',
       settings: 'Ouvrir les réglages',
     },
     sheet: {
@@ -194,7 +194,7 @@ export const searchScreenStrings: Record<AppLocale, ScreenStrings> = {
       denied: 'Allow your position to filter or sort by distance.',
       blocked: 'Your position is refused. Turn it on in the settings to filter by distance.',
       failed: 'Your position can not be found right now.',
-      allow: 'Allow',
+      allow: 'Allow location',
       settings: 'Open settings',
     },
     sheet: {
@@ -265,7 +265,7 @@ export const searchScreenStrings: Record<AppLocale, ScreenStrings> = {
       denied: 'اسمح بتحديد الموقع للتصفية أو الترتيب حسب المسافة.',
       blocked: 'تم رفض الموقع. فعّله من الإعدادات للتصفية حسب المسافة.',
       failed: 'تعذّر تحديد موقعك حاليًا.',
-      allow: 'السماح',
+      allow: 'السماح بتحديد الموقع',
       settings: 'فتح الإعدادات',
     },
     sheet: {
