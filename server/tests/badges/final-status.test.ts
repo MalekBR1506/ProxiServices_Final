@@ -12,7 +12,8 @@ import { canTransition, TRANSITIONS } from '@/lib/booking/transitions';
 // writes a booking again once it is final. These tests fail when that changes, so the badges are
 // fixed at the same time (a `declinedAt` / `cancelledAt` column, for example).
 
-const FINAL = ['DECLINED', 'CANCELLED', 'COMPLETED'] as const;
+// EXPIRED (I21) is final too: only the server sets it, on a PENDING request (lib/booking/expire.ts).
+const FINAL = ['DECLINED', 'CANCELLED', 'COMPLETED', 'EXPIRED'] as const;
 
 describe('a final booking is never changed again (the badges read its updatedAt)', () => {
   it('has no change that starts from a final status', () => {
@@ -26,11 +27,11 @@ describe('a final booking is never changed again (the badges read its updatedAt)
     }
   });
 
-  // The only code that writes an existing booking row. Both only touch bookings that are not final
-  // yet (the status change checks the current status; the account deletion cancels the PENDING and
-  // ACCEPTED ones). A new place that updates bookings must not touch a final one: check it, then add
-  // it here.
-  it('writes booking rows only in the two known places', () => {
+  // The only code that writes an existing booking row. All of them only touch bookings that are not
+  // final yet: the status change checks the current status, the account deletion cancels the PENDING
+  // and ACCEPTED ones, and the expiry updates only a booking that is still PENDING. A new place that
+  // updates bookings must not touch a final one: check it, then add it here.
+  it('writes booking rows only in the three known places', () => {
     const root = join(fileURLToPath(new URL('.', import.meta.url)), '..', '..');
     const writers: string[] = [];
     const walk = (dir: string) => {
@@ -49,6 +50,10 @@ describe('a final booking is never changed again (the badges read its updatedAt)
     walk(join(root, 'app'));
     walk(join(root, 'lib'));
 
-    expect(writers.sort()).toEqual(['lib/account/delete.ts', 'lib/booking/status.ts']);
+    expect(writers.sort()).toEqual([
+      'lib/account/delete.ts',
+      'lib/booking/expire.ts',
+      'lib/booking/status.ts',
+    ]);
   });
 });
