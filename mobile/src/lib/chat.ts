@@ -1,6 +1,8 @@
 // The chat of a booking (docs/api-contract.md, "Booking messages"): types of the answers and the pure
-// helpers of the screen. No React here, so everything is tested in __tests__/chat.test.ts. The texts
-// are French for now: they move to i18n when it is added.
+// helpers of the screen. No React here, so everything is tested in __tests__/chat.test.ts. The quick
+// replies are in the dictionaries; the other texts are French for now.
+
+import i18n from '@/i18n';
 
 export type ChatMessage = {
   id: string;
@@ -15,7 +17,7 @@ export type ChatMessage = {
 export type MessagesAnswer = { items: ChatMessage[]; canSend: boolean };
 
 export type BookingStatus =
-  'PENDING' | 'ACCEPTED' | 'DECLINED' | 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED';
+  'PENDING' | 'ACCEPTED' | 'DECLINED' | 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED' | 'EXPIRED';
 
 // Only what the chat needs from GET /api/bookings/{id}.
 export type ChatBooking = {
@@ -46,6 +48,28 @@ export function partnerName(booking: ChatBooking, role: string): string {
 export function messageToSend(draft: string): string | null {
   const text = draft.trim();
   return text.length > 0 && text.length <= MESSAGE_MAX ? text : null;
+}
+
+// Ready-made messages, one tap each, shown above the input while the chat is open. They are written
+// in the language of the sender (the dictionary key 'quickReplies'), like a typed message.
+export function quickReplies(role: string): readonly string[] {
+  if (role === 'PROVIDER') {
+    return [
+      i18n.t('quickReplies.arriving'),
+      i18n.t('quickReplies.atDoor'),
+      i18n.t('quickReplies.late'),
+      i18n.t('quickReplies.done'),
+    ];
+  }
+  if (role === 'CLIENT') {
+    return [i18n.t('quickReplies.here'), i18n.t('quickReplies.ring'), i18n.t('quickReplies.where')];
+  }
+  return [];
+}
+
+// "C'est terminé" tells the client that the job is over: it asks for a confirmation before it is sent.
+export function needsConfirmation(text: string): boolean {
+  return text === i18n.t('quickReplies.done');
 }
 
 // The banner that replaces the input when nothing can be sent.
