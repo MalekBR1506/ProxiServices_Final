@@ -273,5 +273,23 @@
   "searchMap": {
     "view2d": "2D",
     "view3d": "3D"
+  },
+  "welcome": {
+    "skip": "Skip",
+    "next": "Next",
+    "start": "Get started",
+    "page": "Page {{current}} of {{total}}",
+    "slide1": {
+      "title": "Find a tradesperson near you",
+      "text": "Plumbers, electricians, painters and more in Greater Tunis."
+    },
+    "slide2": {
+      "title": "Book and follow your request",
+      "text": "Pick a time slot, chat with the tradesperson and follow every step of your request."
+    },
+    "slide3": {
+      "title": "Rate and share with photos",
+      "text": "When the job is done, leave a review with photos to help other clients."
+    }
   }
 }

@@ -273,5 +273,23 @@
   "searchMap": {
     "view2d": "2D",
     "view3d": "3D"
+  },
+  "welcome": {
+    "skip": "Passer",
+    "next": "Suivant",
+    "start": "Commencer",
+    "page": "Page {{current}} sur {{total}}",
+    "slide1": {
+      "title": "Trouvez un artisan près de chez vous",
+      "text": "Plombiers, électriciens, peintres et bien d'autres dans le Grand Tunis."
+    },
+    "slide2": {
+      "title": "Réservez et suivez votre demande",
+      "text": "Choisissez un créneau, discutez avec l'artisan et suivez chaque étape de votre demande."
+    },
+    "slide3": {
+      "title": "Notez et partagez avec photos",
+      "text": "Une fois le travail terminé, donnez votre avis avec des photos pour aider les autres clients."
+    }
   }
 }
