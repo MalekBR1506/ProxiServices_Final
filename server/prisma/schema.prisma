@@ -37,6 +37,13 @@ model User {
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
 
+  // Notification settings (I26): false stops that kind of notification. Warnings, suspensions and report
+  // updates have no setting: they are always sent. The tips are promotional, so they are opt-in.
+  notifyMessages       Boolean @default(true)
+  notifyBookingUpdates Boolean @default(true)
+  notifyReminders      Boolean @default(true)
+  notifyTips           Boolean @default(false)
+
   providerProfile ProviderProfile?
   bookings        Booking[]
   reviews         Review[]
@@ -62,12 +69,14 @@ model ProviderProfile {
   ratingCount Int            @default(0)
   status      ProviderStatus @default(PENDING)
 
-  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
-  categories Category[]
-  services   Service[]
-  bookings   Booking[]
-  reviews    Review[]
-  favourites Favourite[]
+  user               User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  categories         Category[]
+  services           Service[]
+  bookings           Booking[]
+  reviews            Review[]
+  favourites         Favourite[]
+  weeklyAvailability WeeklyAvailability[]
+  timeOffs           TimeOff[]
 
   @@index([latitude, longitude])
   @@index([delegation])
@@ -194,6 +203,35 @@ model Favourite {
   @@map("favourites")
 }
 
+// The weekly opening hours of a provider: one row per interval, in minutes since midnight (0 to 1440).
+// `weekday` is 0 to 6. The API (PUT /api/provider/availability) writes at most one interval per weekday.
+model WeeklyAvailability {
+  id          String @id @default(cuid())
+  providerId  String
+  weekday     Int
+  startMinute Int
+  endMinute   Int
+
+  provider ProviderProfile @relation(fields: [providerId], references: [id], onDelete: Cascade)
+
+  @@index([providerId])
+  @@map("weekly_availabilities")
+}
+
+// A period when a provider is not available (holiday, sickness...), from `from` to `to`.
+model TimeOff {
+  id         String   @id @default(cuid())
+  providerId String
+  from       DateTime
+  to         DateTime
+  reason     String?  @db.Text
+
+  provider ProviderProfile @relation(fields: [providerId], references: [id], onDelete: Cascade)
+
+  @@index([providerId])
+  @@map("time_offs")
+}
+
 model Notification {
   id        String    @id @default(cuid())
   userId    String
@@ -214,6 +252,14 @@ enum ChatRole {
   ASSISTANT
 }
 
+// Why the model flagged a client message (see docs/chatbot.md, "Safety"). The database stores the
+// lowercase words, the code uses the enum names. A normal message has no flag (null).
+enum ChatMessageFlag {
+  OFF_TOPIC @map("off_topic")
+  ABUSIVE   @map("abusive")
+  HARMFUL   @map("harmful")
+}
+
 model ChatConversation {
   id        String   @id @default(cuid())
   userId    String?
@@ -232,6 +278,9 @@ model ChatMessage {
   role           ChatRole
   content        String   @db.Text
   meta           Json?
+  // Set on a message of the CLIENT that the model judged not ok (see docs/chatbot.md, "Safety").
+  // null for a normal message. The admin sees flagged messages (M20).
+  flag           ChatMessageFlag?
   createdAt      DateTime @default(now())
 
   conversation ChatConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)

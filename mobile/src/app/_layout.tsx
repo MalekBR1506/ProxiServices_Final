@@ -22,7 +22,8 @@ import { AuthProvider, useAuth } from '@/lib/auth';
 import { canOpenGroup, homeHref } from '@/lib/auth-routes';
 import { applyDevRtl } from '@/lib/locale';
 import { initSentry } from '@/lib/sentry';
-import { fontFamilies, useTheme } from '@/lib/theme';
+import { fontFamilies } from '@/lib/theme';
+import { useStackScreenOptions } from '@/lib/transitions';
 
 // A crash in the root layout or a screen outside the groups shows ErrorState instead of a white screen.
 export { RouteErrorBoundary as ErrorBoundary } from '@/components/ui';
@@ -71,7 +72,7 @@ export default function RootLayout() {
 //  - (auth): logged out.   - (client) / (provider) / (admin) / (admin-screens): that role only.
 //  - (app): every other screen, any logged-in user. A new screen goes in (app)/, never at the root.
 function RootNavigator() {
-  const { colors } = useTheme();
+  const screenOptions = useStackScreenOptions();
   const { user, loading } = useAuth();
   // The favourites of a client are loaded once after the login, and forgotten at the logout.
   useFavouritesSync();
@@ -101,9 +102,7 @@ function RootNavigator() {
   if (loading) return null;
 
   return (
-    <Stack
-      screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}
-    >
+    <Stack screenOptions={screenOptions}>
       <Stack.Protected guard={canOpenGroup(user, 'auth')} redirectTo="index">
         <Stack.Screen name="(auth)" />
       </Stack.Protected>
