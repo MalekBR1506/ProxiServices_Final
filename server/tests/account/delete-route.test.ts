@@ -40,6 +40,7 @@ vi.mock('@/lib/prisma', () => {
     chatConversation: { deleteMany: record('chatConversation.deleteMany') },
     notification: { deleteMany: record('notification.deleteMany') },
     favourite: { deleteMany: record('favourite.deleteMany') },
+    providerReferral: { deleteMany: record('providerReferral.deleteMany') },
     providerProfile: { updateMany: record('providerProfile.updateMany') },
   };
   return {
@@ -174,6 +175,7 @@ describe('DELETE /api/account: a client', () => {
       'chatConversation.deleteMany',
       'notification.deleteMany',
       'favourite.deleteMany',
+      'providerReferral.deleteMany',
       'providerProfile.updateMany',
       'user.updateMany',
     ]);
@@ -233,6 +235,14 @@ describe('DELETE /api/account: a client', () => {
     });
   });
 
+  it('deletes the share links the client came through (R34), and only theirs', async () => {
+    await del(await token('client-1'));
+
+    expect(calls.find((call) => call.name === 'providerReferral.deleteMany')?.args).toEqual({
+      where: { clientId: 'client-1' },
+    });
+  });
+
   it('replaces the password hash by a value no password can match', async () => {
     await del(await token('client-1'));
 
@@ -243,14 +253,21 @@ describe('DELETE /api/account: a client', () => {
 });
 
 describe('DELETE /api/account: a provider', () => {
-  it('hides the profile (SUSPENDED, empty bio and phone), then anonymises the user', async () => {
+  it('hides the profile (SUSPENDED, empty bio and phone, no share slug), then anonymises the user', async () => {
     const response = await del(await token('provider-1', 'PROVIDER'));
 
     expect(response.status).toBe(200);
     const profile = calls.find((call) => call.name === 'providerProfile.updateMany');
     expect(profile?.args).toEqual({
       where: { userId: 'provider-1' },
-      data: { status: 'SUSPENDED', bio: '', phone: '', latitude: null, longitude: null },
+      data: {
+        status: 'SUSPENDED',
+        bio: '',
+        phone: '',
+        latitude: null,
+        longitude: null,
+        shareSlug: null,
+      },
     });
     expect(db.users[1].name).toBe(DELETED_NAME);
   });

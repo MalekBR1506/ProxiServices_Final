@@ -46,6 +46,8 @@ model User {
   reports         Report[]
   bookingMessages BookingMessage[]
   favourites      Favourite[]
+  // R34: the providers whose share link this client came through.
+  referrals       ProviderReferral[]
 
   @@map("users")
 }
@@ -61,6 +63,9 @@ model ProviderProfile {
   ratingAvg   Float          @default(0)
   ratingCount Int            @default(0)
   status      ProviderStatus @default(PENDING)
+  // R34: the slug of the share link ("Mon lien"), made from the name on first use. Null until then,
+  // and again after the account is deleted (it is made from the name: personal data).
+  shareSlug   String?        @unique @db.VarChar(64)
 
   user               User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
   categories         Category[]
@@ -68,6 +73,7 @@ model ProviderProfile {
   bookings           Booking[]
   reviews            Review[]
   favourites         Favourite[]
+  referrals          ProviderReferral[]
   weeklyAvailability WeeklyAvailability[]
   timeOffs           TimeOff[]
 
@@ -194,6 +200,22 @@ model Favourite {
   @@unique([userId, providerId])
   @@index([providerId])
   @@map("favourites")
+}
+
+// R34: a client who came to a provider through the provider's share link ("Mon lien"). One row per
+// client and provider: the first visit. The card of the provider shows how many rows it has. No text.
+model ProviderReferral {
+  id         String   @id @default(cuid())
+  providerId String
+  clientId   String
+  createdAt  DateTime @default(now())
+
+  provider ProviderProfile @relation(fields: [providerId], references: [id], onDelete: Cascade)
+  client   User            @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@unique([providerId, clientId])
+  @@index([clientId])
+  @@map("provider_referrals")
 }
 
 // The weekly opening hours of a provider: one row per interval, in minutes since midnight (0 to 1440).
