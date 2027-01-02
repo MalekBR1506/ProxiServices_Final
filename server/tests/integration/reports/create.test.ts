@@ -24,6 +24,7 @@ async function world() {
     },
   });
   const { user: client } = await createUser();
+  const provider = providerUser.id;
   const booking = await prisma.booking.create({
     data: {
       clientId: client.id,
@@ -47,7 +48,7 @@ async function world() {
         }),
       }),
     );
-  return { report };
+  return { report, client: client.id, provider };
 }
 
 describe('POST /api/reports (real database)', () => {
@@ -58,6 +59,16 @@ describe('POST /api/reports (real database)', () => {
 
     expect(statuses.sort()).toEqual([201, 409, 409]);
     expect(await prisma.report.count()).toBe(1);
+  });
+
+  it('tells the reported person, in the same transaction, and only once', async () => {
+    const { report, client, provider } = await world();
+
+    await Promise.all([report(), report()]);
+
+    const told = await prisma.notification.findMany({ where: { type: 'REPORT_RECEIVED' } });
+    expect(told.map((notification) => notification.userId)).toEqual([provider]);
+    expect(told.some((notification) => notification.userId === client)).toBe(false);
   });
 
   it('allows a new report once the first one is closed', async () => {

@@ -15,6 +15,7 @@ const db = vi.hoisted(() => ({
     acceptedAt: Date | null;
   }[],
   reports: [] as Record<string, unknown>[],
+  notifications: [] as Record<string, unknown>[],
 }));
 
 const prismaMock = vi.hoisted(() => ({
@@ -33,9 +34,23 @@ const prismaMock = vi.hoisted(() => ({
               ? booking.clientId === where.clientId
               : booking.providerUserId === where.provider?.userId),
         );
-        return found ? { id: found.id, status: found.status, acceptedAt: found.acceptedAt } : null;
+        return found
+          ? {
+              id: found.id,
+              status: found.status,
+              acceptedAt: found.acceptedAt,
+              clientId: found.clientId,
+              provider: { userId: found.providerUserId },
+            }
+          : null;
       },
     ),
+  },
+  notification: {
+    create: vi.fn(async ({ data }: { data: Record<string, unknown> }) => {
+      db.notifications.push(data);
+      return data;
+    }),
   },
   report: {
     findFirst: vi.fn(
@@ -118,6 +133,7 @@ beforeEach(() => {
     },
   ];
   db.reports = [];
+  db.notifications = [];
   prismaMock.booking.findFirst.mockClear();
   prismaMock.report.create.mockClear();
   prismaMock.user.findUnique.mockReset().mockImplementation(async ({ where, select }) => {
@@ -173,6 +189,35 @@ describe('POST /api/reports: who can call it', () => {
   it('answers 403 to an admin', async () => {
     expect((await post(VALID, 'admin-1', 'ADMIN')).status).toBe(403);
     expect(prismaMock.report.create).not.toHaveBeenCalled();
+  });
+});
+
+describe('POST /api/reports: the reported person is told', () => {
+  it('tells the provider when the client reports, with the 48 hours deadline', async () => {
+    await post(VALID, 'client-1');
+
+    expect(db.notifications).toHaveLength(1);
+    expect(db.notifications[0]).toMatchObject({
+      userId: 'provider-1',
+      type: 'REPORT_RECEIVED',
+      data: {
+        reportId: 'report-1',
+        bookingId: 'booking-1',
+        deadline: '2026-12-19T10:00:00.000Z',
+      },
+    });
+  });
+
+  it('tells the client when the provider reports, never the author', async () => {
+    await post(VALID, 'provider-1', 'PROVIDER');
+
+    expect(db.notifications.map((notification) => notification.userId)).toEqual(['client-1']);
+  });
+
+  it('tells nobody when the report is refused', async () => {
+    await post(VALID, 'provider-2', 'PROVIDER');
+
+    expect(db.notifications).toHaveLength(0);
   });
 });
 

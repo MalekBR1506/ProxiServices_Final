@@ -1847,6 +1847,8 @@ The author is the logged-in user and the status always starts as `OPEN`: a `stat
 in the body is ignored. A user has one open report (`OPEN` or `IN_REVIEW`) per
 booking; once it is closed they can report it again. Success: `201` with
 `{ "report": { "id", "bookingId", "reason", "description", "status", "createdAt" } }`.
+In the same transaction the other person of the booking (not the author) gets a `REPORT_RECEIVED`
+notification: they have 48 hours to give their version (see Report response).
 
 | Error                        | When                                                                                      |
 | ---------------------------- | ----------------------------------------------------------------------------------------- |
