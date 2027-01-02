@@ -35,7 +35,7 @@ export type DeleteAccountResult =
 //     of the user (the user row stays, so the cascade of the foreign key does not fire);
 //  3. a provider profile is hidden: status SUSPENDED (the search only lists APPROVED), bio and phone
 //     emptied (both columns are required, so they become an empty text), latitude and longitude
-//     cleared (where the provider works is personal data);
+//     cleared (where the provider works is personal data), and the slug of the share link (R34) too;
 //  4. the user is anonymised: fixed name, an unusable email, no phone, a random password hash that
 //     nothing can match, and deletedAt = now.
 // If any step fails, nothing is changed.
@@ -72,7 +72,15 @@ export function deleteAccount(
 
     await tx.providerProfile.updateMany({
       where: { userId: user.id },
-      data: { status: 'SUSPENDED', bio: '', phone: '', latitude: null, longitude: null },
+      // shareSlug (R34) is made from the name: it is cleared too, so the old link opens nothing.
+      data: {
+        status: 'SUSPENDED',
+        bio: '',
+        phone: '',
+        latitude: null,
+        longitude: null,
+        shareSlug: null,
+      },
     });
 
     // Only a user that is not deleted yet: two requests at the same moment can not both succeed.

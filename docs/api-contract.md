@@ -236,6 +236,8 @@ transaction. If one step fails, nothing is changed.
    notifications.
 4. A provider profile is hidden: `status` becomes `SUSPENDED` (the search only lists `APPROVED`), and
    `bio` and `phone` of the profile become an empty text, and `latitude` and `longitude` become `null`.
+   The slug of its share link (`shareSlug`, R34) becomes `null`: it is made from the name, and the old
+   link opens nothing.
    An admin can not approve it again.
 5. The account is anonymised: `name` is `Utilisateur supprimé`, `email` is
    `deleted-<id>@deleted.invalid`, `phone` is `null`, the password hash is a random value, and
@@ -715,6 +717,27 @@ after the update.
 | 401 `UNAUTHENTICATED`  | No token, or an invalid or expired token                                                                                                    |
 | 403 `FORBIDDEN`        | The caller is not a provider                                                                                                                |
 | 404 `NOT_FOUND`        | The provider has no profile (an account made by hand)                                                                                       |
+
+## Share link
+
+Task R34, "Mon lien". A provider shares a link to their page with the phone's own share sheet. Until a
+public web page exists, the link opens the app (`proxiservice://p/<slug>`, or the Expo Go address of
+the same path), which asks the server which provider it is and shows the public page of that provider.
+
+| Method | Path                  | Who can call it    |
+| ------ | --------------------- | ------------------ |
+| `GET`  | `/api/provider/share` | Provider           |
+| `GET`  | `/api/share/{slug}`   | Any logged-in user |
+
+**`GET /api/provider/share`** answers `200 { "share": { "slug": "sami-trabelsi-k3x9" } }`. The slug is
+made on the first call from the name (plain Latin letters and digits, 40 at most, `artisan` when the name
+has none) and a random end of 4 characters, and it never changes after that. It is unique. 401 without a
+login, 403 for a client or an admin, 404 `NOT_FOUND` when the provider has no profile. `no-store`.
+
+**`GET /api/share/{slug}`** answers `200 { "providerId": "cm4pp0001" }` for a listed provider (the same
+rule as the public page: `APPROVED` with at least one service), then the app opens
+`GET /api/providers/{id}`. A slug that is malformed, unknown, or of a provider that is not listed is
+`404 NOT_FOUND`. 401 without a login. `no-store`.
 
 ## Provider services
 

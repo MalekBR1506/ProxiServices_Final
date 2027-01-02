@@ -61,6 +61,9 @@ model ProviderProfile {
   ratingAvg   Float          @default(0)
   ratingCount Int            @default(0)
   status      ProviderStatus @default(PENDING)
+  // R34: the slug of the share link ("Mon lien"), made from the name on first use. Null until then,
+  // and again after the account is deleted (it is made from the name: personal data).
+  shareSlug   String?        @unique @db.VarChar(64)
 
   user               User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
   categories         Category[]

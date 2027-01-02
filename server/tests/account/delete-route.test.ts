@@ -243,14 +243,21 @@ describe('DELETE /api/account: a client', () => {
 });
 
 describe('DELETE /api/account: a provider', () => {
-  it('hides the profile (SUSPENDED, empty bio and phone), then anonymises the user', async () => {
+  it('hides the profile (SUSPENDED, empty bio and phone, no share slug), then anonymises the user', async () => {
     const response = await del(await token('provider-1', 'PROVIDER'));
 
     expect(response.status).toBe(200);
     const profile = calls.find((call) => call.name === 'providerProfile.updateMany');
     expect(profile?.args).toEqual({
       where: { userId: 'provider-1' },
-      data: { status: 'SUSPENDED', bio: '', phone: '', latitude: null, longitude: null },
+      data: {
+        status: 'SUSPENDED',
+        bio: '',
+        phone: '',
+        latitude: null,
+        longitude: null,
+        shareSlug: null,
+      },
     });
     expect(db.users[1].name).toBe(DELETED_NAME);
   });

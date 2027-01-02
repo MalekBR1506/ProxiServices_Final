@@ -88,6 +88,7 @@ active account. This keeps the bookings and the reviews that other people rely o
   not be used to log in again;
 - the bio and the photo of a provider (there is no photo column yet: it is erased when it exists), and
   the latitude and longitude of its profile (where it works);
+- the slug of the share link of a provider (`provider_profiles.shareSlug`, R34): it is made from the name;
 - the chat messages and conversations of the user, the notifications of the user and the favourites of the user.
 
 **Kept:**
@@ -102,6 +103,13 @@ active account. This keeps the bookings and the reviews that other people rely o
 - An `ADMIN` can not delete their own account this way.
 - `name`, `email` and the provider profile `bio` / `phone` are required columns: the erased values are
   replaced by a fixed text or an empty text (decided in the server step of this task), not by `NULL`.
+
+## Share link (R34)
+
+`provider_profiles.shareSlug` (`VARCHAR(64)`, optional, unique) is the end of the share link of a
+provider, "Mon lien": `sami-trabelsi-k3x9`. It is `NULL` until the provider opens the card, then the
+server makes it from the name and a random end, and it never changes. MariaDB allows many `NULL`s in the
+unique index. Migration `20270102130000_add_provider_share_slug` only adds the column and its index.
 
 ## Favourites
 
