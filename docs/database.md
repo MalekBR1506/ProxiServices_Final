@@ -115,6 +115,24 @@ the provider profile. Deleting an account does **not** delete the user row (it i
 deletion code), so the cascade does not fire then: the code that deletes an account must delete the
 favourites of that user itself.
 
+## Conversations per client and provider (R36)
+
+The table `direct_conversations` (model `DirectConversation`) holds **one conversation per client and
+provider**: `clientId` (a user), `providerId` (the id of the provider **profile**), `blockedAt`,
+`createdAt` and `updatedAt`, with a unique index on `clientId` + `providerId` and an index on
+`providerId`. The name `chat_conversations` is already taken by the chatbot.
+
+- Every message of `booking_messages` keeps its `bookingId` and gets a `conversationId` (nullable, with
+  an index). A new booking of the same two people continues the same conversation, so the whole history
+  shows in the chat of any of their bookings.
+- The migration `20270102140000_add_direct_conversations` only adds: it creates one conversation for
+  each client and provider that already have a booking together (dated at their first booking) and
+  links every existing message to it. No message is removed or changed.
+- `blockedAt` is set when the provider blocks the client from the chat: the client can still read, but
+  can not send new messages. It stores no text, so account deletion has nothing to erase there.
+- Both foreign keys of the conversation use `ON DELETE RESTRICT`, like the bookings: accounts are
+  anonymised, never removed. The foreign key of a message to its conversation uses `ON DELETE SET NULL`.
+
 ## Hosted database (TLS and pool size)
 
 The server reads two optional variables (`server/lib/db-settings.ts`). The Prisma client and the seed use

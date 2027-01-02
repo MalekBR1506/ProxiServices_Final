@@ -46,6 +46,8 @@ model User {
   reports         Report[]
   bookingMessages BookingMessage[]
   favourites      Favourite[]
+  // The conversations of a client with providers (R36), one per provider.
+  directConversations DirectConversation[]
 
   @@map("users")
 }
@@ -70,6 +72,8 @@ model ProviderProfile {
   favourites         Favourite[]
   weeklyAvailability WeeklyAvailability[]
   timeOffs           TimeOff[]
+  // The conversations of this provider with clients (R36), one per client.
+  directConversations DirectConversation[]
 
   @@index([latitude, longitude])
   @@index([delegation])
@@ -154,13 +158,42 @@ model BookingMessage {
   text      String    @db.Text
   createdAt DateTime  @default(now())
   readAt    DateTime?
+  // The conversation of the client and the provider of the booking (R36). Filled for every message
+  // (the migration filled the old ones); null only if a conversation row were ever removed.
+  conversationId String?
 
   booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
   // Restrict: a message never loses its author.
   sender  User    @relation(fields: [senderId], references: [id], onDelete: Restrict)
+  conversation DirectConversation? @relation(fields: [conversationId], references: [id], onDelete: SetNull)
 
   @@index([bookingId])
+  @@index([conversationId])
   @@map("booking_messages")
+}
+
+// One conversation per client and provider (R36), instead of one chat per booking: a new booking of
+// the same two people continues the same conversation, so the history stays in one place. Each
+// message keeps its booking (bookingId); the conversation only groups them. Only its client and the
+// user of its provider can read it. The name "chat_conversations" is taken by the chatbot.
+model DirectConversation {
+  id         String    @id @default(cuid())
+  clientId   String
+  providerId String
+  // Set when the provider blocks the client from the chat: the client can still read the messages but
+  // not send new ones. null when not blocked. No text is stored with it.
+  blockedAt  DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  // Restrict, like the bookings: an account is anonymised, never removed, so the rows stay.
+  client   User             @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  provider ProviderProfile  @relation(fields: [providerId], references: [id], onDelete: Restrict)
+  messages BookingMessage[]
+
+  @@unique([clientId, providerId])
+  @@index([providerId])
+  @@map("direct_conversations")
 }
 
 model Review {
