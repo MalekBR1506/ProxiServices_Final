@@ -147,6 +147,20 @@
       },
       "by": "par {{name}}"
     },
+    "needs": {
+      "title": "Besoins non couverts",
+      "summary": "À traiter : {{n}}",
+      "loading": "Chargement des besoins",
+      "emptyTitle": "Aucun besoin non couvert",
+      "emptyText": "Ce que les clients cherchent sans le trouver apparaîtra ici.",
+      "count": "Demandes : {{n}}",
+      "quote": "Exemple : « {{text}} »",
+      "noPlace": "Gouvernorat non précisé",
+      "status": {
+        "open": "À traiter",
+        "covered": "Couvert"
+      }
+    },
     "overview": {
       "statsTitle": "Chiffres clés",
       "loading": "Chargement des chiffres",
@@ -263,16 +277,16 @@
     "hoursAgo_one": "il y a {{count}} h",
     "hoursAgo_other": "il y a {{count}} h"
   },
+  "searchMap": {
+    "view2d": "2D",
+    "view3d": "3D"
+  },
   "search": {
     "ranking": {
       "near": "Proche",
       "topRated": "Très bien noté",
       "availableToday": "Dispo aujourd'hui"
     }
-  },
-  "searchMap": {
-    "view2d": "2D",
-    "view3d": "3D"
   },
   "tradeRequests": {
     "tooMany": "Vous avez déjà {{max}} demandes en attente : attendez une réponse avant d'en envoyer une autre."

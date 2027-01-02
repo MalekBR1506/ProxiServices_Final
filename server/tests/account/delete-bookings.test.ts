@@ -66,6 +66,7 @@ vi.mock('@/lib/prisma', () => {
     chatConversation: { deleteMany: async () => ({ count: 0 }) },
     notification: { deleteMany: async () => ({ count: 0 }) },
     favourite: { deleteMany: async () => ({ count: 0 }) },
+    unmetNeed: { updateMany: async () => ({ count: 0 }) },
     providerProfile: { updateMany: async () => ({ count: 0 }) },
   };
   return {
