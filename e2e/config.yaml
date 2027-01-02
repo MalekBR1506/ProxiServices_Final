@@ -1,5 +1,5 @@
 # Maestro workspace config. Run from the repo root, with the address of `npx expo start`:
-#   maestro test e2e --config e2e/config.yaml -e EXPO_URL=exp://<laptop IP>:8081
+#   maestro test e2e -e EXPO_URL=exp://<laptop IP>:8081
 # The files whose name starts with "_" are helpers called by the other flows, not flows to run alone.
 # The order matters: the client books, the provider accepts (and completes), the client reviews.
 flows:
