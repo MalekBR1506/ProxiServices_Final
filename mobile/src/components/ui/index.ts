@@ -14,6 +14,8 @@ export type { ListRowProps } from './ListRow';
 export { PressableCard } from './PressableCard';
 export type { PressableCardProps } from './PressableCard';
 export type { ChipProps } from './Chip';
+export { ChipTabs } from './ChipTabs';
+export type { ChipTab, ChipTabsProps } from './ChipTabs';
 export { Screen } from './Screen';
 export type { ScreenProps } from './Screen';
 export { Skeleton, SkeletonBlock } from './Skeleton';
