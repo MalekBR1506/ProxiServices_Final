@@ -1,4 +1,5 @@
 import {
+  bookAgainHref,
   appendBookings,
   canCancel,
   emptyContent,
@@ -31,6 +32,7 @@ const booking = (overrides: Partial<ClientBooking> = {}): ClientBooking => ({
   address: '12 rue de Marseille, Tunis',
   description: 'Fuite sous le lavabo',
   provider: { id: 'p1', name: 'Karim Ben Salah' },
+  categorySlug: 'plumbing',
   review: null,
   service: { id: 's1', title: 'Réparation de fuite', priceMin: '45.000', priceMax: '60.000' },
   ...overrides,
@@ -110,7 +112,15 @@ describe('priceRange', () => {
 describe('STATUS_LABELS', () => {
   it('has a French label for every status', () => {
     expect(Object.keys(STATUS_LABELS).sort()).toEqual(
-      ['ACCEPTED', 'CANCELLED', 'COMPLETED', 'DECLINED', 'IN_PROGRESS', 'PENDING'].sort(),
+      [
+        'ACCEPTED',
+        'CANCELLED',
+        'COMPLETED',
+        'DECLINED',
+        'EXPIRED',
+        'IN_PROGRESS',
+        'PENDING',
+      ].sort(),
     );
     expect(STATUS_LABELS.IN_PROGRESS).toBe('En cours');
   });
@@ -251,5 +261,23 @@ describe('emptyContent', () => {
     const content = emptyContent(true, 'cancelled');
     expect(content).toEqual(TAB_EMPTY.cancelled);
     expect(content.actionLabel).toBeUndefined();
+  });
+});
+
+describe('an expired request', () => {
+  it('is in the cancelled tab and can not be cancelled or reviewed', () => {
+    const expired = booking({ status: 'EXPIRED' });
+    expect(filterBookings([expired], 'cancelled')).toEqual([expired]);
+    expect(filterBookings([expired], 'upcoming')).toEqual([]);
+    expect(canCancel(expired.status)).toBe(false);
+    expect(canReview(expired)).toBe(false);
+  });
+
+  it('leads to the search of the same trade', () => {
+    expect(bookAgainHref({ categorySlug: 'plumbing' })).toEqual({
+      pathname: '/search',
+      params: { category: 'plumbing' },
+    });
+    expect(bookAgainHref({ categorySlug: null })).toBe('/search');
   });
 });

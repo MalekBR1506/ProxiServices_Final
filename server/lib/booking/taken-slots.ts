@@ -1,6 +1,7 @@
 import { prisma } from '@/lib/prisma';
 
 import { BLOCKING_STATUSES } from './create';
+import { expireRequests } from './expire';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -14,11 +15,14 @@ export async function takenSlots(providerId: string, day: string): Promise<strin
   if (!provider) return null;
 
   const start = new Date(`${day}T00:00:00.000+01:00`);
+  const end = new Date(start.getTime() + DAY_MS);
+  // First, so that a due request that nobody has read yet does not hold its time.
+  await expireRequests({ providerId, scheduledAt: { gte: start, lt: end } });
   const bookings = await prisma.booking.findMany({
     where: {
       providerId,
       status: { in: [...BLOCKING_STATUSES] },
-      scheduledAt: { gte: start, lt: new Date(start.getTime() + DAY_MS) },
+      scheduledAt: { gte: start, lt: end },
     },
     select: { scheduledAt: true },
     orderBy: { scheduledAt: 'asc' },
