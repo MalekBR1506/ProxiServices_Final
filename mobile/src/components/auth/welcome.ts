@@ -11,7 +11,8 @@ export const WELCOME_NAME = 'depanini';
 export const welcomeStrings = liveTexts({
   skip: 'welcome.skip',
   next: 'welcome.next',
-  start: 'welcome.start',
+  haveAccount: 'welcome.haveAccount',
+  createAccount: 'welcome.createAccount',
 });
 
 export type Slide = { title: string; text: string };
@@ -49,6 +50,9 @@ export function swipeStep(dx: number, rtl: boolean): -1 | 0 | 1 {
 export function moveTo(index: number, step: -1 | 0 | 1): number {
   return Math.min(Math.max(index + step, 0), SLIDE_COUNT - 1);
 }
+
+// The last slide: the account choice. "Passer" jumps here.
+export const LAST_SLIDE = SLIDE_COUNT - 1;
 
 export function isLastSlide(index: number): boolean {
   return index >= SLIDE_COUNT - 1;

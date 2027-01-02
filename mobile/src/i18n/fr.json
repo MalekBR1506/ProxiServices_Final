@@ -110,7 +110,9 @@
       "passwordRequired": "Choisissez un mot de passe",
       "passwordNoLetter": "Ajoutez au moins une lettre",
       "passwordNoDigit": "Ajoutez au moins un chiffre"
-    }
+    },
+    "registerHaveAccount": "Déjà un compte ?",
+    "registerLogin": "Se connecter"
   },
   "admin": {
     "summary": "Résumé",
@@ -277,7 +279,6 @@
   "welcome": {
     "skip": "Passer",
     "next": "Suivant",
-    "start": "Commencer",
     "page": "Page {{current}} sur {{total}}",
     "slide1": {
       "title": "Trouvez un artisan près de chez vous",
@@ -290,6 +291,8 @@
     "slide3": {
       "title": "Notez et partagez avec photos",
       "text": "Une fois le travail terminé, donnez votre avis avec des photos pour aider les autres clients."
-    }
+    },
+    "haveAccount": "J'ai déjà un compte",
+    "createAccount": "Créer un compte"
   }
 }

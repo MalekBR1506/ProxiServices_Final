@@ -1,4 +1,5 @@
 import Feather from '@expo/vector-icons/Feather';
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { I18nManager, PanResponder, Pressable, Text, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
@@ -9,6 +10,7 @@ import { minTouchTarget, radius, useTheme } from '@/lib/theme';
 
 import {
   isLastSlide,
+  LAST_SLIDE,
   moveTo,
   pageLabel,
   SLIDE_COUNT,
@@ -51,10 +53,11 @@ function WelcomeLogo() {
 }
 
 // The first screen of the first launch: the logo, 3 slides (swipe, or "Suivant"), the dots, and
-// "Passer". Step 2 adds the two account buttons; for now the end of the slides opens the login.
-export function WelcomeSlides({ onDone }: Readonly<{ onDone: () => void }>) {
+// "Passer". The last slide is the account choice: two buttons of the same weight.
+export function WelcomeSlides() {
   const { colors, typography, spacing } = useTheme();
   const reduceMotion = useReduceMotion();
+  const router = useRouter();
   const [index, setIndex] = useState(0);
   // The swipe: a horizontal move of more than SWIPE_DISTANCE changes the slide. The direction follows the
   // language (I18nManager is read when the finger is lifted, not when the screen is drawn).
@@ -71,10 +74,9 @@ export function WelcomeSlides({ onDone }: Readonly<{ onDone: () => void }>) {
 
   const slide = welcomeSlide(index);
   const last = isLastSlide(index);
-  const goForward = () => {
-    if (last) onDone();
-    else setIndex((current) => moveTo(current, 1));
-  };
+  const goForward = () => setIndex((current) => moveTo(current, 1));
+  // "Passer" skips the slides, not the choice: it lands on the last slide, with the two account buttons.
+  const skip = () => setIndex(LAST_SLIDE);
 
   return (
     <View
@@ -87,7 +89,7 @@ export function WelcomeSlides({ onDone }: Readonly<{ onDone: () => void }>) {
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={welcomeStrings.skip}
-            onPress={onDone}
+            onPress={skip}
             hitSlop={spacing.sm}
             style={{
               minHeight: minTouchTarget,
@@ -142,12 +144,22 @@ export function WelcomeSlides({ onDone }: Readonly<{ onDone: () => void }>) {
             />
           ))}
         </View>
-        <Button
-          variant="action"
-          arrow
-          label={last ? welcomeStrings.start : welcomeStrings.next}
-          onPress={goForward}
-        />
+        {last ? (
+          <View style={{ gap: spacing.md }}>
+            <Button
+              variant="primary"
+              label={welcomeStrings.haveAccount}
+              onPress={() => router.replace('/login')}
+            />
+            <Button
+              variant="primary"
+              label={welcomeStrings.createAccount}
+              onPress={() => router.replace('/register')}
+            />
+          </View>
+        ) : (
+          <Button variant="action" arrow label={welcomeStrings.next} onPress={goForward} />
+        )}
       </View>
     </View>
   );

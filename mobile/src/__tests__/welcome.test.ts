@@ -2,6 +2,7 @@ import * as SecureStore from 'expo-secure-store';
 
 import {
   isLastSlide,
+  LAST_SLIDE,
   moveTo,
   pageLabel,
   SLIDE_COUNT,
@@ -10,6 +11,7 @@ import {
   welcomeSlide,
   welcomeStrings,
 } from '@/components/auth/welcome';
+import { authStrings } from '@/components/auth/strings';
 import i18n from '@/i18n';
 import ar from '@/i18n/ar.json';
 import en from '@/i18n/en.json';
@@ -89,6 +91,11 @@ describe('the swipe', () => {
     expect(isLastSlide(SLIDE_COUNT - 2)).toBe(false);
     expect(isLastSlide(SLIDE_COUNT - 1)).toBe(true);
   });
+
+  it('"Passer" lands on the last slide, the account choice', () => {
+    expect(LAST_SLIDE).toBe(SLIDE_COUNT - 1);
+    expect(isLastSlide(LAST_SLIDE)).toBe(true);
+  });
 });
 
 describe('the texts', () => {
@@ -99,6 +106,24 @@ describe('the texts', () => {
     expect(welcomeSlide(1).title).toBe('Réservez et suivez votre demande');
     expect(welcomeSlide(2).title).toBe('Notez et partagez avec photos');
     expect(pageLabel(1)).toBe('Page 2 sur 3');
+  });
+
+  it('the account choice and the way back links are in the three languages', async () => {
+    expect(welcomeStrings.haveAccount).toBe("J'ai déjà un compte");
+    expect(welcomeStrings.createAccount).toBe('Créer un compte');
+    expect(authStrings.registerHaveAccount).toBe('Déjà un compte ?');
+    expect(authStrings.registerLogin).toBe('Se connecter');
+    expect(authStrings.loginNoAccount).toBe('Pas encore de compte ?');
+
+    await i18n.changeLanguage('en');
+    expect(welcomeStrings.haveAccount).toBe('I already have an account');
+    expect(authStrings.registerLogin).toBe('Log in');
+    await i18n.changeLanguage('ar');
+    expect(welcomeStrings.createAccount).toBe('إنشاء حساب');
+    expect(authStrings.registerHaveAccount).toBe('لديك حساب بالفعل؟');
+
+    expect(Object.keys(ar.auth)).toEqual(expect.arrayContaining(['registerHaveAccount']));
+    expect(Object.keys(en.auth)).toEqual(expect.arrayContaining(['registerLogin']));
   });
 
   it('follows the language, and all three dictionaries have the same keys', async () => {

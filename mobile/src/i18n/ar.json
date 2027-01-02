@@ -122,7 +122,9 @@
       "passwordRequired": "اختر كلمة مرور",
       "passwordNoLetter": "أضف حرفًا واحدًا على الأقل",
       "passwordNoDigit": "أضف رقمًا واحدًا على الأقل"
-    }
+    },
+    "registerHaveAccount": "لديك حساب بالفعل؟",
+    "registerLogin": "تسجيل الدخول"
   },
   "admin": {
     "summary": "الملخص",
@@ -305,7 +307,6 @@
   "welcome": {
     "skip": "تخطي",
     "next": "التالي",
-    "start": "ابدأ",
     "page": "الصفحة {{current}} من {{total}}",
     "slide1": {
       "title": "اعثر على حرفي قريب منك",
@@ -318,6 +319,8 @@
     "slide3": {
       "title": "قيّم وشارك بالصور",
       "text": "بعد انتهاء العمل، اترك تقييمك مع صور لمساعدة بقية العملاء."
-    }
+    },
+    "haveAccount": "لدي حساب بالفعل",
+    "createAccount": "إنشاء حساب"
   }
 }
