@@ -36,7 +36,6 @@ export type ScreenStrings = {
   loading: string;
   emptyTitle: string;
   emptyText: string;
-  resetFilters: string;
   error: string;
   retry: string;
   recentTitle: string;
@@ -109,7 +108,6 @@ export const searchScreenStrings: Record<AppLocale, ScreenStrings> = {
     loading: 'Recherche en cours',
     emptyTitle: 'Aucun artisan trouvé',
     emptyText: 'Essayez d’autres mots ou retirez un filtre.',
-    resetFilters: 'Réinitialiser les filtres',
     error: 'Impossible de charger les artisans.',
     retry: 'Réessayer',
     recentTitle: 'Recherches récentes',
@@ -180,7 +178,6 @@ export const searchScreenStrings: Record<AppLocale, ScreenStrings> = {
     loading: 'Searching',
     emptyTitle: 'No artisans found',
     emptyText: 'Try other words or remove a filter.',
-    resetFilters: 'Reset the filters',
     error: 'Could not load the artisans.',
     retry: 'Try again',
     recentTitle: 'Recent searches',
@@ -251,7 +248,6 @@ export const searchScreenStrings: Record<AppLocale, ScreenStrings> = {
     loading: 'جارٍ البحث',
     emptyTitle: 'لم يتم العثور على حرفيين',
     emptyText: 'جرّب كلمات أخرى أو أزل أحد المرشحات.',
-    resetFilters: 'إعادة ضبط المرشحات',
     error: 'تعذّر تحميل الحرفيين.',
     retry: 'إعادة المحاولة',
     recentTitle: 'عمليات البحث الأخيرة',

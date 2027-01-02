@@ -11,7 +11,7 @@ import { useProvider } from '@/components/provider/useProvider';
 import { EmptyState, ErrorState, LoadingState, Screen } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { getAppLocale } from '@/lib/locale';
-import { useTheme } from '@/lib/theme';
+import { minTouchTarget, useTheme } from '@/lib/theme';
 
 // Booking request of one provider, opened by "Réserver" on the provider page. Parameters: providerId,
 // and optionally serviceId, then category, description and scheduledAt (an ISO 8601 slot) to prefill
@@ -70,6 +70,8 @@ export default function NewBookingScreen() {
         accessibilityRole="button"
         accessibilityLabel={providerStrings.back}
         onPress={goBack}
+        // The circle is 44 wide: the touch area reaches 48.
+        hitSlop={(minTouchTarget - auth.backSize) / 2}
         style={{
           width: auth.backSize,
           height: auth.backSize,

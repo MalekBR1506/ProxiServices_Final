@@ -14,10 +14,10 @@ import { SearchBar } from '@/components/search/SearchBar';
 import {
   DEBOUNCE_MS,
   EMPTY_FILTERS,
-  hasActiveFilters,
   needsPosition,
   type SearchFilters,
 } from '@/components/search/filters';
+import { emptyActions, widenArea } from '@/components/search/empty-actions';
 import { searchScreenStrings } from '@/components/search/screen-strings';
 import { cleanSearch } from '@/components/search/recent';
 import { useDebouncedValue } from '@/components/search/useDebouncedValue';
@@ -123,6 +123,7 @@ export default function SearchScreen() {
     else router.replace('/');
   };
 
+  const actions = emptyActions(filters);
   const count = result.total;
   const countText = text.count[pluralForm(count, locale)].replace('{n}', String(count));
   const where = filters.delegation
@@ -247,9 +248,11 @@ export default function SearchScreen() {
           loadMoreFailed={result.loadMoreFailed}
           locale={locale}
           text={text}
-          canReset={hasActiveFilters(filters)}
+          canReset={actions.clear}
+          canWiden={actions.widen}
           onRetry={result.refresh}
           onReset={() => change(EMPTY_FILTERS)}
+          onWiden={() => change(widenArea(filters))}
           onEndReached={() => result.loadMore()}
           onRetryMore={() => result.loadMore(true)}
         />

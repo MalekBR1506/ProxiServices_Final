@@ -5,6 +5,7 @@ import {
   Platform,
   ScrollView,
   StyleSheet,
+  useWindowDimensions,
   View,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
@@ -17,6 +18,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTabBarClearance } from '@/components/navigation/FloatingTabBar';
 import { useTabBarScroll } from '@/components/navigation/tab-bar-scroll';
+import { pagePadding } from '@/lib/layout';
 import { dur, ease, useReduceMotion } from '@/lib/motion';
 import { useTheme, withAlpha } from '@/lib/theme';
 
@@ -58,6 +60,7 @@ export function Screen({
   const reduceMotion = useReduceMotion();
   const tabBarClearance = useTabBarClearance();
   const tabBarScroll = useTabBarScroll();
+  const { width: windowWidth } = useWindowDimensions();
 
   const hasHero = hero !== undefined && hero !== null;
   const [heroHeight, setHeroHeight] = useState(0);
@@ -86,7 +89,8 @@ export function Screen({
   };
 
   const bottom = tabBar ? tabBarClearance : insets.bottom + spacing.xl;
-  const side = padded ? spacing.page : 0;
+  // Wider on a tablet: the content keeps a readable width in the middle.
+  const side = padded ? pagePadding(windowWidth, spacing.page, screen.maxContentWidth) : 0;
 
   const content = (
     <View
@@ -166,10 +170,9 @@ export function Screen({
   return (
     <View testID={testID} style={{ flex: 1, backgroundColor: colors.background }}>
       {keyboardAvoiding ? (
-        <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-          style={{ flex: 1 }}
-        >
+        // "padding" on Android too: with edge-to-edge the window does not shrink for the keyboard, so
+        // without it the last field and the submit button stay under the keyboard (as in ChatScreen).
+        <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
           {body}
         </KeyboardAvoidingView>
       ) : (

@@ -252,6 +252,10 @@
       "clear": "Clear the search"
     }
   },
+  "searchEmpty": {
+    "widenArea": "Widen the area",
+    "clearFilters": "Reset the filters"
+  },
   "units": {
     "currency": "DT"
   },

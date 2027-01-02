@@ -272,6 +272,10 @@
       "clear": "مسح البحث"
     }
   },
+  "searchEmpty": {
+    "widenArea": "توسيع المنطقة",
+    "clearFilters": "إعادة ضبط المرشحات"
+  },
   "units": {
     "currency": "د.ت"
   },

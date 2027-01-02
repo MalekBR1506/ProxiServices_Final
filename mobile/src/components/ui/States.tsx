@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
-import { emptyStateLabel, hasEmptyAction } from '@/lib/empty-state';
+import { emptyStateButtons, emptyStateLabel } from '@/lib/empty-state';
 import { errorMessage, errorTitle, isNetworkError } from '@/lib/error-messages';
 import { useReduceMotion } from '@/lib/motion';
 import { skeletonRowCount } from '@/lib/skeleton';
@@ -211,6 +211,9 @@ export type EmptyStateProps = Readonly<{
   // The action that fixes the emptiness. The button shows only when both are given.
   actionLabel?: string;
   onAction?: () => void;
+  // A second, quieter way out (for example "Réinitialiser les filtres" under "Élargir la zone").
+  secondaryActionLabel?: string;
+  onSecondaryAction?: () => void;
   style?: StyleProp<ViewStyle>;
   testID?: string;
 }>;
@@ -221,6 +224,8 @@ export function EmptyState({
   message,
   actionLabel,
   onAction,
+  secondaryActionLabel,
+  onSecondaryAction,
   style,
   testID,
 }: EmptyStateProps) {
@@ -250,9 +255,16 @@ export function EmptyState({
           </Text>
         ) : null}
       </View>
-      {hasEmptyAction(actionLabel, onAction) && actionLabel !== undefined ? (
-        <Button label={actionLabel} variant="secondary" onPress={onAction} />
-      ) : null}
+      {emptyStateButtons({ actionLabel, onAction, secondaryActionLabel, onSecondaryAction }).map(
+        (button) => (
+          <Button
+            key={button.variant}
+            label={button.label}
+            variant={button.variant}
+            onPress={button.onPress}
+          />
+        ),
+      )}
     </View>
   );
 }
