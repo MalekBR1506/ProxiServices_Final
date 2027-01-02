@@ -18,10 +18,13 @@ type Booking = {
   providerUserId: string;
   status: string;
   scheduledAt: Date;
+  delayReason?: string | null;
 };
+// The two updates of the deletion: cancel the bookings to come, and erase the delay reasons.
 type Where = {
-  status: { in: string[] };
-  scheduledAt: { gt: Date };
+  status?: { in: string[] };
+  scheduledAt?: { gt: Date };
+  delayReason?: { not: null };
   OR: ({ clientId: string } | { provider: { userId: string } })[];
 };
 
@@ -47,18 +50,26 @@ vi.mock('@/lib/prisma', () => {
     booking: {
       // Applies the filter like Prisma does: status in the list, a date after the given one, and the
       // user is the client or the user of the provider profile.
-      updateMany: async ({ where, data }: { where: Where; data: { status: string } }) => {
+      updateMany: async ({
+        where,
+        data,
+      }: {
+        where: Where;
+        data: { status?: string; delayReason?: null };
+      }) => {
         const hits = db.bookings.filter(
           (booking) =>
-            where.status.in.includes(booking.status) &&
-            booking.scheduledAt > where.scheduledAt.gt &&
+            (where.status === undefined || where.status.in.includes(booking.status)) &&
+            (where.scheduledAt === undefined || booking.scheduledAt > where.scheduledAt.gt) &&
+            (where.delayReason === undefined ||
+              (booking.delayReason !== undefined && booking.delayReason !== null)) &&
             where.OR.some((condition) =>
               'clientId' in condition
                 ? booking.clientId === condition.clientId
                 : booking.providerUserId === condition.provider.userId,
             ),
         );
-        for (const booking of hits) booking.status = data.status;
+        for (const booking of hits) Object.assign(booking, data);
         return { count: hits.length };
       },
     },
@@ -188,6 +199,37 @@ describe('a client deletes their account', () => {
     expect(db.bookings).toHaveLength(9);
     expect(db.reviews).toEqual(['review-1', 'review-2']);
     expect(db.users.map((user) => user.id)).toContain('client-1');
+  });
+});
+
+describe('the reason of a delay (a personal text)', () => {
+  it('is erased on every booking of the client, past or to come, and the status stays', async () => {
+    db.bookings = [
+      { ...booking('past-late', 'COMPLETED', past), delayReason: 'Embouteillage à Ariana' },
+      { ...booking('future-late', 'ACCEPTED', future), delayReason: 'Panne de voiture' },
+      { ...booking('other-late', 'COMPLETED', past, 'client-2'), delayReason: 'Pluie' },
+    ];
+
+    await deleteAs('client-1', 'CLIENT');
+
+    expect(db.bookings.map((item) => [item.id, item.status, item.delayReason])).toEqual([
+      ['past-late', 'COMPLETED', null],
+      ['future-late', 'CANCELLED', null],
+      ['other-late', 'COMPLETED', 'Pluie'],
+    ]);
+  });
+
+  it('is erased on the bookings of a provider who deletes their account', async () => {
+    db.bookings = [
+      {
+        ...booking('provider-late', 'COMPLETED', past, 'client-2', 'provider-1'),
+        delayReason: 'Rendez-vous précédent trop long',
+      },
+    ];
+
+    await deleteAs('provider-1', 'PROVIDER');
+
+    expect(db.bookings[0]).toMatchObject({ status: 'COMPLETED', delayReason: null });
   });
 });
 

@@ -174,6 +174,7 @@ describe('DELETE /api/account: a client', () => {
       'chatConversation.deleteMany',
       'notification.deleteMany',
       'favourite.deleteMany',
+      'booking.updateMany',
       'providerProfile.updateMany',
       'user.updateMany',
     ]);
@@ -202,6 +203,19 @@ describe('DELETE /api/account: a client', () => {
     expect(where.scheduledAt.gt).toBeInstanceOf(Date);
     expect(where.OR).toEqual([{ clientId: 'client-1' }, { provider: { userId: 'client-1' } }]);
     expect(data).toEqual({ status: 'CANCELLED' });
+  });
+
+  it('erases the delay reasons of every booking of the user, as a client or a provider', async () => {
+    await del(await token('client-1'));
+
+    const erase = calls.filter((call) => call.name === 'booking.updateMany')[1];
+    expect(erase?.args).toEqual({
+      where: {
+        delayReason: { not: null },
+        OR: [{ clientId: 'client-1' }, { provider: { userId: 'client-1' } }],
+      },
+      data: { delayReason: null },
+    });
   });
 
   it('deletes the chat messages before the conversations, only those of the user', async () => {

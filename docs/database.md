@@ -71,6 +71,9 @@ What the seed creates:
   have one `COMPLETED` booking each.
 - 7 reviews, one per `COMPLETED` booking. `ratingAvg` and `ratingCount` of every provider are
   computed from them (the demo provider has 4.67 and 3).
+- The schedule fields (R35) on two demo bookings: the `ACCEPTED` one has a planning (90 min of work,
+  25 min of travel) and a delay of 20 min that the client accepted, the `IN_PROGRESS` one a planning
+  (60 and 15 min). The other bookings leave them `NULL`.
 
 Coordinates of the sample providers are random points within about 2 km of a delegation centre. The
 27 delegations of Greater Tunis (Tunis, Ariana, Ben Arous and Manouba) and their centre coordinates
@@ -88,7 +91,9 @@ active account. This keeps the bookings and the reviews that other people rely o
   not be used to log in again;
 - the bio and the photo of a provider (there is no photo column yet: it is erased when it exists), and
   the latitude and longitude of its profile (where it works);
-- the chat messages and conversations of the user, the notifications of the user and the favourites of the user.
+- the chat messages and conversations of the user, the notifications of the user and the favourites of the user;
+- the reason of a delay (`bookings.delayReason`) on every booking of the user, as a client or as a
+  provider, past ones included (the booking itself is kept).
 
 **Kept:**
 
@@ -149,6 +154,26 @@ Two tables hold when a provider can work (migration `20261222110000_add_availabi
 
 Both have a `providerId` (the `ProviderProfile.id`) with an index and a foreign key `ON DELETE CASCADE`,
 like the services. The minutes are in the time zone of Tunis (`Africa/Tunis`), not in UTC, and `weekday` 0 is Sunday. The free slots route (`GET /api/providers/{id}/slots`) uses them; `POST /api/bookings` does not check them yet.
+
+## Schedule fields (R35)
+
+Columns that plan a job, all optional and in **whole minutes**. They are storage only: the routes and
+screens that write and show them come with M41 (Malek) and I35 (Imen), which must use the limits of
+`server/lib/validation/schedule.ts`.
+
+| Table and column                | Type                | Limits                                 | Meaning                                                                                                     |
+| ------------------------------- | ------------------- | -------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `services.durationMin`          | `INT NULL`          | more than 0 (already on `develop`)     | the usual length of the service, set by the provider                                                        |
+| `bookings.estimatedDurationMin` | `INT NULL`          | 1 to 1440                              | how long this job should take                                                                               |
+| `bookings.travelTimeMin`        | `INT NULL`          | 0 to 600                               | how long the provider needs to get there, for the planning                                                  |
+| `bookings.delayMin`             | `INT NULL`          | 1 to 1440                              | how late the provider will be                                                                               |
+| `bookings.delayReason`          | `VARCHAR(200) NULL` | trimmed, 1 to 200 characters, optional | why; a personal text, erased when the account of the client or the provider is deleted                      |
+| `bookings.delayAnswer`          | `ENUM NULL`         | `ACCEPTED`, `OTHER_TIME`, `CANCELLED`  | the answer of the client: accepts the new time, asks for another time, or cancels; `NULL` until they answer |
+
+Migrations `20270102100000_add_booking_schedule_estimate` and `20270102100100_add_booking_delay`. `NULL` means "not given": the bookings made
+before keep `NULL`. `travelTimeMin` is the planned travel time, known before the day; the open PR #160
+(I32) adds `bookings.etaMinutes`, the arrival time the provider gives when leaving. They are kept apart
+on purpose, but I35 may choose to fill one from the other.
 
 ## Reset the database
 

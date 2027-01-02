@@ -289,6 +289,11 @@ async function seedBookingsAndReviews() {
       status: plan.status,
       address: plan.address,
       description: plan.description,
+      estimatedDurationMin: plan.estimatedDurationMin,
+      travelTimeMin: plan.travelTimeMin,
+      delayMin: plan.delay?.min ?? null,
+      delayReason: plan.delay?.reason ?? null,
+      delayAnswer: plan.delay?.answer ?? null,
     };
     await prisma.booking.upsert({
       where: { id: plan.id },
