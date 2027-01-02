@@ -1,11 +1,11 @@
-import { BookingStatus, Role } from '@/app/generated/prisma/client';
+import { BookingStatus, type Governorate, Role } from '@/app/generated/prisma/client';
 import { prisma } from '@/lib/prisma';
 
 import type { PeriodUnit, StatsWindow } from './periods';
 
 // The numbers of one period of the admin overview (GET /api/admin/stats?period=7d|30d|12m, the
 // `period` object, docs/api-contract.md, "Stats"). Counted by the database (groupBy, count, one AVG):
-// no booking, user or report row is loaded. Only the names of the trades and the delegations of the
+// no booking, user or report row is loaded. Only the names of the trades and the areas of the
 // providers that have bookings are read, to label the rankings. Nothing personal leaves: no name, no
 // email, no phone, no address.
 //
@@ -17,7 +17,8 @@ import type { PeriodUnit, StatsWindow } from './periods';
 //     with one decimal, null when there is no booking. DECLINED is not a cancellation.
 //   - the top trades: the bookings of the period by the trade (category) of their service. A booking
 //     whose service was deleted has no trade and is left out of this ranking only.
-//   - the top delegations: the bookings of the period by the delegation of the provider.
+//   - the top areas: the bookings of the period by the area of the provider ("La Marsa", "Sfax"), with
+//     its governorate. A provider without an area yet is left out.
 //   - resolved reports: reports closed (RESOLVED or REJECTED, resolvedAt) in the period, and the average
 //     time it took to close them, in days with one decimal (null when none was closed).
 // Two numbers are not about the period but about now: the providers waiting for validation (PENDING)
@@ -52,7 +53,7 @@ export type PeriodStats = {
     icon: string;
     bookings: number;
   }[];
-  topDelegations: { delegation: string; bookings: number }[];
+  topAreas: { area: string; governorate: Governorate | null; bookings: number }[];
   reports: { open: number; resolved: number; avgResolutionDays: number | null };
 };
 
@@ -131,7 +132,7 @@ export async function getPeriodStats(
         FROM reports WHERE resolvedAt >= ${window.start} AND resolvedAt < ${window.end}`,
     ]);
 
-  // The labels of the rankings: the trade of each booked service, the delegation of each provider.
+  // The labels of the rankings: the trade of each booked service, the area of each provider.
   const serviceIds = serviceGroups.flatMap((group) => (group.serviceId ? [group.serviceId] : []));
   const providerIds = providerGroups.map((group) => group.providerId);
   const [services, profiles] = await Promise.all([
@@ -150,7 +151,7 @@ export async function getPeriodStats(
       ? []
       : prisma.providerProfile.findMany({
           where: { id: { in: providerIds } },
-          select: { id: true, delegation: true },
+          select: { id: true, area: true, governorate: true },
         }),
   ]);
 
@@ -163,11 +164,19 @@ export async function getPeriodStats(
     trades.set(category.slug, trade);
   }
 
-  const delegations = new Map<string, number>();
+  // Keyed by governorate and area, so two areas with the same name in two governorates stay apart.
+  const areas = new Map<string, PeriodStats['topAreas'][number]>();
   for (const group of providerGroups) {
-    const delegation = profiles.find((profile) => profile.id === group.providerId)?.delegation;
-    if (!delegation) continue;
-    delegations.set(delegation, (delegations.get(delegation) ?? 0) + group._count._all);
+    const profile = profiles.find((candidate) => candidate.id === group.providerId);
+    if (!profile?.area) continue;
+    const key = `${profile.governorate ?? ''}|${profile.area}`;
+    const row = areas.get(key) ?? {
+      area: profile.area,
+      governorate: profile.governorate,
+      bookings: 0,
+    };
+    row.bookings += group._count._all;
+    areas.set(key, row);
   }
 
   const byStatus = byStatusOf(statusGroups);
@@ -197,10 +206,10 @@ export async function getPeriodStats(
       (trade) => trade.bookings,
       (trade) => trade.nameFr,
     ),
-    topDelegations: topOf(
-      [...delegations].map(([delegation, bookings]) => ({ delegation, bookings })),
+    topAreas: topOf(
+      [...areas.values()],
       (item) => item.bookings,
-      (item) => item.delegation,
+      (item) => item.area,
     ),
     reports: {
       open: now.openReports,

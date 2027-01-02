@@ -571,7 +571,7 @@ The fields before `period` are about **all time** and do not change with `period
           "bookings": 3
         }
       ],
-      "topDelegations": [{ "delegation": "Ben Arous", "bookings": 2 }],
+      "topAreas": [{ "area": "Ben Arous", "governorate": "BEN_AROUS", "bookings": 2 }],
       "reports": { "open": 2, "resolved": 1, "avgResolutionDays": 0.5 }
     }
   }
@@ -609,19 +609,19 @@ The items of `series` touch each other and cover the whole period, oldest first:
 to `bookings.total`. `series[].start` is the first day of the item (`YYYY-MM-DD`): the day, the Monday
 of the week, or the 1st of the month.
 
-| Field                                 | Meaning                                                                                               |
-| ------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `from`, `to`                          | The first and the last day of the period in Tunis, both included                                      |
-| `newClients`, `newProviders`          | Accounts (role `CLIENT`, `PROVIDER`) created in the period; a deleted account still counts            |
-| `pendingProviders`                    | **Now**, not in the period: provider profiles `PENDING` (waiting for validation)                      |
-| `bookings.total`, `bookings.byStatus` | Bookings **made** (`createdAt`) in the period, by their status today                                  |
-| `bookings.completionRate`             | `COMPLETED` / `total`, in %, 1 decimal; `null` when `total` is 0                                      |
-| `bookings.cancellationRate`           | `CANCELLED` / `total`, in %, 1 decimal; `null` when `total` is 0 (`DECLINED` is not a cancellation)   |
-| `topTrades`                           | The 5 trades with the most bookings in the period (by the trade of the booked service), most first    |
-| `topDelegations`                      | The 5 delegations (of the provider) with the most bookings in the period, most first                  |
-| `reports.open`                        | **Now**: reports `OPEN` or `IN_REVIEW` (the same as `stats.reports.open`)                             |
-| `reports.resolved`                    | Reports closed (`RESOLVED` or `REJECTED`) in the period                                               |
-| `reports.avgResolutionDays`           | Average days from creation to closing of the reports closed in the period, 1 decimal (`null` if none) |
+| Field                                 | Meaning                                                                                                                                                |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `from`, `to`                          | The first and the last day of the period in Tunis, both included                                                                                       |
+| `newClients`, `newProviders`          | Accounts (role `CLIENT`, `PROVIDER`) created in the period; a deleted account still counts                                                             |
+| `pendingProviders`                    | **Now**, not in the period: provider profiles `PENDING` (waiting for validation)                                                                       |
+| `bookings.total`, `bookings.byStatus` | Bookings **made** (`createdAt`) in the period, by their status today                                                                                   |
+| `bookings.completionRate`             | `COMPLETED` / `total`, in %, 1 decimal; `null` when `total` is 0                                                                                       |
+| `bookings.cancellationRate`           | `CANCELLED` / `total`, in %, 1 decimal; `null` when `total` is 0 (`DECLINED` is not a cancellation)                                                    |
+| `topTrades`                           | The 5 trades with the most bookings in the period (by the trade of the booked service), most first                                                     |
+| `topAreas`                            | The 5 areas of the providers (`area`, with its `governorate`) with the most bookings in the period, most first; a provider without an area is left out |
+| `reports.open`                        | **Now**: reports `OPEN` or `IN_REVIEW` (the same as `stats.reports.open`)                                                                              |
+| `reports.resolved`                    | Reports closed (`RESOLVED` or `REJECTED`) in the period                                                                                                |
+| `reports.avgResolutionDays`           | Average days from creation to closing of the reports closed in the period, 1 decimal (`null` if none)                                                  |
 
 In the rankings, a trade or a delegation without a booking is not listed, and equal counts are sorted by
 name. A booking whose service was deleted has no trade: it counts everywhere except in `topTrades`.

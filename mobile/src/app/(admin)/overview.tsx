@@ -15,7 +15,7 @@ import { useTheme } from '@/lib/theme';
 // Résumé tab of an admin (docs/design/screens/18-admin-overview.png, skill proxiservice-charts): a period
 // switch (7 jours / 30 jours / 12 mois) at the top, then the tiles of that period (a tile with a list
 // opens it), the bookings of the period as bars (per day, per week or per month), the top 5 trades and
-// the top 5 delegations, then the figures since the start (the tiles of #121), the link to the history of
+// the top 5 areas, then the figures since the start (the tiles of #121), the link to the history of
 // the admin actions and the logout. Everything comes from GET /api/admin/stats?period=..., reloaded
 // quietly when the tab gets focus again and on a pull to refresh.
 export default function OverviewScreen() {

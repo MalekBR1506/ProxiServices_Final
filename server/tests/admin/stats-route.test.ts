@@ -73,11 +73,15 @@ const prismaMock = vi.hoisted(() => ({
   },
   providerProfile: {
     groupBy: vi.fn(async ({ by, where }: GroupArgs) => groupCount(db.profiles, by[0], where)),
-    // Only the labels of the ranking: { id, delegation } of the providers asked for.
+    // Only the labels of the ranking: { id, area, governorate } of the providers asked for.
     findMany: vi.fn(async ({ where }: { where: { id: { in: string[] } } }) =>
       db.profiles
         .filter((profile) => profile.id !== undefined && where.id.in.includes(profile.id))
-        .map((profile) => ({ id: profile.id, delegation: profile.delegation ?? '' })),
+        .map((profile) => ({
+          id: profile.id,
+          area: profile.area ?? null,
+          governorate: profile.governorate ?? null,
+        })),
     ),
   },
   service: {
@@ -294,7 +298,7 @@ describe('GET /api/admin/stats: the answer', () => {
           })),
         },
         topTrades: [],
-        topDelegations: [],
+        topAreas: [],
         reports: { open: 0, resolved: 0, avgResolutionDays: null },
       },
     });
@@ -641,10 +645,10 @@ function seedPeriodData() {
     user('provider-dec8', 'PROVIDER', '2026-12-08T09:00:00Z'),
   );
   db.profiles = [
-    { id: 'prov-a', status: 'APPROVED', delegation: 'Ben Arous' },
-    { id: 'prov-b', status: 'APPROVED', delegation: 'Ariana' },
-    { id: 'prov-c', status: 'APPROVED', delegation: 'La Marsa' },
-    { id: 'prov-new', status: 'PENDING', delegation: 'Bardo' },
+    { id: 'prov-a', status: 'APPROVED', area: 'Ben Arous', governorate: 'BEN_AROUS' },
+    { id: 'prov-b', status: 'APPROVED', area: 'Ariana', governorate: 'ARIANA' },
+    { id: 'prov-c', status: 'APPROVED', area: 'La Marsa', governorate: 'TUNIS' },
+    { id: 'prov-new', status: 'PENDING', area: 'Le Bardo', governorate: 'TUNIS' },
   ];
   db.services = [
     { id: 'svc-plumb', category: trade('plumbing', 'Plomberie') },
@@ -711,16 +715,16 @@ describe('GET /api/admin/stats?period=: the numbers of each period', () => {
     });
   });
 
-  it('7d: the top trades skip the booking without a service, equal delegations by name', async () => {
+  it('7d: the top trades skip the booking without a service, equal areas by name', async () => {
     const period = await periodOf('?period=7d');
 
     expect(period.topTrades).toEqual([
       { ...trade('plumbing', 'Plomberie'), bookings: 2 },
       { ...trade('electricity', 'Électricité'), bookings: 1 },
     ]);
-    expect(period.topDelegations).toEqual([
-      { delegation: 'Ariana', bookings: 2 },
-      { delegation: 'Ben Arous', bookings: 2 },
+    expect(period.topAreas).toEqual([
+      { area: 'Ariana', governorate: 'ARIANA', bookings: 2 },
+      { area: 'Ben Arous', governorate: 'BEN_AROUS', bookings: 2 },
     ]);
   });
 
@@ -818,7 +822,7 @@ describe('GET /api/admin/stats?period=: the numbers of each period', () => {
     expect(period.bookings.completionRate).toBeNull();
     expect(period.bookings.cancellationRate).toBeNull();
     expect(period.topTrades).toEqual([]);
-    expect(period.topDelegations).toEqual([]);
+    expect(period.topAreas).toEqual([]);
     expect(prismaMock.service.findMany).not.toHaveBeenCalled();
   });
 
@@ -841,15 +845,37 @@ describe('GET /api/admin/stats?period=: the numbers of each period', () => {
     db.profiles = ['A', 'B', 'C', 'D', 'E', 'F', 'G'].map((letter) => ({
       id: `prov-${letter}`,
       status: 'APPROVED',
-      delegation: `Délégation ${letter}`,
+      area: `Zone ${letter}`,
+      governorate: 'SFAX',
     }));
 
     const period = await periodOf('?period=7d');
 
-    expect(period.topDelegations).toHaveLength(5);
-    expect(period.topDelegations.map((item: { delegation: string }) => item.delegation)).toEqual(
-      ['A', 'B', 'C', 'D', 'E'].map((letter) => `Délégation ${letter}`),
+    expect(period.topAreas).toHaveLength(5);
+    expect(period.topAreas.map((item: { area: string }) => item.area)).toEqual(
+      ['A', 'B', 'C', 'D', 'E'].map((letter) => `Zone ${letter}`),
     );
+  });
+
+  it('keeps two areas of the same name in two governorates apart, and skips a provider without one', async () => {
+    db.bookings = ['x', 'y', 'y', 'z'].map((id) => ({
+      createdAt: new Date('2026-12-08T08:00:00Z'),
+      status: 'PENDING',
+      serviceId: null,
+      providerId: `prov-${id}`,
+    }));
+    db.profiles = [
+      { id: 'prov-x', status: 'APPROVED', area: 'El Menzah', governorate: 'TUNIS' },
+      { id: 'prov-y', status: 'APPROVED', area: 'El Menzah', governorate: 'ARIANA' },
+      { id: 'prov-z', status: 'PENDING', area: null, governorate: null },
+    ];
+
+    const period = await periodOf('?period=7d');
+
+    expect(period.topAreas).toEqual([
+      { area: 'El Menzah', governorate: 'ARIANA', bookings: 2 },
+      { area: 'El Menzah', governorate: 'TUNIS', bookings: 1 },
+    ]);
   });
 
   it('keeps every field it returned before the period was added', async () => {
