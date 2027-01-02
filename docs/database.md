@@ -79,7 +79,7 @@ are in `server/prisma/data/delegations.ts`. The sample phone numbers are random 
 ## Terms accepted
 
 `users.termsAcceptedAt` is the date when the user accepted the terms of use and the privacy policy
-(`docs/legal`). Sign-up sets it (the body must hold `acceptTerms: true`). It is `NULL` for an account
+(`docs/legal`). Sign-up sets it when the body holds `acceptTerms: true` (the field is optional until the app sends it). It is `NULL` for an account
 that was created before the field existed and for the accounts of the seed. The app does not show it.
 
 ## Deleting an account
@@ -120,6 +120,26 @@ A favourite is only a link, so both foreign keys use `ON DELETE CASCADE`: it goe
 the provider profile. Deleting an account does **not** delete the user row (it is anonymised, see the account
 deletion code), so the cascade does not fire then: the code that deletes an account must delete the
 favourites of that user itself.
+
+## Hosted database (TLS and pool size)
+
+The server reads two optional variables (`server/lib/db-settings.ts`). The Prisma client and the seed use
+them. With neither set, `DATABASE_URL` is used as it is: nothing changes for XAMPP, the tests and CI.
+
+| Variable              | Values                                          | Meaning                                                                                                                   |
+| --------------------- | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_SSL`        | unset or `false` (default), `true`, `no-verify` | `true`: TLS and the certificate of the server is checked. `no-verify`: TLS without the check (a self-signed certificate). |
+| `DATABASE_POOL_LIMIT` | a positive whole number, unset by default       | The most connections one server instance opens. Unset = the default of the driver (10).                                   |
+
+- A bad value stops the server when it starts. The message names the variable and never prints the
+  database address or the value.
+- When one of them is set, the address is split into host, port, user, password and database, so
+  query parameters of `DATABASE_URL` (`?...`) are not read.
+- **Vercel:** every server instance opens its own pool, so set `DATABASE_POOL_LIMIT=3` (a small hosted
+  database accepts few connections in all). Leave `DATABASE_SSL` unset until you have tested a connection
+  with it; Railway’s certificate is probably self-signed, so the value to try is `no-verify`.
+- `prisma migrate deploy` and `prisma migrate status` read `DATABASE_URL` only: these two variables do not
+  apply to them.
 
 ## Availability and time off
 
