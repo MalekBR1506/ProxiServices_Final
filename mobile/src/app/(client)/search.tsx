@@ -4,9 +4,11 @@ import { Linking, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useCategories } from '@/components/home/useCategories';
+import { CategoryPicker } from '@/components/search/CategoryPicker';
 import { FilterBar } from '@/components/search/FilterBar';
 import { FiltersSheet } from '@/components/search/FiltersSheet';
 import { shouldLoadMorePages } from '@/components/search/map';
+import { LocationRow } from '@/components/search/LocationRow';
 import { MapResults } from '@/components/search/MapResults';
 import { RecentSearches } from '@/components/search/RecentSearches';
 import { ResultsList } from '@/components/search/ResultsList';
@@ -176,6 +178,14 @@ export default function SearchScreen() {
           onClear={recentSearches.clear}
         />
       ) : null}
+      <CategoryPicker
+        categories={categories.data}
+        selected={filters.category}
+        locale={locale}
+        text={text}
+        onChange={(category) => change({ ...filters, category })}
+      />
+      <LocationRow filters={filters} text={text} onChange={change} onPickOnMap={pickOnMap} />
       <FilterBar
         filters={filters}
         categories={categories.data}

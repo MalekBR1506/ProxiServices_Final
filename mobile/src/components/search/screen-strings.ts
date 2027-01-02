@@ -17,6 +17,8 @@ export type ScreenStrings = {
   count: Record<PluralForm, string>;
   // "près de La Marsa": the area of the searched point, from the answer of the server (R26).
   nearPlace: string;
+  // The big category picker (R26): the label of the row and the first tile.
+  categories: { label: string; all: string };
   location: {
     me: string;
     pin: string;
@@ -99,6 +101,7 @@ export const searchScreenStrings: Record<AppLocale, ScreenStrings> = {
       other: '{n} artisans',
     },
     nearPlace: 'près de {area}',
+    categories: { label: 'Métiers', all: 'Toutes' },
     location: {
       me: 'Ma position',
       pin: 'Repère sur la carte',
@@ -179,6 +182,7 @@ export const searchScreenStrings: Record<AppLocale, ScreenStrings> = {
       other: '{n} artisans',
     },
     nearPlace: 'near {area}',
+    categories: { label: 'Trades', all: 'All' },
     location: {
       me: 'My position',
       pin: 'Pin on the map',
@@ -259,6 +263,7 @@ export const searchScreenStrings: Record<AppLocale, ScreenStrings> = {
       other: '{n} حرفيًا',
     },
     nearPlace: 'قرب {area}',
+    categories: { label: 'المهن', all: 'الكل' },
     location: {
       me: 'موقعي',
       pin: 'علامة على الخريطة',
