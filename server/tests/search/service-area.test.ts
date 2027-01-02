@@ -230,3 +230,27 @@ describe('GET /api/providers with service areas', () => {
     expect(ids((await search(`?${AT_TUNIS}&radius=4`)).body)).toEqual([]);
   });
 });
+
+describe('GET /api/providers: the place of the point (R26)', () => {
+  beforeEach(() => {
+    findMany.mockImplementation(
+      fakeFindMany([createProvider({ id: 'a', lat: 36.83, lng: 10.23 })]),
+    );
+  });
+
+  it('says the governorate and the area of the point that was searched', async () => {
+    const { body } = await search('?lat=36.8782&lng=10.3247&radius=10');
+    expect(body.place).toEqual({ governorate: 'TUNIS', area: 'La Marsa' });
+  });
+
+  it('has no place without a point', async () => {
+    const { body } = await search('');
+    expect(body.place).toBeUndefined();
+  });
+
+  it('refuses a point outside Tunisia', async () => {
+    const { status, body } = await search('?lat=41.9&lng=12.5');
+    expect(status).toBe(400);
+    expect(body.error.code).toBe('OUTSIDE_TUNISIA');
+  });
+});

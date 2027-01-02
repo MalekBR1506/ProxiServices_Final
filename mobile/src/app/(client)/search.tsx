@@ -13,9 +13,13 @@ import { ResultsList } from '@/components/search/ResultsList';
 import { SearchBar } from '@/components/search/SearchBar';
 import {
   DEBOUNCE_MS,
+  DEFAULT_DISTANCE_KM,
   EMPTY_FILTERS,
   hasActiveFilters,
+  isInTunisia,
   needsPosition,
+  pointIsOutside,
+  type Point,
   type SearchFilters,
 } from '@/components/search/filters';
 import { searchScreenStrings } from '@/components/search/screen-strings';
@@ -60,6 +64,8 @@ export default function SearchScreen() {
   const debouncedQuery = useDebouncedValue(query, DEBOUNCE_MS);
   const [view, setView] = useState<ResultsView>('list');
   const [sheetOpen, setSheetOpen] = useState(false);
+  // A short message about the pin: how to put it, or why it was refused (outside Tunisia).
+  const [pinNotice, setPinNotice] = useState<string | null>(null);
 
   const position = useUserPosition();
   const recentSearches = useRecentSearches();
@@ -118,6 +124,22 @@ export default function SearchScreen() {
     if (needsPosition(next) && position.status !== 'ready') void position.request();
   };
 
+  // A long press on the map puts the pin of the search there, unless it is outside Tunisia.
+  const pickPoint = (point: Point) => {
+    if (!isInTunisia(point)) {
+      setPinNotice(text.location.outside);
+      return;
+    }
+    setPinNotice(null);
+    change({ ...filters, location: { kind: 'pin', point } });
+  };
+
+  const pickOnMap = () => {
+    setView('map');
+    setPinNotice(text.location.pinHint);
+  };
+  const pin = filters.location?.kind === 'pin' ? filters.location.point : null;
+
   const goBack = () => {
     if (router.canGoBack()) router.back();
     else router.replace('/');
@@ -125,12 +147,13 @@ export default function SearchScreen() {
 
   const count = result.total;
   const countText = text.count[pluralForm(count, locale)].replace('{n}', String(count));
-  const where = filters.delegation
-    ? ` ${text.inDelegation.replace('{delegation}', filters.delegation)}`
-    : '';
+  const where = result.place ? ` ${text.nearPlace.replace('{area}', result.place.area)}` : '';
 
-  const positionMessage =
-    wantsPosition && position.status !== 'ready' && position.status !== 'idle'
+  // The phone is abroad: the search answers without its position, and says why.
+  const outside = pointIsOutside(filters, position.point);
+  const positionMessage = outside
+    ? text.location.outside
+    : wantsPosition && position.status !== 'ready' && position.status !== 'idle'
       ? text.position[position.status]
       : null;
 
@@ -158,9 +181,18 @@ export default function SearchScreen() {
         categories={categories.data}
         locale={locale}
         text={text}
+        placeName={result.place?.area ?? null}
         onChange={change}
         onOpenSheet={() => setSheetOpen(true)}
       />
+      {pinNotice === null ? null : (
+        <Text
+          accessibilityLiveRegion="polite"
+          style={[typography.body, { color: colors.textMuted, marginTop: screen.chipsMarginTop }]}
+        >
+          {pinNotice}
+        </Text>
+      )}
 
       {positionMessage === null ? null : (
         <View style={{ marginTop: screen.chipsMarginTop, gap: screen.chipsGap }}>
@@ -232,7 +264,9 @@ export default function SearchScreen() {
           locale={locale}
           text={text}
           position={position}
-          radiusKm={filters.radiusKm}
+          radiusKm={filters.radiusKm ?? (filters.location ? DEFAULT_DISTANCE_KM : null)}
+          pin={pin}
+          onPickPoint={pickPoint}
           onRetry={result.refresh}
           onRetryMore={() => result.loadMore(true)}
           onOpenProvider={openProvider}
@@ -278,6 +312,7 @@ export default function SearchScreen() {
           setSheetOpen(false);
         }}
         onClose={() => setSheetOpen(false)}
+        onPickOnMap={pickOnMap}
       />
     </View>
   );

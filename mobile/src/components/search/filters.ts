@@ -1,17 +1,23 @@
 import type { ProviderListItem } from './types';
 
 // The filters of the search screen and how they become a request to GET /api/providers
-// (server/lib/search/params.ts). The API only knows: category (slug), delegation (exact name),
-// q (100 characters at most), lat and lng (together), radius (km, needs lat and lng), sort
-// (distance needs lat and lng) and page. Nothing else is sent.
+// (server/lib/search/params.ts). The API knows: category (slug), q (100 characters at most), lat and
+// lng (together, in Tunisia), radius (km, needs lat and lng), sort (distance needs lat and lng) and
+// page. The place is a position (R26): the phone ("Ma position") or a pin on the map, never a
+// delegation name any more.
 
 export const SORT_KEYS = ['rating', 'price', 'distance'] as const;
 export type SortKey = (typeof SORT_KEYS)[number];
 
+export type Point = Readonly<{ lat: number; lng: number }>;
+
+// Where the client searches: around the phone, or around a pin put on the map.
+export type SearchLocation = Readonly<{ kind: 'me' }> | Readonly<{ kind: 'pin'; point: Point }>;
+
 export type SearchFilters = Readonly<{
   category: string | null;
-  delegation: string | null;
-  // Providers within this distance of the phone (needs the position).
+  location: SearchLocation | null;
+  // Providers within this distance of the place (the phone or the pin).
   radiusKm: number | null;
   sort: SortKey | null;
   // Not an API parameter: the loaded results are filtered on the client (see applyMinRating).
@@ -20,7 +26,7 @@ export type SearchFilters = Readonly<{
 
 export const EMPTY_FILTERS: SearchFilters = {
   category: null,
-  delegation: null,
+  location: null,
   radiusKm: null,
   sort: null,
   minRating: null,
@@ -32,10 +38,31 @@ export const RADIUS_OPTIONS = [1, 3, 5, 10, 25] as const;
 // The API's maximum radius. Sorting by distance without a radius would otherwise use the server's
 // default of 10 km, and hide the providers further away.
 export const MAX_RADIUS_KM = 100;
+// The distance around a chosen place when the client did not choose one.
+export const DEFAULT_DISTANCE_KM = 10;
 export const MAX_QUERY_LENGTH = 100;
 export const DEBOUNCE_MS = 350;
 
-export type Point = Readonly<{ lat: number; lng: number }>;
+// Is a point in Tunisia? The same rectangle as the server (server/lib/geo/tunisia.ts, approximate:
+// there is no border data), so a pin abroad is refused before it is sent. The server refuses it too
+// (400 OUTSIDE_TUNISIA). __tests__/search-filters.test.ts checks that the numbers are the server's.
+export const TUNISIA_BOUNDS = {
+  minLatitude: 30.2,
+  maxLatitude: 37.6,
+  minLongitude: 7.5,
+  maxLongitude: 11.65,
+} as const;
+
+export function isInTunisia(point: Point): boolean {
+  return (
+    Number.isFinite(point.lat) &&
+    Number.isFinite(point.lng) &&
+    point.lat >= TUNISIA_BOUNDS.minLatitude &&
+    point.lat <= TUNISIA_BOUNDS.maxLatitude &&
+    point.lng >= TUNISIA_BOUNDS.minLongitude &&
+    point.lng <= TUNISIA_BOUNDS.maxLongitude
+  );
+}
 
 export function normalizeQuery(text: string): string {
   return text.slice(0, MAX_QUERY_LENGTH).trim();
@@ -47,9 +74,26 @@ export function effectiveSort(filters: SearchFilters): SortKey | null {
   return filters.sort ?? (filters.minRating === null ? null : 'rating');
 }
 
-// The filters that need the position of the phone: a radius, or the sort by distance.
+// The filters that need the position of the phone: "Ma position", or (without a pin) a radius or the
+// sort by distance.
 export function needsPosition(filters: SearchFilters): boolean {
+  if (filters.location !== null) return filters.location.kind === 'me';
   return filters.radiusKm !== null || effectiveSort(filters) === 'distance';
+}
+
+// The point the search is made around: the pin, or the phone when a filter needs it. A point outside
+// Tunisia is never sent (the search answers without it, and the screen says why).
+export function searchPoint(filters: SearchFilters, phone: Point | null): Point | null {
+  const point = filters.location?.kind === 'pin' ? filters.location.point : phone;
+  if (point === null || (filters.location?.kind !== 'pin' && !needsPosition(filters))) return null;
+  return isInTunisia(point) ? point : null;
+}
+
+// The phone is abroad (or the pin is): the search can not use it.
+export function pointIsOutside(filters: SearchFilters, phone: Point | null): boolean {
+  const point = filters.location?.kind === 'pin' ? filters.location.point : phone;
+  if (point === null || (filters.location?.kind !== 'pin' && !needsPosition(filters))) return false;
+  return !isInTunisia(point);
 }
 
 export function activeFilterCount(filters: SearchFilters): number {
@@ -76,14 +120,17 @@ export function buildProvidersPath({
   const params: [string, string][] = [];
   const text = normalizeQuery(query);
   const sort = effectiveSort(filters);
-  const withPoint = point !== null && needsPosition(filters);
+  const around = searchPoint(filters, point);
+  const withPoint = around !== null;
+  // A chosen place without a distance uses 10 km; the sort by distance alone uses the largest radius.
+  const radius =
+    filters.radiusKm ?? (filters.location !== null ? DEFAULT_DISTANCE_KM : MAX_RADIUS_KM);
 
   if (filters.category) params.push(['category', filters.category]);
-  if (filters.delegation) params.push(['delegation', filters.delegation]);
   if (text !== '') params.push(['q', text]);
-  if (withPoint) {
-    params.push(['lat', point.lat.toFixed(5)], ['lng', point.lng.toFixed(5)]);
-    params.push(['radius', String(filters.radiusKm ?? MAX_RADIUS_KM)]);
+  if (around !== null) {
+    params.push(['lat', around.lat.toFixed(5)], ['lng', around.lng.toFixed(5)]);
+    params.push(['radius', String(radius)]);
   }
   if (sort !== null && (sort !== 'distance' || withPoint)) params.push(['sort', sort]);
   if (page > 1) params.push(['page', String(page)]);
@@ -120,12 +167,12 @@ export function toggleQuickChip(filters: SearchFilters, chip: QuickChip): Search
 
 // The other applied filters, shown as selected chips next to the quick chips. The radius of 3 km and
 // the sort by price are already the "Moins de 3 km" and "Prix" chips, so they are not repeated.
-export type AppliedChip = 'category' | 'delegation' | 'radius' | 'sort';
+export type AppliedChip = 'category' | 'location' | 'radius' | 'sort';
 
 export function appliedChips(filters: SearchFilters): AppliedChip[] {
   const chips: AppliedChip[] = [];
   if (filters.category) chips.push('category');
-  if (filters.delegation) chips.push('delegation');
+  if (filters.location) chips.push('location');
   if (filters.radiusKm !== null && filters.radiusKm !== NEAR_CHIP_KM) chips.push('radius');
   if (filters.sort === 'rating' || filters.sort === 'distance') chips.push('sort');
   return chips;
@@ -133,7 +180,7 @@ export function appliedChips(filters: SearchFilters): AppliedChip[] {
 
 export function clearAppliedChip(filters: SearchFilters, chip: AppliedChip): SearchFilters {
   if (chip === 'category') return { ...filters, category: null };
-  if (chip === 'delegation') return { ...filters, delegation: null };
+  if (chip === 'location') return { ...filters, location: null };
   if (chip === 'radius') return { ...filters, radiusKm: null };
   return { ...filters, sort: null };
 }

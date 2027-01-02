@@ -30,10 +30,13 @@ export function FilterBar({
   categories,
   locale,
   text,
+  placeName,
   onChange,
   onOpenSheet,
 }: Readonly<{
   filters: SearchFilters;
+  // The area of the searched point, from the answer ("La Marsa"), shown on the place chip.
+  placeName: string | null;
   categories: readonly Category[] | null;
   locale: AppLocale;
   text: ScreenStrings;
@@ -56,7 +59,10 @@ export function FilterBar({
       const found = categories?.find((category) => category.slug === filters.category);
       return found ? categoryName(found, locale) : (filters.category ?? '');
     }
-    if (chip === 'delegation') return filters.delegation ?? '';
+    if (chip === 'location') {
+      const label = filters.location?.kind === 'pin' ? text.location.pin : text.location.me;
+      return placeName ? `${label} · ${placeName}` : label;
+    }
     if (chip === 'radius') {
       return text.sheet.radiusOption.replace('{n}', String(filters.radiusKm ?? ''));
     }

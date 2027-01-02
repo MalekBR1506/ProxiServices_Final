@@ -112,6 +112,11 @@ The 24 codes: `TUNIS`, `ARIANA`, `BEN_AROUS`, `MANOUBA`, `NABEUL`, `ZAGHOUAN`, `
 Each item of the search has `governorate`, `area` and `delegation` (see
 [Public provider](#public-provider)).
 
+**Place of the point** (R26). With `lat` and `lng`, the answer also has
+`"place": { "governorate": "TUNIS", "area": "La Marsa" }`: where the searched point is (the same
+approximate rule as a provider, `server/lib/geo`). The app shows it ("près de La Marsa"). Without a
+point there is no `place`.
+
 **Service area** (R15). With `lat` and `lng`, a provider that has a `serviceArea` (see
 [Update the profile](#update-the-profile)) is found when the point is **inside its area**: within
 `radiusKm` of the centre of a circle (haversine), or inside the polygon (ray casting; a point on a side

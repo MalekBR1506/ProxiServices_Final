@@ -5,12 +5,18 @@ import {
   applyMinRating,
   buildProvidersPath,
   clearAppliedChip,
+  isInTunisia,
   isQuickChipOn,
   needsPosition,
   normalizeQuery,
+  pointIsOutside,
+  searchPoint,
   toggleQuickChip,
+  TUNISIA_BOUNDS,
   type SearchFilters,
 } from '@/components/search/filters';
+
+import { TUNISIA_BOUNDS as SERVER_BOUNDS } from '../../../server/lib/geo/tunisia';
 import type { ProviderListItem } from '@/components/search/types';
 
 const point = { lat: 36.8, lng: 10.18 };
@@ -36,14 +42,10 @@ describe('buildProvidersPath', () => {
     expect(buildProvidersPath(base)).toBe('/api/providers');
   });
 
-  it('sends the category, delegation and query, encoded', () => {
-    const filters: SearchFilters = {
-      ...EMPTY_FILTERS,
-      category: 'ac-repair',
-      delegation: 'La Marsa',
-    };
+  it('sends the category and the query, encoded, and never a delegation', () => {
+    const filters: SearchFilters = { ...EMPTY_FILTERS, category: 'ac-repair' };
     expect(buildProvidersPath({ ...base, filters, query: ' fuite & eau ' })).toBe(
-      '/api/providers?category=ac-repair&delegation=La%20Marsa&q=fuite%20%26%20eau',
+      '/api/providers?category=ac-repair&q=fuite%20%26%20eau',
     );
   });
 
@@ -106,12 +108,13 @@ describe('applied chips', () => {
   it('lists the filters the quick chips do not show, and clears them', () => {
     const filters: SearchFilters = {
       category: 'plumbing',
-      delegation: 'Tunis',
+      location: { kind: 'me' },
       radiusKm: 5,
       sort: 'rating',
       minRating: null,
     };
-    expect(appliedChips(filters)).toEqual(['category', 'delegation', 'radius', 'sort']);
+    expect(appliedChips(filters)).toEqual(['category', 'location', 'radius', 'sort']);
+    expect(clearAppliedChip(filters, 'location').location).toBeNull();
     expect(appliedChips({ ...EMPTY_FILTERS, radiusKm: 3, sort: 'price' })).toEqual([]);
     expect(clearAppliedChip(filters, 'radius').radiusKm).toBeNull();
     expect(activeFilterCount(filters)).toBe(4);
@@ -127,5 +130,59 @@ describe('applyMinRating and normalizeQuery', () => {
 
   it('trims the query', () => {
     expect(normalizeQuery('  plombier ')).toBe('plombier');
+  });
+});
+
+describe('the place of the search (R26): the phone or a pin', () => {
+  const pin = { lat: 36.8782, lng: 10.3247 };
+
+  it('searches around the pin with 10 km when no distance is chosen, without asking the phone', () => {
+    const filters: SearchFilters = { ...EMPTY_FILTERS, location: { kind: 'pin', point: pin } };
+    expect(needsPosition(filters)).toBe(false);
+    expect(buildProvidersPath({ ...base, filters, point })).toBe(
+      '/api/providers?lat=36.87820&lng=10.32470&radius=10',
+    );
+  });
+
+  it('uses the distance that was chosen around the pin', () => {
+    const filters: SearchFilters = {
+      ...EMPTY_FILTERS,
+      location: { kind: 'pin', point: pin },
+      radiusKm: 25,
+    };
+    expect(buildProvidersPath({ ...base, filters })).toBe(
+      '/api/providers?lat=36.87820&lng=10.32470&radius=25',
+    );
+  });
+
+  it('"Ma position" needs the phone, and searches around it with 10 km', () => {
+    const filters: SearchFilters = { ...EMPTY_FILTERS, location: { kind: 'me' } };
+    expect(needsPosition(filters)).toBe(true);
+    expect(buildProvidersPath({ ...base, filters, point })).toBe(
+      '/api/providers?lat=36.80000&lng=10.18000&radius=10',
+    );
+    // No position yet: the search answers without it.
+    expect(buildProvidersPath({ ...base, filters })).toBe('/api/providers');
+  });
+
+  it('never sends a point outside Tunisia, and says so', () => {
+    const rome = { lat: 41.9, lng: 12.5 };
+    const pinAbroad: SearchFilters = { ...EMPTY_FILTERS, location: { kind: 'pin', point: rome } };
+    expect(searchPoint(pinAbroad, null)).toBeNull();
+    expect(pointIsOutside(pinAbroad, null)).toBe(true);
+    expect(buildProvidersPath({ ...base, filters: pinAbroad })).toBe('/api/providers');
+    const me: SearchFilters = { ...EMPTY_FILTERS, location: { kind: 'me' } };
+    expect(pointIsOutside(me, rome)).toBe(true);
+    expect(pointIsOutside(me, point)).toBe(false);
+    // Without a filter that needs it, the position of the phone is not used at all.
+    expect(pointIsOutside(EMPTY_FILTERS, rome)).toBe(false);
+  });
+
+  it('checks Tunisia with the same rectangle as the server', () => {
+    expect(TUNISIA_BOUNDS).toEqual(SERVER_BOUNDS);
+    expect(isInTunisia({ lat: 36.8, lng: 10.18 })).toBe(true);
+    expect(isInTunisia({ lat: 33.8, lng: 10.9 })).toBe(true); // Djerba
+    expect(isInTunisia({ lat: 35.5, lng: 12.6 })).toBe(false); // Lampedusa
+    expect(isInTunisia({ lat: Number.NaN, lng: 10 })).toBe(false);
   });
 });

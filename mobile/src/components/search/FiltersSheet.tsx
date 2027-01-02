@@ -7,7 +7,6 @@ import { Button, Chip, Sheet } from '@/components/ui';
 import type { AppLocale } from '@/lib/locale';
 import { useTheme } from '@/lib/theme';
 
-import { DELEGATIONS } from './delegations';
 import { EMPTY_FILTERS, RADIUS_OPTIONS, SORT_KEYS, type SearchFilters } from './filters';
 import type { ScreenStrings } from './screen-strings';
 
@@ -25,7 +24,7 @@ function Group({ title, children }: Readonly<{ title: string; children: React.Re
   );
 }
 
-// The "Filtres" sheet: category, delegation, radius and sort. The choices are kept apart until
+// The "Filtres" sheet: category, place (the phone or a pin on the map, R26), radius and sort. The choices are kept apart until
 // "Appliquer", so the results do not reload at each tap. The sheet is rebuilt each time it opens.
 export function FiltersSheet({
   visible,
@@ -35,6 +34,7 @@ export function FiltersSheet({
   text,
   onApply,
   onClose,
+  onPickOnMap,
 }: Readonly<{
   visible: boolean;
   filters: SearchFilters;
@@ -43,6 +43,8 @@ export function FiltersSheet({
   text: ScreenStrings;
   onApply: (next: SearchFilters) => void;
   onClose: () => void;
+  // "Choisir sur la carte": the sheet closes and the map opens, where a long press puts the pin.
+  onPickOnMap: () => void;
 }>) {
   return (
     <Sheet
@@ -58,6 +60,7 @@ export function FiltersSheet({
           locale={locale}
           text={text}
           onApply={onApply}
+          onPickOnMap={onPickOnMap}
         />
       ) : null}
     </Sheet>
@@ -70,12 +73,14 @@ function SheetBody({
   locale,
   text,
   onApply,
+  onPickOnMap,
 }: Readonly<{
   initial: SearchFilters;
   categories: readonly Category[] | null;
   locale: AppLocale;
   text: ScreenStrings;
   onApply: (next: SearchFilters) => void;
+  onPickOnMap: () => void;
 }>) {
   const { search } = useTheme();
   const [draft, setDraft] = useState(initial);
@@ -102,17 +107,34 @@ function SheetBody({
             />
           ))}
         </Group>
-        <Group title={sheet.delegation}>
-          {DELEGATIONS.map(({ name }) => (
+        <Group title={sheet.location}>
+          <Chip
+            label={sheet.locationAny}
+            selected={draft.location === null}
+            onPress={() => setDraft({ ...draft, location: null })}
+          />
+          <Chip
+            icon="crosshair"
+            label={text.location.me}
+            selected={draft.location?.kind === 'me'}
+            onPress={() => setDraft({ ...draft, location: { kind: 'me' } })}
+          />
+          {initial.location?.kind === 'pin' ? (
             <Chip
-              key={name}
-              label={name}
-              selected={draft.delegation === name}
-              onPress={() =>
-                setDraft({ ...draft, delegation: draft.delegation === name ? null : name })
-              }
+              icon="map-pin"
+              label={text.location.pin}
+              selected={draft.location?.kind === 'pin'}
+              onPress={() => setDraft({ ...draft, location: initial.location })}
             />
-          ))}
+          ) : null}
+          <Chip
+            icon="map"
+            label={text.location.pickOnMap}
+            onPress={() => {
+              onApply(draft);
+              onPickOnMap();
+            }}
+          />
         </Group>
         <Group title={sheet.radius}>
           <Chip

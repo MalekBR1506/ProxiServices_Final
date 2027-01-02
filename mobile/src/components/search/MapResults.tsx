@@ -7,6 +7,7 @@ import { Button, Card } from '@/components/ui';
 import { pluralForm, type AppLocale } from '@/lib/locale';
 import { useTheme } from '@/lib/theme';
 
+import type { Point } from './filters';
 import { nearMeMessage, toMarkers, withoutPosition } from './map';
 import { ProviderMap } from './ProviderMap';
 import type { ScreenStrings } from './screen-strings';
@@ -29,6 +30,8 @@ export function MapResults({
   onRetry,
   position,
   radiusKm,
+  pin,
+  onPickPoint,
   onRetryMore,
   onOpenProvider,
 }: Readonly<{
@@ -43,6 +46,8 @@ export function MapResults({
   text: ScreenStrings;
   position: ReturnType<typeof useUserPosition>;
   radiusKm: number | null;
+  pin: Point | null;
+  onPickPoint: (point: Point) => void;
   onRetry: () => void;
   onRetryMore: () => void;
   onOpenProvider: (id: string) => void;
@@ -92,6 +97,8 @@ export function MapResults({
             text={text}
             position={position}
             radiusKm={radiusKm}
+            pin={pin}
+            onPickPoint={onPickPoint}
             onOpenProvider={onOpenProvider}
           />
           {items.length === 0 ? (

@@ -7,8 +7,16 @@ import { applyMinRating, buildProvidersPath, type Point, type SearchFilters } fr
 import { canLoadMore, hasMoreResults, mergeProviders } from './pages';
 import type { ProviderListItem } from './types';
 
-// The answer of GET /api/providers (docs/api-contract.md): 12 providers per page.
-type ProvidersPage = { items: ProviderListItem[]; page: number; total: number; hasMore: boolean };
+// The answer of GET /api/providers (docs/api-contract.md): 12 providers per page. With a point, `place`
+// says where it is (its governorate and area, R26).
+export type SearchPlace = { governorate: string; area: string };
+type ProvidersPage = {
+  items: ProviderListItem[];
+  page: number;
+  total: number;
+  hasMore: boolean;
+  place?: SearchPlace | null;
+};
 
 // The pages after the first, for one search (`path` is the path of its first page: another path
 // means another search, and these pages are ignored).
@@ -128,6 +136,8 @@ export function useProviderSearch({
     // An answer without a list counts as an error.
     error: first.error || (data !== null && firstPage === null),
     loading: first.loading,
+    // The area of the searched point ("La Marsa"), or null without a point.
+    place: firstPage?.place && typeof firstPage.place.area === 'string' ? firstPage.place : null,
     refresh,
   };
 }

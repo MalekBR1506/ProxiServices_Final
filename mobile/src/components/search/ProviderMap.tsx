@@ -38,6 +38,8 @@ export function ProviderMap({
   text,
   position,
   radiusKm,
+  pin,
+  onPickPoint,
   onOpenProvider,
 }: Readonly<{
   markers: readonly MapMarker[];
@@ -47,6 +49,10 @@ export function ProviderMap({
   position: Readonly<{ status: PositionStatus; point: Point | null; request: () => Promise<void> }>;
   // The radius filter in km (or null): a circle of this radius is drawn around the position.
   radiusKm: number | null;
+  // The pin of the search (R26): the place the client chose with a long press, or null.
+  pin: Point | null;
+  // A long press on the map: the new place of the search.
+  onPickPoint: (point: Point) => void;
   onOpenProvider: (id: string) => void;
 }>) {
   const { t } = useTranslation();
@@ -78,7 +84,8 @@ export function ProviderMap({
     if (fit && point !== null) mapRef.current?.animateToRegion(regionAround(point, radiusKm), 500);
   }, [point, radiusKm]);
 
-  const circle = radiusCircle(point, radiusKm);
+  // The circle of the distance is drawn around the pin, or around the phone without a pin.
+  const circle = radiusCircle(pin ?? point, radiusKm);
 
   // The region on screen: the clusters are made for it, and again each time the map stops moving.
   const [region, setRegion] = useState<MapRegion>(GREATER_TUNIS_REGION);
@@ -134,6 +141,12 @@ export function ProviderMap({
         style={{ flex: 1 }}
         showsUserLocation={position.status === 'ready'}
         showsMyLocationButton={false}
+        onLongPress={(event) =>
+          onPickPoint({
+            lat: event.nativeEvent.coordinate.latitude,
+            lng: event.nativeEvent.coordinate.longitude,
+          })
+        }
         onRegionChangeComplete={(next) => {
           setRegion(next);
           void syncTilt();
@@ -149,6 +162,13 @@ export function ProviderMap({
             strokeColor={colors.accent}
             strokeWidth={2}
             fillColor={withAlpha(colors.accent, 0.12)}
+          />
+        )}
+        {pin === null ? null : (
+          <Marker
+            coordinate={{ latitude: pin.lat, longitude: pin.lng }}
+            pinColor={colors.primary}
+            accessibilityLabel={text.location.pinLabel}
           />
         )}
         {items.map((item) =>

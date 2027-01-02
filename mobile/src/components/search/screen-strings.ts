@@ -15,7 +15,16 @@ export type ScreenStrings = {
   viewList: string;
   viewMap: string;
   count: Record<PluralForm, string>;
-  inDelegation: string;
+  // "près de La Marsa": the area of the searched point, from the answer of the server (R26).
+  nearPlace: string;
+  location: {
+    me: string;
+    pin: string;
+    pickOnMap: string;
+    pinHint: string;
+    pinLabel: string;
+    outside: string;
+  };
   map: {
     label: string;
     rating: string;
@@ -57,7 +66,8 @@ export type ScreenStrings = {
     title: string;
     close: string;
     category: string;
-    delegation: string;
+    location: string;
+    locationAny: string;
     radius: string;
     sort: string;
     sortDefault: string;
@@ -88,7 +98,15 @@ export const searchScreenStrings: Record<AppLocale, ScreenStrings> = {
       few: '{n} artisans',
       other: '{n} artisans',
     },
-    inDelegation: 'à {delegation}',
+    nearPlace: 'près de {area}',
+    location: {
+      me: 'Ma position',
+      pin: 'Repère sur la carte',
+      pickOnMap: 'Choisir sur la carte',
+      pinHint: 'Appuyez longuement sur la carte pour placer un repère.',
+      pinLabel: 'Repère de la recherche',
+      outside: 'Cette position est hors de Tunisie : choisissez un lieu en Tunisie.',
+    },
     map: {
       label: 'Carte des artisans',
       rating: '{rating} · {n} avis',
@@ -130,7 +148,8 @@ export const searchScreenStrings: Record<AppLocale, ScreenStrings> = {
       title: 'Filtres',
       close: 'Fermer',
       category: 'Métier',
-      delegation: 'Quartier',
+      location: 'Lieu',
+      locationAny: 'Partout',
       radius: 'Rayon',
       sort: 'Tri',
       sortDefault: 'Par défaut',
@@ -159,7 +178,15 @@ export const searchScreenStrings: Record<AppLocale, ScreenStrings> = {
       few: '{n} artisans',
       other: '{n} artisans',
     },
-    inDelegation: 'in {delegation}',
+    nearPlace: 'near {area}',
+    location: {
+      me: 'My position',
+      pin: 'Pin on the map',
+      pickOnMap: 'Choose on the map',
+      pinHint: 'Press and hold on the map to place a pin.',
+      pinLabel: 'Search pin',
+      outside: 'This position is outside Tunisia: choose a place in Tunisia.',
+    },
     map: {
       label: 'Map of artisans',
       rating: '{rating} · {n} reviews',
@@ -201,7 +228,8 @@ export const searchScreenStrings: Record<AppLocale, ScreenStrings> = {
       title: 'Filters',
       close: 'Close',
       category: 'Trade',
-      delegation: 'Area',
+      location: 'Place',
+      locationAny: 'Anywhere',
       radius: 'Distance',
       sort: 'Sort by',
       sortDefault: 'Default',
@@ -230,7 +258,15 @@ export const searchScreenStrings: Record<AppLocale, ScreenStrings> = {
       few: '{n} حرفيين',
       other: '{n} حرفيًا',
     },
-    inDelegation: 'في {delegation}',
+    nearPlace: 'قرب {area}',
+    location: {
+      me: 'موقعي',
+      pin: 'علامة على الخريطة',
+      pickOnMap: 'اختر على الخريطة',
+      pinHint: 'اضغط مطوّلًا على الخريطة لوضع علامة.',
+      pinLabel: 'علامة البحث',
+      outside: 'هذا الموقع خارج تونس: اختر مكانًا في تونس.',
+    },
     map: {
       label: 'خريطة الحرفيين',
       rating: '{rating} · {n} تقييم',
@@ -272,7 +308,8 @@ export const searchScreenStrings: Record<AppLocale, ScreenStrings> = {
       title: 'المرشحات',
       close: 'إغلاق',
       category: 'المهنة',
-      delegation: 'المنطقة',
+      location: 'المكان',
+      locationAny: 'في كل مكان',
       radius: 'النطاق',
       sort: 'الترتيب',
       sortDefault: 'افتراضي',
