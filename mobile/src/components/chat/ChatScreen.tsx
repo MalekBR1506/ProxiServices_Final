@@ -52,7 +52,9 @@ export function ChatScreen({ bookingId }: Readonly<{ bookingId: string }>) {
   // The reference of the times of the bubbles: one value per render, the same for every one.
   const now = new Date();
 
-  const partner = chat.booking ? partnerName(chat.booking, user?.role ?? 'CLIENT') : 'Discussion';
+  const partner = chat.booking
+    ? partnerName(chat.booking, user?.role ?? 'CLIENT')
+    : t('chatScreen.title');
   const ready = messageToSend(draft) !== null && !chat.sending;
   const rtlDraft = isRtlText(draft);
 
@@ -151,8 +153,8 @@ export function ChatScreen({ bookingId }: Readonly<{ bookingId: string }>) {
       <View style={{ flex: 1, justifyContent: 'center', paddingHorizontal: spacing.page }}>
         <EmptyState
           icon="message-circle"
-          title="Aucun message"
-          message={chat.canSend ? 'Écrivez le premier message.' : undefined}
+          title={t('chatScreen.emptyTitle')}
+          message={chat.canSend ? t('chatScreen.emptyText') : undefined}
         />
       </View>
     );
@@ -208,8 +210,8 @@ export function ChatScreen({ bookingId }: Readonly<{ bookingId: string }>) {
           {voice.status === 'idle' ? (
             <>
               <TextInput
-                accessibilityLabel="Votre message"
-                placeholder="Votre message"
+                accessibilityLabel={t('chatScreen.placeholder')}
+                placeholder={t('chatScreen.placeholder')}
                 placeholderTextColor={colors.textMuted}
                 value={draft}
                 onChangeText={setDraft}
@@ -251,7 +253,7 @@ export function ChatScreen({ bookingId }: Readonly<{ bookingId: string }>) {
               </Pressable>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Envoyer"
+                accessibilityLabel={t('chatScreen.send')}
                 accessibilityState={{ disabled: !ready, busy: chat.sending }}
                 disabled={!ready}
                 onPress={() => void onSend()}

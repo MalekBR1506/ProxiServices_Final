@@ -1,3 +1,4 @@
+import i18n from '@/i18n';
 import ar from '@/i18n/ar.json';
 import en from '@/i18n/en.json';
 import fr from '@/i18n/fr.json';
@@ -273,6 +274,34 @@ describe('the quick replies', () => {
   it('are all sent as they are, like a typed message', () => {
     for (const reply of [...quickReplies('PROVIDER'), ...quickReplies('CLIENT')]) {
       expect(messageToSend(reply)).toBe(reply);
+    }
+  });
+});
+
+describe('the chat screen texts are in the dictionaries', () => {
+  it('has the same keys in French, English and Arabic (Arabic also has the plural forms), none empty', () => {
+    const plural = /_(zero|two|few|many)$/;
+    const base = (dictionary: Record<string, string>) =>
+      Object.keys(dictionary)
+        .filter((key) => !plural.test(key))
+        .sort();
+    expect(base(en.chatScreen)).toEqual(base(fr.chatScreen));
+    expect(base(ar.chatScreen)).toEqual(base(fr.chatScreen));
+    for (const dictionary of [fr.chatScreen, en.chatScreen, ar.chatScreen]) {
+      for (const value of Object.values(dictionary)) expect(value.trim()).not.toBe('');
+    }
+  });
+
+  it('writes the banner and the labels in Arabic when the language is Arabic', async () => {
+    await i18n.changeLanguage('ar');
+    try {
+      expect(readOnlyText('COMPLETED')).toBe(ar.chatScreen.readOnlyCompleted);
+      expect(messageAccessibilityLabel('Sami')).toBe('إرسال رسالة إلى Sami');
+      expect(bubbleAccessibilityLabel(message('a'), true, 'Sami', NOW)).toContain(
+        ar.chatScreen.you,
+      );
+    } finally {
+      await i18n.changeLanguage('fr');
     }
   });
 });
