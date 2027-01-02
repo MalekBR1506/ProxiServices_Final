@@ -13,6 +13,7 @@ export function TextArea({
   placeholder,
   maxLength,
   error,
+  testID,
 }: Readonly<{
   label: string;
   value: string;
@@ -20,6 +21,7 @@ export function TextArea({
   placeholder: string;
   maxLength: number;
   error?: string;
+  testID?: string;
 }>) {
   const { colors, typography, radius } = useTheme();
   const [focused, setFocused] = useState(false);
@@ -38,6 +40,7 @@ export function TextArea({
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
         accessibilityLabel={label}
+        testID={testID}
         placeholder={placeholder}
         placeholderTextColor={colors.textMuted}
         selectionColor={colors.primary}

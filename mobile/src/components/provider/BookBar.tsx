@@ -68,6 +68,7 @@ export function BookBar({
       <View style={{ flex: 1 }}>
         <Button
           label={strings.book}
+          testID="book-button"
           variant="primary"
           accessibilityLabel={strings.bookLabel(providerName)}
           disabled={paused}

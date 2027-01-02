@@ -68,6 +68,7 @@ export function SearchBar({
           placeholder={placeholder}
           placeholderTextColor={colors.textMuted}
           accessibilityLabel={placeholder}
+          testID="search-input"
           maxLength={MAX_QUERY_LENGTH}
           returnKeyType="search"
           onSubmitEditing={onSubmit}

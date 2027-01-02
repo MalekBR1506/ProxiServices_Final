@@ -151,6 +151,7 @@ export function BookingForm({
         placeholder={strings.addressPlaceholder}
         leftIcon="map-pin"
         autoComplete="street-address"
+        testID="booking-address"
         textContentType="fullStreetAddress"
         maxLength={ADDRESS_MAX}
         value={form.address}
@@ -161,6 +162,7 @@ export function BookingForm({
         label={strings.description}
         placeholder={strings.descriptionPlaceholder}
         maxLength={DESCRIPTION_MAX}
+        testID="booking-description"
         value={form.description}
         onChangeText={form.setDescription}
         error={errorText(
@@ -181,7 +183,7 @@ export function BookingForm({
           </Text>
         </View>
       ) : null}
-      <Button label={strings.next} variant="action" onPress={form.review} />
+      <Button label={strings.next} testID="booking-next" variant="action" onPress={form.review} />
     </View>
   );
 }

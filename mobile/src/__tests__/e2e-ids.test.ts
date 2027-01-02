@@ -19,15 +19,33 @@ function sourceFiles(dir: string): string[] {
   });
 }
 
+const escapeRegExp = (text: string) => text.replace(/[.*+?^()|[\]\\]/g, '\\$&');
+
 describe('the testIDs of the Maestro flows', () => {
   const flows = fs.readdirSync(FLOWS).filter((name) => name.endsWith('.yaml'));
   const source = sourceFiles('src')
     .map((file) => fs.readFileSync(file, 'utf8'))
     .join('\n');
 
-  it('has the login flows of the three roles', () => {
+  // An id built with a value in the app (`day-${day}`, `tab-${tab.name}`) is a pattern: day-.+
+  const templates = [...source.matchAll(/(?:testID=\{|tabBarButtonTestID: )`([^`]+)`/g)].map(
+    (match) => new RegExp(`^${escapeRegExp(match[1]).replace(/\$\{[^}]*\}/g, '.+')}$`),
+  );
+
+  // A flow id like `day-${output.day}` or `open-.*` is compared as an example of such a pattern.
+  const exists = (id: string) => {
+    const example = id.replace(/\$\{[^}]*\}/g, 'x').replace(/\.\*/g, 'x');
+    return source.includes(`testID="${id}"`) || templates.some((pattern) => pattern.test(example));
+  };
+
+  it('has the login flows of the three roles and the booking flow of the client', () => {
     expect(flows).toEqual(
-      expect.arrayContaining(['login-client.yaml', 'login-provider.yaml', 'login-admin.yaml']),
+      expect.arrayContaining([
+        'login-client.yaml',
+        'login-provider.yaml',
+        'login-admin.yaml',
+        'client-book.yaml',
+      ]),
     );
   });
 
@@ -35,7 +53,7 @@ describe('the testIDs of the Maestro flows', () => {
     const text = fs.readFileSync(`${FLOWS}/${flow}`, 'utf8');
     const ids = [...text.matchAll(/^\s*id:\s*'([^']+)'/gm)].map((match) => match[1]);
     for (const id of ids) {
-      expect({ id, found: source.includes(`testID="${id}"`) }).toEqual({ id, found: true });
+      expect({ id, found: exists(id) }).toEqual({ id, found: true });
     }
   });
 });

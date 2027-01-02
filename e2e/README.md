@@ -12,7 +12,12 @@ emulator in CI. The full how-to (install, emulator, a full run) comes in the las
 
 - `flows/login-client.yaml`, `login-provider.yaml`, `login-admin.yaml`: log in with the demo account
   of the seed (`Demo1234`) and check the home screen of the role.
+- `flows/client-book.yaml`: the client searches "Sami", opens the provider, books a weekday 10:00 (the
+  day is computed by `scripts/booking-day.js`) and finds the request in "Réservations". The same day and
+  hour can be booked once: reset the demo data before a second run.
 - `flows/_open-app.yaml` and `flows/_login.yaml`: helpers called by the others.
 - Flows find elements by `testID` (`login-email`, `login-password`, `login-submit`, `client-home`,
-  `provider-requests`, `admin-overview`), never by text, so they work in French, Arabic and English.
+  `provider-requests`, `admin-overview`, `tab-search`, `search-input`, `provider-row`, `book-button`,
+  `day-<date>`, `slot-<time>`, `booking-address`, `booking-description`, `booking-next`,
+  `booking-confirm`, `open-<id>`), never by text, so they work in French, Arabic and English.
   A test in `mobile/src/__tests__/e2e-ids.test.ts` fails when a flow uses an id that no screen has.

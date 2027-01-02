@@ -57,6 +57,7 @@ function TabsView({ tabs, unreadCount }: { tabs: readonly TabConfig[]; unreadCou
               name={tab.name}
               options={{
                 title: tab.title,
+                tabBarButtonTestID: `tab-${tab.name}`,
                 tabBarBadge: badgeLabel(count) ?? undefined,
                 tabBarAccessibilityLabel: tabAccessibilityLabel(tab.title, count),
                 tabBarIcon: ({ color, size }) => (
