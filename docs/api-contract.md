@@ -26,6 +26,19 @@ List routes accept two query parameters and answer with `items`, `page`, `limit`
 | `page`    | integer | `1`     | 1 or more    |
 | `limit`   | integer | `20`    | from 1 to 50 |
 
+### Security headers and limits
+
+`server/proxy.ts` runs before every `/api` route:
+
+- **Headers** on every answer: `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer` and `X-Frame-Options: DENY`.
+- **CORS:** the phone app is native and does not need it, so no origin is allowed by default. The origins in the
+  variable `CORS_ALLOWED_ORIGINS` (comma separated, for example the Expo web address) get
+  `Access-Control-Allow-Origin` with their own origin, and their `OPTIONS` request gets a `204`.
+- **Size:** a `POST`, `PUT` or `PATCH` that declares a `Content-Length` over 1 MB gets `413 PAYLOAD_TOO_LARGE`.
+  A `multipart/form-data` body (the avatars and the voice messages) is not limited here: those routes check the
+  size of their own files. Only the declared
+  length is checked: a request sent in chunks has none.
+
 ### Errors
 
 Every error has the same shape. `fields` is present only for validation errors.
@@ -62,6 +75,7 @@ Every error has the same shape. `fields` is present only for validation errors.
 | 409  | `REPORT_ALREADY_EXISTS`  | The caller already has an open report about this booking                                   |
 | 409  | `BOOKING_NOT_COMPLETED`  | A review was sent for a booking that is not `COMPLETED`                                    |
 | 409  | `REVIEW_ALREADY_EXISTS`  | The booking already has a review                                                           |
+| 413  | `PAYLOAD_TOO_LARGE`      | The body of a POST, PUT or PATCH is larger than 1 MB (see Security headers and limits)     |
 | 429  | `RATE_LIMITED`           | Too many requests: wait `Retry-After` seconds (see [Chat](#chat))                          |
 | 500  | `INTERNAL_ERROR`         | A change and its log could not be saved: nothing was changed (see Admin)                   |
 
