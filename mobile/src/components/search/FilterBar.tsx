@@ -21,9 +21,10 @@ import {
 } from './filters';
 import { formatNumber } from './format';
 import type { ScreenStrings } from './screen-strings';
+import { distanceValue, priceRangeLabel, ratingValue } from './slider-values';
 
-// The row of chips under the search field: "Filtres" (opens the sheet), the three quick chips that
-// have a meaning in the API, the other applied filters (tap to remove) and a reset. "Libre
+// The row of chips under the search field: "Filtres" (opens the sheet), the two quick chips that
+// have a meaning in the API, the other active filters (tap to remove) and "Réinitialiser". "Libre
 // aujourd'hui" of the design is left out: the API has no availability.
 export function FilterBar({
   filters,
@@ -51,7 +52,6 @@ export function FilterBar({
       label: text.noteChip.replace('{rating}', formatNumber(MIN_RATING_CHIP, 1, locale)),
     },
     { key: 'near', label: text.nearChip.replace('{n}', String(NEAR_CHIP_KM)) },
-    { key: 'price', label: text.priceChip },
   ];
 
   const appliedLabel = (chip: AppliedChip): string => {
@@ -63,10 +63,9 @@ export function FilterBar({
       const label = filters.location?.kind === 'pin' ? text.location.pin : text.location.me;
       return placeName ? `${label} · ${placeName}` : label;
     }
-    if (chip === 'radius') {
-      return text.sheet.radiusOption.replace('{n}', String(filters.radiusKm ?? ''));
-    }
-    return filters.sort === null ? '' : text.sortLabels[filters.sort];
+    if (chip === 'radius') return distanceValue(filters.radiusKm ?? 0, locale, text);
+    if (chip === 'rating') return ratingValue(filters.minRating ?? 0, locale, text);
+    return priceRangeLabel(filters.price, locale, text);
   };
 
   return (

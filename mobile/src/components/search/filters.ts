@@ -4,7 +4,9 @@
 // minRating, priceMin and priceMax (R26) and page. The place is a position (R26): the phone ("Ma position") or a pin on the map, never a
 // delegation name any more.
 
-export const SORT_KEYS = ['rating', 'price', 'distance'] as const;
+// The four orders of R26, in the order of the sort row: "Meilleur choix" (the smart ranking of the
+// server, sort=best), "Le plus proche", "Mieux notés", "Moins cher".
+export const SORT_KEYS = ['best', 'distance', 'rating', 'price'] as const;
 export type SortKey = (typeof SORT_KEYS)[number];
 
 export type Point = Readonly<{ lat: number; lng: number }>;
@@ -159,33 +161,39 @@ export function buildProvidersPath({
   return search === '' ? '/api/providers' : `/api/providers?${search}`;
 }
 
-// The three chips of the design that have a real meaning in the API. "Libre aujourd'hui" is not
-// here on purpose: the API has no availability.
-export type QuickChip = 'rating' | 'near' | 'price';
+// The two quick chips of the design that have a real meaning in the API. "Libre aujourd'hui" is not
+// here on purpose: the search does not read the availability. The sort by price is "Moins cher" in
+// the sort row (R26).
+export type QuickChip = 'rating' | 'near';
 
 export function isQuickChipOn(filters: SearchFilters, chip: QuickChip): boolean {
-  if (chip === 'rating') return filters.minRating !== null;
-  if (chip === 'near') return filters.radiusKm === NEAR_CHIP_KM;
-  return filters.sort === 'price';
+  if (chip === 'rating') return filters.minRating === MIN_RATING_CHIP;
+  return filters.radiusKm === NEAR_CHIP_KM;
 }
 
 export function toggleQuickChip(filters: SearchFilters, chip: QuickChip): SearchFilters {
   const on = isQuickChipOn(filters, chip);
   if (chip === 'rating') return { ...filters, minRating: on ? null : MIN_RATING_CHIP };
-  if (chip === 'near') return { ...filters, radiusKm: on ? null : NEAR_CHIP_KM };
-  return { ...filters, sort: on ? null : 'price' };
+  return { ...filters, radiusKm: on ? null : NEAR_CHIP_KM };
 }
 
-// The other applied filters, shown as selected chips next to the quick chips. The radius of 3 km and
-// the sort by price are already the "Moins de 3 km" and "Prix" chips, so they are not repeated.
-export type AppliedChip = 'category' | 'location' | 'radius' | 'sort';
+// A tap on the sort row: that order, or back to the order of the server when it is tapped again.
+export function pickSort(filters: SearchFilters, sort: SortKey): SearchFilters {
+  return { ...filters, sort: filters.sort === sort ? null : sort };
+}
+
+// The other active filters, shown as removable chips after the quick chips. The 3 km radius and the
+// 4,8 rating are already the quick chips, and the sort is in the sort row, so they are not repeated.
+export type AppliedChip = 'category' | 'location' | 'radius' | 'rating' | 'price';
 
 export function appliedChips(filters: SearchFilters): AppliedChip[] {
   const chips: AppliedChip[] = [];
   if (filters.category) chips.push('category');
   if (filters.location) chips.push('location');
   if (filters.radiusKm !== null && filters.radiusKm !== NEAR_CHIP_KM) chips.push('radius');
-  if (filters.sort === 'rating' || filters.sort === 'distance') chips.push('sort');
+  if (filters.minRating !== null && filters.minRating !== MIN_RATING_CHIP) chips.push('rating');
+  const prices = priceParams(filters.price);
+  if (prices.min !== null || prices.max !== null) chips.push('price');
   return chips;
 }
 
@@ -193,5 +201,6 @@ export function clearAppliedChip(filters: SearchFilters, chip: AppliedChip): Sea
   if (chip === 'category') return { ...filters, category: null };
   if (chip === 'location') return { ...filters, location: null };
   if (chip === 'radius') return { ...filters, radiusKm: null };
-  return { ...filters, sort: null };
+  if (chip === 'rating') return { ...filters, minRating: null };
+  return { ...filters, price: null };
 }

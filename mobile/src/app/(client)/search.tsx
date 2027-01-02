@@ -9,6 +9,7 @@ import { FilterBar } from '@/components/search/FilterBar';
 import { FiltersSheet } from '@/components/search/FiltersSheet';
 import { shouldLoadMorePages } from '@/components/search/map';
 import { LocationRow } from '@/components/search/LocationRow';
+import { SortRow } from '@/components/search/SortRow';
 import { MapResults } from '@/components/search/MapResults';
 import { RecentSearches } from '@/components/search/RecentSearches';
 import { ResultsList } from '@/components/search/ResultsList';
@@ -195,6 +196,7 @@ export default function SearchScreen() {
         onChange={change}
         onOpenSheet={() => setSheetOpen(true)}
       />
+      <SortRow filters={filters} text={text} onChange={change} />
       {pinNotice === null ? null : (
         <Text
           accessibilityLiveRegion="polite"

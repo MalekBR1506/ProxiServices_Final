@@ -8,8 +8,10 @@ import {
   isQuickChipOn,
   needsPosition,
   normalizeQuery,
+  pickSort,
   pointIsOutside,
   searchPoint,
+  SORT_KEYS,
   toggleQuickChip,
   TUNISIA_BOUNDS,
   type SearchFilters,
@@ -72,7 +74,7 @@ describe('buildProvidersPath', () => {
 
 describe('quick chips', () => {
   it('turns each one on and off', () => {
-    for (const chip of ['rating', 'near', 'price'] as const) {
+    for (const chip of ['rating', 'near'] as const) {
       const on = toggleQuickChip(EMPTY_FILTERS, chip);
       expect(isQuickChipOn(on, chip)).toBe(true);
       expect(toggleQuickChip(on, chip)).toEqual(EMPTY_FILTERS);
@@ -83,25 +85,37 @@ describe('quick chips', () => {
     const near = toggleQuickChip(EMPTY_FILTERS, 'near');
     expect(near.radiusKm).toBe(3);
     expect(needsPosition(near)).toBe(true);
-    expect(needsPosition(toggleQuickChip(EMPTY_FILTERS, 'price'))).toBe(false);
+    expect(needsPosition(toggleQuickChip(EMPTY_FILTERS, 'rating'))).toBe(false);
   });
 });
 
 describe('applied chips', () => {
-  it('lists the filters the quick chips do not show, and clears them', () => {
+  it('lists the filters the quick chips and the sort row do not show, and clears them', () => {
     const filters: SearchFilters = {
       category: 'plumbing',
       location: { kind: 'me' },
       radiusKm: 5,
       sort: 'rating',
-      minRating: null,
-      price: null,
+      minRating: 3.5,
+      price: { min: 30, max: 120 },
     };
-    expect(appliedChips(filters)).toEqual(['category', 'location', 'radius', 'sort']);
+    expect(appliedChips(filters)).toEqual(['category', 'location', 'radius', 'rating', 'price']);
     expect(clearAppliedChip(filters, 'location').location).toBeNull();
-    expect(appliedChips({ ...EMPTY_FILTERS, radiusKm: 3, sort: 'price' })).toEqual([]);
     expect(clearAppliedChip(filters, 'radius').radiusKm).toBeNull();
-    expect(activeFilterCount(filters)).toBe(4);
+    expect(clearAppliedChip(filters, 'rating').minRating).toBeNull();
+    expect(clearAppliedChip(filters, 'price').price).toBeNull();
+    expect(activeFilterCount(filters)).toBe(6);
+  });
+
+  it('does not repeat the quick chips, the sort, or a price range that is the whole slider', () => {
+    const filters: SearchFilters = {
+      ...EMPTY_FILTERS,
+      radiusKm: 3,
+      minRating: 4.8,
+      sort: 'price',
+      price: { min: 0, max: 500 },
+    };
+    expect(appliedChips(filters)).toEqual([]);
   });
 });
 
@@ -162,5 +176,27 @@ describe('the place of the search (R26): the phone or a pin', () => {
     expect(isInTunisia({ lat: 33.8, lng: 10.9 })).toBe(true); // Djerba
     expect(isInTunisia({ lat: 35.5, lng: 12.6 })).toBe(false); // Lampedusa
     expect(isInTunisia({ lat: Number.NaN, lng: 10 })).toBe(false);
+  });
+});
+
+describe('the sort row (R26)', () => {
+  it('lists the four orders in the order of the design', () => {
+    expect(SORT_KEYS).toEqual(['best', 'distance', 'rating', 'price']);
+  });
+
+  it('chooses an order, and goes back to the order of the server when it is tapped again', () => {
+    const best = pickSort(EMPTY_FILTERS, 'best');
+    expect(best.sort).toBe('best');
+    expect(pickSort(best, 'price').sort).toBe('price');
+    expect(pickSort(best, 'best').sort).toBeNull();
+  });
+
+  it('"Meilleur choix" works without a position; "Le plus proche" needs one', () => {
+    const best = pickSort(EMPTY_FILTERS, 'best');
+    expect(needsPosition(best)).toBe(false);
+    expect(buildProvidersPath({ ...base, filters: best })).toBe('/api/providers?sort=best');
+    const nearest = pickSort(EMPTY_FILTERS, 'distance');
+    expect(needsPosition(nearest)).toBe(true);
+    expect(buildProvidersPath({ ...base, filters: nearest })).toBe('/api/providers');
   });
 });

@@ -9,8 +9,9 @@ export type ScreenStrings = {
   filters: string;
   noteChip: string;
   nearChip: string;
-  priceChip: string;
-  sortLabels: { rating: string; price: string; distance: string };
+  sortLabels: { best: string; distance: string; rating: string; price: string };
+  // The title of the sort row (R26).
+  sortTitle: string;
   viewLabel: string;
   viewList: string;
   viewMap: string;
@@ -84,6 +85,7 @@ export type ScreenStrings = {
     priceLow: string;
     priceHigh: string;
     priceAbove: string;
+    priceUpTo: string;
     // The screen reader actions of a slider thumb.
     increase: string;
     decrease: string;
@@ -100,8 +102,13 @@ export const searchScreenStrings: Record<AppLocale, ScreenStrings> = {
     filters: 'Filtres',
     noteChip: 'Note {rating}+',
     nearChip: 'Moins de {n} km',
-    priceChip: 'Prix',
-    sortLabels: { rating: 'Mieux notés', price: 'Prix bas', distance: 'Plus proches' },
+    sortLabels: {
+      best: 'Meilleur choix',
+      distance: 'Le plus proche',
+      rating: 'Mieux notés',
+      price: 'Moins cher',
+    },
+    sortTitle: 'Trier par',
     viewLabel: 'Affichage',
     viewList: 'Liste',
     viewMap: 'Carte',
@@ -178,6 +185,7 @@ export const searchScreenStrings: Record<AppLocale, ScreenStrings> = {
       priceLow: 'Prix minimum',
       priceHigh: 'Prix maximum',
       priceAbove: '{n} et plus',
+      priceUpTo: "Jusqu'à {n}",
       increase: 'Plus',
       decrease: 'Moins',
       apply: 'Appliquer',
@@ -191,8 +199,13 @@ export const searchScreenStrings: Record<AppLocale, ScreenStrings> = {
     filters: 'Filters',
     noteChip: 'Rating {rating}+',
     nearChip: 'Under {n} km',
-    priceChip: 'Price',
-    sortLabels: { rating: 'Top rated', price: 'Lowest price', distance: 'Nearest' },
+    sortLabels: {
+      best: 'Best match',
+      distance: 'Nearest',
+      rating: 'Top rated',
+      price: 'Lowest price',
+    },
+    sortTitle: 'Sort by',
     viewLabel: 'View',
     viewList: 'List',
     viewMap: 'Map',
@@ -269,6 +282,7 @@ export const searchScreenStrings: Record<AppLocale, ScreenStrings> = {
       priceLow: 'Lowest price',
       priceHigh: 'Highest price',
       priceAbove: '{n} and up',
+      priceUpTo: 'Up to {n}',
       increase: 'More',
       decrease: 'Less',
       apply: 'Apply',
@@ -282,8 +296,13 @@ export const searchScreenStrings: Record<AppLocale, ScreenStrings> = {
     filters: 'تصفية',
     noteChip: 'تقييم {rating}+',
     nearChip: 'أقل من {n} كم',
-    priceChip: 'السعر',
-    sortLabels: { rating: 'الأعلى تقييمًا', price: 'الأقل سعرًا', distance: 'الأقرب' },
+    sortLabels: {
+      best: 'الاختيار الأفضل',
+      distance: 'الأقرب',
+      rating: 'الأعلى تقييمًا',
+      price: 'الأقل سعرًا',
+    },
+    sortTitle: 'الترتيب حسب',
     viewLabel: 'طريقة العرض',
     viewList: 'قائمة',
     viewMap: 'خريطة',
@@ -360,6 +379,7 @@ export const searchScreenStrings: Record<AppLocale, ScreenStrings> = {
       priceLow: 'أدنى سعر',
       priceHigh: 'أعلى سعر',
       priceAbove: '{n} فما فوق',
+      priceUpTo: 'حتى {n}',
       increase: 'زيادة',
       decrease: 'نقصان',
       apply: 'تطبيق',
