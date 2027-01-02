@@ -1,3 +1,4 @@
+import type { AppLanguage } from '@/i18n/languages';
 import { api, ApiError } from '@/lib/api';
 import { defaultErrorMessage, errorMessage } from '@/lib/error-messages';
 
@@ -48,4 +49,30 @@ export async function deleteMyAccount(
   actions.showToast(deleteStrings.done);
   await actions.signOut();
   return { ok: true };
+}
+
+// The word the person types before "Supprimer définitivement" is enabled, in the language of the app.
+// SUPPRIMER is always accepted too (the word of the French design), whatever the language.
+export const CONFIRM_WORDS: Record<AppLanguage, string> = {
+  fr: 'SUPPRIMER',
+  ar: 'حذف',
+  en: 'DELETE',
+};
+
+// Arabic short vowels, shadda, sukun and the tatweel: "حَذْف" or "حـذف" is still the word.
+const ARABIC_MARKS = /[\u064B-\u0652\u0640]/g;
+
+function normaliseWord(text: string): string {
+  return text
+    .normalize('NFC')
+    .replace(ARABIC_MARKS, '')
+    .replace(/\s+/g, '')
+    .toLocaleUpperCase('fr');
+}
+
+// True when `typed` is the word of `language` or SUPPRIMER, whatever the case and the spaces around it.
+export function isConfirmWord(typed: string, language: AppLanguage): boolean {
+  const word = normaliseWord(typed);
+  if (word.length === 0) return false;
+  return word === normaliseWord(CONFIRM_WORDS[language]) || word === CONFIRM_WORDS.fr;
 }

@@ -376,5 +376,14 @@
     "confirmTitle": "إرسال «الخدمة تمت»؟",
     "confirmMessage": "سيرى الحريف أن الخدمة انتهت.",
     "confirmSend": "إرسال"
+  },
+  "account": {
+    "delete": {
+      "question": "حذف حسابي؟",
+      "wordLabel": "اكتب {{word}} للتأكيد",
+      "wordHint": "يصبح زر «حذف نهائي» متاحًا عندما تكون الكلمة صحيحة.",
+      "keep": "الاحتفاظ بحسابي",
+      "deleteForever": "حذف نهائي"
+    }
   }
 }

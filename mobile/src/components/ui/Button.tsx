@@ -27,7 +27,10 @@ import { minTouchTarget, useTheme } from '@/lib/theme';
 //  - ghost:     no background, for quiet actions.
 //  - critical:  the error red, for an action that can not be undone (delete my account). Never the
 //               default: use it only on the last step of a destructive flow.
-export type ButtonVariant = 'action' | 'primary' | 'secondary' | 'ghost' | 'critical';
+//  - criticalOutline: the same red as a line and a text, no fill, for the destructive button placed next to
+//               the safe one ("Garder mon compte" filled, "Supprimer définitivement" outlined).
+export type ButtonVariant =
+  'action' | 'primary' | 'secondary' | 'ghost' | 'critical' | 'criticalOutline';
 export type ButtonSize = 'md' | 'sm';
 
 export type ButtonProps = Readonly<
@@ -75,6 +78,7 @@ export function Button({
 
   const height = size === 'sm' ? button.smallHeight : button.height;
   const isGhost = variant === 'ghost';
+  const isOutline = variant === 'criticalOutline';
   const showArrow = arrow ?? variant === 'secondary';
   const inactive = disabled && !loading;
 
@@ -103,6 +107,12 @@ export function Button({
       circle: colors.onPrimary,
       arrow: colors.error,
     },
+    criticalOutline: {
+      background: 'transparent',
+      text: colors.error,
+      circle: colors.error,
+      arrow: colors.background,
+    },
     ghost: {
       background: 'transparent',
       text: colors.text,
@@ -111,9 +121,10 @@ export function Button({
     },
   }[variant];
 
-  const background = inactive && !isGhost ? colors.disabled : palette.background;
+  const background = inactive && !isGhost && !isOutline ? colors.disabled : palette.background;
   // The design shows white text on the disabled button; in dark mode that would vanish, so use muted text.
-  const disabledText = isDark || isGhost ? colors.textMuted : colors.onPrimary;
+  const disabledText = isDark || isGhost || isOutline ? colors.textMuted : colors.onPrimary;
+  const borderColor = inactive ? colors.disabled : colors.error;
   const textColor = inactive ? disabledText : palette.text;
   const circleColor = inactive ? textColor : palette.circle;
   const arrowColor = inactive ? background : palette.arrow;
@@ -198,6 +209,7 @@ export function Button({
             height,
             borderRadius: height / 2,
             backgroundColor: background,
+            ...(isOutline ? { borderWidth: 1.5, borderColor } : null),
             flexDirection: 'row',
             alignItems: 'center',
             justifyContent: showArrow ? 'flex-start' : 'center',
