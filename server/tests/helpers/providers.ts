@@ -138,6 +138,7 @@ const KNOWN = [
   'OR',
   'AND',
   'serviceArea',
+  'ratingAvg',
 ];
 
 // SQL LIKE '%text%' of the text search: the `\%` and `\_` of escapeLike are plain characters, and the
@@ -200,12 +201,40 @@ function inRange(value: number | null, range: Range): boolean {
   );
 }
 
+type PriceCondition = { lte?: number; lt?: number; not?: null };
+
+// `services`: `some: {}` (at least one service, listed.ts), and the price filter of R26:
+// `some: { priceMin: { lte } | { not: null } }` and `none: { priceMin: { lt } }`.
+function matchesServices(provider: ProviderRow, condition: unknown): boolean {
+  const { some, none } = condition as {
+    some?: { priceMin?: PriceCondition };
+    none?: { priceMin: PriceCondition };
+  };
+  const price = (service: ServiceRow) => service.priceMin?.toNumber() ?? null;
+  const matches = (value: number | null, range: PriceCondition) => {
+    if (value === null) return false;
+    if (range.lte !== undefined && value > range.lte) return false;
+    if (range.lt !== undefined && value >= range.lt) return false;
+    return true;
+  };
+  if (none) return !provider.services.some((service) => matches(price(service), none.priceMin));
+  if (some?.priceMin) {
+    const range = some.priceMin;
+    return provider.services.some((service) => matches(price(service), range));
+  }
+  if (some && Object.keys(some).length === 0) return provider.services.length > 0;
+  throw new Error(`the fake findMany does not know: services ${JSON.stringify(condition)}`);
+}
+
 export function matchesWhere(provider: ProviderRow, where: Record<string, unknown>): boolean {
   const unknown = Object.keys(where).filter((key) => !KNOWN.includes(key));
   if (unknown.length > 0) throw new Error(`the fake findMany does not know: ${unknown.join(', ')}`);
 
   if (where.status !== undefined && provider.status !== where.status) return false;
-  if (where.services !== undefined && provider.services.length === 0) return false;
+  if (where.services !== undefined && !matchesServices(provider, where.services)) return false;
+  if (where.ratingAvg !== undefined && !inRange(provider.ratingAvg, where.ratingAvg as Range)) {
+    return false;
+  }
   if (where.categories !== undefined) {
     const slug = (where.categories as { some: { slug: string } }).some.slug;
     if (!provider.categories.some((category) => category.slug === slug)) return false;

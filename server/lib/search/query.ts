@@ -109,6 +109,22 @@ function textSearch(q: string): Prisma.ProviderProfileWhereInput {
   };
 }
 
+// The price filter of R26, written for the database so the paging of sort=rating stays in it. The
+// "from" price of a provider is the lowest priceMin of its services (what the app shows, and what
+// sort=price uses): it is at least `min` when no service costs less, and at most `max` when one service
+// costs `max` or less. A provider with no price at all is left out as soon as a price is asked.
+export function priceWhere(
+  min: number | undefined,
+  max: number | undefined,
+): Prisma.ProviderProfileWhereInput[] {
+  if (min === undefined && max === undefined) return [];
+  const conditions: Prisma.ProviderProfileWhereInput[] = [
+    { services: { some: { priceMin: max === undefined ? { not: null } : { lte: max } } } },
+  ];
+  if (min !== undefined) conditions.push({ services: { none: { priceMin: { lt: min } } } });
+  return conditions;
+}
+
 // The columns that the filter and the sort need: the position, the rating and the lowest price. The
 // texts, the categories and the services are only read for the providers of the page.
 const rankSelect = {
@@ -146,6 +162,13 @@ function withDistance(item: Item, distance: number | null): ItemWithDistance {
   return distance === null ? item : { ...item, distanceKm: Math.round(distance * 10) / 10 };
 }
 
+// `AND` only when there is something in it, so a search without these filters sends the same query.
+function andWhere(
+  conditions: Prisma.ProviderProfileWhereInput[],
+): Prisma.ProviderProfileWhereInput {
+  return conditions.length === 0 ? {} : { AND: conditions };
+}
+
 export async function searchProviders(query: ProvidersQuery): Promise<SearchResult> {
   const point =
     query.lat !== undefined && query.lng !== undefined
@@ -162,11 +185,16 @@ export async function searchProviders(query: ProvidersQuery): Promise<SearchResu
     // `area` is the new name of the old `delegation` filter (an exact match on the area).
     ...(query.area || query.delegation ? { area: query.area ?? query.delegation } : {}),
     ...(query.q ? textSearch(query.q) : {}),
+    ...(query.minRating !== undefined ? { ratingAvg: { gte: query.minRating } } : {}),
     // With a point: the providers whose base is in the box of the radius, and every provider that has
     // a service area (R15): whether the point is in its area is checked below (lib/search/geo.ts).
-    ...(point
-      ? { AND: [{ OR: [boundingBox(point, radiusKm), { serviceArea: { not: Prisma.DbNull } }] }] }
-      : {}),
+    // Then the price range (R26).
+    ...andWhere([
+      ...(point
+        ? [{ OR: [boundingBox(point, radiusKm), { serviceArea: { not: Prisma.DbNull } }] }]
+        : []),
+      ...priceWhere(query.priceMin, query.priceMax),
+    ]),
   };
   const sort = query.sort ?? defaultSort(point !== null);
 

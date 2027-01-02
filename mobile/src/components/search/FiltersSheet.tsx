@@ -3,12 +3,28 @@ import { ScrollView, Text, View } from 'react-native';
 
 import { categoryName } from '@/components/home/trades';
 import type { Category } from '@/components/home/trades';
+import { Slider } from '@/components/slider/Slider';
 import { Button, Chip, Sheet } from '@/components/ui';
 import type { AppLocale } from '@/lib/locale';
 import { useTheme } from '@/lib/theme';
 
-import { EMPTY_FILTERS, RADIUS_OPTIONS, SORT_KEYS, type SearchFilters } from './filters';
+import {
+  DEFAULT_DISTANCE_KM,
+  DISTANCE_SLIDER,
+  EMPTY_FILTERS,
+  PRICE_SLIDER,
+  RATING_SLIDER,
+  SORT_KEYS,
+  type SearchFilters,
+} from './filters';
 import type { ScreenStrings } from './screen-strings';
+import { distanceValue, priceValue, ratingValue } from './slider-values';
+
+// A slider takes the whole width of its group, under the "any" chip.
+const FULL_WIDTH = { width: '100%' } as const;
+
+const clamp = (value: number, { min, max }: { min: number; max: number }) =>
+  Math.min(max, Math.max(min, value));
 
 function Group({ title, children }: Readonly<{ title: string; children: React.ReactNode }>) {
   const { colors, typography, search } = useTheme();
@@ -24,7 +40,8 @@ function Group({ title, children }: Readonly<{ title: string; children: React.Re
   );
 }
 
-// The "Filtres" sheet: category, place (the phone or a pin on the map, R26), radius and sort. The choices are kept apart until
+// The "Filtres" sheet: category, place (the phone or a pin on the map, R26), distance, rating and
+// price (sliders, R26) and sort. The choices are kept apart until
 // "Appliquer", so the results do not reload at each tap. The sheet is rebuilt each time it opens.
 export function FiltersSheet({
   visible,
@@ -142,14 +159,54 @@ function SheetBody({
             selected={draft.radiusKm === null}
             onPress={() => setDraft({ ...draft, radiusKm: null })}
           />
-          {RADIUS_OPTIONS.map((km) => (
-            <Chip
-              key={km}
-              label={sheet.radiusOption.replace('{n}', String(km))}
-              selected={draft.radiusKm === km}
-              onPress={() => setDraft({ ...draft, radiusKm: km })}
+          <View style={FULL_WIDTH}>
+            <Slider
+              label={sheet.radius}
+              values={[clamp(draft.radiusKm ?? DEFAULT_DISTANCE_KM, DISTANCE_SLIDER)]}
+              onChange={([radiusKm]) => setDraft({ ...draft, radiusKm })}
+              {...DISTANCE_SLIDER}
+              format={(km) => distanceValue(km, locale, text)}
+              increaseLabel={sheet.increase}
+              decreaseLabel={sheet.decrease}
             />
-          ))}
+          </View>
+        </Group>
+        <Group title={sheet.rating}>
+          <Chip
+            label={sheet.ratingAny}
+            selected={draft.minRating === null}
+            onPress={() => setDraft({ ...draft, minRating: null })}
+          />
+          <View style={FULL_WIDTH}>
+            <Slider
+              label={sheet.rating}
+              values={[clamp(draft.minRating ?? RATING_SLIDER.min, RATING_SLIDER)]}
+              onChange={([minRating]) => setDraft({ ...draft, minRating })}
+              {...RATING_SLIDER}
+              format={(rating) => ratingValue(rating, locale, text)}
+              increaseLabel={sheet.increase}
+              decreaseLabel={sheet.decrease}
+            />
+          </View>
+        </Group>
+        <Group title={sheet.price}>
+          <Chip
+            label={sheet.priceAny}
+            selected={draft.price === null}
+            onPress={() => setDraft({ ...draft, price: null })}
+          />
+          <View style={FULL_WIDTH}>
+            <Slider
+              label={sheet.price}
+              values={[draft.price?.min ?? PRICE_SLIDER.min, draft.price?.max ?? PRICE_SLIDER.max]}
+              onChange={([min, max]) => setDraft({ ...draft, price: { min, max } })}
+              {...PRICE_SLIDER}
+              format={(price) => priceValue(price, locale, text)}
+              thumbLabels={[sheet.priceLow, sheet.priceHigh]}
+              increaseLabel={sheet.increase}
+              decreaseLabel={sheet.decrease}
+            />
+          </View>
         </Group>
         <Group title={sheet.sort}>
           <Chip

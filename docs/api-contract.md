@@ -329,6 +329,22 @@ or `IN_PROGRESS` booking. The answer never says who booked.
 | 400 `VALIDATION_ERROR` | `day` is missing or is not a date                |
 | 404 `NOT_FOUND`        | The provider does not exist or is not `APPROVED` |
 
+## Search filters (R26)
+
+`GET /api/providers` also takes these filters (no login). Each one is optional and works with every
+other parameter and every `sort`; `total` and the pages count only the providers that pass them.
+
+| Parameter   | Type   | Rule                                                                                        |
+| ----------- | ------ | ------------------------------------------------------------------------------------------- |
+| `minRating` | number | 0 to 5. Only providers whose `ratingAvg` is at least this (a provider with no review has 0) |
+| `priceMin`  | number | DT, 0 to 100000. Only providers whose "from" price is at least this                         |
+| `priceMax`  | number | DT, 0 to 100000, not below `priceMin`. Only providers whose "from" price is at most this    |
+
+The "from" price is the lowest `priceMin` of the provider's services: the price the app shows and the
+one `sort=price` uses. As soon as `priceMin` or `priceMax` is sent, a provider with no price at all is
+left out. `priceMax` below `priceMin` is a `400 VALIDATION_ERROR` on `priceMax`. There is no filter for
+"available today": the server does not read the availability in the search yet.
+
 ## Search order
 
 `GET /api/providers?sort=distance|rating|price|best` (no login). Without `sort` the order is the nearest

@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '@/lib/api';
 import { useApiGet } from '@/lib/useApi';
 
-import { applyMinRating, buildProvidersPath, type Point, type SearchFilters } from './filters';
+import { buildProvidersPath, type Point, type SearchFilters } from './filters';
 import { canLoadMore, hasMoreResults, mergeProviders } from './pages';
 import type { ProviderListItem } from './types';
 
@@ -70,8 +70,7 @@ export function useProviderSearch({
   const current = more.path === path ? more : NO_MORE;
   const loaded = firstPage ? mergeProviders(firstPage.items, current.items) : null;
   const apiHasMore = current.page > 1 ? current.hasMore : (firstPage?.hasMore ?? false);
-  const hasMore =
-    loaded !== null && hasMoreResults({ items: loaded, hasMore: apiHasMore, filters });
+  const hasMore = loaded !== null && hasMoreResults({ items: loaded, hasMore: apiHasMore });
 
   const loadMore = useCallback(
     (manual = false) => {
@@ -122,12 +121,10 @@ export function useProviderSearch({
     first.refresh();
   }, [first]);
 
-  const items = loaded === null ? null : applyMinRating(loaded, filters.minRating);
   return {
-    items,
-    // The number of results: the total of the API, or, with "Note 4,8+" (a filter of the phone),
-    // the ones kept so far.
-    total: filters.minRating === null && firstPage ? firstPage.total : (items?.length ?? 0),
+    items: loaded,
+    // The number of results: the total of the API (every filter is applied by the server).
+    total: firstPage ? firstPage.total : 0,
     page: current.page > 1 ? current.page : firstPage ? firstPage.page : 1,
     hasMore,
     loadingMore: current.loading,

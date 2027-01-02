@@ -1,9 +1,7 @@
-import type { ProviderListItem } from './types';
-
 // The filters of the search screen and how they become a request to GET /api/providers
 // (server/lib/search/params.ts). The API knows: category (slug), q (100 characters at most), lat and
-// lng (together, in Tunisia), radius (km, needs lat and lng), sort (distance needs lat and lng) and
-// page. The place is a position (R26): the phone ("Ma position") or a pin on the map, never a
+// lng (together, in Tunisia), radius (km, needs lat and lng), sort (distance needs lat and lng),
+// minRating, priceMin and priceMax (R26) and page. The place is a position (R26): the phone ("Ma position") or a pin on the map, never a
 // delegation name any more.
 
 export const SORT_KEYS = ['rating', 'price', 'distance'] as const;
@@ -20,9 +18,13 @@ export type SearchFilters = Readonly<{
   // Providers within this distance of the place (the phone or the pin).
   radiusKm: number | null;
   sort: SortKey | null;
-  // Not an API parameter: the loaded results are filtered on the client (see applyMinRating).
+  // The lowest average rating (the rating slider, or the "Note 4,8+" chip).
   minRating: number | null;
+  // The range of the "from" price, in DT (the price slider).
+  price: PriceRange | null;
 }>;
+
+export type PriceRange = Readonly<{ min: number; max: number }>;
 
 export const EMPTY_FILTERS: SearchFilters = {
   category: null,
@@ -30,11 +32,16 @@ export const EMPTY_FILTERS: SearchFilters = {
   radiusKm: null,
   sort: null,
   minRating: null,
+  price: null,
 };
 
 export const MIN_RATING_CHIP = 4.8;
 export const NEAR_CHIP_KM = 3;
-export const RADIUS_OPTIONS = [1, 3, 5, 10, 25] as const;
+// The three sliders of the filters (R26). At the ends of the price slider there is no limit: 0 DT
+// sends no priceMin, and 500 DT means "500 DT and more" (no priceMax).
+export const RATING_SLIDER = { min: 1, max: 5, step: 0.5 } as const;
+export const DISTANCE_SLIDER = { min: 1, max: 50, step: 1 } as const;
+export const PRICE_SLIDER = { min: 0, max: 500, step: 10 } as const;
 // The API's maximum radius. Sorting by distance without a radius would otherwise use the server's
 // default of 10 km, and hide the providers further away.
 export const MAX_RADIUS_KM = 100;
@@ -68,10 +75,19 @@ export function normalizeQuery(text: string): string {
   return text.slice(0, MAX_QUERY_LENGTH).trim();
 }
 
-// "Note 4,8+" has no parameter: it sorts by rating (so the best providers come first) and the
-// results below 4,8 are removed on the client.
+// The sort sent to the server. The rating and the price are filters of their own now (R26): they do
+// not change the order any more.
 export function effectiveSort(filters: SearchFilters): SortKey | null {
-  return filters.sort ?? (filters.minRating === null ? null : 'rating');
+  return filters.sort;
+}
+
+// The price range as sent: an end at the edge of the slider is no limit.
+export function priceParams(price: PriceRange | null): { min: number | null; max: number | null } {
+  if (price === null) return { min: null, max: null };
+  return {
+    min: price.min > PRICE_SLIDER.min ? price.min : null,
+    max: price.max < PRICE_SLIDER.max ? price.max : null,
+  };
 }
 
 // The filters that need the position of the phone: "Ma position", or (without a pin) a radius or the
@@ -133,19 +149,14 @@ export function buildProvidersPath({
     params.push(['radius', String(radius)]);
   }
   if (sort !== null && (sort !== 'distance' || withPoint)) params.push(['sort', sort]);
+  if (filters.minRating !== null) params.push(['minRating', String(filters.minRating)]);
+  const prices = priceParams(filters.price);
+  if (prices.min !== null) params.push(['priceMin', String(prices.min)]);
+  if (prices.max !== null) params.push(['priceMax', String(prices.max)]);
   if (page > 1) params.push(['page', String(page)]);
 
   const search = params.map(([key, value]) => `${key}=${encodeURIComponent(value)}`).join('&');
   return search === '' ? '/api/providers' : `/api/providers?${search}`;
-}
-
-// The results of "Note 4,8+": providers rated at least `min`. A provider without reviews has a rating
-// of 0, so it is left out.
-export function applyMinRating(
-  items: readonly ProviderListItem[],
-  min: number | null,
-): readonly ProviderListItem[] {
-  return min === null ? items : items.filter((item) => item.ratingAvg >= min);
 }
 
 // The three chips of the design that have a real meaning in the API. "Libre aujourd'hui" is not

@@ -75,6 +75,18 @@ export type ScreenStrings = {
     sortDefault: string;
     radiusAny: string;
     radiusOption: string;
+    // The rating and price sliders (R26). {n} is the value.
+    rating: string;
+    ratingAny: string;
+    ratingValue: string;
+    price: string;
+    priceAny: string;
+    priceLow: string;
+    priceHigh: string;
+    priceAbove: string;
+    // The screen reader actions of a slider thumb.
+    increase: string;
+    decrease: string;
     apply: string;
     reset: string;
   };
@@ -153,11 +165,21 @@ export const searchScreenStrings: Record<AppLocale, ScreenStrings> = {
       category: 'Métier',
       location: 'Lieu',
       locationAny: 'Partout',
-      radius: 'Rayon',
+      radius: 'Distance',
       sort: 'Tri',
       sortDefault: 'Par défaut',
       radiusAny: 'Sans limite',
       radiusOption: '{n} km',
+      rating: 'Note',
+      ratingAny: 'Toutes les notes',
+      ratingValue: '{n} et plus',
+      price: 'Prix',
+      priceAny: 'Tous les prix',
+      priceLow: 'Prix minimum',
+      priceHigh: 'Prix maximum',
+      priceAbove: '{n} et plus',
+      increase: 'Plus',
+      decrease: 'Moins',
       apply: 'Appliquer',
       reset: 'Réinitialiser',
     },
@@ -239,6 +261,16 @@ export const searchScreenStrings: Record<AppLocale, ScreenStrings> = {
       sortDefault: 'Default',
       radiusAny: 'Any distance',
       radiusOption: '{n} km',
+      rating: 'Rating',
+      ratingAny: 'Any rating',
+      ratingValue: '{n} and up',
+      price: 'Price',
+      priceAny: 'Any price',
+      priceLow: 'Lowest price',
+      priceHigh: 'Highest price',
+      priceAbove: '{n} and up',
+      increase: 'More',
+      decrease: 'Less',
       apply: 'Apply',
       reset: 'Reset',
     },
@@ -315,11 +347,21 @@ export const searchScreenStrings: Record<AppLocale, ScreenStrings> = {
       category: 'المهنة',
       location: 'المكان',
       locationAny: 'في كل مكان',
-      radius: 'النطاق',
+      radius: 'المسافة',
       sort: 'الترتيب',
       sortDefault: 'افتراضي',
       radiusAny: 'بدون حد',
       radiusOption: '{n} كم',
+      rating: 'التقييم',
+      ratingAny: 'كل التقييمات',
+      ratingValue: '{n} فما فوق',
+      price: 'السعر',
+      priceAny: 'كل الأسعار',
+      priceLow: 'أدنى سعر',
+      priceHigh: 'أعلى سعر',
+      priceAbove: '{n} فما فوق',
+      increase: 'زيادة',
+      decrease: 'نقصان',
       apply: 'تطبيق',
       reset: 'إعادة ضبط',
     },

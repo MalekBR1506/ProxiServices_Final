@@ -1,4 +1,3 @@
-import { effectiveSort, type SearchFilters } from './filters';
 import type { ProviderListItem } from './types';
 
 // The pure rules of the infinite scroll (the hook and the screen only wire them to React).
@@ -18,25 +17,13 @@ export function mergeProviders(
   return [...loaded, ...added];
 }
 
-// Is there a next page worth asking for? The API says so with `hasMore`. With "Note 4,8+" the
-// results come sorted by rating, so once one is below the minimum all the next ones are too: the
-// list is complete even if the API has more pages.
+// Is there a next page worth asking for? The API says so with `hasMore`: every filter, the rating
+// and the price included (R26), is applied by the server, so its pages are complete.
 export function hasMoreResults({
   items,
   hasMore,
-  filters,
-}: Readonly<{
-  items: readonly ProviderListItem[];
-  hasMore: boolean;
-  filters: SearchFilters;
-}>): boolean {
-  if (!hasMore) return false;
-  const min = filters.minRating;
-  if (min !== null && effectiveSort(filters) === 'rating') {
-    const last = items.at(-1);
-    if (last !== undefined && last.ratingAvg < min) return false;
-  }
-  return true;
+}: Readonly<{ items: readonly ProviderListItem[]; hasMore: boolean }>): boolean {
+  return hasMore && items.length > 0;
 }
 
 // onEndReached fires several times and also when the list is short: a page is only requested when

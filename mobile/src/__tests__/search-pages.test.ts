@@ -1,4 +1,3 @@
-import { EMPTY_FILTERS, type SearchFilters } from '@/components/search/filters';
 import { canLoadMore, hasMoreResults, mergeProviders } from '@/components/search/pages';
 import type { ProviderListItem } from '@/components/search/types';
 
@@ -44,29 +43,17 @@ describe('mergeProviders', () => {
 });
 
 describe('hasMoreResults', () => {
-  const top: SearchFilters = { ...EMPTY_FILTERS, minRating: 4.8 };
-
-  it('follows the API without the rating chip', () => {
-    expect(hasMoreResults({ items: [provider('a')], hasMore: true, filters: EMPTY_FILTERS })).toBe(
+  it('follows the API: the server applies every filter, the rating included', () => {
+    expect(hasMoreResults({ items: [provider('a')], hasMore: true })).toBe(true);
+    expect(hasMoreResults({ items: [provider('a')], hasMore: false })).toBe(false);
+    // Providers below a rating are never in the pages, so a low last rating does not stop the list.
+    expect(hasMoreResults({ items: [provider('a', 4.9), provider('b', 1)], hasMore: true })).toBe(
       true,
     );
-    expect(hasMoreResults({ items: [provider('a')], hasMore: false, filters: EMPTY_FILTERS })).toBe(
-      false,
-    );
   });
 
-  it('keeps going while the rating chip results are all 4.8 or more', () => {
-    expect(hasMoreResults({ items: [provider('a', 4.9)], hasMore: true, filters: top })).toBe(true);
-  });
-
-  it('stops with the rating chip once a provider is below the minimum (sorted by rating)', () => {
-    const items = [provider('a', 4.9), provider('b', 4.7)];
-    expect(hasMoreResults({ items, hasMore: true, filters: top })).toBe(false);
-  });
-
-  it('does not stop early when another sort is chosen', () => {
-    const items = [provider('a', 4.9), provider('b', 4.7)];
-    expect(hasMoreResults({ items, hasMore: true, filters: { ...top, sort: 'price' } })).toBe(true);
+  it('asks for nothing more while the list is empty', () => {
+    expect(hasMoreResults({ items: [], hasMore: true })).toBe(false);
   });
 });
 

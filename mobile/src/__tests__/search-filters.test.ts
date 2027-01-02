@@ -2,7 +2,6 @@ import {
   EMPTY_FILTERS,
   activeFilterCount,
   appliedChips,
-  applyMinRating,
   buildProvidersPath,
   clearAppliedChip,
   isInTunisia,
@@ -17,25 +16,9 @@ import {
 } from '@/components/search/filters';
 
 import { TUNISIA_BOUNDS as SERVER_BOUNDS } from '../../../server/lib/geo/tunisia';
-import type { ProviderListItem } from '@/components/search/types';
 
 const point = { lat: 36.8, lng: 10.18 };
 const base = { filters: EMPTY_FILTERS, query: '', point: null };
-
-function provider(id: string, ratingAvg: number): ProviderListItem {
-  return {
-    id,
-    name: id,
-    bio: '',
-    delegation: 'Tunis',
-    latitude: null,
-    longitude: null,
-    ratingAvg,
-    ratingCount: 1,
-    categories: [],
-    services: [],
-  };
-}
 
 describe('buildProvidersPath', () => {
   it('sends nothing when nothing is chosen', () => {
@@ -79,10 +62,10 @@ describe('buildProvidersPath', () => {
     expect(buildProvidersPath({ ...base, filters, point })).toBe('/api/providers?sort=price');
   });
 
-  it('sorts by rating for the rating chip, and sends the page after the first', () => {
+  it('sends the rating chip as minRating, without changing the order, and the page after the first', () => {
     const filters: SearchFilters = { ...EMPTY_FILTERS, minRating: 4.8 };
     expect(buildProvidersPath({ ...base, filters, page: 2 })).toBe(
-      '/api/providers?sort=rating&page=2',
+      '/api/providers?minRating=4.8&page=2',
     );
   });
 });
@@ -112,6 +95,7 @@ describe('applied chips', () => {
       radiusKm: 5,
       sort: 'rating',
       minRating: null,
+      price: null,
     };
     expect(appliedChips(filters)).toEqual(['category', 'location', 'radius', 'sort']);
     expect(clearAppliedChip(filters, 'location').location).toBeNull();
@@ -121,13 +105,7 @@ describe('applied chips', () => {
   });
 });
 
-describe('applyMinRating and normalizeQuery', () => {
-  it('keeps the providers rated at least the minimum', () => {
-    const items = [provider('a', 4.9), provider('b', 4.7), provider('c', 0)];
-    expect(applyMinRating(items, 4.8).map((item) => item.id)).toEqual(['a']);
-    expect(applyMinRating(items, null)).toBe(items);
-  });
-
+describe('normalizeQuery', () => {
   it('trims the query', () => {
     expect(normalizeQuery('  plombier ')).toBe('plombier');
   });

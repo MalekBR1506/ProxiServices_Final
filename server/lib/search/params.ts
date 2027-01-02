@@ -31,6 +31,11 @@ export const providersQuerySchema = z.object({
   lng: numberParam(-180, 180).optional(),
   radius: numberParam(0.1, 100).optional(), // km
   sort: z.enum(SORTS).optional(),
+  // R26: the lowest average rating, and the range of the "from" price (the lowest priceMin of the
+  // services, in DT, the price that the app shows and that sort=price uses).
+  minRating: numberParam(0, 5).optional(),
+  priceMin: numberParam(0, 100000).optional(),
+  priceMax: numberParam(0, 100000).optional(),
   page: z
     .string()
     .regex(/^[1-9]\d*$/, 'Must be an integer of 1 or more')
@@ -57,6 +62,13 @@ export function checkQueryCombination(query: ProvidersQuery): Record<string, str
   }
   if (query.sort === 'distance' && !hasPoint) {
     fields.sort = 'sort=distance needs lat and lng';
+  }
+  if (
+    query.priceMin !== undefined &&
+    query.priceMax !== undefined &&
+    query.priceMin > query.priceMax
+  ) {
+    fields.priceMax = 'priceMax must not be below priceMin';
   }
 
   return Object.keys(fields).length > 0 ? fields : null;
