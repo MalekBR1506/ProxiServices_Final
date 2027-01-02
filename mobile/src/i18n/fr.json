@@ -298,16 +298,28 @@
     "hoursAgo_one": "il y a {{count}} h",
     "hoursAgo_other": "il y a {{count}} h"
   },
+  "reminders": {
+    "evening": {
+      "title": "Rendez-vous demain",
+      "body": "Demain à {{time}} avec {{who}}.",
+      "bodyAlone": "Demain à {{time}}."
+    },
+    "hour": {
+      "title": "Rendez-vous dans une heure",
+      "body": "Dans une heure, à {{time}}, avec {{who}}.",
+      "bodyAlone": "Dans une heure, à {{time}}."
+    }
+  },
+  "searchMap": {
+    "view2d": "2D",
+    "view3d": "3D"
+  },
   "search": {
     "ranking": {
       "near": "Proche",
       "topRated": "Très bien noté",
       "availableToday": "Dispo aujourd'hui"
     }
-  },
-  "searchMap": {
-    "view2d": "2D",
-    "view3d": "3D"
   },
   "bookingNotes": {
     "expired": "Le prestataire n'a pas répondu à temps."

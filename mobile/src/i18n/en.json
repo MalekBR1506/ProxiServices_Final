@@ -298,16 +298,28 @@
     "hoursAgo_one": "{{count}} h ago",
     "hoursAgo_other": "{{count}} h ago"
   },
+  "reminders": {
+    "evening": {
+      "title": "Appointment tomorrow",
+      "body": "Tomorrow at {{time}} with {{who}}.",
+      "bodyAlone": "Tomorrow at {{time}}."
+    },
+    "hour": {
+      "title": "Appointment in one hour",
+      "body": "In one hour, at {{time}}, with {{who}}.",
+      "bodyAlone": "In one hour, at {{time}}."
+    }
+  },
+  "searchMap": {
+    "view2d": "2D",
+    "view3d": "3D"
+  },
   "search": {
     "ranking": {
       "near": "Nearby",
       "topRated": "Top rated",
       "availableToday": "Available today"
     }
-  },
-  "searchMap": {
-    "view2d": "2D",
-    "view3d": "3D"
   },
   "bookingNotes": {
     "expired": "The provider did not answer in time."

@@ -15,6 +15,7 @@ import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { subscribeChatRead } from '@/lib/chat-unread';
 import { prepareLocalNotifications, showLocalNotifications } from '@/lib/local-notifications';
+import { refreshReminders } from '@/lib/reminder-sync';
 import {
   alertsFor,
   collectNew,
@@ -49,7 +50,9 @@ export function useUnread(): UnreadValue {
 }
 
 export function NotificationsProvider({ children }: Readonly<{ children: ReactNode }>) {
-  const { token } = useAuth();
+  const { token, user } = useAuth();
+  // Only the role is needed by the effect below: a new user object (a refresh) must not restart it.
+  const role = user?.role === 'PROVIDER' ? 'PROVIDER' : 'CLIENT';
   const [unreadCount, setCount] = useState(0);
   const [arrivals, setArrivals] = useState(0);
   // The count of an answer that is older than a newer change is dropped.
@@ -91,6 +94,8 @@ export function NotificationsProvider({ children }: Readonly<{ children: ReactNo
           setArrivals((previous) => previous + 1);
           // A new message changes the badges of the Message buttons.
           void loadUnreadMessages(token);
+          // A booking that was accepted, moved or cancelled changes the reminders.
+          void refreshReminders(role);
           await showLocalNotifications(alertsFor(result.fresh));
         }
       } catch {
@@ -108,6 +113,8 @@ export function NotificationsProvider({ children }: Readonly<{ children: ReactNo
     const start = () => {
       stop();
       void check();
+      // Each time the app opens or comes back to the front, the reminders follow the bookings.
+      void refreshReminders(role);
       timer = setInterval(() => void check(), POLL_INTERVAL_MS);
     };
 
@@ -127,7 +134,7 @@ export function NotificationsProvider({ children }: Readonly<{ children: ReactNo
       stop();
       subscription.remove();
     };
-  }, [token]);
+  }, [token, role]);
 
   const value = useMemo(
     () => ({ unreadCount, arrivals, setUnreadCount, adjustUnread }),

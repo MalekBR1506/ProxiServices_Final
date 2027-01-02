@@ -1,4 +1,5 @@
 import { api } from '@/lib/api';
+import { refreshRemindersOfSession } from '@/lib/reminder-sync';
 
 // The notification switches (docs/api-contract.md, "Notification settings").
 
@@ -9,7 +10,7 @@ export const SETTING_KEYS = ['messages', 'bookingUpdates', 'reminders', 'tips'] 
 export type SettingKey = (typeof SETTING_KEYS)[number];
 
 // Saved by the server, but nothing sends them yet: the screen shows "Bientôt" and no switch.
-export const COMING_SOON_KEYS: readonly SettingKey[] = ['reminders', 'tips'];
+export const COMING_SOON_KEYS: readonly SettingKey[] = ['tips'];
 
 export type NotificationSettings = Record<SettingKey, boolean>;
 export type SettingsAnswer = { settings: NotificationSettings };
@@ -23,6 +24,7 @@ export async function saveSetting(
   show(key, value);
   try {
     await api.patch(SETTINGS_PATH, { [key]: value });
+    if (key === 'reminders') void refreshRemindersOfSession();
     return true;
   } catch {
     show(key, !value);
