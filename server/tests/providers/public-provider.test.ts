@@ -29,6 +29,7 @@ function makeProvider(over: Row = {}): Row {
     governorate: 'BEN_AROUS',
     latitude: 36.7517,
     longitude: 10.2245,
+    serviceArea: null,
     ratingAvg: 4.67,
     ratingCount: 3,
     user: { name: 'Sami Trabelsi', email: 'provider@proxiservice.tn', passwordHash: 'secret' },
@@ -140,6 +141,52 @@ beforeEach(() => {
     );
 });
 
+describe('GET /api/providers/{id} (public): the service area (R15)', () => {
+  it('sends a circle with its centre rounded to 0.01 degree, and the same radius', async () => {
+    db.providers = [
+      makeProvider({ serviceArea: { type: 'circle', center: [10.22457, 36.75171], radiusKm: 15 } }),
+    ];
+    const body = await (await call('profile-1')).json();
+
+    expect(body.serviceArea).toEqual({ type: 'circle', center: [10.22, 36.75], radiusKm: 15 });
+  });
+
+  it('sends a polygon with every corner rounded the same way', async () => {
+    const ring = [
+      [10.1234, 36.7561],
+      [10.3049, 36.7549],
+      [10.3, 36.9],
+      [10.1234, 36.7561],
+    ];
+    db.providers = [makeProvider({ serviceArea: { type: 'Polygon', coordinates: [ring] } })];
+    const body = await (await call('profile-1')).json();
+
+    expect(body.serviceArea).toEqual({
+      type: 'Polygon',
+      coordinates: [
+        [
+          [10.12, 36.76],
+          [10.3, 36.75],
+          [10.3, 36.9],
+          [10.12, 36.76],
+        ],
+      ],
+    });
+  });
+
+  it('sends null without an area, and for a stored value that breaks the rules', async () => {
+    db.providers = [
+      makeProvider({ serviceArea: { type: 'circle', center: [10.2, 36.7], radiusKm: 900 } }),
+    ];
+    expect((await (await call('profile-1')).json()).serviceArea).toBeNull();
+  });
+
+  it('reads the area for the page of one provider', async () => {
+    await call('profile-1');
+    expect(prismaMock.providerProfile.findFirst.mock.calls[0][0].select.serviceArea).toBe(true);
+  });
+});
+
 describe('GET /api/providers/{id} (public)', () => {
   it('answers 200 with the profile, categories, services and rating, without any login', async () => {
     const response = await call('profile-1');
@@ -175,6 +222,7 @@ describe('GET /api/providers/{id} (public)', () => {
           durationMin: 60,
         },
       ],
+      serviceArea: null,
       ratingBreakdown: [
         { stars: 5, count: 2 },
         { stars: 4, count: 1 },

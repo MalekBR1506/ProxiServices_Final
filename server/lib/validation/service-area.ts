@@ -137,6 +137,31 @@ export function serviceAreaPoints(area: ServiceArea): Point[] {
   return corners.map(([longitude, latitude]) => ({ latitude, longitude }));
 }
 
+// What a client sees (the public page of a provider): the centre and the corners rounded to 0.01°,
+// about 1 km, so the zone never shows a more exact place than the app already shows. The app says the
+// zone is approximate. The radius is kept.
+export const PUBLIC_ROUNDING_DEGREES = 0.01;
+
+const roundPublic = (value: number) =>
+  Number((Math.round(value / PUBLIC_ROUNDING_DEGREES) * PUBLIC_ROUNDING_DEGREES).toFixed(2));
+
+export function publicServiceArea(area: ServiceArea | null): ServiceArea | null {
+  if (area === null) return null;
+  if (area.type === 'circle') {
+    return {
+      type: 'circle',
+      center: [roundPublic(area.center[0]), roundPublic(area.center[1])],
+      radiusKm: area.radiusKm,
+    };
+  }
+  return {
+    type: 'Polygon',
+    coordinates: [
+      area.coordinates[0].map(([lng, lat]): LngLat => [roundPublic(lng), roundPublic(lat)]),
+    ],
+  };
+}
+
 // The area read from the database: the JSON column is checked again, so a value written by hand that
 // breaks the rules is treated as no area (the radius filter) instead of breaking the search.
 export function parseServiceArea(value: unknown): ServiceArea | null {

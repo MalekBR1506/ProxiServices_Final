@@ -377,6 +377,7 @@ same object as an item of `GET /api/providers`, with the `description` of each s
       "durationMin": 60
     }
   ],
+  "serviceArea": { "type": "circle", "center": [10.22, 36.75], "radiusKm": 15 },
   "ratingBreakdown": [
     { "stars": 5, "count": 2 },
     { "stars": 4, "count": 1 },
@@ -408,6 +409,10 @@ same object as an item of `GET /api/providers`, with the `description` of each s
 - `latitude`, `longitude`, `governorate` and `area` can be `null` (`delegation` is then `""`), see
   [Positions and governorates](#positions-and-governorates). `priceMin`, `priceMax` (in DT) and
   `durationMin` (in minutes) can be `null`. `services` are sorted by title and `categories` by French name.
+- `serviceArea` is the zone the provider works in (R15), the same shape as in
+  [Update the profile](#update-the-profile), or `null`. It is **approximate**: the centre of the circle
+  and every corner of the polygon are rounded to 0.01 degree (about 1 km). The items of
+  `GET /api/providers` do not have it.
 - The phone, the email and the password hash are **never** in the answer.
 
 | Error           | When                                                                                      |

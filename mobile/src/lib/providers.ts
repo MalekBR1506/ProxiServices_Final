@@ -50,6 +50,9 @@ export type PublicProvider = {
   ratingCount: number;
   categories: ProviderCategory[];
   services: ProviderService[];
+  // The zone the provider works in (R15), approximate (rounded by the server), or null. Read it with
+  // serviceAreaOf (components/provider/service-area.ts). Missing from an older server.
+  serviceArea?: unknown;
   // One entry per star, from 5 to 1 (count 0 when nobody gave it): the bars of the rating summary.
   ratingBreakdown: RatingCount[];
   // The 10 latest reviews, newest first. Empty when the provider has no review.

@@ -1,4 +1,5 @@
 import { prisma } from '@/lib/prisma';
+import { parseServiceArea, publicServiceArea } from '@/lib/validation/service-area';
 
 import { listedWhere } from './listed';
 import { providerSelect, toItem } from './query';
@@ -26,6 +27,7 @@ export async function getListedProvider(id: string) {
     where: { id, ...listedWhere },
     select: {
       ...providerSelect,
+      serviceArea: true,
       services: {
         select: { ...providerSelect.services.select, description: true },
         orderBy: providerSelect.services.orderBy,
@@ -62,6 +64,8 @@ export async function getListedProvider(id: string) {
       ...service,
       description: row.services[index].description,
     })),
+    // The zone the provider works in (R15), rounded to about 1 km; null when it has none.
+    serviceArea: publicServiceArea(parseServiceArea(row.serviceArea)),
     // How many reviews have each star, from 5 to 1 (0 for a star nobody gave): the bars of the page.
     ratingBreakdown: STARS.map((stars) => ({
       stars,

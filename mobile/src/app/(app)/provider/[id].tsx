@@ -11,6 +11,8 @@ import { ProviderHeader } from '@/components/provider/ProviderHeader';
 import { providerPath, shareContent, shareProvider } from '@/components/provider/share';
 import { RatingSummary } from '@/components/provider/RatingSummary';
 import { ReviewList } from '@/components/provider/ReviewList';
+import { ServiceAreaCard } from '@/components/provider/ServiceAreaCard';
+import { serviceAreaOf } from '@/components/provider/service-area';
 import { ServiceList } from '@/components/provider/ServiceList';
 import { getProviderStrings } from '@/components/provider/strings';
 import { useProvider } from '@/components/provider/useProvider';
@@ -130,6 +132,7 @@ export default function ProviderScreen() {
     );
   } else {
     const { provider } = state;
+    const area = serviceAreaOf(provider);
     body = (
       <View style={{ gap: spacing.xl }}>
         <ProviderHeader provider={provider} strings={strings} />
@@ -147,6 +150,7 @@ export default function ProviderScreen() {
           </Text>
           <ServiceList services={provider.services} strings={strings} />
         </View>
+        {area === null ? null : <ServiceAreaCard area={area} />}
         <View style={{ gap: spacing.lg }}>
           <Text accessibilityRole="header" style={[typography.heading, { color: colors.text }]}>
             {strings.reviewsTitle}
