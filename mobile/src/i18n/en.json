@@ -287,6 +287,26 @@
       "allTime": "Since the start"
     }
   },
+  "pause": {
+    "available": "Available",
+    "paused": "Paused",
+    "switchLabel": "Available for new requests",
+    "availableHint": "Clients can find and book you.",
+    "pausedHint": "You no longer appear in the search. Your accepted bookings go on.",
+    "pausedUntil": "Paused until {{date}}",
+    "pausedUntilBack": "Paused until you come back",
+    "chooseTitle": "Until when?",
+    "presets": {
+      "tomorrow": "Until tomorrow",
+      "threeDays": "For 3 days",
+      "week": "For 1 week",
+      "untilBack": "Until I come back"
+    },
+    "pausedToast": "You are paused",
+    "resumedToast": "You are available again",
+    "failed": "The change could not be saved. Try again.",
+    "unavailable": "Unavailable for now"
+  },
   "units": {
     "currency": "DT"
   },
@@ -324,6 +344,12 @@
     "confirmTitle": "Send \"All done\"?",
     "confirmMessage": "The client will see that the job is finished.",
     "confirmSend": "Send"
+  },
+  "chat": {
+    "typing": "Typing…",
+    "seen": "Seen",
+    "seenAt": "Seen at {{time}}",
+    "seenOn": "Seen on {{date}} at {{time}}"
   },
   "reviewReply": {
     "back": "Back",

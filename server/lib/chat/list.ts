@@ -9,10 +9,24 @@ import { canSendMessages, messageSelect, serializeMessage, type MessageObject } 
 // The most messages one answer holds.
 export const MESSAGES_MAX = 200;
 
+// The latest message of the caller that the other party has read, and when.
+export type LastSeen = { id: string; readAt: string };
+
 export type ListMessagesResult =
-  | { kind: 'found'; items: MessageObject[]; canSend: boolean }
+  | { kind: 'found'; items: MessageObject[]; canSend: boolean; lastSeen: LastSeen | null }
   | { kind: 'not-found' }
   | { kind: 'unknown-after' };
+
+// Asked on every call: with `after` the app only gets the newer messages, so it would never learn that
+// an older one has been read since.
+async function lastSeenMessage(bookingId: string, senderId: string): Promise<LastSeen | null> {
+  const row = await prisma.bookingMessage.findFirst({
+    where: { bookingId, senderId, readAt: { not: null } },
+    select: { id: true, readAt: true },
+    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+  });
+  return row?.readAt ? { id: row.id, readAt: row.readAt.toISOString() } : null;
+}
 
 // Oldest first. Without `after`: the latest MESSAGES_MAX. With `after` (the id of the last message the
 // app has): only the newer ones. The id breaks a tie between two messages of the same moment, so a
@@ -36,7 +50,8 @@ export async function listMessages(
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       take: MESSAGES_MAX,
     });
-    return { kind: 'found', items: latest.reverse().map(serializeMessage), canSend };
+    const lastSeen = await lastSeenMessage(bookingId, user.id);
+    return { kind: 'found', items: latest.reverse().map(serializeMessage), canSend, lastSeen };
   }
 
   // The message must be one of this booking: an id of another chat tells nothing.
@@ -58,5 +73,6 @@ export async function listMessages(
     orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
     take: MESSAGES_MAX,
   });
-  return { kind: 'found', items: rows.map(serializeMessage), canSend };
+  const lastSeen = await lastSeenMessage(bookingId, user.id);
+  return { kind: 'found', items: rows.map(serializeMessage), canSend, lastSeen };
 }

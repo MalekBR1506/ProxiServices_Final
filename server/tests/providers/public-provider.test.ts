@@ -30,6 +30,7 @@ function makeProvider(over: Row = {}): Row {
     longitude: 10.2245,
     ratingAvg: 4.67,
     ratingCount: 3,
+    pausedUntil: null,
     user: { name: 'Sami Trabelsi', email: 'provider@proxiservice.tn', passwordHash: 'secret' },
     categories: [
       {
@@ -153,6 +154,8 @@ describe('GET /api/providers/{id} (public)', () => {
       longitude: 10.2245,
       ratingAvg: 4.67,
       ratingCount: 3,
+      paused: false,
+      pausedUntil: null,
       categories: [
         {
           slug: 'plumbing',

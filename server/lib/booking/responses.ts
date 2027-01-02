@@ -21,6 +21,19 @@ export function providerNotFound(): Response {
   return authJson({ error: { code: 'NOT_FOUND', message: 'Provider not found.' } }, 404);
 }
 
+// 409: the provider is "En pause" (docs/api-contract.md, "Provider pause"): no new request for now.
+export function providerPaused(): Response {
+  return authJson(
+    {
+      error: {
+        code: 'PROVIDER_PAUSED',
+        message: 'The provider is not taking new requests for now.',
+      },
+    },
+    409,
+  );
+}
+
 // 404: the booking does not exist, or it is not the caller's. The same answer for both, so nobody
 // can find out that a booking of somebody else exists.
 export function bookingNotFound(): Response {

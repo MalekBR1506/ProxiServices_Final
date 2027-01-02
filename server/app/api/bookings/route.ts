@@ -9,6 +9,7 @@ import {
   invalidSlot,
   outOfRange,
   providerNotFound,
+  providerPaused,
   serviceNotOfProvider,
   slotTaken,
   withNoStore,
@@ -39,6 +40,8 @@ export async function POST(request: Request) {
       return bookingCreated(result.booking);
     case 'provider-not-found':
       return providerNotFound();
+    case 'provider-paused':
+      return providerPaused();
     case 'service-not-found':
       return serviceNotOfProvider();
     case 'slot-taken':

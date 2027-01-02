@@ -2,7 +2,8 @@
 // helpers of the screen. No React here, so everything is tested in __tests__/chat.test.ts. The quick
 // replies are in the dictionaries; the other texts are French for now.
 
-import i18n from '@/i18n';
+import i18n, { type AppLanguage } from '@/i18n';
+import { currentLanguage, formatDate } from '@/lib/format';
 
 export type ChatMessage = {
   id: string;
@@ -14,7 +15,16 @@ export type ChatMessage = {
   readAt: string | null;
 };
 
-export type MessagesAnswer = { items: ChatMessage[]; canSend: boolean };
+// My latest message that the other person has read, and when.
+export type LastSeen = { id: string; readAt: string };
+
+export type MessagesAnswer = {
+  items: ChatMessage[];
+  canSend: boolean;
+  lastSeen: LastSeen | null;
+  // The other person is typing.
+  typing: boolean;
+};
 
 export type BookingStatus =
   'PENDING' | 'ACCEPTED' | 'DECLINED' | 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED' | 'EXPIRED';
@@ -142,6 +152,52 @@ const compare = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 // True when one of these messages was written by the other person and is not read yet.
 export function hasUnreadFrom(messages: readonly ChatMessage[], userId: string): boolean {
   return messages.some((item) => item.senderId !== userId && item.readAt === null);
+}
+
+// ---------- "En train d'écrire…" ----------
+
+// The server is told at most this often while the user types.
+export const TYPING_PING_MS = 3_000;
+
+export function typingPath(bookingId: string): string {
+  return `${bookingPath(bookingId)}/typing`;
+}
+
+// Is it time to tell the server again? Not for an empty input.
+export function shouldPingTyping(draft: string, lastPingAt: number, now: number): boolean {
+  return draft.trim() !== '' && now - lastPingAt >= TYPING_PING_MS;
+}
+
+// ---------- "Vu" ----------
+
+// When to show "Vu": under the last message of the conversation, when it is mine and was read. Answers
+// when it was read, or null. After a reply nothing is shown: the reply says it was read.
+export function seenAt(
+  messages: readonly ChatMessage[],
+  userId: string,
+  lastSeen: LastSeen | null,
+): string | null {
+  const last = messages.at(-1);
+  if (!last || last.senderId !== userId || lastSeen?.id !== last.id) return null;
+  return lastSeen.readAt;
+}
+
+// "Vu", or with the time of the reading: "Vu à 14:32", "Vu le 4 déc. à 14:32" another day. The words
+// come from the dictionaries (chat.seen, chat.seenAt, chat.seenOn), the date from formatDate.
+export function seenText(
+  readAt: string,
+  withTime: boolean,
+  now: Date = new Date(),
+  language: AppLanguage = currentLanguage(),
+): string {
+  const date = new Date(readAt);
+  if (!withTime || Number.isNaN(date.getTime())) return i18n.t('chat.seen', { lng: language });
+  const time = `${two(date.getHours())}:${two(date.getMinutes())}`;
+  if (date.toDateString() === now.toDateString()) {
+    return i18n.t('chat.seenAt', { lng: language, time });
+  }
+  const day = formatDate(date, language, { year: date.getFullYear() !== now.getFullYear() });
+  return i18n.t('chat.seenOn', { lng: language, date: day, time });
 }
 
 // ---------- The automatic refresh ----------

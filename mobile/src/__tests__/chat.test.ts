@@ -19,6 +19,10 @@ import {
   needsConfirmation,
   quickReplies,
   readOnlyText,
+  seenAt,
+  seenText,
+  shouldPingTyping,
+  TYPING_PING_MS,
   type ChatBooking,
   type ChatMessage,
 } from '@/lib/chat';
@@ -208,6 +212,66 @@ describe('the automatic refresh', () => {
     await jest.advanceTimersByTimeAsync(CHAT_POLL_MS);
     expect(check).toHaveBeenCalledTimes(2);
     poller.stop();
+  });
+});
+
+describe('"Vu" under the last message', () => {
+  const sent = (id: string, senderId: string) => ({ ...message(id), senderId });
+  const readAt = '2026-12-10T14:32:00';
+
+  it('shows when my last message was read', () => {
+    const chat = [sent('1', 'other'), sent('2', 'me')];
+
+    expect(seenAt(chat, 'me', { id: '2', readAt })).toBe(readAt);
+  });
+
+  it('shows nothing before it is read, even if an older one was', () => {
+    const chat = [sent('1', 'me'), sent('2', 'me')];
+
+    expect(seenAt(chat, 'me', null)).toBeNull();
+    expect(seenAt(chat, 'me', { id: '1', readAt })).toBeNull();
+    expect(seenAt([], 'me', null)).toBeNull();
+  });
+
+  it('shows nothing after a reply', () => {
+    const chat = [sent('1', 'me'), sent('2', 'other')];
+
+    expect(seenAt(chat, 'me', { id: '1', readAt })).toBeNull();
+  });
+
+  it('adds the time, and the date on another day', () => {
+    const sameDay = new Date('2026-12-10T18:00:00');
+    const later = new Date('2026-12-12T09:00:00');
+
+    expect(seenText(readAt, false, sameDay, 'fr')).toBe('Vu');
+    expect(seenText(readAt, true, sameDay, 'fr')).toBe('Vu à 14:32');
+    expect(seenText(readAt, true, later, 'fr')).toMatch(/^Vu le 10 déc\.? à 14:32$/);
+  });
+
+  it('is written in the three languages, with one key for the other day', () => {
+    const sameDay = new Date('2026-12-10T18:00:00');
+    const later = new Date('2026-12-12T09:00:00');
+
+    expect(seenText(readAt, false, sameDay, 'en')).toBe('Seen');
+    expect(seenText(readAt, true, sameDay, 'en')).toBe('Seen at 14:32');
+    expect(seenText(readAt, true, later, 'en')).toMatch(/^Seen on .*10.* at 14:32$/);
+    expect(seenText(readAt, false, sameDay, 'ar')).toBe(ar.chat.seen);
+    expect(seenText(readAt, true, later, 'ar')).toContain('14:32');
+    for (const dictionary of [fr, en, ar]) {
+      expect(dictionary.chat.seenOn).toContain('{{date}}');
+      expect(dictionary.chat.seenOn).toContain('{{time}}');
+      expect(dictionary.chat.typing).not.toBe('');
+    }
+  });
+});
+
+describe('the typing signal', () => {
+  it('is sent at most every 3 seconds, and not for an empty input', () => {
+    expect(TYPING_PING_MS).toBe(3000);
+    expect(shouldPingTyping('Bon', 0, 10_000)).toBe(true);
+    expect(shouldPingTyping('Bonj', 10_000, 12_999)).toBe(false);
+    expect(shouldPingTyping('Bonjo', 10_000, 13_000)).toBe(true);
+    expect(shouldPingTyping('   ', 0, 10_000)).toBe(false);
   });
 });
 
