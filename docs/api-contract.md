@@ -55,7 +55,9 @@ Every error has the same shape. `fields` is present only for validation errors.
 | 404  | `NOT_FOUND`              | The resource does not exist, or it belongs to someone else                                 |
 | 409  | `EMAIL_TAKEN`            | Register with an email that already has an account                                         |
 | 409  | `SLOT_TAKEN`             | The provider already has an active booking at that time                                    |
+| 409  | `PROVIDER_PAUSED`        | A booking request to a provider who is "En pause" (see [Provider pause](#provider-pause))  |
 | 409  | `INVALID_TRANSITION`     | The booking (or the provider, for an admin) cannot go from its status to the requested one |
+| 409  | `REQUEST_EXPIRED`        | The provider answers a request that was not answered in time                               |
 | 409  | `BOOKING_TOO_EARLY`      | A job cannot be started before the day of the booking                                      |
 | 409  | `BOOKING_NOT_REPORTABLE` | A report was sent for a booking that was never accepted                                    |
 | 409  | `REPORT_ALREADY_EXISTS`  | The caller already has an open report about this booking                                   |
@@ -311,6 +313,8 @@ same object as an item of `GET /api/providers`, with the `description` of each s
   "longitude": 10.2245,
   "ratingAvg": 4.67,
   "ratingCount": 3,
+  "paused": false,
+  "pausedUntil": null,
   "categories": [
     {
       "slug": "plumbing",
@@ -361,6 +365,11 @@ same object as an item of `GET /api/providers`, with the `description` of each s
 - `latitude` and `longitude` can be `null`. `priceMin`, `priceMax` (in DT) and `durationMin` (in
   minutes) can be `null`. `services` are sorted by title and `categories` by French name.
 - The phone, the email and the password hash are **never** in the answer.
+- `paused` is `true` while the provider is "En pause" (see [Provider pause](#provider-pause)). The page
+  still opens, but the provider can not be booked: the app shows "Indisponible pour le moment" and
+  turns the booking button off. `pausedUntil` is the end of the pause (ISO date), or `null` when there
+  is none (not paused, or paused "until I come back"). These two fields are only on this page, not on
+  the items of `GET /api/providers`.
 
 | Error           | When                                                                                      |
 | --------------- | ----------------------------------------------------------------------------------------- |
@@ -410,6 +419,60 @@ made:
 The route only reads. `POST /api/bookings` does not check these slots yet: it only refuses a second
 active booking at exactly the same `scheduledAt`.
 
+## Free times of a provider
+
+| Method | Path                             | Who               |
+| ------ | -------------------------------- | ----------------- |
+| `GET`  | `/api/providers/{id}/free-times` | Anyone (no login) |
+
+When can a job of a given length **start** on one day, taking the other jobs of the provider and the travel
+between two jobs into account (task M41). Unlike the slots above, there is no 30-minute grid: any minute can
+be a start. `id` is the id of the provider **profile**. The query:
+
+- `date` (required): a real day in Tunis, like `2027-01-11`.
+- `durationMin` (optional, 1 to 1440): how long the job lasts. One hour by default.
+- `latitude` and `longitude` (optional, both or none): where the job is. With them, and when the provider has a
+  point on their profile, the travel time comes from TomTom (`lib/geo/travel-time.ts`); without them, or when
+  TomTom fails, it is a fixed 20 minutes.
+
+```json
+{
+  "providerId": "cm4pp0001",
+  "date": "2027-01-11",
+  "timeZone": "Africa/Tunis",
+  "durationMin": 60,
+  "travelToMin": 20,
+  "travelFallback": true,
+  "windows": [
+    { "earliestStart": "2027-01-11T08:00:00.000Z", "latestStart": "2027-01-11T09:40:00.000Z" },
+    { "earliestStart": "2027-01-11T12:20:00.000Z", "latestStart": "2027-01-11T16:00:00.000Z" }
+  ]
+}
+```
+
+A job can start at **any minute** from `earliestStart` to `latestStart` (both included, ISO 8601 UTC). The
+rules:
+
+- The whole job must fit inside the weekly hours of that weekday (intervals that touch count as one) and
+  must not meet a time off. It must start at least 2 hours from now (the notice of a booking).
+- Each booking in status `PENDING`, `ACCEPTED` or `IN_PROGRESS` takes its time: `estimatedDurationMin`, else the
+  `durationMin` of its service, else **one hour**. The job before it must end, plus `travelToMin`, before the new
+  start; the new job must end, plus the travel to the next booking, before that booking starts. The travel to
+  an existing booking is its own `travelTimeMin` when it has one, else the estimate (`travelToMin`).
+- A booking of the evening before that runs into the morning counts too.
+- Windows that are too short for the job are not listed: `"windows": []` when nothing fits, or when the
+  provider has no weekly hours that day.
+
+| Error                  | When                                                                                              |
+| ---------------------- | ------------------------------------------------------------------------------------------------- |
+| 400 `VALIDATION_ERROR` | `date` is missing or not real, `durationMin` is not 1 to 1440, or only one of the two coordinates |
+| 404 `NOT_FOUND`        | The provider does not exist or is not listed: the same answer as `GET /api/providers/{id}`        |
+
+The route only reads. The same rule is in `checkProviderFree(providerId, start, { durationMin, place })`
+(`lib/booking/free-times.ts`): "can a job start at `start` among the others", with the reason when it can
+not (`OVERLAP`, `NOT_ENOUGH_TIME_AFTER_PREVIOUS`, `NOT_ENOUGH_TIME_BEFORE_NEXT`). `POST /api/bookings` does
+not call it yet (decision to take with the owner of the route).
+
 ## Admin
 
 Every route under `/api/admin/` is for admins only. The rules are the same for all of them:
@@ -437,8 +500,11 @@ Every route under `/api/admin/` is for admins only. The rules are the same for a
 
 ### Stats
 
-`GET /api/admin/stats` (admin only). No parameters. Success: `200` with `{ "stats": { ... } }`.
-Everything is counted by the database. Every key is always present: a value with nothing to count is
+`GET /api/admin/stats?period=7d` (admin only). `period` is `7d`, `30d` or `12m`; without it, `7d`. Any
+other value (an empty one too) is a `400 VALIDATION_ERROR` with `fields.period`. A client or a provider
+gets `403 FORBIDDEN`. Success: `200` with `{ "stats": { ... } }`. Everything is counted by the database,
+read-only, and nothing personal is in the answer (no name, email, phone or address).
+The fields before `period` are about **all time** and do not change with `period`. Every key is always present: a value with nothing to count is
 `0` (or `null` for the average of no review).
 
 ```json
@@ -455,7 +521,8 @@ Everything is counted by the database. Every key is always present: a value with
         "DECLINED": 1,
         "IN_PROGRESS": 1,
         "COMPLETED": 7,
-        "CANCELLED": 1
+        "CANCELLED": 1,
+        "EXPIRED": 0
       }
     },
     "reports": { "open": 2, "avgResolutionDays": 1.6 },
@@ -468,17 +535,67 @@ Everything is counted by the database. Every key is always present: a value with
       { "weekStart": "2026-11-23", "count": 1 },
       { "weekStart": "2026-11-30", "count": 5 },
       { "weekStart": "2026-12-07", "count": 3 }
-    ]
+    ],
+    "period": {
+      "period": "7d",
+      "unit": "day",
+      "from": "2026-12-03",
+      "to": "2026-12-09",
+      "newClients": 4,
+      "newProviders": 1,
+      "pendingProviders": 2,
+      "bookings": {
+        "total": 6,
+        "byStatus": {
+          "PENDING": 1,
+          "ACCEPTED": 1,
+          "DECLINED": 0,
+          "IN_PROGRESS": 0,
+          "COMPLETED": 3,
+          "CANCELLED": 1
+        },
+        "completionRate": 50,
+        "cancellationRate": 16.7,
+        "series": [
+          {
+            "start": "2026-12-03",
+            "total": 1,
+            "byStatus": {
+              "PENDING": 0,
+              "ACCEPTED": 0,
+              "DECLINED": 0,
+              "IN_PROGRESS": 0,
+              "COMPLETED": 1,
+              "CANCELLED": 0
+            }
+          }
+        ]
+      },
+      "topTrades": [
+        {
+          "slug": "plumbing",
+          "nameFr": "Plomberie",
+          "nameAr": "سباكة",
+          "nameEn": "Plumbing",
+          "icon": "droplet",
+          "bookings": 3
+        }
+      ],
+      "topDelegations": [{ "delegation": "Ben Arous", "bookings": 2 }],
+      "reports": { "open": 2, "resolved": 1, "avgResolutionDays": 0.5 }
+    }
   }
 }
 ```
+
+(The example shows one item of `series`; a `7d` answer has 7.)
 
 | Field                         | Meaning                                                                                      |
 | ----------------------------- | -------------------------------------------------------------------------------------------- |
 | `users`                       | Accounts by role (`total` is the sum)                                                        |
 | `providers`                   | Provider profiles by validation status                                                       |
 | `reviews`                     | Number of reviews, and the average rating rounded to 1 decimal (`null` when there is none)   |
-| `bookings.byStatus`           | Bookings by status, the six values of `BookingStatus`                                        |
+| `bookings.byStatus`           | Bookings by status, the seven values of `BookingStatus`                                      |
 | `bookings.thisWeek`           | Bookings **made** this week (`createdAt`); it is the last item of `bookingsPerWeek`          |
 | `reports.open`                | Reports still to handle: status `OPEN` or `IN_REVIEW`                                        |
 | `reports.avgResolutionDays`   | Average days from the creation of a closed report to its closing, 1 decimal (`null` if none) |
@@ -488,10 +605,41 @@ Everything is counted by the database. Every key is always present: a value with
 A week starts on **Monday at 00:00 in Tunis time (Africa/Tunis)**, not in UTC: a booking made on
 Sunday at 23:59 in Tunis is in the old week, one made on Monday at 00:00 is in the new one.
 
-Not in the answer yet:
+**The period** (`stats.period`). Days start at midnight in Tunis, and a period ends at the end of today
+in Tunis:
 
-- The bookings by trade ("Par métier" of the overview screen) and a choice of period (7 days,
-  30 days, 12 months): on request, when the overview screen needs them.
+| `period` | The period                                 | `unit`  | `series`                                                              |
+| -------- | ------------------------------------------ | ------- | --------------------------------------------------------------------- |
+| `7d`     | The last 7 days, today included            | `day`   | 7 days                                                                |
+| `30d`    | The last 30 days, today included           | `week`  | One per week (Monday), 5 or 6; the first week only counts from `from` |
+| `12m`    | This month and the 11 before, from the 1st | `month` | 12 months                                                             |
+
+The items of `series` touch each other and cover the whole period, oldest first: their `total`s add up
+to `bookings.total`. `series[].start` is the first day of the item (`YYYY-MM-DD`): the day, the Monday
+of the week, or the 1st of the month.
+
+| Field                                 | Meaning                                                                                               |
+| ------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `from`, `to`                          | The first and the last day of the period in Tunis, both included                                      |
+| `newClients`, `newProviders`          | Accounts (role `CLIENT`, `PROVIDER`) created in the period; a deleted account still counts            |
+| `pendingProviders`                    | **Now**, not in the period: provider profiles `PENDING` (waiting for validation)                      |
+| `bookings.total`, `bookings.byStatus` | Bookings **made** (`createdAt`) in the period, by their status today                                  |
+| `bookings.completionRate`             | `COMPLETED` / `total`, in %, 1 decimal; `null` when `total` is 0                                      |
+| `bookings.cancellationRate`           | `CANCELLED` / `total`, in %, 1 decimal; `null` when `total` is 0 (`DECLINED` is not a cancellation)   |
+| `topTrades`                           | The 5 trades with the most bookings in the period (by the trade of the booked service), most first    |
+| `topDelegations`                      | The 5 delegations (of the provider) with the most bookings in the period, most first                  |
+| `reports.open`                        | **Now**: reports `OPEN` or `IN_REVIEW` (the same as `stats.reports.open`)                             |
+| `reports.resolved`                    | Reports closed (`RESOLVED` or `REJECTED`) in the period                                               |
+| `reports.avgResolutionDays`           | Average days from creation to closing of the reports closed in the period, 1 decimal (`null` if none) |
+
+In the rankings, a trade or a delegation without a booking is not listed, and equal counts are sorted by
+name. A booking whose service was deleted has no trade: it counts everywhere except in `topTrades`.
+
+| Error                  | When                                     |
+| ---------------------- | ---------------------------------------- |
+| 400 `VALIDATION_ERROR` | `period` is not `7d`, `30d` or `12m`     |
+| 401 `UNAUTHENTICATED`  | No token or an invalid token             |
+| 403 `FORBIDDEN`        | The caller is a `CLIENT` or a `PROVIDER` |
 
 ### Providers
 
@@ -716,6 +864,47 @@ after the update.
 | 401 `UNAUTHENTICATED`  | No token, or an invalid or expired token                                                                                                    |
 | 403 `FORBIDDEN`        | The caller is not a provider                                                                                                                |
 | 404 `NOT_FOUND`        | The provider has no profile (an account made by hand)                                                                                       |
+
+## Provider pause
+
+| Method   | Path                  | Who can call it        |
+| -------- | --------------------- | ---------------------- |
+| `GET`    | `/api/provider/pause` | The logged-in provider |
+| `PUT`    | `/api/provider/pause` | The logged-in provider |
+| `DELETE` | `/api/provider/pause` | The logged-in provider |
+
+"Disponible / En pause" of the logged-in provider. The profile is always the caller's own, found from
+the token, never from an id. The three routes answer `200` with the pause as it is after the call:
+
+```json
+{ "pause": { "paused": true, "until": "2026-12-25T00:00:00.000Z" } }
+```
+
+- `GET` reads the pause. `PUT` starts a pause (it replaces the one that was running). `DELETE` ends it:
+  the provider is available again (safe to call when not paused).
+- Body of `PUT`: `{ "until": "2026-12-25T00:00:00.000Z" }`, the end of the pause (ISO 8601, in the
+  future, at most 365 days away). `until` left out or `null` = "until I come back": the pause lasts
+  until the provider calls `DELETE`, and `until` is `null` in the answer.
+- A pause ends by itself when its end date has passed: nothing runs at that time, every read
+  compares the date with the current time.
+- While paused, the provider is **not in the search** (`GET /api/providers`) nor in the provider count
+  of the categories, and `POST /api/bookings` answers `409 PROVIDER_PAUSED`. The public page still
+  opens, with `paused: true`. The bookings already sent or accepted are not touched: the provider can
+  still accept, decline, start and complete them, and the client can still cancel.
+- The favourites of a client (`GET /api/favourites`) still list a paused provider, as usual: the list
+  items have no `paused` field. The client sees the pause on the provider's page, and a booking
+  request gets `409 PROVIDER_PAUSED`.
+- The app's presets ("Jusqu'à demain", 3 days, 1 week) send the end of the last day (midnight on the
+  phone), so "Jusqu'à demain" lasts the whole of tomorrow.
+- Stored in one column, `provider_profiles.pausedUntil`: `NULL` = available, a date = paused until
+  then, `9999-12-31 23:59:59` = "until I come back".
+
+| Error                  | When                                                                            |
+| ---------------------- | ------------------------------------------------------------------------------- |
+| 400 `VALIDATION_ERROR` | `until` is not an ISO date, is not in the future, or is more than 365 days away |
+| 401 `UNAUTHENTICATED`  | No token, or an invalid or expired token                                        |
+| 403 `FORBIDDEN`        | The caller is not a provider (a client or an admin can not pause anyone)        |
+| 404 `NOT_FOUND`        | The provider has no profile (an account made by hand)                           |
 
 ## Provider services
 
@@ -993,6 +1182,7 @@ Every booking route returns this object.
     "ratingAvg": 4.9,
     "ratingCount": 32
   },
+  "categorySlug": "plumbing",
   "service": {
     "id": "cm4sv0001",
     "title": "Réparation chauffe-eau",
@@ -1006,6 +1196,8 @@ Every booking route returns this object.
 - `service` is `null` when the booking has no service. Prices are in Tunisian dinars, sent as strings
   so that no precision is lost, and can be `null`.
 - `review` is `null` or a [review object](#the-review-object).
+- `categorySlug` is the trade of the booking: the one of the service, else the provider's first one.
+- `status` is `EXPIRED` when the provider did not answer in time ([bookings.md](bookings.md)).
 - Phone numbers are visible only to the two parties of the booking. The `client.phone` is `null` when the client deleted their account (R17).
 
 - Phone numbers are visible only to the two parties of the booking. The client's phone number is
@@ -1053,6 +1245,7 @@ clients cannot take one slot at the same moment.
 | 400 `INVALID_SLOT`     | Not a slot: outside 07:00 to 20:00, off the half hour, or too soon   |
 | 400 `OUT_OF_RANGE`     | The day is in the past or more than 28 days ahead                    |
 | 409 `SLOT_TAKEN`       | The slot is taken                                                    |
+| 409 `PROVIDER_PAUSED`  | The provider is "En pause" ([Provider pause](#provider-pause))       |
 
 ### List my bookings
 
@@ -1062,7 +1255,7 @@ Returns only the caller's own bookings, latest `scheduledAt` first.
 
 | Parameter | Type   | Required | Rule                          |
 | --------- | ------ | -------- | ----------------------------- |
-| `status`  | string | no       | One of the six statuses       |
+| `status`  | string | no       | One of the seven statuses     |
 | `page`    | number | no       | See [Pagination](#pagination) |
 | `limit`   | number | no       | See [Pagination](#pagination) |
 
@@ -1148,6 +1341,7 @@ Success: `200` with `{ "booking": <booking object> }`.
 | 404 `NOT_FOUND`          | The booking does not exist or is not the caller's                          |
 | 409 `INVALID_TRANSITION` | The current status does not allow this change                              |
 | 409 `BOOKING_TOO_EARLY`  | `IN_PROGRESS` before the day of the booking                                |
+| 409 `REQUEST_EXPIRED`    | `ACCEPTED` or `DECLINED` on a request that expired                         |
 
 The 409 error of this route also says the status of the booking now (`from`) and the status that was
 asked for (`to`), so the app can tell the user why:
@@ -1395,6 +1589,7 @@ local notifications.
 | `BOOKING_STARTED`       | Client          | The provider starts the work    |
 | `BOOKING_COMPLETED`     | Client          | The provider completes the work |
 | `BOOKING_CANCELLED`     | Provider        | The client cancels              |
+| `BOOKING_EXPIRED`       | Client          | Nobody answered in time         |
 | `REVIEW_RECEIVED`       | Provider        | The client posts a review       |
 | `MESSAGE_RECEIVED`      | The other party | A chat message is sent          |
 | `REPORT_STATUS_CHANGED` | Reporter        | An admin moves their report     |
@@ -1402,6 +1597,36 @@ local notifications.
 The app builds the translated text from `type`. `title` and `body` are a French fallback. `data` is
 `{ bookingId }`; for a report it is `{ reportId, bookingId }`, and `title` and `body` depend on the new
 status (the admin's note is never in them).
+
+A user can turn off `BOOKING_STARTED` and `BOOKING_COMPLETED` (see Notification settings). Then they
+are not created at all.
+
+### Notification settings
+
+`GET /api/me/notification-settings` and `PATCH /api/me/notification-settings` (any logged in user,
+for their own settings only).
+
+```json
+{ "settings": { "messages": true, "bookingUpdates": true, "reminders": true, "tips": false } }
+```
+
+`PATCH` takes one or more of the four switches as `true` or `false`, for example
+`{ "bookingUpdates": false }`, and answers all four.
+
+| Switch           | What it turns off                                                        |
+| ---------------- | ------------------------------------------------------------------------ |
+| `messages`       | New message in a booking chat (the message is always saved and shown)    |
+| `bookingUpdates` | `BOOKING_STARTED` and `BOOKING_COMPLETED` only                           |
+| `reminders`      | Reminders before a job (nothing sends them yet)                          |
+| `tips`           | Tips and news, off until the user turns them on (nothing sends them yet) |
+
+Warnings, suspensions, report updates, new requests, accepted, declined, cancelled and reviews are
+always sent.
+
+| Error                  | When                                                          |
+| ---------------------- | ------------------------------------------------------------- |
+| 400 `VALIDATION_ERROR` | No switch, an unknown name, or a value that is not true/false |
+| 401 `UNAUTHENTICATED`  | Not logged in                                                 |
 
 ### List my notifications
 
@@ -1747,7 +1972,8 @@ conditional update, so two admins who click at the same moment can not both win.
 Ordered by French name. `providerCount` is the number of providers listed for the category: the
 same providers that `GET /api/providers?category={slug}` finds. Only `APPROVED` providers are listed
 and counted: a `PENDING` or `SUSPENDED` provider is not (a provider is listed when it is approved and
-has at least one service). The answer is cached for an hour (`Cache-Control: public, s-maxage=3600`), so a
+has at least one service). A provider "En pause" ([Provider pause](#provider-pause)) is not counted, as the
+search does not find them. The answer is cached for an hour (`Cache-Control: public, s-maxage=3600`), so a
 count can be up to an hour old. No request body. Success: `200`.
 
 ```json
@@ -1830,6 +2056,9 @@ contract needs and that commit does not have yet:
   `resolvedAt?`, `createdAt`, `updatedAt`;
   one open report per person and booking (checked by the route); indexes on (`reporterId`, `bookingId`), on
   (`status`, `createdAt`) and on `bookingId`. The migration only adds the table.
+- `ProviderProfile.pausedUntil` (task R22, migration `add_provider_pause`, written by hand, to be reviewed by Rania)
+  is "Disponible / En pause" ([Provider pause](#provider-pause)): `DateTime?`, `NULL` = available. The
+  migration only adds the nullable column.
 
 | Model          | Fields already in the schema                                                                                              | To add                                              |
 | -------------- | ------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
@@ -1838,5 +2067,5 @@ contract needs and that commit does not have yet:
 | `ReviewPhoto`  | model does not exist                                                                                                      | `id`, `reviewId`, `data` (`MediumText`), `position` |
 | `Notification` | `id`, `userId`, `type`, `title`, `body`, `data?` (JSON), `readAt?`, `createdAt`                                           | nothing                                             |
 
-`BookingStatus` has the six values `PENDING`, `ACCEPTED`, `DECLINED`, `IN_PROGRESS`, `COMPLETED` and
-`CANCELLED`.
+`BookingStatus` has the seven values `PENDING`, `ACCEPTED`, `DECLINED`, `IN_PROGRESS`, `COMPLETED`,
+`CANCELLED` and `EXPIRED`.

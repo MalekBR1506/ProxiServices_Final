@@ -1,3 +1,6 @@
+import ar from '@/i18n/ar.json';
+import en from '@/i18n/en.json';
+import fr from '@/i18n/fr.json';
 import {
   appendMessages,
   bubbleAccessibilityLabel,
@@ -13,6 +16,8 @@ import {
   messageTime,
   messageToSend,
   partnerName,
+  needsConfirmation,
+  quickReplies,
   readOnlyText,
   type ChatBooking,
   type ChatMessage,
@@ -203,5 +208,62 @@ describe('the automatic refresh', () => {
     await jest.advanceTimersByTimeAsync(CHAT_POLL_MS);
     expect(check).toHaveBeenCalledTimes(2);
     poller.stop();
+  });
+});
+
+describe('the quick replies', () => {
+  it('gives the provider their four messages', () => {
+    expect(quickReplies('PROVIDER')).toEqual([
+      "J'arrive dans 10 min",
+      'Je suis devant la porte',
+      'Je suis en retard de 15 min',
+      "C'est terminé",
+    ]);
+  });
+
+  it('gives the client their three messages', () => {
+    expect(quickReplies('CLIENT')).toEqual([
+      'Je suis là',
+      "Sonnez à l'interphone",
+      'Vous êtes où ?',
+    ]);
+  });
+
+  it('asks a confirmation for the message that closes the job, and for no other', () => {
+    const [arriving, atDoor, late, done] = quickReplies('PROVIDER');
+
+    expect([arriving, atDoor, late].map(needsConfirmation)).toEqual([false, false, false]);
+    expect(needsConfirmation(done)).toBe(true);
+    expect(quickReplies('CLIENT').some(needsConfirmation)).toBe(false);
+  });
+
+  it('are in the dictionaries, in French, English and Arabic', () => {
+    for (const dictionary of [fr, en, ar]) {
+      expect(Object.keys(dictionary.quickReplies).sort()).toEqual(
+        [
+          'arriving',
+          'atDoor',
+          'confirmMessage',
+          'confirmSend',
+          'confirmTitle',
+          'done',
+          'here',
+          'hint',
+          'late',
+          'ring',
+          'where',
+        ].sort(),
+      );
+    }
+  });
+
+  it.each(['ADMIN', ''])('gives none to the role "%s"', (role) => {
+    expect(quickReplies(role)).toEqual([]);
+  });
+
+  it('are all sent as they are, like a typed message', () => {
+    for (const reply of [...quickReplies('PROVIDER'), ...quickReplies('CLIENT')]) {
+      expect(messageToSend(reply)).toBe(reply);
+    }
   });
 });

@@ -42,10 +42,15 @@ const { findUnique, findFirst, updateMany, findUniqueOrThrow, queryRaw, notifica
       beforeUpdate: undefined as undefined | (() => void),
     },
   }));
+// Expiry has its own tests (expire.test.ts).
+vi.mock('@/lib/booking/expire', () => ({ expireRequests: vi.fn() }));
+
 vi.mock('@/lib/prisma', () => {
   const tx = {
     booking: { findFirst, updateMany, findUniqueOrThrow },
     notification: { create: notificationCreate },
+    // Read to know if the client turned this update off: these fake users turned nothing off.
+    user: { findUnique },
     $queryRaw: queryRaw,
   };
   return {
@@ -90,6 +95,7 @@ function booking(status: string, over: Partial<Row> = {}): Row {
       ratingAvg: 4.9,
       ratingCount: 32,
       user: { name: 'Sami Trabelsi' },
+      categories: [],
     },
     service: null,
     ...over,
@@ -231,6 +237,7 @@ describe('PATCH /api/bookings/[id]/status: the allowed changes', () => {
           ratingAvg: 4.9,
           ratingCount: 32,
         },
+        categorySlug: null,
         service: null,
         review: null,
       },
@@ -419,6 +426,18 @@ describe('PATCH /api/bookings/[id]/status: 409, the lifecycle refuses the change
       expect(response.status).toBe(404);
       expect(JSON.stringify(await response.json())).not.toMatch(/COMPLETED|from/);
     }
+  });
+});
+
+describe('PATCH /api/bookings/[id]/status: a request that expired', () => {
+  it.each(['ACCEPTED', 'DECLINED'])('answers 409 REQUEST_EXPIRED to %s', async (status) => {
+    db.bookings = [booking('EXPIRED')];
+
+    const response = await asProvider(status);
+
+    expect(response.status).toBe(409);
+    expect((await response.json()).error.code).toBe('REQUEST_EXPIRED');
+    expect(updateMany).not.toHaveBeenCalled();
   });
 });
 

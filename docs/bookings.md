@@ -12,6 +12,7 @@ How a booking moves from the client's request to the finished job, and who can c
 | `IN_PROGRESS` | The provider started the work.                                  | No    |
 | `COMPLETED`   | The provider finished the work.                                 | Yes   |
 | `CANCELLED`   | The client cancelled the booking.                               | Yes   |
+| `EXPIRED`     | The provider did not answer in time.                            | Yes   |
 
 ## Lifecycle
 
@@ -22,6 +23,7 @@ stateDiagram-v2
     PENDING --> ACCEPTED: provider accepts
     PENDING --> DECLINED: provider declines
     PENDING --> CANCELLED: client cancels
+    PENDING --> EXPIRED: no answer in time
 
     ACCEPTED --> IN_PROGRESS: provider starts the work
     ACCEPTED --> CANCELLED: client cancels
@@ -30,6 +32,7 @@ stateDiagram-v2
 
     DECLINED --> [*]
     CANCELLED --> [*]
+    EXPIRED --> [*]
     COMPLETED --> [*]
 ```
 
@@ -54,7 +57,7 @@ sent to.
 2. Only the changes in the table above are allowed. Any other change is rejected, for example
    `PENDING` to `COMPLETED`.
 3. Only the booking's own client or provider can change it. Nobody else can.
-4. `DECLINED`, `CANCELLED` and `COMPLETED` are final: the status never changes again.
+4. `DECLINED`, `CANCELLED`, `COMPLETED` and `EXPIRED` are final: the status never changes again.
 5. The provider cannot cancel a booking. Before accepting, they can decline it.
 6. Nobody can cancel a booking once it is `IN_PROGRESS`.
 7. A review is allowed only after the booking is `COMPLETED`.
@@ -75,6 +78,22 @@ sent to.
 12. `POST /api/bookings` does not check the weekly hours or the days off of the provider yet: a
     follow-up. When it does, urgent requests must skip the weekly hours check. The weekly hours have
     one interval per weekday, so there is no lunch break for now.
+13. **Free times (M41).** A job lasts: `estimatedDurationMin` of the booking, else `durationMin` of its service, else
+    one hour. The provider needs time to get from one job to the next: the job before must end, plus the travel,
+    before the start; the new job must end, plus the travel to the next job, before that job starts (travel =
+    `travelTimeMin` of the next booking, else the estimate: TomTom when the places are known, else 20 minutes).
+    `GET /api/providers/{id}/free-times` gives the starts that respect this, at any minute (no 30-minute grid);
+    `checkProviderFree` checks one start. `POST /api/bookings` does not use them yet (rule 8 still applies).
+
+## Expiry
+
+A `PENDING` request expires 24 h after it was sent, or 2 h before the visit, whichever comes first.
+A request sent less than 2 h before the visit stays open until the time of the visit. There is no
+scheduled job: the server expires the due requests when bookings or notifications are read, when the
+taken times of a provider are read, and when a booking is created or answered, and sends the client a `BOOKING_EXPIRED` notification. Answering an expired request gives
+`409 REQUEST_EXPIRED`. An expired request no longer holds its time slot.
+
+A scheduled job will come later, so that a client is told even when nobody opens the app.
 
 ## Tracking screen
 

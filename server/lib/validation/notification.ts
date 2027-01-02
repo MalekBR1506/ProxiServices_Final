@@ -27,3 +27,20 @@ export type ListNotificationsQuery = z.infer<typeof listNotificationsQuerySchema
 // The id of a notification in the URL. An empty or absurdly long id can not exist: the route answers
 // 404 for it, like for any unknown id.
 export const notificationIdSchema = z.string().min(1).max(64);
+
+// PATCH /api/me/notification-settings: one or more switches, nothing else.
+const onOff = z.boolean({ error: 'Must be true or false' }).optional();
+
+export const notificationSettingsSchema = z
+  .strictObject(
+    { messages: onOff, bookingUpdates: onOff, reminders: onOff, tips: onOff },
+    {
+      error: (issue) =>
+        issue.code === 'unrecognized_keys'
+          ? `Unknown setting: ${issue.keys.join(', ')}`
+          : undefined,
+    },
+  )
+  .refine((settings) => Object.keys(settings).length > 0, 'Send at least one setting');
+
+export type NotificationSettingsPatch = z.infer<typeof notificationSettingsSchema>;
