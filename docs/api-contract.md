@@ -56,6 +56,7 @@ Every error has the same shape. `fields` is present only for validation errors.
 | 409  | `EMAIL_TAKEN`            | Register with an email that already has an account                                         |
 | 409  | `SLOT_TAKEN`             | The provider already has an active booking at that time                                    |
 | 409  | `INVALID_TRANSITION`     | The booking (or the provider, for an admin) cannot go from its status to the requested one |
+| 409  | `REQUEST_EXPIRED`        | The provider answers a request that was not answered in time                               |
 | 409  | `BOOKING_TOO_EARLY`      | A job cannot be started before the day of the booking                                      |
 | 409  | `BOOKING_NOT_REPORTABLE` | A report was sent for a booking that was never accepted                                    |
 | 409  | `REPORT_ALREADY_EXISTS`  | The caller already has an open report about this booking                                   |
@@ -456,7 +457,8 @@ Everything is counted by the database. Every key is always present: a value with
         "DECLINED": 1,
         "IN_PROGRESS": 1,
         "COMPLETED": 7,
-        "CANCELLED": 1
+        "CANCELLED": 1,
+        "EXPIRED": 0
       }
     },
     "reports": { "open": 2, "avgResolutionDays": 1.6 },
@@ -479,7 +481,7 @@ Everything is counted by the database. Every key is always present: a value with
 | `users`                       | Accounts by role (`total` is the sum)                                                        |
 | `providers`                   | Provider profiles by validation status                                                       |
 | `reviews`                     | Number of reviews, and the average rating rounded to 1 decimal (`null` when there is none)   |
-| `bookings.byStatus`           | Bookings by status, the six values of `BookingStatus`                                        |
+| `bookings.byStatus`           | Bookings by status, the seven values of `BookingStatus`                                      |
 | `bookings.thisWeek`           | Bookings **made** this week (`createdAt`); it is the last item of `bookingsPerWeek`          |
 | `reports.open`                | Reports still to handle: status `OPEN` or `IN_REVIEW`                                        |
 | `reports.avgResolutionDays`   | Average days from the creation of a closed report to its closing, 1 decimal (`null` if none) |
@@ -1101,6 +1103,7 @@ Every booking route returns this object.
     "ratingAvg": 4.9,
     "ratingCount": 32
   },
+  "categorySlug": "plumbing",
   "service": {
     "id": "cm4sv0001",
     "title": "Réparation chauffe-eau",
@@ -1114,6 +1117,8 @@ Every booking route returns this object.
 - `service` is `null` when the booking has no service. Prices are in Tunisian dinars, sent as strings
   so that no precision is lost, and can be `null`.
 - `review` is `null` or a [review object](#the-review-object).
+- `categorySlug` is the trade of the booking: the one of the service, else the provider's first one.
+- `status` is `EXPIRED` when the provider did not answer in time ([bookings.md](bookings.md)).
 - Phone numbers are visible only to the two parties of the booking. The `client.phone` is `null` when the client deleted their account (R17).
 
 - Phone numbers are visible only to the two parties of the booking. The client's phone number is
@@ -1170,7 +1175,7 @@ Returns only the caller's own bookings, latest `scheduledAt` first.
 
 | Parameter | Type   | Required | Rule                          |
 | --------- | ------ | -------- | ----------------------------- |
-| `status`  | string | no       | One of the six statuses       |
+| `status`  | string | no       | One of the seven statuses     |
 | `page`    | number | no       | See [Pagination](#pagination) |
 | `limit`   | number | no       | See [Pagination](#pagination) |
 
@@ -1256,6 +1261,7 @@ Success: `200` with `{ "booking": <booking object> }`.
 | 404 `NOT_FOUND`          | The booking does not exist or is not the caller's                          |
 | 409 `INVALID_TRANSITION` | The current status does not allow this change                              |
 | 409 `BOOKING_TOO_EARLY`  | `IN_PROGRESS` before the day of the booking                                |
+| 409 `REQUEST_EXPIRED`    | `ACCEPTED` or `DECLINED` on a request that expired                         |
 
 The 409 error of this route also says the status of the booking now (`from`) and the status that was
 asked for (`to`), so the app can tell the user why:
@@ -1503,6 +1509,7 @@ local notifications.
 | `BOOKING_STARTED`       | Client          | The provider starts the work    |
 | `BOOKING_COMPLETED`     | Client          | The provider completes the work |
 | `BOOKING_CANCELLED`     | Provider        | The client cancels              |
+| `BOOKING_EXPIRED`       | Client          | Nobody answered in time         |
 | `REVIEW_RECEIVED`       | Provider        | The client posts a review       |
 | `MESSAGE_RECEIVED`      | The other party | A chat message is sent          |
 | `REPORT_STATUS_CHANGED` | Reporter        | An admin moves their report     |
@@ -1510,6 +1517,36 @@ local notifications.
 The app builds the translated text from `type`. `title` and `body` are a French fallback. `data` is
 `{ bookingId }`; for a report it is `{ reportId, bookingId }`, and `title` and `body` depend on the new
 status (the admin's note is never in them).
+
+A user can turn off `BOOKING_STARTED` and `BOOKING_COMPLETED` (see Notification settings). Then they
+are not created at all.
+
+### Notification settings
+
+`GET /api/me/notification-settings` and `PATCH /api/me/notification-settings` (any logged in user,
+for their own settings only).
+
+```json
+{ "settings": { "messages": true, "bookingUpdates": true, "reminders": true, "tips": false } }
+```
+
+`PATCH` takes one or more of the four switches as `true` or `false`, for example
+`{ "bookingUpdates": false }`, and answers all four.
+
+| Switch           | What it turns off                                                        |
+| ---------------- | ------------------------------------------------------------------------ |
+| `messages`       | New message in a booking chat (the message is always saved and shown)    |
+| `bookingUpdates` | `BOOKING_STARTED` and `BOOKING_COMPLETED` only                           |
+| `reminders`      | Reminders before a job (nothing sends them yet)                          |
+| `tips`           | Tips and news, off until the user turns them on (nothing sends them yet) |
+
+Warnings, suspensions, report updates, new requests, accepted, declined, cancelled and reviews are
+always sent.
+
+| Error                  | When                                                          |
+| ---------------------- | ------------------------------------------------------------- |
+| 400 `VALIDATION_ERROR` | No switch, an unknown name, or a value that is not true/false |
+| 401 `UNAUTHENTICATED`  | Not logged in                                                 |
 
 ### List my notifications
 
@@ -2005,5 +2042,5 @@ contract needs and that commit does not have yet:
 | `ReviewPhoto`  | model does not exist                                                                                                      | `id`, `reviewId`, `data` (`MediumText`), `position` |
 | `Notification` | `id`, `userId`, `type`, `title`, `body`, `data?` (JSON), `readAt?`, `createdAt`                                           | nothing                                             |
 
-`BookingStatus` has the six values `PENDING`, `ACCEPTED`, `DECLINED`, `IN_PROGRESS`, `COMPLETED` and
-`CANCELLED`.
+`BookingStatus` has the seven values `PENDING`, `ACCEPTED`, `DECLINED`, `IN_PROGRESS`, `COMPLETED`,
+`CANCELLED` and `EXPIRED`.

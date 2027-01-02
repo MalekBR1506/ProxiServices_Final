@@ -22,7 +22,9 @@
     "retry": "Try again",
     "back": "Back",
     "cancel": "Cancel",
-    "close": "Close"
+    "close": "Close",
+    "seeDetail": "See the details",
+    "open": "Open"
   },
   "states": {
     "loading": "Loading"
@@ -114,6 +116,7 @@
     "summary": "Summary",
     "history": {
       "title": "Action history",
+      "hint": "Opens the list of what the administrators did",
       "emptyTitle": "No actions yet",
       "emptyText": "Administrator actions will appear here.",
       "loading": "Loading the history",
@@ -273,5 +276,21 @@
   },
   "tradeRequests": {
     "tooMany": "You already have {{max}} pending requests: wait for an answer before you send another one."
+  },
+  "bookingNotes": {
+    "expired": "The provider did not answer in time."
+  },
+  "quickReplies": {
+    "arriving": "I'll be there in 10 min",
+    "atDoor": "I'm at the door",
+    "late": "I'm running 15 min late",
+    "done": "All done",
+    "here": "I'm here",
+    "ring": "Ring the intercom",
+    "where": "Where are you?",
+    "hint": "Sends this message right away",
+    "confirmTitle": "Send \"All done\"?",
+    "confirmMessage": "The client will see that the job is finished.",
+    "confirmSend": "Send"
   }
 }
