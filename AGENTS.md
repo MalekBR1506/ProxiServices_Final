@@ -1,6 +1,6 @@
 # ProxiService: instructions for AI agents
 
-ProxiService is a mobile app for local services in Greater Tunis, Tunisia. Clients find nearby
+ProxiService is a mobile app for local services in Tunisia. Clients find nearby
 providers (plumbers, electricians, AC repair, painters, cleaners...) on a list and a map, book them,
 chat with them, follow the booking and review them with photos. Providers manage their profile,
 services, availability and service area, and accept or decline requests. An AI chatbot (French,

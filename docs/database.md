@@ -64,7 +64,10 @@ What the seed creates:
   with names in French, Arabic and English.
 - 22 users and 21 provider profiles: the 2 demo accounts and 20 sample providers
   (`provider01@proxiservice.tn` to `provider20@proxiservice.tn`, same password), spread over 19
-  delegations of Greater Tunis, each with 1 to 3 categories.
+  delegations, each with 1 to 3 categories. The delegation is derived from the position (latitude and
+  longitude, inside Tunisia), only for display and search filters, from a list covering all 24
+  governorates (planned: today the code still requires one of the 27 Greater Tunis delegations; see
+  Rania's and Imen's tasks).
 - 57 services with prices in DT.
 - 12 bookings: the demo client and provider have one in every status (`PENDING`, `ACCEPTED`,
   `DECLINED`, `IN_PROGRESS`, `COMPLETED`, `CANCELLED`) plus 2 more `COMPLETED`; 4 other providers
@@ -74,7 +77,10 @@ What the seed creates:
 
 Coordinates of the sample providers are random points within about 2 km of a delegation centre. The
 27 delegations of Greater Tunis (Tunis, Ariana, Ben Arous and Manouba) and their centre coordinates
-are in `server/prisma/data/delegations.ts`. The sample phone numbers are random and not real.
+are in `server/prisma/data/delegations.ts`; the target is a list covering all 24 governorates
+(planned: today the code still requires one of the 27 Greater Tunis delegations; see Rania's and
+Imen's tasks). The location of a provider is its latitude and longitude, picked on the map (or with
+"Ma position"), inside Tunisia. The sample phone numbers are random and not real.
 
 ## Deleting an account
 
