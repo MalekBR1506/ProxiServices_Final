@@ -29,6 +29,9 @@ export type ProviderProfile = Readonly<{
   bio: string;
   latitude: number | null;
   longitude: number | null;
+  // The zone the provider works in (R15): read with serviceAreaOf (service-area.ts), which checks it.
+  // Missing from an older server.
+  serviceArea?: unknown;
   ratingAvg: number;
   ratingCount: number;
   status: 'PENDING' | 'APPROVED' | 'SUSPENDED';

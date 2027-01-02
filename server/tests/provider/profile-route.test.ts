@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { Prisma } from '@/app/generated/prisma/client';
 import { GET, PUT } from '@/app/api/provider/profile/route';
 import { signToken } from '@/lib/auth/session';
 
@@ -17,6 +18,7 @@ type Profile = {
   governorate: string | null;
   latitude: number | null;
   longitude: number | null;
+  serviceArea: unknown;
   ratingAvg: number;
   ratingCount: number;
   status: string;
@@ -67,6 +69,7 @@ const WRITABLE = [
   'governorate',
   'latitude',
   'longitude',
+  'serviceArea',
   'phone',
   'user',
   'categories',
@@ -91,6 +94,7 @@ function makeProfile(over: Partial<Profile> = {}): Profile {
     governorate: 'BEN_AROUS',
     latitude: 36.7517,
     longitude: 10.2245,
+    serviceArea: null,
     ratingAvg: 4.8,
     ratingCount: 12,
     status: 'APPROVED',
@@ -209,6 +213,10 @@ beforeEach(() => {
     for (const key of ['bio', 'area', 'governorate', 'latitude', 'longitude', 'phone'] as const) {
       if (key in data) (profile as unknown as Row)[key] = data[key];
     }
+    // Prisma.DbNull is SQL NULL in the real database: the fake stores null.
+    if ('serviceArea' in data) {
+      profile.serviceArea = data.serviceArea === Prisma.DbNull ? null : data.serviceArea;
+    }
     if (data.user) {
       const user = db.users.find((candidate) => candidate.id === profile.userId) as Row;
       user.phone = data.user.update.phone;
@@ -271,6 +279,7 @@ describe('GET /api/provider/profile', () => {
         bio: 'Plombier depuis 10 ans.',
         latitude: 36.7517,
         longitude: 10.2245,
+        serviceArea: null,
         ratingAvg: 4.8,
         ratingCount: 12,
         status: 'APPROVED',
@@ -588,5 +597,167 @@ describe('PUT /api/provider/profile: the position, the governorate and the area'
 
     expect(response.status).toBe(400);
     expect((await response.json()).error.code).toBe('VALIDATION_ERROR');
+  });
+});
+
+describe('PUT /api/provider/profile: the service area (R15)', () => {
+  const CIRCLE = { type: 'circle', center: [10.18, 36.8], radiusKm: 12 };
+  // A square around Tunis, closed (the last point is the first).
+  const SQUARE = {
+    type: 'Polygon',
+    coordinates: [
+      [
+        [10.1, 36.75],
+        [10.3, 36.75],
+        [10.3, 36.9],
+        [10.1, 36.9],
+        [10.1, 36.75],
+      ],
+    ],
+  };
+  const polygon = (ring: number[][]) => ({ type: 'Polygon', coordinates: [ring] });
+
+  it('saves a circle and gives it back, on PUT and on GET', async () => {
+    const response = await put({ serviceArea: CIRCLE });
+
+    expect(response.status).toBe(200);
+    expect((await response.json()).profile.serviceArea).toEqual(CIRCLE);
+    expect(profileOf('profile-1').serviceArea).toEqual(CIRCLE);
+    expect((await (await get()).json()).profile.serviceArea).toEqual(CIRCLE);
+  });
+
+  it('saves a polygon', async () => {
+    const response = await put({ serviceArea: SQUARE });
+
+    expect(response.status).toBe(200);
+    expect((await response.json()).profile.serviceArea).toEqual(SQUARE);
+  });
+
+  it('removes the area with null (SQL NULL, not the JSON value null)', async () => {
+    profileOf('profile-1').serviceArea = CIRCLE;
+    const response = await put({ serviceArea: null });
+
+    expect(response.status).toBe(200);
+    expect(prismaMock.providerProfile.update.mock.calls[0][0].data.serviceArea).toBe(Prisma.DbNull);
+    expect((await response.json()).profile.serviceArea).toBeNull();
+  });
+
+  it('does not touch the area when it is not sent', async () => {
+    profileOf('profile-1').serviceArea = CIRCLE;
+    await put({ bio: 'Nouvelle bio' });
+
+    expect(Object.keys(prismaMock.providerProfile.update.mock.calls[0][0].data)).toEqual(['bio']);
+    expect(profileOf('profile-1').serviceArea).toEqual(CIRCLE);
+  });
+
+  it.each([
+    ['a radius under 5 km', { ...CIRCLE, radiusKm: 4.9 }],
+    ['a radius over 50 km', { ...CIRCLE, radiusKm: 50.1 }],
+    ['a radius that is not a number', { ...CIRCLE, radiusKm: '12' }],
+    ['a centre with one number', { ...CIRCLE, center: [10.18] }],
+    ['a centre with a latitude of 95', { ...CIRCLE, center: [10.18, 95] }],
+    ['an unknown type', { type: 'square', center: [10.18, 36.8], radiusKm: 12 }],
+    ['an unknown key', { ...CIRCLE, color: 'red' }],
+    ['a text', 'Tunis'],
+    ['two rings', { type: 'Polygon', coordinates: [SQUARE.coordinates[0], SQUARE.coordinates[0]] }],
+    [
+      'a ring that is not closed',
+      polygon([
+        [10.1, 36.75],
+        [10.3, 36.75],
+        [10.3, 36.9],
+      ]),
+    ],
+    [
+      'only two points',
+      polygon([
+        [10.1, 36.75],
+        [10.3, 36.75],
+        [10.1, 36.75],
+      ]),
+    ],
+    [
+      'points on one line',
+      polygon([
+        [10.1, 36.7],
+        [10.2, 36.8],
+        [10.3, 36.9],
+        [10.1, 36.7],
+      ]),
+    ],
+    [
+      'a point that appears twice',
+      polygon([
+        [10.1, 36.75],
+        [10.3, 36.75],
+        [10.3, 36.75],
+        [10.1, 36.9],
+        [10.1, 36.75],
+      ]),
+    ],
+    [
+      'sides that cross (a bow tie)',
+      polygon([
+        [10.1, 36.75],
+        [10.3, 36.9],
+        [10.3, 36.75],
+        [10.1, 36.9],
+        [10.1, 36.75],
+      ]),
+    ],
+    [
+      'more than 50 points',
+      polygon([
+        ...Array.from({ length: 51 }, (_, i) => [
+          10.2 + 0.1 * Math.cos((2 * Math.PI * i) / 51),
+          36.8 + 0.1 * Math.sin((2 * Math.PI * i) / 51),
+        ]),
+        [10.3, 36.8],
+      ]),
+    ],
+  ])('answers 400 VALIDATION_ERROR for %s, and changes nothing', async (_name, serviceArea) => {
+    const response = await put({ serviceArea });
+
+    expect(response.status).toBe(400);
+    const body = await response.json();
+    expect(body.error.code).toBe('VALIDATION_ERROR');
+    expect(Object.keys(body.error.fields).some((key) => key.startsWith('serviceArea'))).toBe(true);
+    expect(prismaMock.providerProfile.update).not.toHaveBeenCalled();
+  });
+
+  it('accepts 50 points, the most', async () => {
+    const ring = Array.from({ length: 50 }, (_, i) => [
+      10.2 + 0.1 * Math.cos((2 * Math.PI * i) / 50),
+      36.8 + 0.1 * Math.sin((2 * Math.PI * i) / 50),
+    ]);
+    const response = await put({ serviceArea: polygon([...ring, ring[0]]) });
+
+    expect(response.status).toBe(200);
+  });
+
+  it.each([
+    ['a circle centred in Sicily', { ...CIRCLE, center: [13.36, 38.12] }],
+    [
+      'a polygon with one corner in Lampedusa',
+      polygon([
+        [10.1, 36.75],
+        [12.6, 35.5],
+        [10.1, 36.9],
+        [10.1, 36.75],
+      ]),
+    ],
+  ])('answers 400 OUTSIDE_TUNISIA for %s, and changes nothing', async (_name, serviceArea) => {
+    const response = await put({ bio: 'Nouvelle bio', serviceArea });
+
+    expect(response.status).toBe(400);
+    expect(response.headers.get('Cache-Control')).toBe('no-store');
+    expect((await response.json()).error.code).toBe('OUTSIDE_TUNISIA');
+    expect(prismaMock.providerProfile.update).not.toHaveBeenCalled();
+  });
+
+  it('gives no area back when the stored value breaks the rules (a value written by hand)', async () => {
+    profileOf('profile-1').serviceArea = { type: 'circle', center: [10.18, 36.8], radiusKm: 500 };
+
+    expect((await (await get()).json()).profile.serviceArea).toBeNull();
   });
 });

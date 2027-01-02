@@ -716,6 +716,7 @@ public search.) Every answer is `Cache-Control: no-store`.
     "bio": "Plombier depuis 10 ans.",
     "latitude": 36.7517,
     "longitude": 10.2245,
+    "serviceArea": { "type": "circle", "center": [10.2245, 36.7517], "radiusKm": 15 },
     "ratingAvg": 4.8,
     "ratingCount": 12,
     "status": "APPROVED",
@@ -737,6 +738,8 @@ public search.) Every answer is `Cache-Control: no-store`.
 - `latitude` and `longitude` are `null` until the provider sets them. `governorate` and `area` are
   derived from them by the server (see [Positions and governorates](#positions-and-governorates));
   `delegation` is the old name of `area`.
+- `serviceArea` is the zone the provider works in (R15), or `null` when it has none: see the table
+  below.
 - `status` is `PENDING`, `APPROVED` or `SUSPENDED`. Only an admin changes it (see Admin).
 - `categories` are sorted by French name. The password hash is never in the answer.
 
@@ -764,6 +767,15 @@ after the update.
 | `latitude`    | number           | From -90 to 90, in Tunisia. Must be sent together with `longitude`                         |
 | `longitude`   | number           | From -180 to 180. Must be sent together with `latitude`                                    |
 | `categoryIds` | array of strings | At least one id, no duplicates, every id an existing category. **Replaces** the whole list |
+| `serviceArea` | object or `null` | A circle or a polygon, see below. `null` removes the area                                  |
+
+`serviceArea` (points are `[longitude, latitude]`, the GeoJSON order):
+
+- a circle: `{ "type": "circle", "center": [lng, lat], "radiusKm": r }`, with `r` from 5 to 50 km;
+- a polygon: `{ "type": "Polygon", "coordinates": [[[lng, lat], ...]] }`, one ring only, closed (the
+  last point is the first one), 3 to 50 different points, not all on one line, sides that do not
+  cross. No other key is allowed.
+- The centre of the circle and every corner of the polygon must be in Tunisia (`400 OUTSIDE_TUNISIA`).
 
 - The phone is saved as `+216` and the 8 digits, on the account and on the profile (they never
   disagree).
@@ -778,7 +790,7 @@ after the update.
 | Error                  | When                                                                                                                                        |
 | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | 400 `VALIDATION_ERROR` | A field breaks a rule, no field is sent (`fields.body`), the body is not a JSON object, or a category does not exist (`fields.categoryIds`) |
-| 400 `OUTSIDE_TUNISIA`  | The position is not in Tunisia: nothing is changed                                                                                          |
+| 400 `OUTSIDE_TUNISIA`  | The position, the centre of the circle or a corner of the polygon is not in Tunisia: nothing is changed                                     |
 | 401 `UNAUTHENTICATED`  | No token, or an invalid or expired token                                                                                                    |
 | 403 `FORBIDDEN`        | The caller is not a provider                                                                                                                |
 | 404 `NOT_FOUND`        | The provider has no profile (an account made by hand)                                                                                       |

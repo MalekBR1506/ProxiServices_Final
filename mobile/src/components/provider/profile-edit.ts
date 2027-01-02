@@ -11,6 +11,7 @@ import {
   type Coordinates,
 } from './location';
 import { isProviderProfile, type ProfileCategory, type ProviderProfile } from './profile';
+import type { ServiceArea } from './service-area';
 
 // The edit form of the provider profile: PUT /api/provider/profile (docs/api-contract.md, "Update the
 // profile"). The values, the check before sending, the body (only what changed) and the French texts
@@ -41,6 +42,8 @@ export type UpdateBody = Readonly<{
   categoryIds?: string[];
   latitude?: number;
   longitude?: number;
+  // The zone the provider works in (R15), or null to remove it (the "Zone d'intervention" screen).
+  serviceArea?: ServiceArea | null;
 }>;
 
 export const editStrings = {

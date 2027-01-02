@@ -1,7 +1,8 @@
-import type { Governorate, Prisma, ProviderStatus } from '@/app/generated/prisma/client';
+import { Prisma, type Governorate, type ProviderStatus } from '@/app/generated/prisma/client';
 import { placeOf, type Point } from '@/lib/geo';
 import { prisma } from '@/lib/prisma';
 import type { ProfileUpdateInput, ServiceInput } from '@/lib/validation/provider';
+import { parseServiceArea, type ServiceArea } from '@/lib/validation/service-area';
 
 import { findDelegation, GOVERNORATE_CODES } from '../../prisma/data/delegations';
 
@@ -51,6 +52,7 @@ const profileSelect = {
   governorate: true,
   latitude: true,
   longitude: true,
+  serviceArea: true,
   ratingAvg: true,
   ratingCount: true,
   status: true,
@@ -76,6 +78,8 @@ export type ProviderProfileObject = {
   bio: string;
   latitude: number | null;
   longitude: number | null;
+  // The zone the provider works in (R15), or null: the search then uses the radius.
+  serviceArea: ServiceArea | null;
   ratingAvg: number;
   ratingCount: number;
   status: ProviderStatus;
@@ -101,6 +105,7 @@ function toProfile(row: ProfileRow): ProviderProfileObject {
     bio: row.bio,
     latitude: row.latitude,
     longitude: row.longitude,
+    serviceArea: parseServiceArea(row.serviceArea),
     ratingAvg: row.ratingAvg,
     ratingCount: row.ratingCount,
     status: row.status,
@@ -156,6 +161,11 @@ export async function updateProfile(
       ...placeFields(input),
       ...(input.latitude !== undefined && { latitude: input.latitude }),
       ...(input.longitude !== undefined && { longitude: input.longitude }),
+      // null removes the area (Prisma writes SQL NULL with DbNull, not the JSON value null).
+      ...(input.serviceArea !== undefined && {
+        serviceArea:
+          input.serviceArea === null ? Prisma.DbNull : (input.serviceArea as Prisma.InputJsonValue),
+      }),
       ...(input.phone !== undefined && {
         phone: input.phone,
         user: { update: { phone: input.phone } },

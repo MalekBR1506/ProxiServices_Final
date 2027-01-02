@@ -3,11 +3,13 @@ import { useRouter } from 'expo-router';
 import { Text, View } from 'react-native';
 
 import { Avatar, Badge, Button, Card, ErrorState, LoadingState } from '@/components/ui';
+import { useAppLocale } from '@/lib/locale';
 import { useTheme } from '@/lib/theme';
 
 import { bioText, categoryLabel, profileStrings, type ProviderProfile } from './profile';
 import { editStrings } from './profile-edit';
 import { RefreshNotice } from './RefreshNotice';
+import { serviceAreaTexts } from './service-area';
 import type { ProviderProfileHook } from './useProviderProfile';
 
 // The profile of the provider on the Profil tab: avatar with the initials, name, delegation, bio and
@@ -35,6 +37,8 @@ export function ProfileSection({ profile }: Readonly<{ profile: ProviderProfileH
 function ProfileCard({ profile }: Readonly<{ profile: ProviderProfile }>) {
   const router = useRouter();
   const { colors, typography, spacing } = useTheme();
+  const locale = useAppLocale();
+  const areaTexts = serviceAreaTexts(locale);
   const bio = bioText(profile);
 
   return (
@@ -90,6 +94,13 @@ function ProfileCard({ profile }: Readonly<{ profile: ProviderProfile }>) {
           variant="secondary"
           icon="edit-2"
           onPress={() => router.push('/profile-edit')}
+        />
+        <Button
+          label={areaTexts.open}
+          accessibilityHint={areaTexts.openHint}
+          variant="secondary"
+          icon="map"
+          onPress={() => router.push('/service-area')}
         />
       </View>
     </Card>

@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import { delegations } from '../../prisma/data/delegations';
 import { phone, text } from './auth';
+import { serviceAreaSchema } from './service-area';
 
 // Input rules of the provider profile and of its services. The fields are the ones of the Prisma
 // models ProviderProfile and Service. Errors are turned into the contract shape
@@ -62,6 +63,8 @@ export const profileUpdateSchema = z
     delegation: delegation.optional(),
     latitude: coordinate(-90, 90).optional(),
     longitude: coordinate(-180, 180).optional(),
+    // The zone the provider works in (R15): a circle or a polygon, or null to remove it.
+    serviceArea: serviceAreaSchema.nullable().optional(),
     categoryIds: z
       .array(id(), {
         error: (issue) => (issue.input === undefined ? 'Required' : 'Must be an array of ids'),

@@ -6,6 +6,7 @@ import { isInTunisia, outsideTunisiaResponse } from '@/lib/geo';
 import { getMyProfile, updateProfile } from '@/lib/providers/service';
 import { profileNotFound, unknownCategories, withNoStore } from '@/lib/providers/responses';
 import { profileUpdateSchema } from '@/lib/validation/provider';
+import { serviceAreaPoints } from '@/lib/validation/service-area';
 
 // Provider route: the profile of the logged-in provider, with its categories. Answers 200 { profile }.
 // The profile is always the caller's own: it is found from the logged-in user, never from an id.
@@ -26,7 +27,8 @@ export async function GET(request: Request) {
 // are not part of the schema, so they are ignored. Answers 200 { profile } (the profile after the update).
 //  - 400 VALIDATION_ERROR: a field breaks a rule, the body is not a JSON object, or a category does
 //    not exist (`fields.categoryIds`).
-//  - 400 OUTSIDE_TUNISIA: the position (latitude + longitude) is not in Tunisia (lib/geo, approximate).
+//  - 400 OUTSIDE_TUNISIA: the position (latitude + longitude), the centre of the service area circle
+//    or a corner of its polygon is not in Tunisia (lib/geo, approximate).
 // The governorate and the area of the profile are derived from the position (see updateProfile).
 export async function PUT(request: Request) {
   const auth = await requireRole(request, 'PROVIDER');
@@ -41,6 +43,10 @@ export async function PUT(request: Request) {
 
   const { latitude, longitude } = parsed.data;
   if (latitude !== undefined && longitude !== undefined && !isInTunisia({ latitude, longitude })) {
+    return withNoStore(outsideTunisiaResponse());
+  }
+  const { serviceArea } = parsed.data;
+  if (serviceArea && !serviceAreaPoints(serviceArea).every((point) => isInTunisia(point))) {
     return withNoStore(outsideTunisiaResponse());
   }
 
