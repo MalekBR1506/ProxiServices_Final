@@ -2,6 +2,8 @@ import * as Notifications from 'expo-notifications';
 import { AndroidImportance } from 'expo-notifications';
 import { Platform } from 'react-native';
 
+import i18n from '@/i18n';
+
 import type { LocalAlert } from './notification-alerts';
 
 // Local notifications: shown by the phone itself, while the app is open. They work in Expo Go. Remote
@@ -25,7 +27,7 @@ export async function prepareLocalNotifications(): Promise<void> {
   try {
     if (Platform.OS === 'android') {
       await Notifications.setNotificationChannelAsync(CHANNEL_ID, {
-        name: 'Réservations et avis',
+        name: i18n.t('alerts.channel'),
         importance: AndroidImportance.HIGH,
       });
     }

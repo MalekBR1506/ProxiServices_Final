@@ -1,3 +1,4 @@
+import i18n from '@/i18n';
 import { alertsFor, collectNew, POLL_INTERVAL_MS } from '@/lib/notification-alerts';
 import type { AppNotification } from '@/lib/notifications';
 
@@ -69,6 +70,15 @@ describe('alertsFor', () => {
     expect(alertsFor([item('d'), item('c'), item('b'), item('a')])).toEqual([
       { title: 'ProxiService', body: 'Vous avez 4 nouvelles notifications.' },
     ]);
+  });
+
+  it('sums up in the language of the app', async () => {
+    const many = [item('d'), item('c'), item('b'), item('a')];
+    await i18n.changeLanguage('en');
+    expect(alertsFor(many)[0].body).toBe('You have 4 new notifications.');
+    await i18n.changeLanguage('ar');
+    expect(alertsFor(many)[0].body).toBe('لديك 4 إشعارات جديدة.');
+    await i18n.changeLanguage('fr');
   });
 
   it('shows nothing for nothing', () => {

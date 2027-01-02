@@ -97,9 +97,12 @@ describe('the dictionaries', () => {
       'admin.overview.chart.bookings',
       'admin.providers.services',
       'admin.stats.days',
+      'alerts.many',
       'auth.errors.maxBytes',
       'auth.errors.maxChars',
       'auth.errors.minChars',
+      'review.commentTooLong',
+      'review.starLabel',
       'time.hoursAgo',
       'time.minutesAgo',
     ]);

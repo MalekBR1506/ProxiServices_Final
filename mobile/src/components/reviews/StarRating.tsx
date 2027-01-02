@@ -1,4 +1,5 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
 
 import { filledStars, RATINGS, ratingLabel, starLabel } from '@/lib/review';
@@ -16,6 +17,7 @@ type StarRatingProps = Readonly<{
 // The five stars of a rating, editable or read-only. A filled or an outlined star, so the rating is not
 // shown by the colour alone.
 export function StarRating({ value, onChange, compact = false }: StarRatingProps) {
+  const { t } = useTranslation();
   const { colors, spacing } = useTheme();
   const filled = filledStars(value);
 
@@ -33,7 +35,7 @@ export function StarRating({ value, onChange, compact = false }: StarRatingProps
       <View
         accessible
         accessibilityRole="image"
-        accessibilityLabel={ratingLabel(value)}
+        accessibilityLabel={ratingLabel(value, t)}
         style={{ flexDirection: 'row', alignSelf: 'flex-start', gap: spacing.xs }}
       >
         {RATINGS.map((rating) => (
@@ -49,7 +51,7 @@ export function StarRating({ value, onChange, compact = false }: StarRatingProps
         <Pressable
           key={rating}
           accessibilityRole="radio"
-          accessibilityLabel={starLabel(rating)}
+          accessibilityLabel={starLabel(rating, t)}
           accessibilityState={{ selected: value === rating, checked: value === rating }}
           onPress={() => onChange(rating)}
           style={{
