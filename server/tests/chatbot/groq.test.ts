@@ -213,7 +213,7 @@ describe('callGroq: the answer', () => {
   });
 
   it.each([
-    ['a category that does not exist', { ...GOOD, category: 'gardening' }],
+    ['a category that does not exist', { ...GOOD, category: 'made-up-trade' }],
     ['a missing field', { reply: 'Bonjour', category: null, urgency: 'low', action: 'answer' }],
     ['an empty reply', { ...GOOD, reply: '   ' }],
     ['a reply that is too long', { ...GOOD, reply: 'a'.repeat(601) }],

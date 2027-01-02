@@ -241,6 +241,57 @@ describe('matchCategories: how words are matched', () => {
   });
 });
 
+describe('matchCategories: the trades of the trade requests', () => {
+  it.each([
+    ['Je cherche un jardinier pour la pelouse', 'gardening'],
+    ['I need a gardener', 'gardening'],
+    ['Il faut un macon pour un mur en briques', 'masonry'],
+    ['Pose de carrelage dans la cuisine', 'tiling'],
+    ['My radiator does not heat', 'heating'],
+    ['Mon chauffage ne marche plus', 'heating'],
+    ['Réparation de portail et soudure', 'ironwork'],
+    ['Changer ma fenetre aluminium', 'aluminium-joinery'],
+    ['Je veux un demenagement samedi', 'moving'],
+    ['Installer une parabole', 'satellite-tv'],
+    ['أحتاج بستاني للحديقة', 'gardening'],
+    ['تبليط الحمام', 'tiling'],
+  ])('%s → %s', (message, expected) => {
+    expect(findCategory(message)).toBe(expected);
+  });
+
+  it.each([
+    ['jnina', 'gardening'],
+    ['n7eb jardin w gazon', 'gardening'],
+    ['n7eb banney', 'masonry'],
+    ['n7eb maçon', 'masonry'],
+    ['carro fl koujina', 'tiling'],
+    ['blat fl hammem', 'tiling'],
+    ['sakhan ma yskhounch', 'heating'],
+    ['n7eb 7added', 'ironwork'],
+    ['fenetre aluminium', 'aluminium-joinery'],
+    ['tan9il el 3afech demenagement', 'moving'],
+    ['n7eb parabole w recepteur', 'satellite-tv'],
+    ['عندي جنينة', 'gardening'],
+    ['نحب بنّاي', 'masonry'],
+    ['كارو في الكوجينة', 'tiling'],
+    ['شوفاج', 'heating'],
+    ['نحب حدّاد', 'ironwork'],
+    ['ألومينيوم', 'aluminium-joinery'],
+    ['تنقيل', 'moving'],
+    ['ريسيفور', 'satellite-tv'],
+  ])('derja word validated by Malek: %s → %s', (message, expected) => {
+    expect(findCategory(message)).toBe(expected);
+  });
+
+  it('does not use "alu" as a keyword', () => {
+    expect(findCategory('alu')).toBeNull();
+  });
+
+  it('leaves the water heater to plumbing, as before', () => {
+    expect(findCategory('Mon chauffe eau fuit')).toBe('plumbing');
+  });
+});
+
 describe('one typo in a long word', () => {
   it('finds the trade of a word with one wrong letter', () => {
     expect(findCategory('plombié urgent')).toBe('plumbing');
@@ -249,5 +300,31 @@ describe('one typo in a long word', () => {
 
   it('keeps short words exact', () => {
     expect(findCategory('tab')).toBeNull();
+  });
+});
+
+describe('keywords that several trades could claim', () => {
+  it('sends حدادة to ironwork, not to the locksmith', () => {
+    expect(findCategory('حدادة')).toBe('ironwork');
+  });
+
+  it('finds the locksmith by its own words', () => {
+    expect(findCategory('قفل')).toBe('locksmith');
+    expect(findCategory('مفتاح')).toBe('locksmith');
+    expect(findCategory('الباب مسكّر')).toBe('locksmith');
+    expect(findCategory('مفتاح ضاع')).toBe('locksmith');
+  });
+
+  it('lets the longer phrase win: نقل أثاث is moving, أثاث alone is carpentry', () => {
+    expect(findCategory('نقل أثاث')).toBe('moving');
+    expect(findCategory('أثاث')).toBe('carpentry');
+  });
+
+  it('lets a keyword written as it is beat one found with a typo', () => {
+    expect(findCategory('n7eb 7added lel chebabek')).toBe('ironwork');
+  });
+
+  it('knows the water heater in Arabic as heating', () => {
+    expect(findCategory('سخان الماء معطل')).toBe('heating');
   });
 });

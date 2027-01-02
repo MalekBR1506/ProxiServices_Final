@@ -24,12 +24,14 @@ describe('the enums of the schema', () => {
     expect(Object.values(ProviderStatus)).toEqual(['PENDING', 'APPROVED', 'SUSPENDED']);
   });
 
-  it('AdminActionType has the four actions of the admin log', () => {
+  it('AdminActionType has the six actions of the admin log', () => {
     expect(Object.values(AdminActionType)).toEqual([
       'PROVIDER_APPROVED',
       'PROVIDER_SUSPENDED',
       'REPORT_STATUS_CHANGED',
       'CHAT_FLAG_REVIEWED',
+      'TRADE_REQUEST_ACCEPTED',
+      'TRADE_REQUEST_REFUSED',
     ]);
   });
 
@@ -37,8 +39,13 @@ describe('the enums of the schema', () => {
     expect(Object.values(TradeRequestStatus)).toEqual(['PENDING', 'ACCEPTED', 'REFUSED']);
   });
 
-  it('AdminTargetType has the three things an admin can act on', () => {
-    expect(Object.values(AdminTargetType)).toEqual(['PROVIDER', 'REPORT', 'CHAT_MESSAGE']);
+  it('AdminTargetType has the four things an admin can act on', () => {
+    expect(Object.values(AdminTargetType)).toEqual([
+      'PROVIDER',
+      'REPORT',
+      'CHAT_MESSAGE',
+      'TRADE_REQUEST',
+    ]);
   });
 });
 

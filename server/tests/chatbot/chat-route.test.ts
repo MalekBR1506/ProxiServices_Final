@@ -1054,7 +1054,7 @@ describe('POST /api/chat: when no model can answer, the keyword fallback does', 
       'the model answers with a category that does not exist',
       () =>
         sdk.generateContent.mockResolvedValue({
-          text: JSON.stringify({ ...GOOD, category: 'gardening' }),
+          text: JSON.stringify({ ...GOOD, category: 'made-up-trade' }),
         }),
     ],
   ])('answers 200, never 503, when %s (and Groq is down)', async (_name, setUp) => {
@@ -1231,7 +1231,7 @@ describe('POST /api/chat: Gemini first, Groq as the backup', () => {
       'Gemini answers with a category that does not exist',
       () =>
         sdk.generateContent.mockResolvedValue({
-          text: JSON.stringify({ ...GOOD, category: 'gardening' }),
+          text: JSON.stringify({ ...GOOD, category: 'made-up-trade' }),
         }),
     ],
     ['Gemini refuses', () => sdk.generateContent.mockRejectedValue({ status: 403 })],
@@ -1332,7 +1332,9 @@ describe('POST /api/chat: Gemini first, Groq as the backup', () => {
 
   it('uses the fallback when Gemini fails and Groq answers with garbage twice', async () => {
     sdk.generateContent.mockRejectedValue(new TypeError('fetch failed'));
-    groq.fetch.mockImplementation(async () => groqAnswer({ ...GROQ_GOOD, category: 'gardening' }));
+    groq.fetch.mockImplementation(async () =>
+      groqAnswer({ ...GROQ_GOOD, category: 'made-up-trade' }),
+    );
 
     const response = await send({ message: 'bonjour' });
 

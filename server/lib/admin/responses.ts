@@ -1,4 +1,4 @@
-import type { ProviderStatus } from '@/app/generated/prisma/client';
+import type { ProviderStatus, TradeRequestStatus } from '@/app/generated/prisma/client';
 import { authJson } from '@/lib/auth/responses';
 
 import type { ProviderAction } from '@/lib/validation/admin';
@@ -25,6 +25,24 @@ export function invalidTransition(action: ProviderAction, status: ProviderStatus
       error: {
         code: 'INVALID_TRANSITION',
         message: `Cannot ${action} a provider that is ${status}.`,
+      },
+    },
+    409,
+  );
+}
+
+// 404: the trade request does not exist.
+export function tradeRequestNotFound(): Response {
+  return authJson({ error: { code: 'NOT_FOUND', message: 'Trade request not found.' } }, 404);
+}
+
+// 409: the trade request was already decided (two admins, or a second click).
+export function tradeRequestDecided(status: TradeRequestStatus): Response {
+  return authJson(
+    {
+      error: {
+        code: 'INVALID_TRANSITION',
+        message: `Cannot decide a trade request that is ${status}.`,
       },
     },
     409,
