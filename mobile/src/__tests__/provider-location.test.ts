@@ -265,6 +265,23 @@ describe('locateMe', () => {
     await expect(locateMe(api)).resolves.toEqual({ ok: false, reason: 'blocked' });
   });
 
+  it('says services when the Location Services of the phone are off, even if the permission is fine', async () => {
+    const { api, read } = fake({ granted: true, canAskAgain: true });
+    const off: LocationApi = {
+      ...api,
+      hasServicesEnabledAsync: jest.fn().mockResolvedValue(false),
+    };
+    await expect(locateMe(off)).resolves.toEqual({ ok: false, reason: 'services' });
+    expect(read).not.toHaveBeenCalled();
+    expect(locateFailureMessage('services')).toMatch(/localisation/);
+  });
+
+  it('goes on when the Location Services are on', async () => {
+    const { api } = fake({ granted: true, canAskAgain: true });
+    const on: LocationApi = { ...api, hasServicesEnabledAsync: jest.fn().mockResolvedValue(true) };
+    await expect(locateMe(on)).resolves.toMatchObject({ ok: true });
+  });
+
   it('says failed, without throwing, when the position cannot be read', async () => {
     const api: LocationApi = {
       requestForegroundPermissionsAsync: jest

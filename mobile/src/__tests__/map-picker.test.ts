@@ -205,7 +205,10 @@ describe('the place under a pin placed by hand', () => {
 
   it('is usable with a name, from a suggestion or from the server', () => {
     expect(isUsablePlace({ ...pin, label: 'La Marsa, Tunis' })).toBe(true);
-    expect(isUsablePlace({ ...pin, label: 'La Marsa, Tunis', approximate: true })).toBe(true);
+  });
+
+  it('is not usable when only the area around the pin is named (a pin in a lake)', () => {
+    expect(isUsablePlace({ ...pin, label: 'La Marsa, Tunis', approximate: true })).toBe(false);
   });
 });
 

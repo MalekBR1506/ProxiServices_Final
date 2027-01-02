@@ -1,8 +1,16 @@
 import Feather from '@expo/vector-icons/Feather';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Linking, Pressable, Text, TextInput, View } from 'react-native';
-import MapView, { Marker, Polygon } from 'react-native-maps';
+import {
+  ActivityIndicator,
+  Keyboard,
+  Linking,
+  Pressable,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+import MapView, { Callout, Marker, Polygon } from 'react-native-maps';
 
 import { FormError } from '@/components/auth/FormError';
 import { Button, SegmentedControl } from '@/components/ui';
@@ -26,10 +34,19 @@ import { useMapPicker } from './useMapPicker';
 const LOCATE_KEYS = {
   denied: 'mapPicker.denied',
   blocked: 'mapPicker.blocked',
+  services: 'mapPicker.services',
   failed: 'mapPicker.failed',
 } as const;
 
 type MapKind = 'standard' | 'hybrid';
+
+// The width of the bubble above the pin: narrower than the map of a small phone.
+const CALLOUT_WIDTH = 220;
+
+// The vertical padding of the search field: the text is centred in at least one touch target.
+function searchPadding(textHeight: number, minimum: number, target: number): number {
+  return Math.max(minimum, (target - 2 - textHeight) / 2);
+}
 
 // Choose a place: search by name (suggestions from GET /api/geo/search), touch or hold the map or move
 // the pin (its name comes from GET /api/geo/place), or use "Ma position". With `radiusKm` and
@@ -60,6 +77,8 @@ export function MapPicker({
   const showRadius = radiusKm !== undefined && onRadiusChange !== undefined;
   const mapRef = useRef<MapView>(null);
   const [mapKind, setMapKind] = useState<MapKind>('standard');
+  // The height of the text in the search field, so a long name is shown whole (it grows line by line).
+  const [queryHeight, setQueryHeight] = useState<number>(typography.body.lineHeight);
   const picker = useMapPicker({
     mapRef,
     value,
@@ -167,14 +186,21 @@ export function MapPicker({
           maxLength={QUERY_MAX}
           returnKeyType="search"
           autoCorrect={false}
-          // Two lines, so a long street and town are not cut; Enter still closes the keyboard.
+          // The field grows with the name, so a long street and town are shown whole; the text (and the
+          // placeholder) stay centred in the height. Enter still closes the keyboard.
           multiline
-          numberOfLines={2}
           scrollEnabled={false}
           submitBehavior="blurAndSubmit"
+          onContentSizeChange={(event) => setQueryHeight(event.nativeEvent.contentSize.height)}
           style={[
             typography.body,
-            { flex: 1, color: colors.text, paddingVertical: spacing.sm, textAlign: 'auto' },
+            {
+              flex: 1,
+              color: colors.text,
+              paddingVertical: searchPadding(queryHeight, spacing.sm, minTouchTarget),
+              textAlign: 'auto',
+              textAlignVertical: 'center',
+            },
           ]}
         />
         {picker.query === '' ? null : (
@@ -227,7 +253,11 @@ export function MapPicker({
               key={`${result.latitude},${result.longitude},${index}`}
               accessibilityRole="button"
               accessibilityLabel={result.label}
-              onPress={() => picker.choose(result)}
+              onPress={() => {
+                // The keyboard hid the message and the buttons under the list.
+                Keyboard.dismiss();
+                picker.choose(result);
+              }}
               style={{
                 minHeight: minTouchTarget,
                 flexDirection: 'row',
@@ -273,14 +303,35 @@ export function MapPicker({
           {value ? (
             <Marker
               coordinate={value}
-              // No title (no bubble) while there is no usable place: the sea, a pin without a name.
-              title={usablePlace?.label}
               draggable
               // The tip of the pin (bottom centre of the icon) is on the point.
               anchor={{ x: 0.5, y: 1 }}
               onDragEnd={(event) => picker.place(event.nativeEvent.coordinate)}
             >
               <Feather name="map-pin" size={40} color={colors.accent} />
+              {/* No bubble while there is no usable place (the sea, a pin without a name). Its width is
+                  limited, so the name wraps inside the map and is not cut at the edge. */}
+              {usablePlace ? (
+                <Callout tooltip>
+                  <View
+                    style={{
+                      width: CALLOUT_WIDTH,
+                      padding: spacing.sm,
+                      borderRadius: radius.input,
+                      backgroundColor: colors.surface,
+                      borderWidth: 1,
+                      borderColor: colors.line,
+                    }}
+                  >
+                    <Text
+                      numberOfLines={3}
+                      style={[typography.small, { color: colors.text, textAlign: 'auto' }]}
+                    >
+                      {usablePlace.label}
+                    </Text>
+                  </View>
+                </Callout>
+              ) : null}
             </Marker>
           ) : null}
         </MapView>
@@ -302,7 +353,7 @@ export function MapPicker({
 
       {statusLine}
       <FormError message={picker.locateError ? t(LOCATE_KEYS[picker.locateError]) : undefined} />
-      {picker.locateError === 'blocked' ? (
+      {picker.locateError === 'blocked' || picker.locateError === 'services' ? (
         <Button
           label={t('mapPicker.openSettings')}
           variant="secondary"

@@ -105,6 +105,7 @@ const USED_KEYS = [
   'mapPicker.credit',
   'mapPicker.creditTomtom',
   'mapPicker.approximate',
+  'mapPicker.services',
   'mapPicker.mapType',
   'mapPicker.moveHint',
   'mapPicker.outside',

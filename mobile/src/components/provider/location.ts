@@ -26,6 +26,8 @@ export const locationStrings = {
     "Vous avez refusé l'accès à la position. Touchez la carte pour placer le repère vous-même.",
   blocked:
     "L'accès à la position est bloqué. Autorisez-le dans les réglages du téléphone, ou touchez la carte.",
+  services:
+    'Les services de localisation sont désactivés. Activez-les dans les réglages du téléphone, ou touchez la carte.',
   failed: "Votre position n'a pas pu être trouvée. Réessayez, ou touchez la carte.",
 } as const;
 
@@ -114,7 +116,13 @@ export type LocationApi = Readonly<{
     maxAge?: number;
     requiredAccuracy?: number;
   }) => Promise<{ coords: { latitude: number; longitude: number } } | null>;
+  // False when the Location Services of the phone are off (the permission can be fine). Optional.
+  hasServicesEnabledAsync?: () => Promise<boolean>;
 }>;
+
+// Why "Ma position" gave nothing: refused (can be asked again), blocked (phone settings), the Location
+// Services of the phone are off, or anything else.
+export type LocateFailure = 'denied' | 'blocked' | 'services' | 'failed';
 
 // A last known position this recent (2 minutes) and this exact (150 m) is good enough to show the pin
 // at once, without waiting for the GPS.
@@ -127,8 +135,7 @@ export const FIRST_POSITION_TIMEOUT_MS = 8_000;
 // The better position, read after the first one, is only a refinement: it is given up after this.
 export const REFINE_TIMEOUT_MS = 20_000;
 
-export type LocateResult =
-  { ok: true; point: Coordinates } | { ok: false; reason: 'denied' | 'blocked' | 'failed' };
+export type LocateResult = { ok: true; point: Coordinates } | { ok: false; reason: LocateFailure };
 
 export type LocateOptions = {
   // The accuracy of the refinement, for example Location.Accuracy.High (a position to the street).
@@ -161,6 +168,10 @@ export async function locateMe(
   options?: LocateOptions,
 ): Promise<LocateResult> {
   try {
+    // Services off: the permission is not the problem, and "blocked" would send the person to the wrong place.
+    if (location.hasServicesEnabledAsync && !(await location.hasServicesEnabledAsync())) {
+      return { ok: false, reason: 'services' };
+    }
     const permission = await location.requestForegroundPermissionsAsync();
     if (!permission.granted) {
       return { ok: false, reason: permission.canAskAgain ? 'denied' : 'blocked' };
@@ -210,6 +221,6 @@ export async function locateMe(
   }
 }
 
-export function locateFailureMessage(reason: 'denied' | 'blocked' | 'failed'): string {
+export function locateFailureMessage(reason: LocateFailure): string {
   return locationStrings[reason];
 }

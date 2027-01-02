@@ -8,7 +8,7 @@ import { pickLanguage } from '@/i18n';
 import { useIsOnline } from '@/lib/connectivity';
 import { useApiGet } from '@/lib/useApi';
 
-import { locateMe, regionFor, type Coordinates } from '../provider/location';
+import { locateMe, regionFor, type Coordinates, type LocateFailure } from '../provider/location';
 import { useDebouncedValue } from '../search/useDebouncedValue';
 import {
   COARSE_ZOOM_DELTA,
@@ -59,7 +59,7 @@ export function useMapPicker({
   // True after "Ma position": the position can be about a street off, so the pin may need a move.
   const [fromGps, setFromGps] = useState(false);
   // Why "Ma position" failed; the component shows the text of the reason.
-  const [locateError, setLocateError] = useState<'denied' | 'blocked' | 'failed' | null>(null);
+  const [locateError, setLocateError] = useState<LocateFailure | null>(null);
   // The field was emptied with the cross: it stays empty (the pin does not move) until a new place.
   const [cleared, setCleared] = useState(false);
   // The user chose a place or moved the pin while "Ma position" was still reading the GPS: the

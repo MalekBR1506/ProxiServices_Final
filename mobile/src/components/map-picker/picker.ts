@@ -70,9 +70,16 @@ export function isCoarseKind(kind: string): boolean {
 }
 
 // Can this place be used as an address? Only a place with a real name that is not a whole area: not a
-// pin in the sea, not "Les Berges du Lac 2" as such.
+// pin in the sea, not "Les Berges du Lac 2" as such, and not a pin that only got the name of the area
+// around it (`approximate`: a pin in a lake is named the same way). The person moves the pin first.
 export function isUsablePlace(place: PickedPlace | null): place is PickedPlace & { label: string } {
-  return place !== null && place.label !== null && place.none !== true && place.coarse !== true;
+  return (
+    place !== null &&
+    place.label !== null &&
+    place.none !== true &&
+    place.coarse !== true &&
+    place.approximate !== true
+  );
 }
 
 // A district or a town was chosen: the picker asks for the pin on the building.
