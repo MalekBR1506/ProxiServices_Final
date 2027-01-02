@@ -110,14 +110,14 @@ The answers that carry a token, a user or an authentication error are never cach
 
 `POST /api/auth/register` (anyone)
 
-| Field         | Type    | Required | Rule                                                                                                                                                                       |
-| ------------- | ------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `name`        | string  | yes      | 2 to 60 characters (spaces around are removed)                                                                                                                             |
-| `email`       | string  | yes      | A valid email, 254 characters at most. It is stored in lowercase                                                                                                           |
-| `phone`       | string  | yes      | A Tunisian number: 8 digits starting with 2 to 9, with or without `+216`. Spaces, dots and dashes are allowed (`22 123 456`, `+216 22123456`). Stored as `+216XXXXXXXX`    |
-| `password`    | string  | yes      | At least 8 characters, with at least one letter and one digit, and **at most 72 bytes** (a letter with an accent or an Arabic letter counts for 2 bytes)                   |
-| `role`        | string  | yes      | `CLIENT` or `PROVIDER` (nobody can register as `ADMIN`: admin accounts are made by the seed)                                                                               |
-| `acceptTerms` | boolean | yes      | Must be `true`: the user accepts the terms of use and the privacy policy (`docs/legal`). Missing or `false` is a 400. The server saves the date in `users.termsAcceptedAt` |
+| Field         | Type    | Required     | Rule                                                                                                                                                                                                                                                                       |
+| ------------- | ------- | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`        | string  | yes          | 2 to 60 characters (spaces around are removed)                                                                                                                                                                                                                             |
+| `email`       | string  | yes          | A valid email, 254 characters at most. It is stored in lowercase                                                                                                                                                                                                           |
+| `phone`       | string  | yes          | A Tunisian number: 8 digits starting with 2 to 9, with or without `+216`. Spaces, dots and dashes are allowed (`22 123 456`, `+216 22123456`). Stored as `+216XXXXXXXX`                                                                                                    |
+| `password`    | string  | yes          | At least 8 characters, with at least one letter and one digit, and **at most 72 bytes** (a letter with an accent or an Arabic letter counts for 2 bytes)                                                                                                                   |
+| `role`        | string  | yes          | `CLIENT` or `PROVIDER` (nobody can register as `ADMIN`: admin accounts are made by the seed)                                                                                                                                                                               |
+| `acceptTerms` | boolean | no (for now) | `true` when the user accepts the terms of use and the privacy policy (`docs/legal`); `false` is a 400. Optional until the sign-up screen sends it: without it the account is created and `users.termsAcceptedAt` stays `NULL`. With `true` the server saves the date there |
 
 ```json
 {
@@ -138,10 +138,10 @@ A user who registers as `PROVIDER` also gets an empty provider profile (no bio, 
 services yet). The provider is not listed by `GET /api/providers` until an admin approves it
 (`status` `APPROVED`) and the profile has at least one service.
 
-| Error                  | When                                                                                                             |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| 400 `VALIDATION_ERROR` | A field is missing or breaks a rule (`acceptTerms` is not `true`); or the body is not valid JSON (`fields.body`) |
-| 409 `EMAIL_TAKEN`      | An account with this email already exists                                                                        |
+| Error                  | When                                                                                                          |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------- |
+| 400 `VALIDATION_ERROR` | A field is missing or breaks a rule (`acceptTerms` is `false`); or the body is not valid JSON (`fields.body`) |
+| 409 `EMAIL_TAKEN`      | An account with this email already exists                                                                     |
 
 ### Log in
 

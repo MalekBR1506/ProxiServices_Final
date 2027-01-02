@@ -93,14 +93,23 @@ describe('register a client', () => {
 });
 
 describe('the terms of use at sign-up', () => {
-  it('refuses a sign-up without acceptTerms (400) and creates no user', async () => {
+  it('accepts a sign-up without acceptTerms and leaves termsAcceptedAt null', async () => {
     const { acceptTerms, ...withoutTerms } = clientBody;
     expect(acceptTerms).toBe(true);
 
     const response = await register(withoutTerms);
 
+    expect(response.status).toBe(201);
+    const { user } = await response.json();
+    expect(
+      (await prisma.user.findUniqueOrThrow({ where: { id: user.id } })).termsAcceptedAt,
+    ).toBeNull();
+  });
+
+  it('refuses acceptTerms: false (400) and creates no user', async () => {
+    const response = await register({ ...clientBody, acceptTerms: false });
+
     expect(response.status).toBe(400);
-    expect((await response.json()).error.fields).toEqual({ acceptTerms: 'Required' });
     expect(await prisma.user.count()).toBe(0);
   });
 

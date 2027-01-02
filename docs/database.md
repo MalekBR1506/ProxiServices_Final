@@ -79,7 +79,7 @@ are in `server/prisma/data/delegations.ts`. The sample phone numbers are random 
 ## Terms accepted
 
 `users.termsAcceptedAt` is the date when the user accepted the terms of use and the privacy policy
-(`docs/legal`). Sign-up sets it (the body must hold `acceptTerms: true`). It is `NULL` for an account
+(`docs/legal`). Sign-up sets it when the body holds `acceptTerms: true` (the field is optional until the app sends it). It is `NULL` for an account
 that was created before the field existed and for the accounts of the seed. The app does not show it.
 
 ## Deleting an account

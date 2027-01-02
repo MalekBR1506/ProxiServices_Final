@@ -179,17 +179,14 @@ describe('POST /api/auth/register: success', () => {
 });
 
 describe('POST /api/auth/register: the terms of use', () => {
-  it('answers 400 without acceptTerms and creates nothing', async () => {
+  it('registers without acceptTerms (the app of today) and leaves termsAcceptedAt null', async () => {
     const { acceptTerms, ...withoutTerms } = clientBody;
     expect(acceptTerms).toBe(true);
 
     const response = await register(withoutTerms);
 
-    expect(response.status).toBe(400);
-    const body = await response.json();
-    expect(body.error.code).toBe('VALIDATION_ERROR');
-    expect(body.error.fields).toEqual({ acceptTerms: 'Required' });
-    expect(transaction).not.toHaveBeenCalled();
+    expect(response.status).toBe(201);
+    expect(create.mock.calls[0][0].data.termsAcceptedAt).toBeNull();
   });
 
   it('answers 400 when acceptTerms is false', async () => {
@@ -275,7 +272,6 @@ describe('POST /api/auth/register: 400 VALIDATION_ERROR', () => {
           phone: 'Required',
           password: 'Required',
           role: 'Required',
-          acceptTerms: 'Required',
         },
       },
     });
