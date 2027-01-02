@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'ProxiService API',
+  title: 'Depanini API',
 };
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {

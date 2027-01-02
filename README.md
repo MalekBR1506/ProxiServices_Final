@@ -1,6 +1,6 @@
-# ProxiService
+# Depanini
 
-ProxiService is a mobile app for local services in Greater Tunis, Tunisia. Clients find nearby
+Depanini is a mobile app for local services in Greater Tunis, Tunisia. Clients find nearby
 providers (plumbers, electricians, AC repair, painters, cleaners…) on a list and a map, book them,
 chat with them, follow the booking and review them with photos.
 

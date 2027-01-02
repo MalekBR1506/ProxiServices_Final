@@ -434,9 +434,9 @@ describe('sharing a provider', () => {
     const content = shareContent({ name: 'Sami Trabelsi' }, url, fr);
 
     expect(content.title).toBe('Sami Trabelsi');
-    expect(content.message).toBe(`Découvrez Sami Trabelsi sur ProxiService : ${url}`);
+    expect(content.message).toBe(`Découvrez Sami Trabelsi sur Depanini : ${url}`);
     expect(shareContent({ name: 'Sami' }, url, en).message).toBe(
-      `Check out Sami on ProxiService: ${url}`,
+      `Check out Sami on Depanini: ${url}`,
     );
     expect(shareContent({ name: 'Sami' }, url, ar).message).toContain(url);
   });

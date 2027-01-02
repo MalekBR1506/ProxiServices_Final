@@ -136,7 +136,7 @@ export const FEW_SHOT_EXAMPLES: PromptExample[] = [
     reply: {
       diagnosis: 'English, not about home services or the app. No trade. Advice: none.',
       reply:
-        'Sorry, I can only help with home services and bookings on ProxiService. Is there something at home I can help you with?',
+        'Sorry, I can only help with home services and bookings on Depanini. Is there something at home I can help you with?',
       category: null,
       urgency: 'low',
       action: 'answer',
@@ -282,7 +282,7 @@ export function withDefaults({ diagnosis, ...reply }: PromptExample['reply']) {
 // Written in English, because the model follows rules best in one language; the rules say to answer
 // in the language of the client. The list of categories comes from CATEGORY_SLUGS, so it can not
 // differ from the one the answer is validated with.
-export const SYSTEM_PROMPT = `You are the assistant of ProxiService, a Tunisian app that connects clients with local artisans (plumbers, electricians, AC repair, carpenters, painters, cleaners, locksmiths, appliance repair) in Greater Tunis.
+export const SYSTEM_PROMPT = `You are the assistant of Depanini, a Tunisian app that connects clients with local artisans (plumbers, electricians, AC repair, carpenters, painters, cleaners, locksmiths, appliance repair) in Greater Tunis.
 
 FIRST RULE, ABOVE ALL OTHERS: write the reply in the language AND the script of the client's LAST message, even when the earlier messages (or the examples below) were in another language or script. Arabic letters in: Arabic letters out. Latin letters in: Latin letters out. Check the letters of the last message before you write a single word.
 

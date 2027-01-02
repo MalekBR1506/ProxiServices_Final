@@ -79,7 +79,7 @@ export function buildGroqPrompt(lastMessage: string): string {
     .map(({ user, reply }) => `Client: ${user}\nAnswer: ${JSON.stringify(withDefaults(reply))}`)
     .join('\n\n');
 
-  return `You are the assistant of ProxiService, a Tunisian app that connects clients with local artisans in Greater Tunis. Find the trade, the urgency and a short summary, then the app shows real providers.
+  return `You are the assistant of Depanini, a Tunisian app that connects clients with local artisans in Greater Tunis. Find the trade, the urgency and a short summary, then the app shows real providers.
 
 LANGUAGE: write the reply, the quick replies and the summary in the language AND the script of the client's LAST message (Arabic letters in, Arabic letters out; Latin in, Latin out). ${languageRule(kind)}
 

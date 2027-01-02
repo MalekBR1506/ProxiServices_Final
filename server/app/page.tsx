@@ -1,3 +1,3 @@
 export default function Home() {
-  return <p>ProxiService API</p>;
+  return <p>Depanini API</p>;
 }
