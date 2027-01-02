@@ -16,7 +16,6 @@ export type ChangeStatusResult =
   | { kind: 'updated'; booking: BookingObject }
   | { kind: 'not-found' }
   | { kind: 'too-early' }
-  | { kind: 'price-required' }
   | { kind: 'invalid-transition'; from: BookingStatus; to: BookingStatus };
 
 // Everything happens in ONE transaction:
@@ -48,9 +47,9 @@ export function changeBookingStatus(
       return { kind: 'too-early' };
     }
 
-    // Completing a job needs what the provider was paid (it feeds their earnings).
-    if (to === 'COMPLETED' && finalPriceMillimes === undefined) return { kind: 'price-required' };
-
+    // The final price is optional for now: the app of today completes a job without it. When it is sent
+    // it was already validated (whole millimes, 1 to 100 000 000) and is saved; without it the job is
+    // completed with no price (`null`), as before.
     // The date of the moment, for the three changes that have one (the table of the contract).
     const data: Prisma.BookingUpdateManyMutationInput = { status: to };
     const now = new Date();
