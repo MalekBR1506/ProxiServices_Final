@@ -2,7 +2,7 @@ import type { Role } from '@/app/generated/prisma/client';
 import { ownBookings } from '@/lib/booking/access';
 import { prisma } from '@/lib/prisma';
 
-import { chatScope, findConversation } from './conversation';
+import { chatScope } from './conversation';
 
 // Marking the chat of a booking as read (docs/api-contract.md, "Mark the messages as read").
 
@@ -26,10 +26,9 @@ export function markMessagesRead(
     if (!own) return null;
 
     const pair = { clientId: own.clientId, providerId: own.providerId };
-    const conversation = await findConversation(tx, pair);
     const readAt = new Date();
     const { count } = await tx.bookingMessage.updateMany({
-      where: { ...chatScope(bookingId, conversation), senderId: { not: user.id }, readAt: null },
+      where: { ...chatScope(pair), senderId: { not: user.id }, readAt: null },
       data: { readAt },
     });
 
@@ -39,10 +38,8 @@ export function markMessagesRead(
       select: { id: true, data: true },
     });
     const bookingIds = new Set([bookingId]);
-    if (conversation) {
-      const others = await tx.booking.findMany({ where: pair, select: { id: true } });
-      for (const other of others) bookingIds.add(other.id);
-    }
+    const others = await tx.booking.findMany({ where: pair, select: { id: true } });
+    for (const other of others) bookingIds.add(other.id);
     const ids = unread
       .filter((row) => bookingIds.has(String(bookingIdOf(row.data))))
       .map((row) => row.id);

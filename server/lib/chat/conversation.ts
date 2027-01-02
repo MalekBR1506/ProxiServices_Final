@@ -42,11 +42,9 @@ export async function ensureConversation(db: Db, pair: Pair): Promise<Conversati
   return made;
 }
 
-// Which messages the chat of a booking shows: the whole conversation of its two people when there is
-// one, otherwise (no message was ever written between them) the messages of the booking, which are none.
-export function chatScope(
-  bookingId: string,
-  conversation: ConversationRow | null,
-): { conversationId: string } | { bookingId: string } {
-  return conversation ? { conversationId: conversation.id } : { bookingId };
+// Which messages the chat of a booking shows: every message of every booking of its two people. It is
+// read through the booking, not through `conversationId`, so a message saved without a conversation
+// (by code written before R36, or demo data) is never hidden from the chat.
+export function chatScope(pair: Pair): { booking: Pair } {
+  return { booking: { clientId: pair.clientId, providerId: pair.providerId } };
 }

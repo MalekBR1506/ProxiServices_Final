@@ -31,15 +31,13 @@ export async function listMessages(
     select: { status: true, clientId: true, providerId: true },
   });
   if (!booking) return { kind: 'not-found' };
-  const conversation = await findConversation(prisma, {
-    clientId: booking.clientId,
-    providerId: booking.providerId,
-  });
+  const pair = { clientId: booking.clientId, providerId: booking.providerId };
+  const conversation = await findConversation(prisma, pair);
   // `blocked`: the provider blocked the client (R36). A blocked client can not send.
   const blocked = conversation !== null && conversation.blockedAt !== null;
   const canSend =
     canSendMessages(booking.status) && !isBlockedSender(conversation, booking.clientId, user.id);
-  const scope = chatScope(bookingId, conversation);
+  const scope = chatScope(pair);
 
   if (after === undefined) {
     const latest = await prisma.bookingMessage.findMany({

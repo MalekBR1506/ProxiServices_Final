@@ -20,7 +20,9 @@ type MessageRow = {
 type BookingWhere = { id: string; clientId?: string; provider?: { userId: string } };
 type MessageWhere = {
   id?: string;
-  bookingId: string;
+  // The pair of the booking (R36): the rows here have no provider profile id, so both sides are
+  // undefined, and each client has one booking, so it picks the messages of that booking as before.
+  booking: { clientId: string; providerId?: string };
   OR?: [{ createdAt: { gt: Date } }, { createdAt: Date; id: { gt: string } }];
 };
 
@@ -59,8 +61,15 @@ vi.mock('@/lib/prisma', () => {
       return data;
     },
   };
+  const inPair = (message: MessageRow, pair: MessageWhere['booking']) => {
+    const row = db.bookings.find((item) => item.id === message.bookingId) as
+      (BookingRow & { providerId?: string }) | undefined;
+    return (
+      row !== undefined && row.clientId === pair.clientId && row.providerId === pair.providerId
+    );
+  };
   const matches = (row: MessageRow, where: MessageWhere) => {
-    if (row.bookingId !== where.bookingId) return false;
+    if (!inPair(row, where.booking)) return false;
     if (where.id !== undefined && row.id !== where.id) return false;
     if (!where.OR) return true;
     const [later, same] = where.OR;
