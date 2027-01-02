@@ -51,7 +51,7 @@ describe('auth texts', () => {
   it('keeps what does not change with the language: the brand and the dialling code', async () => {
     for (const language of ['fr', 'en', 'ar'] as const) {
       await inLanguage(language);
-      expect(authStrings.logo).toBe('ProxiService');
+      expect(authStrings.logo).toBe('Depanini');
       expect(authStrings.phonePrefix).toBe('+216');
     }
   });

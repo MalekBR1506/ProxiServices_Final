@@ -52,7 +52,7 @@ const texts = liveTexts({
 
 // The brand name and the Tunisian dialling code are the same in every language.
 export const authStrings = Object.assign(texts, {
-  logo: 'ProxiService',
+  logo: 'Depanini',
   phonePrefix: '+216',
   strength: liveTexts({
     1: 'auth.strength.1',

@@ -28,7 +28,7 @@ export function collectNew(
 // What to show for the new ones (given newest first, shown oldest first).
 export function alertsFor(fresh: readonly AppNotification[]): LocalAlert[] {
   if (fresh.length > MAX_ALERTS) {
-    return [{ title: 'ProxiService', body: `Vous avez ${fresh.length} nouvelles notifications.` }];
+    return [{ title: 'Depanini', body: `Vous avez ${fresh.length} nouvelles notifications.` }];
   }
   return [...fresh]
     .reverse()

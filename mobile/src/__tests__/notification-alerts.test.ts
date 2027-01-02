@@ -67,7 +67,7 @@ describe('alertsFor', () => {
 
   it('sums up more than three', () => {
     expect(alertsFor([item('d'), item('c'), item('b'), item('a')])).toEqual([
-      { title: 'ProxiService', body: 'Vous avez 4 nouvelles notifications.' },
+      { title: 'Depanini', body: 'Vous avez 4 nouvelles notifications.' },
     ]);
   });
 
