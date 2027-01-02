@@ -8,6 +8,7 @@ import { FinalPriceSheet } from '@/components/earnings/FinalPriceSheet';
 
 jest.mock('@/components/ui', () => ({ Sheet: 'Sheet', Button: 'Button', TextField: 'TextField' }));
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
+jest.mock('@/lib/format', () => ({ formatPriceRange: () => '' }));
 jest.mock('@/lib/theme', () => ({ useTheme: () => ({ spacing: { sm: 8, lg: 16 } }) }));
 jest.mock('@/components/earnings/useKeyboardHeight', () => ({ useKeyboardHeight: () => 0 }));
 
@@ -52,6 +53,20 @@ describe('FinalPriceSheet', () => {
     expect(withQuote.props.quoteText).toBe('85,5');
     expect(without.props.quoteText).toBe('');
     expect(nullQuote.props.quoteText).toBe('');
+  });
+
+  it('gives the estimate to the form, or null without one', () => {
+    const estimate = {
+      minMillimes: 80_000,
+      maxMillimes: 100_000,
+      status: 'CONFIRMED' as const,
+      note: null,
+      decidedAt: null,
+    };
+    const withEstimate = render({ estimate }).props.children as ReactElement<AnyProps>;
+    const without = render().props.children as ReactElement<AnyProps>;
+    expect(withEstimate.props.estimate).toBe(estimate);
+    expect(without.props.estimate).toBeNull();
   });
 
   it('gives onConfirm and the cancel (the close) to the form', () => {

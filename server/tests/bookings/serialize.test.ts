@@ -15,6 +15,12 @@ const row: BookingRow = {
   startedAt: null,
   completedAt: null,
   finalPriceMillimes: null,
+  finalPriceReason: null,
+  estimatedPriceMinMillimes: null,
+  estimatedPriceMaxMillimes: null,
+  estimateStatus: null,
+  estimateNote: null,
+  estimateDecidedAt: null,
   client: { id: 'cm4us0001', name: 'Leila Karoui', phone: '+21620000001' },
   provider: {
     id: 'cm4pp0001',
@@ -46,6 +52,9 @@ describe('serializeBooking', () => {
       startedAt: null,
       completedAt: null,
       finalPriceMillimes: null,
+      finalPriceReason: null,
+      estimate: null,
+      cancelReason: null,
       client: { id: 'cm4us0001', name: 'Leila Karoui', phone: '+21620000001' },
       provider: {
         id: 'cm4pp0001',

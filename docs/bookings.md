@@ -33,6 +33,22 @@ stateDiagram-v2
     COMPLETED --> [*]
 ```
 
+## Estimated price
+
+The provider gives an estimated price when they accept (a price or a range, in millimes, with an optional
+note). The booking is `ACCEPTED` but the estimate is `PENDING`: the client confirms it or refuses it.
+
+```mermaid
+stateDiagram-v2
+    [*] --> PENDING: provider accepts with an estimate
+    PENDING --> CONFIRMED: client confirms (the job can start)
+    PENDING --> REFUSED: client refuses (the booking is CANCELLED)
+```
+
+The job can not start while the estimate is `PENDING`. At the end, a final price more than 20 % above the
+top of the estimate needs a short reason from the provider. A booking accepted before this feature has no
+estimate and works as before.
+
 ## Who can do each change
 
 "Client" means the client who created the booking. "Provider" means the provider the booking was

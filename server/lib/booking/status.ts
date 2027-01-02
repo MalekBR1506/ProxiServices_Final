@@ -1,8 +1,9 @@
 import type { BookingStatus, Prisma, Role } from '@/app/generated/prisma/client';
 import { prisma } from '@/lib/prisma';
-import type { RequestableStatus } from '@/lib/validation/booking';
+import type { EstimateInput, RequestableStatus } from '@/lib/validation/booking';
 
 import { ownBookings } from './access';
+import { needsOverrunReason } from './estimate-rules';
 import { notifyStatusChanged } from '@/lib/notifications';
 
 import { bookingWithPartiesSelect, serializeBooking, type BookingObject } from './serialize';
@@ -16,6 +17,8 @@ export type ChangeStatusResult =
   | { kind: 'updated'; booking: BookingObject }
   | { kind: 'not-found' }
   | { kind: 'too-early' }
+  | { kind: 'estimate-not-confirmed' }
+  | { kind: 'reason-required' }
   | { kind: 'invalid-transition'; from: BookingStatus; to: BookingStatus };
 
 // Everything happens in ONE transaction:
@@ -30,12 +33,18 @@ export function changeBookingStatus(
   user: { id: string; role: Role },
   id: string,
   to: RequestableStatus,
-  finalPriceMillimes?: number,
+  extra: { finalPriceMillimes?: number; finalPriceReason?: string; estimate?: EstimateInput } = {},
 ): Promise<ChangeStatusResult> {
   return prisma.$transaction(async (tx): Promise<ChangeStatusResult> => {
     const current = await tx.booking.findFirst({
       where: { id, ...ownBookings(user) },
-      select: { status: true, scheduledAt: true },
+      select: {
+        status: true,
+        scheduledAt: true,
+        estimateStatus: true,
+        estimatedPriceMinMillimes: true,
+        estimatedPriceMaxMillimes: true,
+      },
     });
     if (!current) return { kind: 'not-found' };
 
@@ -47,17 +56,58 @@ export function changeBookingStatus(
       return { kind: 'too-early' };
     }
 
+    const { finalPriceMillimes, finalPriceReason, estimate } = extra;
+
+    // The estimated price is optional for now: the app of today accepts a booking without it, and then
+    // the booking has no estimate to confirm (estimateStatus stays null). When one is sent, the client
+    // has to answer it (M35).
+
+    // A job whose estimate the client has not confirmed does not start. A booking accepted before the
+    // estimates existed has none (estimateStatus is null) and starts as before.
+    if (
+      to === 'IN_PROGRESS' &&
+      current.estimateStatus !== null &&
+      current.estimateStatus !== 'CONFIRMED'
+    ) {
+      return { kind: 'estimate-not-confirmed' };
+    }
+
     // The final price is optional for now: the app of today completes a job without it. When it is sent
-    // it was already validated (whole millimes, 1 to 100 000 000) and is saved; without it the job is
-    // completed with no price (`null`), as before.
+    // it was already validated and is saved; without it the job is completed with no price (`null`).
+
+    // A final price far above the estimate needs a reason that the client can read.
+    if (
+      to === 'COMPLETED' &&
+      finalPriceMillimes !== undefined &&
+      finalPriceReason === undefined &&
+      needsOverrunReason(
+        finalPriceMillimes,
+        current.estimatedPriceMinMillimes === null
+          ? null
+          : {
+              minMillimes: current.estimatedPriceMinMillimes,
+              maxMillimes: current.estimatedPriceMaxMillimes,
+            },
+      )
+    ) {
+      return { kind: 'reason-required' };
+    }
+
     // The date of the moment, for the three changes that have one (the table of the contract).
     const data: Prisma.BookingUpdateManyMutationInput = { status: to };
     const now = new Date();
     if (to === 'ACCEPTED') data.acceptedAt = now;
+    if (to === 'ACCEPTED' && estimate) {
+      data.estimatedPriceMinMillimes = estimate.minMillimes;
+      data.estimatedPriceMaxMillimes = estimate.maxMillimes ?? null;
+      data.estimateNote = estimate.note ?? null;
+      data.estimateStatus = 'PENDING';
+    }
     if (to === 'IN_PROGRESS') data.startedAt = now;
     if (to === 'COMPLETED') {
       data.completedAt = now;
       data.finalPriceMillimes = finalPriceMillimes;
+      data.finalPriceReason = finalPriceReason ?? null;
     }
 
     const changed = await tx.booking.updateMany({
@@ -77,7 +127,7 @@ export function changeBookingStatus(
       select: bookingWithPartiesSelect,
     });
     // The other party is told in the same transaction: no change without its notification.
-    await notifyStatusChanged(tx, row, to);
+    await notifyStatusChanged(tx, row, to, to === 'ACCEPTED' && estimate !== undefined);
     return { kind: 'updated', booking: serializeBooking(row) };
   });
 }

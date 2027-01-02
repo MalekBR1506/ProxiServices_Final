@@ -2,6 +2,7 @@ import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { POST as createBookingRoute } from '@/app/api/bookings/route';
 import { POST as reviewRoute } from '@/app/api/bookings/[id]/review/route';
+import { PATCH as estimateRoute } from '@/app/api/bookings/[id]/estimate/route';
 import { PATCH as statusRoute } from '@/app/api/bookings/[id]/status/route';
 import { signToken } from '@/lib/auth/session';
 import { prisma } from '@/lib/prisma';
@@ -76,8 +77,24 @@ async function change(token: string, bookingId: string, status: string) {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify(
-        status === 'COMPLETED' ? { status, finalPriceMillimes: 45000 } : { status },
+        status === 'COMPLETED'
+          ? { status, finalPriceMillimes: 45000 }
+          : status === 'ACCEPTED'
+            ? { status, estimate: { minMillimes: 40000 } }
+            : { status },
       ),
+    }),
+    { params: Promise.resolve({ id: bookingId }) },
+  );
+}
+
+// The client confirms the estimated price that came with ACCEPTED (M35), so the job can start.
+async function confirmEstimate(token: string, bookingId: string) {
+  return estimateRoute(
+    new Request(`http://localhost/api/bookings/${bookingId}/estimate`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ decision: 'CONFIRMED' }),
     }),
     { params: Promise.resolve({ id: bookingId }) },
   );
@@ -103,6 +120,7 @@ describe('notifications of the booking events (real database)', () => {
 
     const bookingId = await book(world);
     expect((await change(world.providerToken, bookingId, 'ACCEPTED')).status).toBe(200);
+    expect((await confirmEstimate(world.clientToken, bookingId)).status).toBe(200);
     await dayOfVisit(bookingId);
     expect((await change(world.providerToken, bookingId, 'IN_PROGRESS')).status).toBe(200);
     expect((await change(world.providerToken, bookingId, 'COMPLETED')).status).toBe(200);
@@ -122,7 +140,9 @@ describe('notifications of the booking events (real database)', () => {
       expect(item.title).not.toBe('');
       expect(item.body).not.toBe('');
     }
-    expect(forClient[0].body).toBe('Sami Trabelsi a accepté votre demande.');
+    expect(forClient[0].body).toBe(
+      'Sami Trabelsi a accepté votre demande. Confirmez son estimation de prix.',
+    );
     expect(forProvider[0].body).toBe('Leila K. vous a envoyé une demande de réservation.');
   });
 
@@ -157,8 +177,10 @@ describe('notifications of the booking events (real database)', () => {
   it('creates no second review notification for a second review of the same booking', async () => {
     const world = await setup();
     const bookingId = await book(world);
+    await change(world.providerToken, bookingId, 'ACCEPTED');
+    await confirmEstimate(world.clientToken, bookingId);
     await dayOfVisit(bookingId);
-    for (const status of ['ACCEPTED', 'IN_PROGRESS', 'COMPLETED']) {
+    for (const status of ['IN_PROGRESS', 'COMPLETED']) {
       await change(world.providerToken, bookingId, status);
     }
     expect((await review(world.clientToken, bookingId, 4)).status).toBe(201);

@@ -77,6 +77,8 @@ type Text = { title: string; body: string };
 export function bookingNotificationText(
   type: Exclude<NotificationType, 'REVIEW_RECEIVED' | 'REPORT_STATUS_CHANGED' | 'MESSAGE_RECEIVED'>,
   names: NotificationNames,
+  // The booking was accepted with an estimated price that the client has to answer (M35).
+  withEstimate = false,
 ): Text {
   const client = authorName(names.client);
   switch (type) {
@@ -86,7 +88,12 @@ export function bookingNotificationText(
         body: `${client} vous a envoyé une demande de réservation.`,
       };
     case 'BOOKING_ACCEPTED':
-      return { title: 'Réservation acceptée', body: `${names.provider} a accepté votre demande.` };
+      return {
+        title: 'Réservation acceptée',
+        body: withEstimate
+          ? `${names.provider} a accepté votre demande. Confirmez son estimation de prix.`
+          : `${names.provider} a accepté votre demande.`,
+      };
     case 'BOOKING_DECLINED':
       return { title: 'Réservation refusée', body: `${names.provider} a refusé votre demande.` };
     case 'BOOKING_STARTED':
@@ -150,9 +157,10 @@ export function notifyStatusChanged(
   db: NotificationDb,
   booking: BookingParties,
   status: RequestableStatus,
+  withEstimate = false,
 ) {
   const { type, to } = STATUS_NOTIFICATIONS[status];
-  const { title, body } = bookingNotificationText(type, names(booking));
+  const { title, body } = bookingNotificationText(type, names(booking), withEstimate);
   const userId = to === 'client' ? booking.clientId : booking.provider.userId;
   return notify(db, userId, type, title, body, { bookingId: booking.id });
 }
@@ -202,4 +210,17 @@ export function notifyReportStatusChanged(
     reportId: report.id,
     bookingId: report.bookingId,
   });
+}
+
+// The client refused the estimated price, so the booking is cancelled: tell the provider. It is a
+// BOOKING_CANCELLED notification (the app already knows it) with the reason in its data.
+export function notifyEstimateRefused(db: NotificationDb, booking: BookingParties) {
+  return notify(
+    db,
+    booking.provider.userId,
+    'BOOKING_CANCELLED',
+    'Estimation refusée',
+    `${authorName(booking.client.name)} a refusé votre estimation de prix. La réservation est annulée.`,
+    { bookingId: booking.id, reason: 'ESTIMATE_REFUSED' },
+  );
 }

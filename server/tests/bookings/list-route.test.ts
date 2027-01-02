@@ -54,6 +54,13 @@ function booking(id: string, over: Partial<Row> = {}): Row {
     acceptedAt: null,
     startedAt: null,
     completedAt: null,
+    finalPriceMillimes: null,
+    finalPriceReason: null,
+    estimatedPriceMinMillimes: null,
+    estimatedPriceMaxMillimes: null,
+    estimateStatus: null,
+    estimateNote: null,
+    estimateDecidedAt: null,
     client: { id: 'client-1', name: 'Leila Karoui', phone: '+21620000001' },
     provider: {
       id: 'profile-1',
@@ -206,6 +213,10 @@ describe('GET /api/bookings: a client', () => {
         acceptedAt: null,
         startedAt: null,
         completedAt: null,
+        finalPriceMillimes: null,
+        finalPriceReason: null,
+        estimate: null,
+        cancelReason: null,
         // No phone before the provider accepts.
         client: { id: 'client-1', name: 'Leila Karoui', phone: null },
         provider: {
