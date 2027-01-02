@@ -11,6 +11,8 @@ import { GET } from '@/app/api/uploads/[folder]/[file]/route';
 import { contentTypeOf, deleteFile, localPathOf, readLocalFile, saveFile } from '@/lib/storage';
 
 const BYTES = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]);
+// 40 bytes that look like the start of an M4A file.
+const AUDIO = new Uint8Array(40).map((_unused, index) => index);
 let dir: string;
 
 beforeEach(async () => {
@@ -157,6 +159,63 @@ describe('GET /api/uploads/{folder}/{file} in development', () => {
     expect(response.status).toBe(200);
     expect(response.headers.get('Content-Type')).toBe('image/png');
     expect(new Uint8Array(await response.arrayBuffer())).toEqual(BYTES);
+  });
+
+  it('says it accepts ranges, and sends the whole file with its length without a Range header', async () => {
+    const { url } = await saveFile({ folder: 'voice', bytes: AUDIO, contentType: 'audio/mp4' });
+    const file = url.split('/').pop() as string;
+    const response = await GET(new Request(`http://localhost${url}`), routeParams('voice', file));
+    expect(response.status).toBe(200);
+    expect(response.headers.get('Accept-Ranges')).toBe('bytes');
+    expect(response.headers.get('Content-Length')).toBe(String(AUDIO.length));
+    expect(new Uint8Array(await response.arrayBuffer())).toEqual(AUDIO);
+  });
+
+  it('answers a Range with 206 and only those bytes (iOS plays an m4a only this way)', async () => {
+    const { url } = await saveFile({ folder: 'voice', bytes: AUDIO, contentType: 'audio/mp4' });
+    const file = url.split('/').pop() as string;
+    const get = (range: string) =>
+      GET(
+        new Request(`http://localhost${url}`, { headers: { Range: range } }),
+        routeParams('voice', file),
+      );
+
+    const first = await get('bytes=0-1');
+    expect(first.status).toBe(206);
+    expect(first.headers.get('Content-Range')).toBe(`bytes 0-1/${AUDIO.length}`);
+    expect(first.headers.get('Content-Length')).toBe('2');
+    expect(new Uint8Array(await first.arrayBuffer())).toEqual(AUDIO.subarray(0, 2));
+
+    const last = await get('bytes=-10');
+    expect(last.status).toBe(206);
+    expect(new Uint8Array(await last.arrayBuffer())).toEqual(AUDIO.subarray(AUDIO.length - 10));
+
+    const open = await get('bytes=20-');
+    expect(open.status).toBe(206);
+    expect(open.headers.get('Content-Range')).toBe(`bytes 20-${AUDIO.length - 1}/${AUDIO.length}`);
+
+    // An end past the end of the file is cut to the end.
+    const long = await get('bytes=30-9999');
+    expect(long.headers.get('Content-Range')).toBe(`bytes 30-${AUDIO.length - 1}/${AUDIO.length}`);
+  });
+
+  it('answers 416 for a range outside of the file, and ignores a header it does not understand', async () => {
+    const { url } = await saveFile({ folder: 'voice', bytes: AUDIO, contentType: 'audio/mp4' });
+    const file = url.split('/').pop() as string;
+    const get = (range: string) =>
+      GET(
+        new Request(`http://localhost${url}`, { headers: { Range: range } }),
+        routeParams('voice', file),
+      );
+
+    for (const range of [`bytes=${AUDIO.length}-`, 'bytes=500-600', 'bytes=-0', 'bytes=5-2']) {
+      const refused = await get(range);
+      expect(refused.status).toBe(416);
+      expect(refused.headers.get('Content-Range')).toBe(`bytes */${AUDIO.length}`);
+    }
+    for (const range of ['bytes=', 'bytes=-', 'items=0-1', 'bytes=0-1,5-6']) {
+      expect((await get(range)).status).toBe(200);
+    }
   });
 
   it('answers 404 for a missing or unsafe name', async () => {
