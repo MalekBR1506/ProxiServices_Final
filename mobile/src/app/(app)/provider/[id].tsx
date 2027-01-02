@@ -154,7 +154,12 @@ export default function ProviderScreen() {
           </Text>
           <RatingSummary provider={provider} strings={strings} />
           {provider.ratingCount > 0 ? (
-            <ReviewList key={provider.id} providerId={provider.id} strings={strings} />
+            <ReviewList
+              key={provider.id}
+              providerId={provider.id}
+              strings={strings}
+              count={provider.ratingCount}
+            />
           ) : null}
         </View>
       </View>

@@ -5,6 +5,7 @@ import type { CreateBookingInput } from '@/lib/validation/booking';
 import { notifyBookingRequested } from '@/lib/notifications';
 import { isPaused } from '@/lib/providers/pause';
 
+import { expireRequests } from './expire';
 import { bookingWithPartiesSelect, serializeBooking, type BookingObject } from './serialize';
 
 // Creating a booking (docs/api-contract.md, "Create a booking"; the rules are in docs/bookings.md).
@@ -36,10 +37,13 @@ export type CreateBookingResult =
 // Only a provider that an admin APPROVED can be booked: a PENDING or SUSPENDED provider is "not
 // found", like one that does not exist. A provider "En pause" (lib/providers/pause.ts) is found but
 // refuses new requests: `provider-paused`. Their bookings already accepted are not concerned.
-export function createBooking(
+export async function createBooking(
   clientId: string,
   input: CreateBookingInput,
 ): Promise<CreateBookingResult> {
+  // A request that has expired does not hold its slot any more.
+  await expireRequests({ providerId: input.providerId, scheduledAt: input.scheduledAt });
+
   return prisma.$transaction(async (tx): Promise<CreateBookingResult> => {
     const providers = await tx.$queryRaw<{ id: string; pausedUntil: Date | string | null }[]>`
       SELECT id, pausedUntil FROM provider_profiles
