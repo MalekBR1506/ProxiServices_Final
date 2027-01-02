@@ -3,19 +3,19 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { FavouriteButton } from '@/components/favourites/FavouriteButton';
 import { tradePhoto } from '@/components/home/trade-photos';
-import { Badge } from '@/components/ui';
+import { Badge, PressableCard } from '@/components/ui';
 import { type AppLocale } from '@/lib/locale';
 import { useTheme } from '@/lib/theme';
 
 import { providerAccessibilityLabel, summarizeProvider } from './format';
-import { PressableScale } from './PressableScale';
 import { searchStrings } from './strings';
 import type { ProviderListItem } from './types';
 import { useOpenProvider } from './useOpenProvider';
 
 // One result of the search (docs/design/screens/12-search-results.png): photo 96 x 112, name, rating,
 // reviews and distance, a one-line description and the lowest price in accentText. The whole row
-// opens provider/[id]. Not in the API, so not shown: the provider's own photo (the trade photo is
+// opens provider/[id]: a PressableCard (chevron at the end, press state, button role and hint) without
+// the cream surface, so the row keeps the hairline layout of the design. Not in the API, so not shown: the provider's own photo (the trade photo is
 // used), "Libre aujourd'hui" (no availability) and the "/h" of the price (prices are per service).
 export function ProviderRow({
   provider,
@@ -40,19 +40,20 @@ export function ProviderRow({
   ].filter((part) => part.text !== null);
 
   return (
-    <PressableScale
+    <PressableCard
       onPress={() => openProvider(provider.id)}
       accessibilityLabel={providerAccessibilityLabel(summary, locale)}
+      accessibilityHint={strings.openHint}
+      style={{
+        backgroundColor: 'transparent',
+        borderRadius: 0,
+        padding: 0,
+        paddingVertical: row.paddingVertical,
+        borderBottomWidth: divider ? StyleSheet.hairlineWidth : 0,
+        borderBottomColor: colors.line,
+      }}
     >
-      <View
-        style={{
-          flexDirection: 'row',
-          gap: row.gap,
-          paddingVertical: row.paddingVertical,
-          borderBottomWidth: divider ? StyleSheet.hairlineWidth : 0,
-          borderBottomColor: colors.line,
-        }}
-      >
+      <View style={{ flexDirection: 'row', gap: row.gap }}>
         <View
           style={{
             width: row.photoWidth,
@@ -151,6 +152,6 @@ export function ProviderRow({
           ) : null}
         </View>
       </View>
-    </PressableScale>
+    </PressableCard>
   );
 }

@@ -1,6 +1,7 @@
 import Feather from '@expo/vector-icons/Feather';
 import { Pressable, Text, View } from 'react-native';
 
+import { ListRow } from '@/components/ui';
 import { minTouchTarget, useTheme } from '@/lib/theme';
 
 import type { ScreenStrings } from './screen-strings';
@@ -46,23 +47,13 @@ export function RecentSearches({
         </Pressable>
       </View>
       {items.map((item) => (
-        <Pressable
+        <ListRow
           key={item}
-          accessibilityRole="button"
-          accessibilityLabel={text.recentRow.replace('{q}', item)}
+          title={item}
+          leading={<Feather name="clock" size={screen.iconSize} color={colors.textMuted} />}
+          accessibilityHint={text.recentHint}
           onPress={() => onSelect(item)}
-          style={{
-            minHeight: minTouchTarget,
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: screen.fieldGap,
-          }}
-        >
-          <Feather name="clock" size={screen.iconSize} color={colors.textMuted} />
-          <Text numberOfLines={1} style={[typography.body, { flex: 1, color: colors.text }]}>
-            {item}
-          </Text>
-        </Pressable>
+        />
       ))}
     </View>
   );
