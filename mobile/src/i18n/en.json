@@ -36,7 +36,28 @@
     "loadFailedTitle": "Could not load",
     "offline": "No internet connection",
     "crashTitle": "A problem occurred",
-    "crashMessage": "Try again, or go back to the home screen."
+    "crashMessage": "Try again, or go back to the home screen.",
+    "codes": {
+      "NOT_FOUND": "This item was not found or no longer exists.",
+      "VALIDATION_ERROR": "Some information is not valid. Check it and try again.",
+      "INVALID_TRANSITION": "This action is no longer possible for this booking.",
+      "INTERNAL_ERROR": "Something went wrong on our side. Try again in a moment.",
+      "UNAUTHENTICATED": "Your session has expired. Log in again.",
+      "INVALID_CREDENTIALS": "Wrong e-mail or password.",
+      "EMAIL_TAKEN": "This e-mail is already used.",
+      "ACCOUNT_SUSPENDED": "This account is suspended. Contact support.",
+      "FORBIDDEN": "You don't have access to this.",
+      "SLOT_TAKEN": "This time was just taken. Choose another time.",
+      "INVALID_SLOT": "This time is not available. Choose another time.",
+      "OUT_OF_RANGE": "Booking is possible from today up to 28 days ahead.",
+      "BOOKING_TOO_EARLY": "The job can only start on the day of the booking.",
+      "REQUEST_EXPIRED": "This request has expired.",
+      "CHAT_CLOSED": "The chat is only open for an accepted or in-progress booking.",
+      "REVIEW_ALREADY_EXISTS": "You already left a review for this booking.",
+      "BOOKING_NOT_COMPLETED": "This booking is not finished yet.",
+      "REPORT_ALREADY_EXISTS": "You already reported this booking.",
+      "BOOKING_NOT_REPORTABLE": "This booking cannot be reported: it was never accepted."
+    }
   },
   "language": {
     "title": "Language",
@@ -324,5 +345,56 @@
     "confirmTitle": "Send \"All done\"?",
     "confirmMessage": "The client will see that the job is finished.",
     "confirmSend": "Send"
+  },
+  "notifications": {
+    "BOOKING_REQUESTED": {
+      "title": "New request",
+      "body": "{{client}} sent you a booking request."
+    },
+    "BOOKING_ACCEPTED": {
+      "title": "Booking accepted",
+      "body": "{{provider}} accepted your request."
+    },
+    "BOOKING_DECLINED": {
+      "title": "Booking declined",
+      "body": "{{provider}} declined your request."
+    },
+    "BOOKING_STARTED": {
+      "title": "Job started",
+      "body": "{{provider}} started the job."
+    },
+    "BOOKING_COMPLETED": {
+      "title": "Job finished",
+      "body": "{{provider}} finished the job."
+    },
+    "BOOKING_CANCELLED": {
+      "title": "Booking cancelled",
+      "body": "{{client}} cancelled the booking."
+    },
+    "BOOKING_EXPIRED": {
+      "title": "Request expired",
+      "body": "{{provider}} did not answer in time. Book another provider."
+    },
+    "REVIEW_RECEIVED": {
+      "title": "New review",
+      "body": "{{client}} left a review of {{rating}}/5."
+    },
+    "MESSAGE_RECEIVED": {
+      "title": "New message",
+      "body": "New message from {{sender}}"
+    },
+    "REPORT_IN_REVIEW": {
+      "title": "Report under review",
+      "body": "Our team is looking at your report."
+    },
+    "REPORT_RESOLVED": {
+      "title": "Report resolved",
+      "body": "Your report was handled and closed."
+    },
+    "REPORT_REJECTED": {
+      "title": "Report rejected",
+      "body": "Your report was reviewed and was not accepted."
+    },
+    "unread": "Unread"
   }
 }
