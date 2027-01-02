@@ -1337,6 +1337,7 @@ instances of the server, it can sometimes be missed.
 | 403 `FORBIDDEN`       | An admin                                          |
 | 404 `NOT_FOUND`       | The booking does not exist or is not the caller's |
 | 409 `CHAT_CLOSED`     | The booking is not `ACCEPTED` or `IN_PROGRESS`    |
+| 429 `RATE_LIMITED`    | More than 60 signals in a minute for this user    |
 
 ## Reviews
 
