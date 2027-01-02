@@ -7,10 +7,12 @@ import {
   labelOf,
   loadError,
   orNotAvailable,
-  otherSideText,
   pendingField,
+  photoLinks,
   ratingLine,
   reportOf,
+  respondentLine,
+  responseStatusText,
   sideLabel,
   warningsLine,
 } from '@/components/admin/evidence-view';
@@ -18,13 +20,15 @@ import {
   canDecide,
   dateTimeText,
   decisionBody,
+  decisionPath,
   evidencePath,
-  otherSide,
+  needsPerson,
+  OUTCOMES,
   readEffects,
   readEvidence,
+  reportIdParam,
+  safePhotoUrl,
   userIdOf,
-  warningBody,
-  warningPath,
   type Evidence,
 } from '@/lib/evidence';
 
@@ -109,6 +113,18 @@ const ANSWER = {
         rating: { average: 4.5, count: 8 },
       },
     },
+    case: {
+      reportId: 'cm4rp0001',
+      respondent: { userId: 'cm4us0002', side: 'PROVIDER' },
+      responseDeadline: '2027-01-07T10:00:00.000Z',
+      response: {
+        text: 'Le client était absent.',
+        photos: ['/uploads/porte.jpg'],
+        createdAt: '2027-01-05T18:00:00.000Z',
+      },
+      responseStatus: 'ANSWERED',
+      decision: null,
+    },
   },
 };
 
@@ -175,9 +191,82 @@ describe('readEvidence', () => {
     expect(read.photos).toBeNull();
   });
 
-  it('builds the path of the route', () => {
-    expect(evidencePath('cm4bk0001')).toBe('/api/admin/bookings/cm4bk0001/evidence');
-    expect(evidencePath('a/b')).toBe('/api/admin/bookings/a%2Fb/evidence');
+  it('builds the path of the route, always with the report', () => {
+    expect(evidencePath('cm4bk0001', 'cm4rp0001')).toBe(
+      '/api/admin/bookings/cm4bk0001/evidence?reportId=cm4rp0001',
+    );
+    expect(evidencePath('a/b', 'r&1')).toBe('/api/admin/bookings/a%2Fb/evidence?reportId=r%261');
+  });
+
+  it('reads the report id of the link, and nothing for a missing or blank one', () => {
+    expect(reportIdParam('cm4rp0001')).toBe('cm4rp0001');
+    expect(reportIdParam(' cm4rp0001 ')).toBe('cm4rp0001');
+    expect(reportIdParam('')).toBeNull();
+    expect(reportIdParam('   ')).toBeNull();
+    expect(reportIdParam(undefined)).toBeNull();
+    expect(reportIdParam(['a', 'b'])).toBeNull();
+  });
+
+  it('reads the case file: the person, the version and its deadline', () => {
+    const read = evidence();
+    expect(read.case).toEqual({
+      reportId: 'cm4rp0001',
+      respondent: { userId: 'cm4us0002', side: 'PROVIDER' },
+      responseDeadline: '2027-01-07T10:00:00.000Z',
+      response: {
+        text: 'Le client était absent.',
+        photos: ['/uploads/porte.jpg'],
+        createdAt: '2027-01-05T18:00:00.000Z',
+      },
+      responseStatus: 'ANSWERED',
+      decision: null,
+    });
+  });
+
+  it('reads a case with no answer, a decision, or wrong values without guessing', () => {
+    const base = ANSWER.evidence;
+    const waiting = readEvidence({
+      evidence: { ...base, case: { ...base.case, response: null, responseStatus: 'WAITING' } },
+    });
+    expect(waiting?.case?.response).toBeNull();
+    expect(waiting?.case?.responseStatus).toBe('WAITING');
+    const decided = readEvidence({
+      evidence: {
+        ...base,
+        case: {
+          ...base.case,
+          responseStatus: 'NO_ANSWER',
+          decision: { outcome: 'WARNING', reason: 'Absent', at: '2027-01-08T09:00:00.000Z' },
+        },
+      },
+    });
+    expect(decided?.case?.decision).toEqual({
+      outcome: 'WARNING',
+      reason: 'Absent',
+      at: '2027-01-08T09:00:00.000Z',
+    });
+    const wrong = readEvidence({
+      evidence: {
+        ...base,
+        case: {
+          reportId: 'r',
+          respondent: { side: 'ADMIN' },
+          response: { text: 3, photos: ['', 4, 'https://x.tn/a.jpg'] },
+          responseStatus: 'LATE',
+          decision: { outcome: 'BAN' },
+        },
+      },
+    });
+    expect(wrong?.case).toEqual({
+      reportId: 'r',
+      respondent: { userId: null, side: null },
+      responseDeadline: null,
+      response: { text: '', photos: ['https://x.tn/a.jpg'], createdAt: null },
+      responseStatus: null,
+      decision: { outcome: null, reason: null, at: null },
+    });
+    expect(readEvidence({ evidence: { ...base, case: { reportId: '' } } })?.case).toBeNull();
+    expect(readEvidence({ evidence: { booking: { id: 'b' } } })?.case).toBeNull();
   });
 });
 
@@ -227,6 +316,8 @@ describe('the values of the panel', () => {
   });
 
   it('says why the evidence did not load', () => {
+    expect(loadError('MISSING_REPORT', fr)).toBe(fr.missingReport);
+    expect(loadError('VALIDATION_ERROR', en)).toBe(en.missingReport);
     expect(loadError('NOT_FOUND', fr)).toBe(fr.notFound);
     expect(loadError('FORBIDDEN', fr)).toBe(fr.forbidden);
     expect(loadError('NETWORK_ERROR', fr)).toBe(fr.error);
@@ -241,48 +332,47 @@ describe('the decision', () => {
     expect(reportOf(read, null)).toBeNull();
   });
 
-  it('asks the side that did not file the report for its version, by hand', () => {
-    const read = evidence();
-    expect(otherSide('CLIENT')).toBe('PROVIDER');
-    expect(otherSide('PROVIDER')).toBe('CLIENT');
-    expect(otherSide(null)).toBeNull();
-    expect(otherSideText(read, 'CLIENT', fr)).toContain('Artisan (Sami)');
-    expect(otherSideText(read, 'PROVIDER', en)).toContain('Client (Leila)');
-    expect(otherSideText(read, null, fr)).toBe(fr.decision.otherSideUnknown);
+  it('decides in one call to the decision route of #155', () => {
+    expect(decisionPath('cm4rp0001')).toBe('/api/admin/reports/cm4rp0001/decision');
+    expect(decisionPath('a/b')).toBe('/api/admin/reports/a%2Fb/decision');
+    expect(OUTCOMES).toEqual(['NO_ACTION', 'WARNING', 'CREDIT', 'SUSPENSION']);
   });
 
-  it('builds the warning for the chosen person, through the route of Malek', () => {
+  it('sends the person only for a warning or a suspension', () => {
     const read = evidence();
     expect(userIdOf(read, 'PROVIDER')).toBe('cm4us0002');
-    expect(warningPath('cm4us0002')).toBe('/api/admin/users/cm4us0002/warnings');
-    expect(
-      warningBody('cm4rp0001', {
-        who: 'PROVIDER',
-        reason: 'NO_SHOW',
-        severity: 'NORMAL',
-        note: '  ',
-      }),
-    ).toEqual({ reportId: 'cm4rp0001', reason: 'NO_SHOW', severity: 'NORMAL' });
-    expect(
-      warningBody('r', {
-        who: 'CLIENT',
-        reason: 'OTHER',
-        severity: 'SERIOUS',
-        note: 'x'.repeat(600),
-      }).note,
-    ).toHaveLength(500);
+    expect(userIdOf(read, 'CLIENT')).toBe('cm4us0001');
+    expect(needsPerson('WARNING')).toBe(true);
+    expect(needsPerson('SUSPENSION')).toBe(true);
+    expect(needsPerson('NO_ACTION')).toBe(false);
+    expect(needsPerson('CREDIT')).toBe(false);
+    expect(decisionBody('WARNING', '  Artisan absent ', 'cm4us0002')).toEqual({
+      outcome: 'WARNING',
+      reason: 'Artisan absent',
+      userId: 'cm4us0002',
+    });
+    expect(decisionBody('NO_ACTION', 'Pas de preuve', 'cm4us0002')).toEqual({
+      outcome: 'NO_ACTION',
+      reason: 'Pas de preuve',
+    });
+    expect(decisionBody('CREDIT', 'Retard', 'cm4us0001')).toEqual({
+      outcome: 'CREDIT',
+      reason: 'Retard',
+    });
+    expect(decisionBody('SUSPENSION', 'y'.repeat(700), 'u').reason).toHaveLength(500);
   });
 
-  it('closes only with a written decision', () => {
-    expect(canDecide('', false)).toBe(false);
-    expect(canDecide('   ', false)).toBe(false);
-    expect(canDecide('Artisan absent', true)).toBe(false);
-    expect(canDecide('Artisan absent', false)).toBe(true);
-    expect(decisionBody('RESOLVED', '  Artisan absent ')).toEqual({
-      status: 'RESOLVED',
-      adminNote: 'Artisan absent',
-    });
-    expect(decisionBody('REJECTED', 'y'.repeat(700)).adminNote).toHaveLength(500);
+  it('decides only with an outcome, a reason of 5 characters and, when needed, a person', () => {
+    const draft = { outcome: 'WARNING' as const, reason: 'Absent', userId: 'u' };
+    expect(canDecide(draft, false)).toBe(true);
+    expect(canDecide(draft, true)).toBe(false);
+    expect(canDecide({ ...draft, outcome: null }, false)).toBe(false);
+    expect(canDecide({ ...draft, reason: '  abc  ' }, false)).toBe(false);
+    expect(canDecide({ ...draft, reason: 'abcde' }, false)).toBe(true);
+    expect(canDecide({ ...draft, userId: null }, false)).toBe(false);
+    expect(canDecide({ outcome: 'NO_ACTION', reason: 'Rien à redire', userId: null }, false)).toBe(
+      true,
+    );
   });
 
   it('reads the steps the server applied after a warning', () => {
@@ -315,6 +405,69 @@ describe('the decision', () => {
     expect(actionError('INVALID_TRANSITION', fr)).toBe(fr.decision.errors.transition);
     expect(actionError('NETWORK_ERROR', en)).toBe(en.decision.errors.network);
     expect(actionError('SOMETHING', ar)).toBe(ar.decision.errors.other);
+  });
+});
+
+describe('the version of the other person', () => {
+  it('says who the report is about and whether they answered', () => {
+    const read = evidence();
+    const reportCase = read.case;
+    expect(reportCase).not.toBeNull();
+    if (reportCase === null) return;
+    expect(respondentLine(read, reportCase, fr)).toBe('Artisan : Sami');
+    expect(respondentLine(read, reportCase, en)).toBe('Provider: Sami');
+    expect(responseStatusText(reportCase, fr)).toBe('Réponse reçue');
+    expect(responseStatusText({ ...reportCase, responseStatus: 'WAITING' }, en)).toBe(
+      'Waiting for their answer',
+    );
+    expect(responseStatusText({ ...reportCase, responseStatus: 'NO_ANSWER' }, fr)).toBe(
+      'Pas de réponse',
+    );
+    expect(responseStatusText({ ...reportCase, responseStatus: null }, fr)).toBe('Non disponible');
+    expect(
+      respondentLine(read, { ...reportCase, respondent: { userId: null, side: null } }, fr),
+    ).toBe('Non précisé : Non disponible');
+  });
+
+  it('opens a photo only when its link is https', () => {
+    expect(safePhotoUrl('https://cdn.depanini.tn/porte.jpg', null)).toBe(
+      'https://cdn.depanini.tn/porte.jpg',
+    );
+    expect(safePhotoUrl('/uploads/porte.jpg', 'https://api.depanini.tn')).toBe(
+      'https://api.depanini.tn/uploads/porte.jpg',
+    );
+    expect(safePhotoUrl('/uploads/porte.jpg', 'http://192.168.1.20:3000')).toBeNull();
+    expect(safePhotoUrl('/uploads/porte.jpg', null)).toBeNull();
+    expect(safePhotoUrl('http://example.com/a.jpg', null)).toBeNull();
+    expect(safePhotoUrl('javascript:alert(1)', null)).toBeNull();
+    expect(safePhotoUrl('not a link', null)).toBeNull();
+  });
+
+  it('numbers the photos and marks the links that are not opened', () => {
+    const read = evidence();
+    const reportCase = read.case;
+    if (reportCase === null) throw new Error('case expected');
+    const withTwo = {
+      ...reportCase,
+      response: {
+        text: 'x',
+        createdAt: null,
+        photos: ['https://cdn.depanini.tn/a.jpg', 'http://cdn.depanini.tn/b.jpg'],
+      },
+    };
+    expect(photoLinks(withTwo, null, fr)).toEqual([
+      {
+        key: '0-https://cdn.depanini.tn/a.jpg',
+        label: 'Photo 1',
+        url: 'https://cdn.depanini.tn/a.jpg',
+      },
+      {
+        key: '1-http://cdn.depanini.tn/b.jpg',
+        label: 'Photo 2 : lien non sécurisé, non ouvert',
+        url: null,
+      },
+    ]);
+    expect(photoLinks({ ...reportCase, response: null }, null, fr)).toEqual([]);
   });
 });
 
