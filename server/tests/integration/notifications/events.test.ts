@@ -115,11 +115,16 @@ describe('notifications of the booking events (real database)', () => {
       'BOOKING_COMPLETED',
     ]);
     for (const item of [...forProvider, ...forClient]) {
-      expect(item.data).toEqual({ bookingId });
+      // The ids, and what the app needs to write the text in its own language.
+      expect(item.data).toMatchObject({ bookingId, key: `notifications.${item.type}` });
       expect(item.readAt).toBeNull();
       expect(item.title).not.toBe('');
       expect(item.body).not.toBe('');
     }
+    expect(forClient[0].data).toMatchObject({
+      params: { client: 'Leila K.', provider: 'Sami Trabelsi' },
+    });
+    expect(forProvider[1].data).toMatchObject({ params: { client: 'Leila K.', rating: 5 } });
     expect(forClient[0].body).toBe('Sami Trabelsi a accepté votre demande.');
     expect(forProvider[0].body).toBe('Leila K. vous a envoyé une demande de réservation.');
   });

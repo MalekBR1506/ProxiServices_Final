@@ -4,7 +4,9 @@ import { authorName } from '@/lib/review/serialize';
 import type { RequestableStatus } from '@/lib/validation/booking';
 
 // In-app notifications (docs/api-contract.md, "Notifications"). Only the server creates them. The app
-// builds its translated text from `type`; `title` and `body` are the French fallback.
+// builds its translated text from `data.key` and `data.params` (its dictionaries hold
+// `<key>.title` and `<key>.body`); `title` and `body` are the French text kept for one release, for the
+// app versions that do not know `data.key` yet.
 
 export const NOTIFICATION_TYPES = [
   'BOOKING_REQUESTED',
@@ -60,6 +62,15 @@ async function turnedOff(
     select: { notifyMessages: true, notifyBookingUpdates: true },
   });
   return user?.[setting] === false;
+}
+
+// What the app needs to write the text itself, in the language of the phone: the dictionary key of the
+// text (`notifications.<NAME>`, with `.title` and `.body` under it) and the values it puts in the text.
+// The values are plain names and numbers, never a message of a user.
+export type TextParams = { client?: string; provider?: string; sender?: string; rating?: number };
+
+export function textData(name: string, params: TextParams): Prisma.InputJsonObject {
+  return { key: `notifications.${name}`, params };
 }
 
 // Creates one notification for one user. Call it with the `tx` of the transaction that makes the
@@ -168,11 +179,18 @@ const names = (booking: BookingParties): NotificationNames => ({
   provider: booking.provider.user.name,
 });
 
+// The key and the names of a booking notification: the app writes "X accepted your request" itself.
+function bookingTextData(type: string, booking: BookingParties): Prisma.InputJsonObject {
+  const { client, provider } = names(booking);
+  return textData(type, { client: authorName(client), provider });
+}
+
 // A client created a booking: tell the provider.
 export function notifyBookingRequested(db: NotificationDb, booking: BookingParties) {
   const { title, body } = bookingNotificationText('BOOKING_REQUESTED', names(booking));
   return notify(db, booking.provider.userId, 'BOOKING_REQUESTED', title, body, {
     bookingId: booking.id,
+    ...bookingTextData('BOOKING_REQUESTED', booking),
   });
 }
 
@@ -189,13 +207,19 @@ export async function notifyStatusChanged(
   if (OPTIONAL_BOOKING_TYPES.has(type) && (await turnedOff(db, userId, 'notifyBookingUpdates'))) {
     return;
   }
-  return notify(db, userId, type, title, body, { bookingId: booking.id });
+  return notify(db, userId, type, title, body, {
+    bookingId: booking.id,
+    ...bookingTextData(type, booking),
+  });
 }
 
 // A request that nobody answered in time: tell the client.
 export function notifyBookingExpired(db: NotificationDb, booking: BookingParties) {
   const { title, body } = bookingNotificationText('BOOKING_EXPIRED', names(booking));
-  return notify(db, booking.clientId, 'BOOKING_EXPIRED', title, body, { bookingId: booking.id });
+  return notify(db, booking.clientId, 'BOOKING_EXPIRED', title, body, {
+    bookingId: booking.id,
+    ...bookingTextData('BOOKING_EXPIRED', booking),
+  });
 }
 
 // One of the two parties of a booking wrote in its chat: tell the other one who, not what.
@@ -216,7 +240,7 @@ export async function notifyMessageReceived(
     'Nouveau message',
     // Never the text of the message: a notification can be read on a locked phone.
     `Nouveau message de ${sender}`,
-    { bookingId: booking.id },
+    { bookingId: booking.id, ...textData('MESSAGE_RECEIVED', { sender }) },
   );
 }
 
@@ -230,6 +254,7 @@ export function notifyReviewReceived(
   const { title, body } = reviewNotificationText(clientName, review.rating);
   return notify(db, providerUserId, 'REVIEW_RECEIVED', title, body, {
     bookingId: review.bookingId,
+    ...textData('REVIEW_RECEIVED', { client: authorName(clientName), rating: review.rating }),
   });
 }
 
@@ -243,5 +268,6 @@ export function notifyReportStatusChanged(
   return notify(db, report.reporterId, 'REPORT_STATUS_CHANGED', title, body, {
     reportId: report.id,
     bookingId: report.bookingId,
+    ...textData(`REPORT_${status}`, {}),
   });
 }
