@@ -48,7 +48,8 @@ export function BioField({
       <Text
         style={[
           typography.small,
-          { color: tooLong ? colors.error : colors.textMuted, textAlign: 'right' },
+          // alignSelf follows the reading direction: the counter is at the end of the field, also in Arabic.
+          { color: tooLong ? colors.error : colors.textMuted, alignSelf: 'flex-end' },
         ]}
       >
         {bioCounter(value)}

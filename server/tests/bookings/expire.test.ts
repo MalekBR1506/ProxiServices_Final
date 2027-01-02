@@ -71,7 +71,7 @@ describe('expireRequests', () => {
         type: 'BOOKING_EXPIRED',
         title: 'Demande expirée',
         body: "Sami Trabelsi n'a pas répondu à temps. Réservez un autre prestataire.",
-        data: { bookingId: 'b1' },
+        data: expect.objectContaining({ bookingId: 'b1', key: 'notifications.BOOKING_EXPIRED' }),
       },
     });
   });

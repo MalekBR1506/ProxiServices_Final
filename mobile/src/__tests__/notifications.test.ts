@@ -1,7 +1,9 @@
+import i18n from '@/i18n';
 import {
   appendItems,
   badgeLabel,
   describeNotification,
+  notificationTexts,
   hasMore,
   isUnread,
   markAllReadLocally,
@@ -174,5 +176,84 @@ describe('rowAccessibilityLabel', () => {
   it('does not for a read one', () => {
     const read = item('a', { readAt: '2026-12-01T09:00:00.000Z' });
     expect(rowAccessibilityLabel(read, 'hier').startsWith('Réservation acceptée.')).toBe(true);
+  });
+});
+
+describe('notificationTexts: the text in the language of the app', () => {
+  const base = { type: 'BOOKING_ACCEPTED', title: 'Titre du serveur', body: 'Corps du serveur' };
+
+  it('builds the title and the body from the key and the values of the server', () => {
+    const texts = notificationTexts({
+      ...base,
+      data: {
+        key: 'notifications.BOOKING_ACCEPTED',
+        params: { provider: 'Sami Trabelsi' },
+      },
+    });
+    expect(texts).toEqual({
+      title: 'Réservation acceptée',
+      body: 'Sami Trabelsi a accepté votre demande.',
+    });
+  });
+
+  it('follows the language: the same notification in English and in Arabic', () => {
+    const data = {
+      key: 'notifications.REVIEW_RECEIVED',
+      params: { client: 'Leila K.', rating: 4 },
+    };
+    const item = { type: 'REVIEW_RECEIVED', title: 'x', body: 'y', data };
+    const en = notificationTexts(item, (key, values) => i18n.t(key, { ...values, lng: 'en' }));
+    const ar = notificationTexts(item, (key, values) => i18n.t(key, { ...values, lng: 'ar' }));
+    expect(en).toEqual({ title: 'New review', body: 'Leila K. left a review of 4/5.' });
+    expect(ar.title).toBe('تقييم جديد');
+    expect(ar.body).toContain('Leila K.');
+    expect(ar.body).toContain('4/5');
+  });
+
+  it('uses the title of the type and the text of the server for a row without a key', () => {
+    expect(notificationTexts({ ...base, data: { bookingId: 'b1' } })).toEqual({
+      title: 'Réservation acceptée',
+      body: 'Corps du serveur',
+    });
+  });
+
+  it('shows the text of the server when the key is not in the dictionaries', () => {
+    expect(
+      notificationTexts({
+        type: 'PROVIDER_APPROVED',
+        title: 'Compte validé',
+        body: 'Bienvenue',
+        data: { key: 'notifications.PROVIDER_APPROVED', params: {} },
+      }),
+    ).toEqual({ title: 'Compte validé', body: 'Bienvenue' });
+  });
+
+  it('has a title and a body for each key the server can send, in the three languages', () => {
+    const keys = [
+      ...['REQUESTED', 'ACCEPTED', 'DECLINED', 'STARTED', 'COMPLETED', 'CANCELLED', 'EXPIRED'].map(
+        (name) => `BOOKING_${name}`,
+      ),
+      'REVIEW_RECEIVED',
+      'MESSAGE_RECEIVED',
+      'REPORT_IN_REVIEW',
+      'REPORT_RESOLVED',
+      'REPORT_REJECTED',
+    ];
+    for (const lng of ['fr', 'ar', 'en']) {
+      for (const key of keys) {
+        for (const part of ['title', 'body']) {
+          expect(i18n.exists(`notifications.${key}.${part}`, { lng })).toBe(true);
+        }
+      }
+    }
+  });
+});
+
+describe('rowAccessibilityLabel', () => {
+  it('starts with the translated word for unread', () => {
+    const label = rowAccessibilityLabel(item('n1'), 'il y a 5 min', (key) =>
+      i18n.t(key, { lng: 'en' }),
+    );
+    expect(label.startsWith('Unread. ')).toBe(true);
   });
 });

@@ -5,6 +5,8 @@ import {
   NOTIFICATION_TYPES,
   notify,
   notifyBookingRequested,
+  notifyMessageReceived,
+  notifyReportStatusChanged,
   notifyReviewReceived,
   notifyStatusChanged,
   reviewNotificationText,
@@ -150,5 +152,58 @@ describe('who is told', () => {
       body: 'Leila K. a laissé un avis de 3/5.',
       data: { bookingId: 'booking-1' },
     });
+  });
+});
+
+describe('the key and the values of each text', () => {
+  const dataOf = (create: { mock: { calls: { data: { data?: unknown } }[][] } }, n = 0) =>
+    create.mock.calls[n][0].data.data;
+
+  it('a booking notification carries the key of its type and both names', async () => {
+    const { db, create } = fakeDb();
+    await notifyBookingRequested(db, booking);
+    await notifyStatusChanged(db, booking, 'ACCEPTED');
+    expect(dataOf(create, 0)).toEqual({
+      bookingId: 'booking-1',
+      key: 'notifications.BOOKING_REQUESTED',
+      params: { client: expect.any(String), provider: expect.any(String) },
+    });
+    expect(dataOf(create, 1)).toMatchObject({ key: 'notifications.BOOKING_ACCEPTED' });
+  });
+
+  it('a review carries the rating and the short name of the client', async () => {
+    const { db, create } = fakeDb();
+    await notifyReviewReceived(
+      db,
+      { bookingId: 'booking-1', rating: 4 },
+      'Leila Karoui',
+      'provider-user-1',
+    );
+    expect(dataOf(create)).toEqual({
+      bookingId: 'booking-1',
+      key: 'notifications.REVIEW_RECEIVED',
+      params: { client: 'Leila K.', rating: 4 },
+    });
+  });
+
+  it('a report carries one key for each status an admin can set', async () => {
+    const { db, create } = fakeDb();
+    const report = { id: 'r1', bookingId: 'booking-1', reporterId: 'client-1' };
+    for (const status of ['IN_REVIEW', 'RESOLVED', 'REJECTED'] as const) {
+      await notifyReportStatusChanged(db, report, status);
+    }
+    expect([0, 1, 2].map((n) => (dataOf(create, n) as { key: string }).key)).toEqual([
+      'notifications.REPORT_IN_REVIEW',
+      'notifications.REPORT_RESOLVED',
+      'notifications.REPORT_REJECTED',
+    ]);
+  });
+
+  it('a message carries only the name of the sender, never its text', async () => {
+    const { db, create } = fakeDb();
+    await notifyMessageReceived(db, booking, 'client-1');
+    const data = dataOf(create) as { key: string; params: Record<string, unknown> };
+    expect(data.key).toBe('notifications.MESSAGE_RECEIVED');
+    expect(Object.keys(data.params)).toEqual(['sender']);
   });
 });

@@ -36,7 +36,31 @@
     "loadFailedTitle": "تعذّر التحميل",
     "offline": "لا يوجد اتصال بالإنترنت",
     "crashTitle": "حدثت مشكلة",
-    "crashMessage": "أعد المحاولة، أو ارجع إلى الشاشة الرئيسية."
+    "crashMessage": "أعد المحاولة، أو ارجع إلى الشاشة الرئيسية.",
+    "codes": {
+      "ACCOUNT_SUSPENDED": "هذا الحساب موقوف. تواصل مع الدعم.",
+      "BOOKING_NOT_COMPLETED": "لم يكتمل هذا الحجز بعد.",
+      "BOOKING_NOT_REPORTABLE": "لا يمكن الإبلاغ عن هذا الحجز لأنه لم يُقبل أبدًا.",
+      "BOOKING_TOO_EARLY": "لا يمكن بدء العمل إلا في يوم الحجز.",
+      "CHAT_CLOSED": "المحادثة متاحة فقط للحجز المقبول أو الجاري.",
+      "EMAIL_TAKEN": "هذا البريد الإلكتروني مستخدم بالفعل.",
+      "FORBIDDEN": "لا تملك صلاحية تنفيذ هذا الإجراء.",
+      "INTERNAL_ERROR": "حدث خطأ ما.",
+      "INVALID_CREDENTIALS": "البريد الإلكتروني أو كلمة المرور غير صحيحة.",
+      "INVALID_SLOT": "هذا الموعد غير متاح. اختر موعدًا آخر.",
+      "INVALID_TRANSITION": "لم يعد هذا الإجراء ممكنًا لهذا الحجز.",
+      "NOT_FOUND": "هذا العنصر غير موجود أو لم يعد متاحًا.",
+      "OUT_OF_RANGE": "يمكن الحجز من اليوم حتى 28 يومًا قادمة.",
+      "PAYLOAD_TOO_LARGE": "حجم الطلب كبير جدًا (الحد الأقصى 1 ميغابايت).",
+      "PROVIDER_PAUSED": "هذا الحرفي متوقف مؤقتًا حاليًا. حاول لاحقًا.",
+      "REPORT_ALREADY_EXISTS": "لقد أبلغت عن هذا الحجز من قبل.",
+      "REQUEST_EXPIRED": "انتهت مهلة هذا الطلب.",
+      "REVIEW_ALREADY_EXISTS": "لقد تركت تقييمًا لهذا الحجز من قبل.",
+      "SLOT_TAKEN": "هذا الموعد محجوز الآن. اختر موعدًا آخر.",
+      "UNAUTHENTICATED": "انتهت جلستك. سجّل الدخول من جديد.",
+      "VALIDATION_ERROR": "بعض المعلومات غير صحيحة. تحقق منها وحاول مرة أخرى."
+    },
+    "bookingNotFound": "هذا الحجز غير موجود."
   },
   "language": {
     "title": "اللغة",
@@ -376,5 +400,56 @@
     "confirmTitle": "إرسال «الخدمة تمت»؟",
     "confirmMessage": "سيرى الحريف أن الخدمة انتهت.",
     "confirmSend": "إرسال"
+  },
+  "notifications": {
+    "BOOKING_REQUESTED": {
+      "title": "طلب جديد",
+      "body": "أرسل لك {{client}} طلب حجز."
+    },
+    "BOOKING_ACCEPTED": {
+      "title": "تم قبول الحجز",
+      "body": "قبل {{provider}} طلبك."
+    },
+    "BOOKING_DECLINED": {
+      "title": "تم رفض الحجز",
+      "body": "رفض {{provider}} طلبك."
+    },
+    "BOOKING_STARTED": {
+      "title": "بدأ التنفيذ",
+      "body": "بدأ {{provider}} العمل."
+    },
+    "BOOKING_COMPLETED": {
+      "title": "اكتمل العمل",
+      "body": "أنهى {{provider}} العمل."
+    },
+    "BOOKING_CANCELLED": {
+      "title": "تم إلغاء الحجز",
+      "body": "ألغى {{client}} الحجز."
+    },
+    "BOOKING_EXPIRED": {
+      "title": "انتهت مهلة الطلب",
+      "body": "لم يردّ {{provider}} في الوقت المناسب. يمكنك حجز مزوّد آخر."
+    },
+    "REVIEW_RECEIVED": {
+      "title": "تقييم جديد",
+      "body": "ترك {{client}} تقييمًا بـ {{rating}}/5."
+    },
+    "MESSAGE_RECEIVED": {
+      "title": "رسالة جديدة",
+      "body": "رسالة جديدة من {{sender}}"
+    },
+    "REPORT_IN_REVIEW": {
+      "title": "البلاغ قيد المراجعة",
+      "body": "يراجع فريقنا بلاغك."
+    },
+    "REPORT_RESOLVED": {
+      "title": "تمت معالجة البلاغ",
+      "body": "تمت معالجة بلاغك وإغلاقه."
+    },
+    "REPORT_REJECTED": {
+      "title": "تم رفض البلاغ",
+      "body": "تمت مراجعة بلاغك ولم يتم اعتماده."
+    },
+    "unread": "غير مقروء"
   }
 }

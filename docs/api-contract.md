@@ -1539,9 +1539,17 @@ local notifications.
 | `MESSAGE_RECEIVED`      | The other party | A chat message is sent          |
 | `REPORT_STATUS_CHANGED` | Reporter        | An admin moves their report     |
 
-The app builds the translated text from `type`. `title` and `body` are a French fallback. `data` is
-`{ bookingId }`; for a report it is `{ reportId, bookingId }`, and `title` and `body` depend on the new
-status (the admin's note is never in them).
+The app writes the text itself, in its own language, from `data.key` and `data.params`: its
+dictionaries hold `<key>.title` and `<key>.body`, and `params` are the values put in them.
+
+- `data.key` is `notifications.<NAME>`: `<NAME>` is the `type`, and for a report
+  `REPORT_IN_REVIEW`, `REPORT_RESOLVED` or `REPORT_REJECTED`.
+- `data.params` holds only names and numbers: `client` (short name, "Leila K."), `provider`, `sender`
+  (a message: the name of who wrote, never the message) and `rating` (a review).
+- `data` also keeps the ids: `{ bookingId }`; for a report `{ reportId, bookingId }`.
+- `title` and `body` stay as the French text for one release, for the app versions that do not read
+  `data.key`. An app that does not know a key shows them (so does the app for a notification created
+  before this change). They will be removed in a later release. For a report they depend on the new status (the admin's note is never in them).
 
 A user can turn off `BOOKING_STARTED` and `BOOKING_COMPLETED` (see Notification settings). Then they
 are not created at all.

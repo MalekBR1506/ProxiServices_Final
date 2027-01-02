@@ -1,4 +1,4 @@
-import { describeNotification, isUnread, type AppNotification } from './notifications';
+import { isUnread, notificationTexts, type AppNotification } from './notifications';
 
 // Which notifications are new since the last check, and what to show for them. No React and no native
 // module here, so everything is tested in __tests__/notification-alerts.test.ts.
@@ -30,7 +30,5 @@ export function alertsFor(fresh: readonly AppNotification[]): LocalAlert[] {
   if (fresh.length > MAX_ALERTS) {
     return [{ title: 'ProxiService', body: `Vous avez ${fresh.length} nouvelles notifications.` }];
   }
-  return [...fresh]
-    .reverse()
-    .map((item) => ({ title: describeNotification(item).title, body: item.body }));
+  return [...fresh].reverse().map((item) => notificationTexts(item));
 }

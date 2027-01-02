@@ -1,20 +1,29 @@
 import type Feather from '@expo/vector-icons/Feather';
 
+import i18n from '@/i18n';
+
 // The in-app notifications (docs/api-contract.md, "Notifications"): types of the answers of
 // GET /api/notifications and PATCH /api/notifications/{id}/read, and the pure helpers of the screen and
 // of the tab badge. No React here, so everything is tested in __tests__/notifications.test.ts. The
-// texts are French for now: they move to i18n when it is added.
+// texts come from the dictionaries (group "notifications"): the server sends a key and values, see
+// `notificationTexts`.
 
 export type AppNotification = {
   id: string;
   // BOOKING_REQUESTED, BOOKING_ACCEPTED... (see KNOWN_TYPES). A type added by the server after this
   // version of the app still shows, with the French `title` of the server.
   type: string;
-  // French fallback text written by the server.
+  // French text written by the server, kept for one release. Only used when the app has no text for
+  // this notification (an old row, or a type added after this version of the app).
   title: string;
   body: string;
-  // { bookingId } for the booking and review events.
-  data: { bookingId?: string } | null;
+  // { bookingId } for the booking and review events. `key` and `params`: the dictionary key of the text
+  // ("notifications.BOOKING_ACCEPTED") and the values put in it (names, rating).
+  data: {
+    bookingId?: string;
+    key?: string;
+    params?: Record<string, string | number>;
+  } | null;
   // ISO date, or null while the notification is unread.
   readAt: string | null;
   createdAt: string;
@@ -47,24 +56,49 @@ export const READ_ALL_PATH = '/api/notifications/read-all';
 
 type TypeLook = { title: string; icon: keyof typeof Feather.glyphMap };
 
-const KNOWN_TYPES: Record<string, TypeLook> = {
-  BOOKING_REQUESTED: { title: 'Nouvelle demande', icon: 'inbox' },
-  BOOKING_ACCEPTED: { title: 'Réservation acceptée', icon: 'check-circle' },
-  BOOKING_DECLINED: { title: 'Réservation refusée', icon: 'x-circle' },
-  BOOKING_STARTED: { title: 'Intervention commencée', icon: 'play-circle' },
-  BOOKING_COMPLETED: { title: 'Intervention terminée', icon: 'check' },
-  BOOKING_CANCELLED: { title: 'Réservation annulée', icon: 'slash' },
-  BOOKING_EXPIRED: { title: 'Demande expirée', icon: 'clock' },
-  REVIEW_RECEIVED: { title: 'Nouvel avis', icon: 'star' },
-  MESSAGE_RECEIVED: { title: 'Nouveau message', icon: 'message-circle' },
+// The icon of each type the app knows. Its title is in the dictionaries (`notifications.<TYPE>.title`).
+const TYPE_ICONS: Record<string, keyof typeof Feather.glyphMap> = {
+  BOOKING_REQUESTED: 'inbox',
+  BOOKING_ACCEPTED: 'check-circle',
+  BOOKING_DECLINED: 'x-circle',
+  BOOKING_STARTED: 'play-circle',
+  BOOKING_COMPLETED: 'check',
+  BOOKING_CANCELLED: 'slash',
+  BOOKING_EXPIRED: 'clock',
+  REVIEW_RECEIVED: 'star',
+  MESSAGE_RECEIVED: 'message-circle',
 };
 
-export function describeNotification(item: Pick<AppNotification, 'type' | 'title'>): TypeLook {
-  return (
-    (Object.prototype.hasOwnProperty.call(KNOWN_TYPES, item.type)
-      ? KNOWN_TYPES[item.type]
-      : undefined) ?? { title: item.title, icon: 'bell' }
-  );
+export type Translate = (key: string, values?: Record<string, unknown>) => string;
+type TextSource = Pick<AppNotification, 'type' | 'title'> &
+  Partial<Pick<AppNotification, 'body' | 'data'>>;
+
+// The title and the body to show, in the language of the app. The server sends the key of the text and
+// its values (`data.key`, `data.params`): the dictionaries hold `<key>.title` and `<key>.body`. Without
+// a key (a notification from before this change) the title comes from the type, and the body is the
+// French text of the server. An unknown type shows the text of the server as it is. `t` is the `t` of
+// `useTranslation()` in a component, so the text follows a change of language.
+export function notificationTexts(
+  item: TextSource,
+  t: Translate = (key, values) => i18n.t(key, values ?? {}),
+): { title: string; body: string } {
+  const key = item.data?.key;
+  if (typeof key === 'string' && i18n.exists(`${key}.title`) && i18n.exists(`${key}.body`)) {
+    const params = item.data?.params ?? {};
+    return { title: t(`${key}.title`, params), body: t(`${key}.body`, params) };
+  }
+  const known = Object.prototype.hasOwnProperty.call(TYPE_ICONS, item.type);
+  if (known && i18n.exists(`notifications.${item.type}.title`)) {
+    return { title: t(`notifications.${item.type}.title`), body: item.body ?? '' };
+  }
+  return { title: item.title, body: item.body ?? '' };
+}
+
+export function describeNotification(item: TextSource, t?: Translate): TypeLook {
+  const icon = Object.prototype.hasOwnProperty.call(TYPE_ICONS, item.type)
+    ? TYPE_ICONS[item.type]
+    : 'bell';
+  return { title: notificationTexts(item, t).title, icon };
 }
 
 export function isUnread(item: Pick<AppNotification, 'readAt'>): boolean {
@@ -156,7 +190,11 @@ export function hasMore(shownCount: number, total: number): boolean {
 }
 
 // The line a screen reader reads for a row.
-export function rowAccessibilityLabel(item: AppNotification, when: string): string {
-  const { title } = describeNotification(item);
-  return `${isUnread(item) ? 'Non lue. ' : ''}${title}. ${item.body}. ${when}`;
+export function rowAccessibilityLabel(
+  item: AppNotification,
+  when: string,
+  t: Translate = (key, values) => i18n.t(key, values ?? {}),
+): string {
+  const { title, body } = notificationTexts(item, t);
+  return `${isUnread(item) ? `${t('notifications.unread')}. ` : ''}${title}. ${body}. ${when}`;
 }

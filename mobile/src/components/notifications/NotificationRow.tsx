@@ -1,4 +1,6 @@
 import Feather from '@expo/vector-icons/Feather';
+import type { TOptions } from 'i18next';
+import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 
 import { Card } from '@/components/ui';
@@ -6,8 +8,10 @@ import { relativeDate } from '@/lib/admin-log';
 import {
   describeNotification,
   isUnread,
+  notificationTexts,
   rowAccessibilityLabel,
   type AppNotification,
+  type Translate,
 } from '@/lib/notifications';
 import { useTheme } from '@/lib/theme';
 
@@ -20,7 +24,11 @@ export function NotificationRow({
   onPress,
 }: Readonly<{ item: AppNotification; now: Date; onPress: () => void }>) {
   const { colors, typography, spacing, radius } = useTheme();
-  const look = describeNotification(item);
+  const { t } = useTranslation();
+  // The `t` of the hook, so the text follows a change of language.
+  const translate: Translate = (key, values) => t(key, values as TOptions);
+  const look = describeNotification(item, translate);
+  const { body } = notificationTexts(item, translate);
   const unread = isUnread(item);
   const when = relativeDate(item.createdAt, now);
 
@@ -28,7 +36,7 @@ export function NotificationRow({
     <Card
       size="sm"
       onPress={onPress}
-      accessibilityLabel={rowAccessibilityLabel(item, when)}
+      accessibilityLabel={rowAccessibilityLabel(item, when, translate)}
       testID={`notification-${item.id}`}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
@@ -60,7 +68,7 @@ export function NotificationRow({
                 : { color: colors.textMuted },
             ]}
           >
-            {item.body}
+            {body}
           </Text>
           <Text numberOfLines={1} style={[typography.small, { color: colors.textMuted }]}>
             {when}

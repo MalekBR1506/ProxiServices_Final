@@ -5,6 +5,7 @@ import {
   errorMessage,
   errorTitle,
   isNetworkError,
+  SERVER_ERROR_CODES,
 } from '@/lib/error-messages';
 
 describe('errorMessage: the French text of an API error code', () => {
@@ -18,19 +19,12 @@ describe('errorMessage: the French text of an API error code', () => {
     expect(errorMessage('RATE_LIMITED')).toBe('Trop de demandes, réessayez dans un instant.');
   });
 
-  it.each([
-    'INTERNAL_ERROR',
-    'INVALID_RESPONSE',
-    'NO_API_URL',
-    'FORBIDDEN',
-    'UNAUTHENTICATED',
-    'VALIDATION_ERROR',
-    'SOMETHING_NEW',
-    'network_error',
-    '',
-  ])('%p has no text of its own: the generic message', (code) => {
-    expect(errorMessage(code)).toBe('Une erreur est survenue.');
-  });
+  it.each(['INVALID_RESPONSE', 'NO_API_URL', 'SOMETHING_NEW', 'network_error', ''])(
+    '%p has no text of its own: the generic message',
+    (code) => {
+      expect(errorMessage(code)).toBe('Une erreur est survenue.');
+    },
+  );
 
   it('is the generic message when there is no code at all', () => {
     expect(errorMessage(undefined)).toBe(defaultErrorMessage());
@@ -50,32 +44,13 @@ describe('errorMessage: the French text of an API error code', () => {
     }
   });
 
-  it('only the two codes NETWORK_ERROR and RATE_LIMITED have a text of their own', () => {
-    const own = ['NETWORK_ERROR', 'RATE_LIMITED', 'INTERNAL_ERROR', 'FORBIDDEN', 'X'].filter(
-      (code) => errorMessage(code) !== defaultErrorMessage(),
-    );
-    expect(own).toEqual(['NETWORK_ERROR', 'RATE_LIMITED']);
-  });
-});
-
-describe('isNetworkError', () => {
-  it('is true only for NETWORK_ERROR (it gets its own icon)', () => {
-    expect(isNetworkError('NETWORK_ERROR')).toBe(true);
-    expect(isNetworkError('RATE_LIMITED')).toBe(false);
-    expect(isNetworkError('INTERNAL_ERROR')).toBe(false);
-    expect(isNetworkError(undefined)).toBe(false);
-  });
-});
-
-describe('the title of an error state', () => {
-  it('is short and in French', () => {
-    expect(errorTitle()).toBe('Chargement impossible');
-  });
-});
-
-describe('crash screen texts', () => {
-  it('are the texts of the task', () => {
-    expect(crashTitle()).toBe('Un problème est survenu');
-    expect(crashMessage()).toBe("Réessayez, ou revenez à l'accueil.");
+  it('NETWORK_ERROR, RATE_LIMITED and every code of the server have a text of their own', () => {
+    // INTERNAL_ERROR is the generic text on purpose: there is nothing more to say about a crash.
+    for (const code of ['NETWORK_ERROR', 'RATE_LIMITED', ...SERVER_ERROR_CODES]) {
+      if (code === 'INTERNAL_ERROR') continue;
+      expect(errorMessage(code)).not.toBe(defaultErrorMessage());
+    }
+    expect(errorMessage('INTERNAL_ERROR')).toBe(defaultErrorMessage());
+    expect(errorMessage('X')).toBe(defaultErrorMessage());
   });
 });

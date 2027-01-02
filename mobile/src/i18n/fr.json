@@ -36,7 +36,31 @@
     "loadFailedTitle": "Chargement impossible",
     "offline": "Pas de connexion internet",
     "crashTitle": "Un problème est survenu",
-    "crashMessage": "Réessayez, ou revenez à l'accueil."
+    "crashMessage": "Réessayez, ou revenez à l'accueil.",
+    "codes": {
+      "ACCOUNT_SUSPENDED": "Ce compte est suspendu. Contactez l'assistance.",
+      "BOOKING_NOT_COMPLETED": "Cette réservation n'est pas encore terminée.",
+      "BOOKING_NOT_REPORTABLE": "Cette réservation ne peut pas être signalée : elle n'a jamais été acceptée.",
+      "BOOKING_TOO_EARLY": "Le travail ne peut commencer que le jour de la réservation.",
+      "CHAT_CLOSED": "La discussion n'est ouverte que pour une réservation acceptée ou en cours.",
+      "EMAIL_TAKEN": "Cet e-mail est déjà utilisé.",
+      "FORBIDDEN": "Vous n'avez pas accès à cette action.",
+      "INTERNAL_ERROR": "Une erreur est survenue.",
+      "INVALID_CREDENTIALS": "E-mail ou mot de passe incorrect.",
+      "INVALID_SLOT": "Ce créneau n'est pas disponible. Choisissez un autre horaire.",
+      "INVALID_TRANSITION": "Cette action n'est plus possible pour cette réservation.",
+      "NOT_FOUND": "Cet élément est introuvable ou n'existe plus.",
+      "OUT_OF_RANGE": "La réservation est possible d'aujourd'hui jusqu'à 28 jours.",
+      "PAYLOAD_TOO_LARGE": "La requête est trop volumineuse (1 Mo au plus).",
+      "PROVIDER_PAUSED": "Cet artisan est en pause pour le moment. Réessayez plus tard.",
+      "REPORT_ALREADY_EXISTS": "Vous avez déjà signalé cette réservation.",
+      "REQUEST_EXPIRED": "Cette demande a expiré.",
+      "REVIEW_ALREADY_EXISTS": "Vous avez déjà laissé un avis pour cette réservation.",
+      "SLOT_TAKEN": "Ce créneau vient d'être pris. Choisissez un autre horaire.",
+      "UNAUTHENTICATED": "Votre session a expiré. Reconnectez-vous.",
+      "VALIDATION_ERROR": "Certaines informations sont incorrectes. Vérifiez-les et réessayez."
+    },
+    "bookingNotFound": "Cette réservation est introuvable."
   },
   "language": {
     "title": "Langue",
@@ -344,5 +368,56 @@
     "confirmTitle": "Envoyer « C'est terminé » ?",
     "confirmMessage": "Le client verra que l'intervention est terminée.",
     "confirmSend": "Envoyer"
+  },
+  "notifications": {
+    "BOOKING_REQUESTED": {
+      "title": "Nouvelle demande",
+      "body": "{{client}} vous a envoyé une demande de réservation."
+    },
+    "BOOKING_ACCEPTED": {
+      "title": "Réservation acceptée",
+      "body": "{{provider}} a accepté votre demande."
+    },
+    "BOOKING_DECLINED": {
+      "title": "Réservation refusée",
+      "body": "{{provider}} a refusé votre demande."
+    },
+    "BOOKING_STARTED": {
+      "title": "Intervention commencée",
+      "body": "{{provider}} a commencé le travail."
+    },
+    "BOOKING_COMPLETED": {
+      "title": "Intervention terminée",
+      "body": "{{provider}} a terminé le travail."
+    },
+    "BOOKING_CANCELLED": {
+      "title": "Réservation annulée",
+      "body": "{{client}} a annulé la réservation."
+    },
+    "BOOKING_EXPIRED": {
+      "title": "Demande expirée",
+      "body": "{{provider}} n'a pas répondu à temps. Réservez un autre prestataire."
+    },
+    "REVIEW_RECEIVED": {
+      "title": "Nouvel avis",
+      "body": "{{client}} a laissé un avis de {{rating}}/5."
+    },
+    "MESSAGE_RECEIVED": {
+      "title": "Nouveau message",
+      "body": "Nouveau message de {{sender}}"
+    },
+    "REPORT_IN_REVIEW": {
+      "title": "Signalement en cours d’examen",
+      "body": "Notre équipe examine votre signalement."
+    },
+    "REPORT_RESOLVED": {
+      "title": "Signalement résolu",
+      "body": "Votre signalement a été traité et clôturé."
+    },
+    "REPORT_REJECTED": {
+      "title": "Signalement rejeté",
+      "body": "Votre signalement a été examiné et n’a pas été retenu."
+    },
+    "unread": "Non lue"
   }
 }
