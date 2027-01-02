@@ -87,15 +87,19 @@ const saved = (world: World) =>
   prisma.booking.findUniqueOrThrow({ where: { id: world.booking.id } });
 
 describe('accepting with an estimate', () => {
-  it('needs the estimate: 400, and nothing changes', async () => {
+  it('is optional: without an estimate the booking is accepted as before, with nothing to confirm', async () => {
     const world = await setup();
 
     const response = await status(world, { status: 'ACCEPTED' });
 
-    expect(response.status).toBe(400);
-    expect((await response.json()).error.fields.estimate).toBeDefined();
-    expect(await saved(world)).toMatchObject({ status: 'PENDING', estimateStatus: null });
-    expect(await prisma.notification.count()).toBe(0);
+    expect(response.status).toBe(200);
+    expect((await response.json()).booking.estimate).toBeNull();
+    const row = await saved(world);
+    expect(row).toMatchObject({ status: 'ACCEPTED', estimateStatus: null });
+    expect(row.acceptedAt).toBeInstanceOf(Date);
+    const told = await prisma.notification.findMany({ where: { userId: world.client.id } });
+    expect(told.map((item) => item.type)).toEqual(['BOOKING_ACCEPTED']);
+    expect(told[0]!.body).not.toContain('Confirmez');
   });
 
   it('saves the estimate as PENDING, and tells the client to confirm it', async () => {

@@ -97,16 +97,6 @@ export function bookingTooEarly(): Response {
   );
 }
 
-// 400: a job is completed with the price the provider was paid (`fields.finalPriceMillimes`).
-export function finalPriceRequired(): Response {
-  return withNoStore(validationErrorResponse({ finalPriceMillimes: 'Required to complete a job' }));
-}
-
-// 400: a provider accepts a booking with an estimated price (`fields.estimate`).
-export function estimateRequired(): Response {
-  return withNoStore(validationErrorResponse({ estimate: 'Required to accept a booking' }));
-}
-
 // 400: the final price is more than 20 % above the estimate, so the provider must say why.
 export function finalPriceReasonRequired(): Response {
   return withNoStore(

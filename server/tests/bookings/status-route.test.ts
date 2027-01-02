@@ -659,14 +659,15 @@ describe('PATCH /api/bookings/[id]/status: the final price of a completed job', 
   const complete = async (body: Record<string, unknown>) =>
     patch(await signToken({ userId: 'provider-user-1', role: 'PROVIDER' }), 'booking-1', body);
 
-  it('needs it to complete a job: 400 on fields.finalPriceMillimes, and nothing changes', async () => {
+  it('is optional: a job completed without it is accepted and has no price', async () => {
     db.bookings = [booking('IN_PROGRESS', { scheduledAt: NOW })];
 
     const response = await complete({ status: 'COMPLETED' });
 
-    expect(response.status).toBe(400);
-    expect((await response.json()).error.fields.finalPriceMillimes).toBeDefined();
-    expect(db.bookings[0].status).toBe('IN_PROGRESS');
+    expect(response.status).toBe(200);
+    expect((await response.json()).booking.status).toBe('COMPLETED');
+    expect(db.bookings[0].status).toBe('COMPLETED');
+    expect(db.bookings[0].finalPriceMillimes ?? null).toBeNull();
   });
 
   it('stores it with the completion and sends it back', async () => {

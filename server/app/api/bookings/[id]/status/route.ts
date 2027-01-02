@@ -6,9 +6,7 @@ import {
   bookingNotFound,
   bookingTooEarly,
   estimateNotConfirmed,
-  estimateRequired,
   finalPriceReasonRequired,
-  finalPriceRequired,
   invalidTransition,
   withNoStore,
 } from '@/lib/booking/responses';
@@ -22,7 +20,7 @@ import { bookingIdSchema, updateBookingStatusSchema } from '@/lib/validation/boo
 //    The answer does not depend on the booking, so it tells nothing about it.
 //  - 404: the booking does not exist or is not the caller's (the same answer for both).
 //  - 409 INVALID_TRANSITION: the current status does not allow the change; the answer says `from` and `to`.
-//  - 400 VALIDATION_ERROR on `finalPriceMillimes`: COMPLETED without the final price, or a price with another status.
+//  - 400 VALIDATION_ERROR on `finalPriceMillimes`: a price that is not a whole number in range, or a price with another status. COMPLETED without a price is accepted.
 //  - 409 BOOKING_TOO_EARLY: IN_PROGRESS before the day of the booking, Tunisia time.
 //  - 400 on `estimate`: ACCEPTED without the estimated price (M35). 409 ESTIMATE_NOT_CONFIRMED: IN_PROGRESS
 //    while the client has not confirmed it. 400 on `finalPriceReason`: COMPLETED more than 20 % above it.
@@ -55,10 +53,6 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
       return bookingNotFound();
     case 'too-early':
       return bookingTooEarly();
-    case 'price-required':
-      return finalPriceRequired();
-    case 'estimate-required':
-      return estimateRequired();
     case 'estimate-not-confirmed':
       return estimateNotConfirmed();
     case 'reason-required':

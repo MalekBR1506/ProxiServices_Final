@@ -72,13 +72,9 @@ const earnings = (token: string, query = '') =>
   );
 
 describe('completing a job with its final price', () => {
-  it('refuses to complete without the price, then stores it and the date', async () => {
+  it('stores the price and the date when the price is sent', async () => {
     const world = await setup();
     const { id } = await job(world, { status: 'IN_PROGRESS' });
-
-    const without = await complete(world.providerToken, id, { status: 'COMPLETED' });
-    expect(without.status).toBe(400);
-    expect((await prisma.booking.findUniqueOrThrow({ where: { id } })).status).toBe('IN_PROGRESS');
 
     const done = await complete(world.providerToken, id, {
       status: 'COMPLETED',
@@ -89,6 +85,32 @@ describe('completing a job with its final price', () => {
     const stored = await prisma.booking.findUniqueOrThrow({ where: { id } });
     expect(stored).toMatchObject({ status: 'COMPLETED', finalPriceMillimes: 45000 });
     expect(stored.completedAt).toBeInstanceOf(Date);
+  });
+
+  it('completes the job with no price when none is sent (the app of today)', async () => {
+    const world = await setup();
+    const { id } = await job(world, { status: 'IN_PROGRESS' });
+
+    const done = await complete(world.providerToken, id, { status: 'COMPLETED' });
+
+    expect(done.status).toBe(200);
+    expect((await done.json()).booking.finalPriceMillimes).toBeNull();
+    const stored = await prisma.booking.findUniqueOrThrow({ where: { id } });
+    expect(stored).toMatchObject({ status: 'COMPLETED', finalPriceMillimes: null });
+    expect(stored.completedAt).toBeInstanceOf(Date);
+  });
+
+  it('still refuses a price that is not valid', async () => {
+    const world = await setup();
+    const { id } = await job(world, { status: 'IN_PROGRESS' });
+
+    const bad = await complete(world.providerToken, id, {
+      status: 'COMPLETED',
+      finalPriceMillimes: 0,
+    });
+
+    expect(bad.status).toBe(400);
+    expect((await prisma.booking.findUniqueOrThrow({ where: { id } })).status).toBe('IN_PROGRESS');
   });
 });
 

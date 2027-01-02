@@ -17,8 +17,6 @@ export type ChangeStatusResult =
   | { kind: 'updated'; booking: BookingObject }
   | { kind: 'not-found' }
   | { kind: 'too-early' }
-  | { kind: 'price-required' }
-  | { kind: 'estimate-required' }
   | { kind: 'estimate-not-confirmed' }
   | { kind: 'reason-required' }
   | { kind: 'invalid-transition'; from: BookingStatus; to: BookingStatus };
@@ -60,8 +58,9 @@ export function changeBookingStatus(
 
     const { finalPriceMillimes, finalPriceReason, estimate } = extra;
 
-    // Accepting a booking needs the estimated price; the client then has to answer it (M35).
-    if (to === 'ACCEPTED' && estimate === undefined) return { kind: 'estimate-required' };
+    // The estimated price is optional for now: the app of today accepts a booking without it, and then
+    // the booking has no estimate to confirm (estimateStatus stays null). When one is sent, the client
+    // has to answer it (M35).
 
     // A job whose estimate the client has not confirmed does not start. A booking accepted before the
     // estimates existed has none (estimateStatus is null) and starts as before.
@@ -73,8 +72,8 @@ export function changeBookingStatus(
       return { kind: 'estimate-not-confirmed' };
     }
 
-    // Completing a job needs what the provider was paid (it feeds their earnings).
-    if (to === 'COMPLETED' && finalPriceMillimes === undefined) return { kind: 'price-required' };
+    // The final price is optional for now: the app of today completes a job without it. When it is sent
+    // it was already validated and is saved; without it the job is completed with no price (`null`).
 
     // A final price far above the estimate needs a reason that the client can read.
     if (
@@ -97,8 +96,8 @@ export function changeBookingStatus(
     // The date of the moment, for the three changes that have one (the table of the contract).
     const data: Prisma.BookingUpdateManyMutationInput = { status: to };
     const now = new Date();
+    if (to === 'ACCEPTED') data.acceptedAt = now;
     if (to === 'ACCEPTED' && estimate) {
-      data.acceptedAt = now;
       data.estimatedPriceMinMillimes = estimate.minMillimes;
       data.estimatedPriceMaxMillimes = estimate.maxMillimes ?? null;
       data.estimateNote = estimate.note ?? null;
@@ -128,7 +127,7 @@ export function changeBookingStatus(
       select: bookingWithPartiesSelect,
     });
     // The other party is told in the same transaction: no change without its notification.
-    await notifyStatusChanged(tx, row, to, to === 'ACCEPTED');
+    await notifyStatusChanged(tx, row, to, to === 'ACCEPTED' && estimate !== undefined);
     return { kind: 'updated', booking: serializeBooking(row) };
   });
 }
