@@ -963,7 +963,10 @@ the next month. Success: `200`.
           "status": "PENDING",
           "clientName": "Leila Karoui",
           "clientPhone": null,
-          "serviceTitle": "Réparation de fuite"
+          "serviceTitle": "Réparation de fuite",
+          "address": null,
+          "latitude": null,
+          "longitude": null
         },
         {
           "id": "cm4bk0002",
@@ -971,7 +974,10 @@ the next month. Success: `200`.
           "status": "ACCEPTED",
           "clientName": "Karim Ben Salah",
           "clientPhone": "+21698123456",
-          "serviceTitle": null
+          "serviceTitle": null,
+          "address": "12 rue de Marseille, Tunis",
+          "latitude": 36.8008,
+          "longitude": 10.1815
         }
       ]
     }
@@ -985,13 +991,18 @@ the next month. Success: `200`.
 - `clientPhone` is the phone of the client **only** when the booking is `ACCEPTED`, `IN_PROGRESS` or
   `COMPLETED` (the provider has accepted it, same rule as the booking object). For `PENDING`, `DECLINED`
   and `CANCELLED` it is `null`: the server never sends it.
+- `address`, `latitude` and `longitude` say where the job is (the address and the map position the
+  client gave), with the **same rule as `clientPhone`**: only for `ACCEPTED`, `IN_PROGRESS` and
+  `COMPLETED`, `null` for the other statuses. `latitude` and `longitude` are also `null` for a booking
+  made before positions existed. The provider's day map uses them (R24).
 - Every status is included (the six values of `BookingStatus`): nothing is hidden, the app shows the
   status.
 - `scheduledAt` is an ISO 8601 string in UTC (9:00 in Tunis is `08:00:00.000Z`). A booking at
   23:30 UTC on the 20th is on the **21st** in Tunis.
 - `serviceTitle` is `null` when the booking has no service (a service that was deleted).
 - Only the bookings sent to the caller's profile. A booking of another provider never appears. The
-  answer holds only the name of the client: no email, phone or address.
+  answer holds the name of the client, and the phone, address and position only as above: never the
+  email.
 
 | Error                  | When                                                                 |
 | ---------------------- | -------------------------------------------------------------------- |

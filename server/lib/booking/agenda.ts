@@ -17,6 +17,12 @@ export type AgendaBooking = {
   // COMPLETED): null for every other status, the same rule as the booking object.
   clientPhone: string | null;
   serviceTitle: string | null;
+  // Where the job is (R24, the day map): the address and the position picked by the client, with the
+  // same rule as the phone: only once the provider accepted the booking, null otherwise. The position
+  // is also null for a booking made before positions existed.
+  address: string | null;
+  latitude: number | null;
+  longitude: number | null;
 };
 export type AgendaDay = { date: string; count: number; bookings: AgendaBooking[] };
 export type Agenda = { month: string; timeZone: string; days: AgendaDay[] };
@@ -32,6 +38,9 @@ type Row = {
   id: string;
   scheduledAt: Date;
   status: BookingStatus;
+  address: string;
+  latitude: number | null;
+  longitude: number | null;
   client: { name: string; phone: string | null };
   service: { title: string } | null;
 };
@@ -46,13 +55,17 @@ export function groupByDay(month: string, rows: readonly Row[]): Agenda {
       day = { date, count: 0, bookings: [] };
       days.push(day);
     }
+    const accepted = SHOWS_CLIENT_PHONE.includes(row.status);
     day.bookings.push({
       id: row.id,
       scheduledAt: row.scheduledAt.toISOString(),
       status: row.status,
       clientName: row.client.name,
-      clientPhone: SHOWS_CLIENT_PHONE.includes(row.status) ? row.client.phone : null,
+      clientPhone: accepted ? row.client.phone : null,
       serviceTitle: row.service?.title ?? null,
+      address: accepted ? row.address : null,
+      latitude: accepted ? row.latitude : null,
+      longitude: accepted ? row.longitude : null,
     });
     day.count += 1;
   }
@@ -60,8 +73,8 @@ export function groupByDay(month: string, rows: readonly Row[]): Agenda {
 }
 
 // One query for the whole month. The provider is found from the user id of the token, never from the
-// request. The phone of the client is read but only leaves for an accepted booking (SHOWS_CLIENT_PHONE); no email
-// or address leaves.
+// request. The phone of the client, the address and the position are read but only leave for an
+// accepted booking (SHOWS_CLIENT_PHONE); no email leaves.
 export async function getAgenda(userId: string, month: string): Promise<Agenda> {
   const { from, to } = monthRange(month);
   const rows = await prisma.booking.findMany({
@@ -70,6 +83,9 @@ export async function getAgenda(userId: string, month: string): Promise<Agenda> 
       id: true,
       scheduledAt: true,
       status: true,
+      address: true,
+      latitude: true,
+      longitude: true,
       client: { select: { name: true, phone: true } },
       service: { select: { title: true } },
     },

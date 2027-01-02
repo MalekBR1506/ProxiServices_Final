@@ -1,3 +1,4 @@
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { RefreshControl, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -16,11 +17,13 @@ import {
   calendarTabTexts,
   type CalendarSection,
 } from '@/components/provider/calendar-tab';
+import { dayMapTexts } from '@/components/provider/day-map';
 import { TimeOffSection } from '@/components/provider/TimeOffSection';
 import { useAgenda } from '@/components/provider/useAgenda';
 import { useRemote } from '@/components/provider/useRemote';
-import { Screen, SegmentedControl } from '@/components/ui';
+import { Button, Screen, SegmentedControl } from '@/components/ui';
 import { currentMonth, defaultSelectedDay } from '@/lib/agenda';
+import { useAppLocale } from '@/lib/locale';
 import { useTheme } from '@/lib/theme';
 
 // Calendrier tab of a provider, in two sections chosen with the switch under the title:
@@ -30,9 +33,12 @@ import { useTheme } from '@/lib/theme';
 // Both sections stay mounted (the hidden one is not drawn), so the month and the day chosen in the
 // agenda are still there when the person comes back. The days off are loaded once for both: a day off
 // added in Disponibilités shows in the agenda at once. Hours are in Tunis time. Pulling the screen down
-// reloads everything quietly.
+// reloads everything quietly. "Voir ma journée sur la carte" opens today's jobs on a map (day-map, R24).
 export default function CalendarScreen() {
+  const router = useRouter();
   const { colors, typography, spacing } = useTheme();
+  const locale = useAppLocale();
+  const dayMap = dayMapTexts(locale);
   const insets = useSafeAreaInsets();
   const [section, setSection] = useState<CalendarSection>('agenda');
   const [month, setMonth] = useState(() => currentMonth(new Date()));
@@ -75,6 +81,13 @@ export default function CalendarScreen() {
       <Text accessibilityRole="header" style={[typography.title, { color: colors.text }]}>
         {calendarStrings.title}
       </Text>
+      <Button
+        label={dayMap.open}
+        accessibilityHint={dayMap.openHint}
+        variant="secondary"
+        icon="map"
+        onPress={() => router.push('/day-map')}
+      />
       <SegmentedControl
         options={options}
         value={section}

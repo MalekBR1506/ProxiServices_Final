@@ -16,6 +16,11 @@ export type AgendaBooking = Readonly<{
   // The phone of the client, only for an accepted booking (the server sends null for the others).
   clientPhone: string | null;
   serviceTitle: string | null;
+  // Where the job is, with the same rule as the phone (null before the provider accepted it). The
+  // position is null for a booking made before positions existed. Missing from an older server.
+  address?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
 }>;
 export type AgendaDay = Readonly<{ date: string; count: number; bookings: AgendaBooking[] }>;
 export type Agenda = Readonly<{ month: string; timeZone: string; days: AgendaDay[] }>;
@@ -59,6 +64,11 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
 }
 
+// A field that may be missing (an older server) or null, else of this type.
+function isOptional(value: unknown, type: 'string' | 'number'): boolean {
+  return value === undefined || value === null || typeof value === type;
+}
+
 export function isAgendaBooking(value: unknown): value is AgendaBooking {
   return (
     isRecord(value) &&
@@ -68,7 +78,10 @@ export function isAgendaBooking(value: unknown): value is AgendaBooking {
     STATUSES.includes(value.status) &&
     typeof value.clientName === 'string' &&
     (value.clientPhone === null || typeof value.clientPhone === 'string') &&
-    (value.serviceTitle === null || typeof value.serviceTitle === 'string')
+    (value.serviceTitle === null || typeof value.serviceTitle === 'string') &&
+    isOptional(value.address, 'string') &&
+    isOptional(value.latitude, 'number') &&
+    isOptional(value.longitude, 'number')
   );
 }
 

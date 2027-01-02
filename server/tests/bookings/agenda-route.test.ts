@@ -14,6 +14,9 @@ type Booking = {
   clientName: string;
   clientPhone: string | null;
   serviceTitle: string | null;
+  address: string;
+  latitude: number | null;
+  longitude: number | null;
 };
 
 const db = vi.hoisted(() => ({
@@ -38,6 +41,9 @@ const make = (id: string, scheduledAt: string, extra: Partial<Booking> = {}): Bo
   clientName: 'Leila',
   clientPhone: '+21620111222',
   serviceTitle: 'Fuite',
+  address: '12 rue de Marseille, Tunis',
+  latitude: 36.8,
+  longitude: 10.18,
   ...extra,
 });
 
@@ -82,6 +88,9 @@ beforeEach(() => {
         id: row.id,
         scheduledAt: row.scheduledAt,
         status: row.status,
+        address: row.address,
+        latitude: row.latitude,
+        longitude: row.longitude,
         client: { name: row.clientName, phone: row.clientPhone },
         service: row.serviceTitle === null ? null : { title: row.serviceTitle },
       }));
@@ -168,6 +177,9 @@ describe('the answer', () => {
               clientName: 'Leila',
               clientPhone: '+21620111222',
               serviceTitle: null,
+              address: '12 rue de Marseille, Tunis',
+              latitude: 36.8,
+              longitude: 10.18,
             },
           ],
         },
@@ -182,6 +194,9 @@ describe('the answer', () => {
               clientName: 'Leila',
               clientPhone: null,
               serviceTitle: 'Fuite',
+              address: null,
+              latitude: null,
+              longitude: null,
             },
             {
               id: 'b-late',
@@ -190,6 +205,9 @@ describe('the answer', () => {
               clientName: 'Karim',
               clientPhone: '+21620111222',
               serviceTitle: 'Fuite',
+              address: '12 rue de Marseille, Tunis',
+              latitude: 36.8,
+              longitude: 10.18,
             },
           ],
         },
@@ -218,6 +236,41 @@ describe('the answer', () => {
     ];
     const text = await (await agenda('?month=2026-12')).text();
     expect(text).not.toContain('+21620111222');
+  });
+
+  it.each([
+    ['PENDING', false],
+    ['DECLINED', false],
+    ['CANCELLED', false],
+    ['ACCEPTED', true],
+    ['IN_PROGRESS', true],
+    ['COMPLETED', true],
+  ])('a %s booking gives the address and the position: %s', async (status, shown) => {
+    db.bookings = [make('p1', '2026-12-10T09:00:00Z', { status })];
+    const [booking] = (await (await agenda('?month=2026-12')).json()).days[0].bookings;
+    expect([booking.address, booking.latitude, booking.longitude]).toEqual(
+      shown ? ['12 rue de Marseille, Tunis', 36.8, 10.18] : [null, null, null],
+    );
+  });
+
+  it('never sends the address of a booking that is not accepted, even when the database returns it', async () => {
+    db.bookings = [
+      make('p1', '2026-12-10T09:00:00Z', { status: 'PENDING' }),
+      make('p2', '2026-12-10T10:00:00Z', { status: 'DECLINED' }),
+      make('p3', '2026-12-10T11:00:00Z', { status: 'CANCELLED' }),
+    ];
+    const text = await (await agenda('?month=2026-12')).text();
+    expect(text).not.toContain('Marseille');
+    expect(text).not.toContain('36.8');
+  });
+
+  it('sends a null position for an accepted booking made before positions existed', async () => {
+    db.bookings = [
+      make('old', '2026-12-10T09:00:00Z', { status: 'ACCEPTED', latitude: null, longitude: null }),
+    ];
+    const [booking] = (await (await agenda('?month=2026-12')).json()).days[0].bookings;
+    expect(booking.address).toBe('12 rue de Marseille, Tunis');
+    expect([booking.latitude, booking.longitude]).toEqual([null, null]);
   });
 
   it('shows every status', async () => {
@@ -279,7 +332,7 @@ describe('the answer', () => {
     expect(body).toEqual({ month: '2026-03', timeZone: 'Africa/Tunis', days: [] });
   });
 
-  it('makes one query for the month and reads only the fields it needs (no email, no address)', async () => {
+  it('makes one query for the month and reads only the fields it needs (no email)', async () => {
     await agenda('?month=2026-12');
     expect(prismaMock.booking.findMany).toHaveBeenCalledTimes(1);
     const { select, where } = prismaMock.booking.findMany.mock.calls[0][0];
@@ -287,6 +340,9 @@ describe('the answer', () => {
       id: true,
       scheduledAt: true,
       status: true,
+      address: true,
+      latitude: true,
+      longitude: true,
       client: { select: { name: true, phone: true } },
       service: { select: { title: true } },
     });
