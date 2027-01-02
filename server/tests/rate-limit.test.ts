@@ -1,144 +1,110 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { clientIp, createRateLimiter } from '../lib/rate-limit';
+import { rateLimit, rateLimited, resetRateLimits } from '@/lib/rate-limit';
 
-const WINDOW = 15 * 60 * 1000;
+const OPTIONS = { limit: 3, windowMs: 60_000 };
 
 beforeEach(() => {
-  vi.useFakeTimers({ toFake: ['Date'] });
-  vi.setSystemTime(new Date('2026-12-09T10:00:00.000Z'));
+  resetRateLimits();
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date('2026-12-06T10:00:00Z'));
 });
 
 afterEach(() => {
   vi.useRealTimers();
 });
 
-describe('createRateLimiter', () => {
-  it('allows the first 5 uses of a key and refuses the 6th', () => {
-    const limiter = createRateLimiter({ limit: 5, windowMs: WINDOW });
-
-    for (let i = 0; i < 5; i++) expect(limiter.check('a@b.tn')).toEqual({ allowed: true });
-    const sixth = limiter.check('a@b.tn');
-
-    expect(sixth.allowed).toBe(false);
-  });
-
-  it('keeps the keys apart: one key being refused does not touch another', () => {
-    const limiter = createRateLimiter({ limit: 1, windowMs: WINDOW });
-
-    limiter.check('a@b.tn');
-
-    expect(limiter.check('a@b.tn').allowed).toBe(false);
-    expect(limiter.check('c@d.tn').allowed).toBe(true);
-  });
-
-  it('says in how many seconds to try again, rounded up, counted from the oldest use', () => {
-    const limiter = createRateLimiter({ limit: 2, windowMs: WINDOW });
-    limiter.check('k');
-    vi.advanceTimersByTime(60_000);
-    limiter.check('k');
-    vi.advanceTimersByTime(30_500);
-
-    const refused = limiter.check('k');
-
-    // The oldest use leaves the window at 15 minutes: 15 min - 90.5 s = 809.5 s, rounded up.
-    expect(refused).toEqual({ allowed: false, retryAfterSeconds: 810 });
-  });
-
-  it('allows the key again once the oldest use is out of the window', () => {
-    const limiter = createRateLimiter({ limit: 2, windowMs: WINDOW });
-    limiter.check('k');
-    limiter.check('k');
-    expect(limiter.check('k').allowed).toBe(false);
-
-    vi.advanceTimersByTime(WINDOW - 1);
-    expect(limiter.check('k').allowed).toBe(false);
-    vi.advanceTimersByTime(1);
-
-    expect(limiter.check('k').allowed).toBe(true);
-  });
-
-  it('is a sliding window, not a fixed one: uses count from their own moment', () => {
-    const limiter = createRateLimiter({ limit: 2, windowMs: WINDOW });
-    limiter.check('k'); // t = 0
-    vi.advanceTimersByTime(10 * 60 * 1000);
-    limiter.check('k'); // t = 10 min
-    vi.advanceTimersByTime(6 * 60 * 1000); // t = 16 min: the first use is out, the second is not
-
-    expect(limiter.check('k').allowed).toBe(true);
-    expect(limiter.check('k').allowed).toBe(false);
-  });
-
-  it('does not count a refused call, so waiting is enough (hammering does not extend the wait)', () => {
-    const limiter = createRateLimiter({ limit: 1, windowMs: WINDOW });
-    limiter.check('k');
-    for (let i = 0; i < 50; i++) limiter.check('k');
-
-    vi.advanceTimersByTime(WINDOW);
-
-    expect(limiter.check('k').allowed).toBe(true);
-  });
-
-  it('reset() forgets everything', () => {
-    const limiter = createRateLimiter({ limit: 1, windowMs: WINDOW });
-    limiter.check('k');
-    limiter.reset();
-
-    expect(limiter.check('k').allowed).toBe(true);
-  });
-
-  it('keeps its memory bounded: a flood of keys can not grow it without end', () => {
-    const limiter = createRateLimiter({ limit: 1, windowMs: WINDOW });
-    for (let i = 0; i < 25_000; i++) limiter.check(`key-${i}`);
-
-    // The oldest keys were dropped: they are allowed again, the recent ones are still counted.
-    expect(limiter.check('key-0').allowed).toBe(true);
-    expect(limiter.check('key-24999').allowed).toBe(false);
-  });
-
-  it('does not look at every key for each new key when a flood of different keys fills the memory', () => {
-    const limiter = createRateLimiter({ limit: 1, windowMs: WINDOW });
-    // A sweep looks at every key with Array.prototype.every: count those calls (no timing, so the
-    // test does not depend on how busy the computer is).
-    const every = vi.spyOn(Array.prototype, 'every');
-    try {
-      for (let i = 0; i < 60_000; i++) {
-        limiter.check(`flood-${i}`);
-        // Stop at once if the limit is passed, so a regression fails in milliseconds, not minutes.
-        if (every.mock.calls.length > 10_000) break;
-      }
-      // One sweep of at most 10 000 keys. Sweeping for each new key would be about 500 million calls.
-      expect(every.mock.calls.length).toBeLessThanOrEqual(10_000);
-    } finally {
-      every.mockRestore();
+describe('rateLimit', () => {
+  it('allows `limit` calls and refuses the next one', () => {
+    for (let call = 1; call <= 3; call += 1) {
+      expect(rateLimit('a', OPTIONS), `call ${call}`).toEqual({ allowed: true });
     }
+    expect(rateLimit('a', OPTIONS)).toEqual({ allowed: false, retryAfter: 60 });
   });
 
-  it('sweeps the keys that expired when the memory is full', () => {
-    const limiter = createRateLimiter({ limit: 1, windowMs: WINDOW });
-    for (let i = 0; i < 10_000; i++) limiter.check(`old-${i}`);
-    vi.advanceTimersByTime(WINDOW + 1);
+  it('says how many seconds to wait: until the oldest call leaves the window, rounded up', () => {
+    rateLimit('a', OPTIONS);
+    vi.advanceTimersByTime(10_500);
+    rateLimit('a', OPTIONS);
+    rateLimit('a', OPTIONS);
 
-    limiter.check('new-key'); // memory is full: the expired keys are swept
+    expect(rateLimit('a', OPTIONS)).toEqual({ allowed: false, retryAfter: 50 });
+    vi.advanceTimersByTime(20_000);
+    expect(rateLimit('a', OPTIONS)).toEqual({ allowed: false, retryAfter: 30 });
+  });
 
-    expect(limiter.check('old-9999').allowed).toBe(true);
-    expect(limiter.check('new-key').allowed).toBe(false);
+  it('never says to wait less than one second', () => {
+    for (let call = 0; call < 3; call += 1) rateLimit('a', OPTIONS);
+    vi.advanceTimersByTime(59_999);
+
+    expect(rateLimit('a', OPTIONS)).toEqual({ allowed: false, retryAfter: 1 });
+  });
+
+  it('allows again when the window has passed', () => {
+    for (let call = 0; call < 3; call += 1) rateLimit('a', OPTIONS);
+    expect(rateLimit('a', OPTIONS).allowed).toBe(false);
+
+    vi.advanceTimersByTime(60_000);
+
+    for (let call = 1; call <= 3; call += 1) {
+      expect(rateLimit('a', OPTIONS), `call ${call}`).toEqual({ allowed: true });
+    }
+    expect(rateLimit('a', OPTIONS).allowed).toBe(false);
+  });
+
+  it('slides: a place is freed when the oldest call leaves, not all at once', () => {
+    rateLimit('a', OPTIONS);
+    vi.advanceTimersByTime(30_000);
+    rateLimit('a', OPTIONS);
+    rateLimit('a', OPTIONS);
+    expect(rateLimit('a', OPTIONS).allowed).toBe(false);
+
+    vi.advanceTimersByTime(30_000);
+
+    expect(rateLimit('a', OPTIONS).allowed).toBe(true);
+    expect(rateLimit('a', OPTIONS).allowed).toBe(false);
+  });
+
+  it('does not count a refused call', () => {
+    for (let call = 0; call < 3; call += 1) rateLimit('a', OPTIONS);
+    for (let call = 0; call < 10; call += 1) rateLimit('a', OPTIONS);
+
+    vi.advanceTimersByTime(60_000);
+
+    expect(rateLimit('a', OPTIONS)).toEqual({ allowed: true });
+  });
+
+  it('keeps a separate counter for each key', () => {
+    for (let call = 0; call < 3; call += 1) rateLimit('a', OPTIONS);
+
+    expect(rateLimit('a', OPTIONS).allowed).toBe(false);
+    expect(rateLimit('b', OPTIONS)).toEqual({ allowed: true });
+  });
+
+  it('uses the options of each call', () => {
+    expect(rateLimit('x', { limit: 1, windowMs: 1000 }).allowed).toBe(true);
+    expect(rateLimit('x', { limit: 1, windowMs: 1000 })).toEqual({ allowed: false, retryAfter: 1 });
+    expect(rateLimit('y', { limit: 1, windowMs: 5000 }).allowed).toBe(true);
+    expect(rateLimit('y', { limit: 1, windowMs: 5000 })).toEqual({ allowed: false, retryAfter: 5 });
+  });
+
+  it('forgets everything with resetRateLimits', () => {
+    for (let call = 0; call < 3; call += 1) rateLimit('a', OPTIONS);
+    resetRateLimits();
+
+    expect(rateLimit('a', OPTIONS)).toEqual({ allowed: true });
   });
 });
 
-describe('clientIp', () => {
-  const request = (headers: Record<string, string>) =>
-    new Request('http://localhost/api/x', { headers });
+describe('rateLimited', () => {
+  it('is a 429 RATE_LIMITED with Retry-After in seconds, never cached', async () => {
+    const response = rateLimited(42);
 
-  it('takes the first address of x-forwarded-for', () => {
-    expect(clientIp(request({ 'x-forwarded-for': '41.226.1.2, 10.0.0.1, 10.0.0.2' }))).toBe(
-      '41.226.1.2',
-    );
-  });
-
-  it('falls back to x-real-ip, then to "unknown"', () => {
-    expect(clientIp(request({ 'x-real-ip': '41.226.9.9' }))).toBe('41.226.9.9');
-    expect(clientIp(request({}))).toBe('unknown');
-    expect(clientIp(request({ 'x-forwarded-for': '  ' }))).toBe('unknown');
+    expect(response.status).toBe(429);
+    expect(response.headers.get('retry-after')).toBe('42');
+    expect(response.headers.get('cache-control')).toBe('no-store');
+    expect(await response.json()).toEqual({
+      error: { code: 'RATE_LIMITED', message: 'Too many requests. Try again later.' },
+    });
   });
 });

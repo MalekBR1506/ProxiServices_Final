@@ -12,10 +12,14 @@ import {
   EmptyState,
   ErrorState,
   LoadingState,
+  ListRow,
+  PressableCard,
   Screen,
   SegmentedControl,
   Select,
   Sheet,
+  Skeleton,
+  SkeletonBlock,
   StatRow,
   StatTile,
   TextField,
@@ -82,7 +86,7 @@ function Section({ title, children }: Readonly<{ title: string; children: ReactN
 function UiKit() {
   const router = useRouter();
   const toast = useToast();
-  const { colors, typography, spacing, radius, isDark } = useTheme();
+  const { colors, typography, spacing, radius, avatar, button, isDark } = useTheme();
 
   const [mode, setMode] = useState<Mode>('auto');
   const [loading, setLoading] = useState(false);
@@ -322,14 +326,23 @@ function UiKit() {
           <Card size="md">
             <Text style={[typography.body, { color: colors.text }]}>Carte md</Text>
           </Card>
-          <Card
+          <PressableCard
             size="lg"
             onPress={() => setTaps((count) => count + 1)}
             accessibilityLabel="Carte appuyable"
+            accessibilityHint="Ajoute un appui au compteur"
           >
             <Text style={[typography.bodyStrong, { color: colors.text }]}>
               Carte lg appuyable : {taps} appui(s)
             </Text>
+          </PressableCard>
+          <Card size="sm">
+            <ListRow
+              title="Langue"
+              value="Français"
+              onPress={() => setTaps((count) => count + 1)}
+            />
+            <ListRow title="Version" subtitle="Ligne sans action : pas de chevron" value="1.0" />
           </Card>
         </Section>
 
@@ -387,6 +400,34 @@ function UiKit() {
           <LoadingState />
           <LoadingState label="Chargement des artisans" />
           <LoadingState variant="skeleton" rows={2} label="Chargement de la liste" />
+        </Section>
+
+        <Section title="Skeleton">
+          {/* Shaped like an artisan card: avatar, name, job and rating, then the price button. */}
+          <Skeleton label="Chargement de l'artisan">
+            <Card>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+                <SkeletonBlock circle width={avatar.sizes.lg} />
+                <View style={{ flex: 1, gap: spacing.sm }}>
+                  <SkeletonBlock width="55%" />
+                  <SkeletonBlock width="35%" height={spacing.md} />
+                </View>
+              </View>
+              <View style={{ gap: spacing.sm, marginTop: spacing.lg }}>
+                <SkeletonBlock />
+                <SkeletonBlock width="80%" />
+                <SkeletonBlock width="40%" height={button.smallHeight} radius={radius.full} />
+              </View>
+            </Card>
+          </Skeleton>
+          {/* A row of avatars, like the "Artisans proches" strip. */}
+          <Skeleton label="Chargement des artisans proches">
+            <View style={{ flexDirection: 'row', gap: spacing.md }}>
+              {Array.from({ length: 4 }, (_unused, index) => (
+                <SkeletonBlock key={index} circle width={avatar.sizes.md} />
+              ))}
+            </View>
+          </Skeleton>
         </Section>
 
         <Section title="ErrorState">
