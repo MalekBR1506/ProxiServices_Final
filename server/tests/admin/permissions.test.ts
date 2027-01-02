@@ -74,12 +74,14 @@ const REPORT = {
   resolvedAt: null,
   createdAt: new Date(),
   updatedAt: new Date(),
+  reporterId: 'client-1',
   reporter: { id: 'client-1', name: 'Leila' },
   booking: {
     id: 'booking-001',
     status: 'ACCEPTED',
     scheduledAt: new Date(),
-    provider: { id: 'profile-001', user: { name: 'Sami' } },
+    clientId: 'client-1',
+    provider: { id: 'profile-001', userId: 'provider-approved', user: { name: 'Sami' } },
   },
 };
 
@@ -104,6 +106,7 @@ const prismaMock = vi.hoisted(() => ({
     groupBy: vi.fn(async () => []),
     findMany: vi.fn(async () => []),
     findUnique: vi.fn(async () => REPORT),
+    findFirst: vi.fn(async () => null),
     updateMany: vi.fn(async () => ({ count: 1 })),
   },
   notification: { create: vi.fn(async () => ({})) },
@@ -136,6 +139,7 @@ const dataMocks = [
   prismaMock.$queryRaw,
   prismaMock.report.findMany,
   prismaMock.report.findUnique,
+  prismaMock.report.findFirst,
   prismaMock.report.updateMany,
   prismaMock.notification.create,
   prismaMock.userWarning.findMany,
@@ -263,13 +267,16 @@ const ROUTES: Record<string, Route> = {
       ),
     admin: 404,
   },
-  // The booking of the path does not exist in the fake database: 404.
+  // The booking has no such report in the fake database: 404, and nothing is logged.
   'GET /api/admin/bookings/[id]/evidence': {
     call: (token) =>
       evidenceGET(
-        new Request('http://localhost/api/admin/bookings/booking-001/evidence', {
-          headers: token ? { Authorization: `Bearer ${token}` } : {},
-        }),
+        new Request(
+          'http://localhost/api/admin/bookings/booking-001/evidence?reportId=report-001',
+          {
+            headers: token ? { Authorization: `Bearer ${token}` } : {},
+          },
+        ),
         { params: Promise.resolve({ id: 'booking-001' }) },
       ),
     admin: 404,
