@@ -55,9 +55,13 @@ describe('proxy', () => {
     expect(body.error.code).toBe('PAYLOAD_TOO_LARGE');
   });
 
-  it('lets a small body and a photo upload through', () => {
+  it('lets a small body and a multipart upload through', () => {
     expect(proxy(request('POST', { 'content-length': '500' }, '/api/bookings')).status).toBe(200);
-    const photo = request('POST', { 'content-length': '5000000' }, '/api/provider/photos');
-    expect(proxy(photo).status).toBe(200);
+    const upload = request(
+      'POST',
+      { 'content-length': '5000000', 'content-type': 'multipart/form-data; boundary=x' },
+      '/api/account/avatar',
+    );
+    expect(proxy(upload).status).toBe(200);
   });
 });

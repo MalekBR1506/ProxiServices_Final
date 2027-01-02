@@ -20,7 +20,11 @@ export function proxy(request: NextRequest) {
   }
 
   if (
-    isBodyTooLarge(request.method, request.nextUrl.pathname, request.headers.get('content-length'))
+    isBodyTooLarge(
+      request.method,
+      request.headers.get('content-length'),
+      request.headers.get('content-type'),
+    )
   ) {
     return withSecurityHeaders(payloadTooLarge(), origin, allowed);
   }

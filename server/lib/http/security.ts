@@ -10,10 +10,6 @@ export const SECURITY_HEADERS = {
 // A JSON body larger than this is refused with a 413.
 export const MAX_BODY_BYTES = 1024 * 1024;
 
-// Routes that receive photos or other files. They are not limited to 1 MB here: they check the size of
-// their own files. (A route that does not exist yet is harmless in this list.)
-const UPLOAD_PATHS = [/^\/api\/bookings\/[^/]+\/photos\/?$/, /^\/api\/provider\/photos\/?$/];
-
 const BODY_METHODS = new Set(['POST', 'PUT', 'PATCH']);
 
 const CORS_METHODS = 'GET, POST, PUT, PATCH, DELETE, OPTIONS';
@@ -43,14 +39,20 @@ export function corsHeaders(origin: string): Record<string, string> {
   };
 }
 
-export function isUploadPath(pathname: string): boolean {
-  return UPLOAD_PATHS.some((pattern) => pattern.test(pathname));
+// A file upload: the avatars and the voice messages are sent as multipart/form-data. Those routes check
+// the size of their own files, so the 1 MB limit of a JSON body does not apply to them.
+export function isUpload(contentType: string | null): boolean {
+  return contentType !== null && /^\s*multipart\/form-data\s*(;|$)/i.test(contentType);
 }
 
 // True when the request declares a body that is too big. Only the declared Content-Length is checked:
 // a request sent in chunks has none and is not measured.
-export function isBodyTooLarge(method: string, pathname: string, contentLength: string | null) {
-  if (!BODY_METHODS.has(method.toUpperCase()) || isUploadPath(pathname)) return false;
+export function isBodyTooLarge(
+  method: string,
+  contentLength: string | null,
+  contentType: string | null = null,
+) {
+  if (!BODY_METHODS.has(method.toUpperCase()) || isUpload(contentType)) return false;
   if (contentLength === null || !/^\d+$/.test(contentLength)) return false;
   return Number(contentLength) > MAX_BODY_BYTES;
 }

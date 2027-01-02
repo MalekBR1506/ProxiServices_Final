@@ -4,7 +4,7 @@ import {
   MAX_BODY_BYTES,
   isBodyTooLarge,
   isOriginAllowed,
-  isUploadPath,
+  isUpload,
   parseAllowedOrigins,
   payloadTooLarge,
   withSecurityHeaders,
@@ -56,28 +56,36 @@ describe('body size limit', () => {
   it('refuses a POST, PUT or PATCH that declares more than 1 MB', () => {
     const tooBig = String(MAX_BODY_BYTES + 1);
     for (const method of ['POST', 'PUT', 'PATCH']) {
-      expect(isBodyTooLarge(method, '/api/bookings', tooBig)).toBe(true);
+      expect(isBodyTooLarge(method, tooBig)).toBe(true);
     }
   });
 
   it('accepts a body of exactly 1 MB or less', () => {
-    expect(isBodyTooLarge('POST', '/api/bookings', String(MAX_BODY_BYTES))).toBe(false);
-    expect(isBodyTooLarge('POST', '/api/bookings', '120')).toBe(false);
+    expect(isBodyTooLarge('POST', String(MAX_BODY_BYTES))).toBe(false);
+    expect(isBodyTooLarge('POST', '120')).toBe(false);
   });
 
   it('does not measure a request with no length, a bad length, or no body method', () => {
-    expect(isBodyTooLarge('POST', '/api/bookings', null)).toBe(false);
-    expect(isBodyTooLarge('POST', '/api/bookings', 'abc')).toBe(false);
-    expect(isBodyTooLarge('GET', '/api/bookings', '99999999')).toBe(false);
-    expect(isBodyTooLarge('DELETE', '/api/bookings/1', '99999999')).toBe(false);
+    expect(isBodyTooLarge('POST', null)).toBe(false);
+    expect(isBodyTooLarge('POST', 'abc')).toBe(false);
+    expect(isBodyTooLarge('GET', '99999999')).toBe(false);
+    expect(isBodyTooLarge('DELETE', '99999999')).toBe(false);
   });
 
-  it('lets the photo routes receive big files', () => {
-    expect(isUploadPath('/api/bookings/abc123/photos')).toBe(true);
-    expect(isUploadPath('/api/provider/photos')).toBe(true);
-    expect(isBodyTooLarge('POST', '/api/provider/photos', '5000000')).toBe(false);
-    expect(isUploadPath('/api/bookings/abc123/messages')).toBe(false);
-    expect(isUploadPath('/api/bookings/abc123/photos/extra/deep')).toBe(false);
+  it('lets a multipart/form-data upload be big: the route checks its own files', () => {
+    expect(isBodyTooLarge('POST', '5000000', 'multipart/form-data; boundary=----abc')).toBe(false);
+    expect(isBodyTooLarge('POST', '5000000', 'Multipart/Form-Data')).toBe(false);
+    expect(isUpload('multipart/form-data; boundary=x')).toBe(true);
+    expect(isUpload('application/json')).toBe(false);
+    expect(isUpload(null)).toBe(false);
+  });
+
+  it('still limits every other type of body, and a type that only looks like an upload', () => {
+    expect(isBodyTooLarge('POST', '5000000', 'application/json')).toBe(true);
+    expect(isBodyTooLarge('POST', '5000000', 'text/plain')).toBe(true);
+    expect(isBodyTooLarge('POST', '5000000', null)).toBe(true);
+    expect(isBodyTooLarge('POST', '5000000', 'application/json; x=multipart/form-data')).toBe(true);
+    expect(isBodyTooLarge('POST', '5000000', 'multipart/mixed')).toBe(true);
   });
 
   it('answers 413 with the usual error shape', async () => {

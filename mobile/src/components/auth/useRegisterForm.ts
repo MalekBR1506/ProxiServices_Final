@@ -3,6 +3,7 @@ import { Keyboard, type TextInput } from 'react-native';
 
 import { useToast } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
+import { haptic } from '@/lib/haptics';
 
 import { describeFailure, registerRequest, type AuthField } from './requests';
 import { authErrors, authStrings } from './strings';
@@ -93,8 +94,10 @@ export function useRegisterForm() {
     try {
       const answer = await registerRequest(values, role);
       await signIn(answer.token, answer.user);
+      haptic('success');
       toast.show(authStrings.registerWelcome, 'success');
     } catch (error) {
+      haptic('error');
       const failure = describeFailure(error, 'register');
       setServerError(failure.fields);
       const firstServer = FIELDS.find((field) => failure.fields[field]);

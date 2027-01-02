@@ -67,7 +67,11 @@ describe('where the app keeps things on the phone', () => {
   });
 
   it('keeps the token only in expo-secure-store, in lib/session.ts', () => {
-    expect(importing(/expo-secure-store/)).toEqual(['lib/session.ts']);
+    // lib/welcome.ts also uses it, for a flag ("the welcome slides were seen"), not for a secret.
+    const allowed = new Set(['lib/session.ts', 'lib/welcome.ts']);
+    const users = importing(/expo-secure-store/);
+    expect(users).toContain('lib/session.ts');
+    expect(users.filter((name) => !allowed.has(name))).toEqual([]);
     expect(files['lib/session.ts']).not.toMatch(/async-storage/i);
     // The key of the token is only used by the file that writes it.
     expect(importing(/\bTOKEN_KEY\b/)).toEqual(['lib/session.ts']);
