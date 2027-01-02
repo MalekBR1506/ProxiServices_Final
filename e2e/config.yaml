@@ -1,0 +1,20 @@
+# Maestro workspace config. Run from the repo root, with the address of `npx expo start`:
+#   maestro test e2e -e EXPO_URL=exp://<laptop IP>:8081
+# The files whose name starts with "_" are helpers called by the other flows, not flows to run alone.
+# The order matters: the client books, the provider accepts (and completes), the client reviews.
+flows:
+  - 'flows/login-client.yaml'
+  - 'flows/login-provider.yaml'
+  - 'flows/login-admin.yaml'
+  - 'flows/client-book.yaml'
+  - 'flows/provider-accept.yaml'
+  - 'flows/client-review.yaml'
+executionOrder:
+  continueOnFailure: false
+  flowsOrder:
+    - login-client
+    - login-provider
+    - login-admin
+    - client-book
+    - provider-accept
+    - client-review

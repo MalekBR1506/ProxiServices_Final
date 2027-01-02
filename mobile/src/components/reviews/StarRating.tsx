@@ -48,6 +48,7 @@ export function StarRating({ value, onChange, compact = false }: StarRatingProps
       {RATINGS.map((rating) => (
         <Pressable
           key={rating}
+          testID={`star-${rating}`}
           accessibilityRole="radio"
           accessibilityLabel={starLabel(rating)}
           accessibilityState={{ selected: value === rating, checked: value === rating }}

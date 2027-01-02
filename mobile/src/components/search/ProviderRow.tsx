@@ -43,6 +43,7 @@ export function ProviderRow({
     <PressableScale
       onPress={() => openProvider(provider.id)}
       accessibilityLabel={providerAccessibilityLabel(summary, locale)}
+      testID="provider-row"
     >
       <View
         style={{

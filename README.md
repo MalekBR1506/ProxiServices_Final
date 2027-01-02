@@ -85,6 +85,7 @@ server/                    Next.js API
   prisma/                  schema.prisma, migrations/, seed.ts and the seed data
   tests/                   Vitest unit tests; tests/integration/ uses a real test database
 docs/                      database, API contract, bookings, chatbot, design (docs/design/)
+e2e/                       Maestro end-to-end tests of the demo flow (see e2e/README.md)
 scripts/                   commit-message check, skills sync, tracker issues
 ```
 
@@ -294,6 +295,13 @@ npm test
 
 The integration tests delete every row of their database: they refuse to run on a database whose
 name does not end in `_test`.
+
+### End-to-end tests (Maestro)
+
+The demo flow (login of the three roles, the client books, the provider accepts, the client reviews) is
+tested by [Maestro](https://maestro.mobile.dev) flows in `e2e/`. They run on your laptop with an Android
+emulator or phone and Expo Go, on a separate database `proxiservice_e2e` that `e2e/reset-db.ps1` resets.
+The 4 steps are in [e2e/README.md](e2e/README.md).
 
 ## Quality checks
 

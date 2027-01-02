@@ -1,0 +1,16 @@
+# The provider logs in with the demo account of the seed and lands on their home screen (provider-requests).
+appId: host.exp.exponent
+env:
+  EMAIL: provider@proxiservice.tn
+  PASSWORD: Demo1234
+---
+- runFlow: _open-app.yaml
+- runFlow:
+    file: _login.yaml
+    env:
+      EMAIL: ${EMAIL}
+      PASSWORD: ${PASSWORD}
+- extendedWaitUntil:
+    visible:
+      id: 'provider-requests'
+    timeout: 30000

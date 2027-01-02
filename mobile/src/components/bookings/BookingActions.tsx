@@ -74,6 +74,7 @@ export function BookingActions({
         <View style={{ flex: 1 }}>
           <Button
             label={DECLINE_LABEL}
+            testID="decline-booking"
             variant="secondary"
             arrow={false}
             accessibilityLabel={declineAccessibilityLabel(booking)}
@@ -85,6 +86,7 @@ export function BookingActions({
         <View style={{ flex: 1 }}>
           <Button
             label={ACCEPT_LABEL}
+            testID="accept-booking"
             variant="primary"
             accessibilityLabel={acceptAccessibilityLabel(booking)}
             loading={sending === 'ACCEPTED'}
@@ -101,6 +103,7 @@ export function BookingActions({
       <View style={{ marginTop: spacing.md, gap: spacing.sm }}>
         <Button
           label={JOB_LABELS[action]}
+          testID="job-action"
           variant="primary"
           accessibilityLabel={jobAccessibilityLabel(booking, action)}
           loading={advancing}

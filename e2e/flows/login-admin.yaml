@@ -1,0 +1,16 @@
+# The admin logs in with the demo account of the seed and lands on their home screen (admin-overview).
+appId: host.exp.exponent
+env:
+  EMAIL: admin@proxiservice.tn
+  PASSWORD: Demo1234
+---
+- runFlow: _open-app.yaml
+- runFlow:
+    file: _login.yaml
+    env:
+      EMAIL: ${EMAIL}
+      PASSWORD: ${PASSWORD}
+- extendedWaitUntil:
+    visible:
+      id: 'admin-overview'
+    timeout: 30000

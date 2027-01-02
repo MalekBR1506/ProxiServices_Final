@@ -12,12 +12,14 @@ export function PressableScale({
   accessibilityLabel,
   accessibilityHint,
   style,
+  testID,
   children,
 }: Readonly<{
   onPress: () => void;
   accessibilityLabel: string;
   accessibilityHint?: string;
   style?: StyleProp<ViewStyle>;
+  testID?: string;
   children: ReactNode;
 }>) {
   const { button } = useTheme();
@@ -33,6 +35,7 @@ export function PressableScale({
   return (
     <Animated.View style={[style, animatedStyle]}>
       <Pressable
+        testID={testID}
         accessibilityRole="button"
         accessibilityLabel={accessibilityLabel}
         accessibilityHint={accessibilityHint}

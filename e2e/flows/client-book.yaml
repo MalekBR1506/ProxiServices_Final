@@ -1,0 +1,83 @@
+# The client finds the demo provider in the search, opens the page, books a visit and sees the request
+# in "Réservations". Run against a database with the demo data (see README): the same day and hour can
+# only be booked once, so reset the data before a second run.
+appId: host.exp.exponent
+env:
+  EMAIL: client@proxiservice.tn
+  PASSWORD: Demo1234
+---
+- runFlow: _open-app.yaml
+- runFlow: _login.yaml
+- extendedWaitUntil:
+    visible:
+      id: 'client-home'
+    timeout: 30000
+
+# Search: the name of the demo provider works in French, Arabic and English.
+- tapOn:
+    id: 'tab-search'
+- tapOn:
+    id: 'search-input'
+- inputText: 'Sami'
+- extendedWaitUntil:
+    visible:
+      id: 'provider-row'
+    timeout: 30000
+- tapOn:
+    id: 'provider-row'
+
+# The provider page, then the booking form.
+- extendedWaitUntil:
+    visible:
+      id: 'provider-screen'
+    timeout: 30000
+- tapOn:
+    id: 'book-button'
+- extendedWaitUntil:
+    visible:
+      id: 'booking-screen'
+    timeout: 30000
+
+# The day and the hour (today when it fits the hours of the provider, else a weekday 3 days ahead).
+- runScript: ../scripts/booking-day.js
+- scrollUntilVisible:
+    element:
+      id: 'day-${output.day}'
+- tapOn:
+    id: 'day-${output.day}'
+- scrollUntilVisible:
+    element:
+      id: 'slot-${output.time}'
+- tapOn:
+    id: 'slot-${output.time}'
+
+# The address and the problem.
+- scrollUntilVisible:
+    element:
+      id: 'booking-address'
+- tapOn:
+    id: 'booking-address'
+- inputText: 'Rue Maestro 12, Ben Arous'
+- tapOn:
+    id: 'booking-description'
+- inputText: 'Fuite sous l evier de la cuisine, la vanne est fermee.'
+- hideKeyboard
+
+# Continue shows the summary; Confirm sends the request.
+- scrollUntilVisible:
+    element:
+      id: 'booking-next'
+- tapOn:
+    id: 'booking-next'
+- extendedWaitUntil:
+    visible:
+      id: 'booking-confirm'
+    timeout: 10000
+- tapOn:
+    id: 'booking-confirm'
+
+# The app opens the list of bookings by itself once the request is sent: the new one is in it.
+- extendedWaitUntil:
+    visible:
+      id: 'open-.*'
+    timeout: 30000

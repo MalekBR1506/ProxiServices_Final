@@ -56,6 +56,7 @@ export function BookingSummary({
 
       <Button
         label={sent ? strings.sent : strings.confirm}
+        testID="booking-confirm"
         variant="action"
         loading={sending}
         disabled={sent}
