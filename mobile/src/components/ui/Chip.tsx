@@ -11,10 +11,20 @@ export type ChipProps = Readonly<{
   icon?: keyof typeof Feather.glyphMap;
   style?: StyleProp<ViewStyle>;
   testID?: string;
+  // What a tap does, read after the label by the screen reader.
+  accessibilityHint?: string;
 }>;
 
 // Filter chip. Selected = deep olive (olive in dark mode, where deep olive is darker than the page).
-export function Chip({ label, selected = false, onPress, icon, style, testID }: ChipProps) {
+export function Chip({
+  label,
+  selected = false,
+  onPress,
+  icon,
+  style,
+  testID,
+  accessibilityHint,
+}: ChipProps) {
   const { colors, typography, radius, chip, isDark } = useTheme();
 
   const selectedBackground = isDark ? colors.primary : colors.primaryDeep;
@@ -31,6 +41,7 @@ export function Chip({ label, selected = false, onPress, icon, style, testID }: 
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
+      accessibilityHint={accessibilityHint}
       accessibilityState={{ selected }}
       hitSlop={{ top: hitSlop, bottom: hitSlop }}
       testID={testID}
