@@ -1,5 +1,6 @@
 import { useColorScheme } from 'react-native';
 import type { TextStyle, ViewStyle } from 'react-native';
+import { useAppLocale } from './locale';
 
 // Atelier (Terre & Olive) theme tokens. The values come from docs/design/tokens.json:
 // do not change them here without changing docs/design/ (README.md, design-system.md, tokens.json).
@@ -140,6 +141,8 @@ export const typography = {
   small: { fontFamily: fontFamilies.manrope600, fontSize: 13, lineHeight: 19, letterSpacing: 0 },
   // 12 by default, 11 where space is tight (fontSizeCompact).
   tiny: { fontFamily: fontFamilies.manrope700, fontSize: 12 },
+  // Chart axis values and labels only (charts/WeeklyBars.tsx).
+  micro: { fontFamily: fontFamilies.manrope600, fontSize: 10, letterSpacing: 0 },
   // The logo only: spaced capitals. No all-caps labels anywhere else.
   logo: {
     fontFamily: fontFamilies.bricolage600,
@@ -695,5 +698,7 @@ const darkTheme: Theme = {
 
 // Picks the light or the dark theme from the phone setting (app.json: userInterfaceStyle automatic).
 export function useTheme(): Theme {
+  // Every screen uses the theme: this makes them render again when the language changes in the picker.
+  useAppLocale();
   return useColorScheme() === 'dark' ? darkTheme : lightTheme;
 }

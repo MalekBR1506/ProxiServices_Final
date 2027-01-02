@@ -1,5 +1,6 @@
 import Feather from '@expo/vector-icons/Feather';
 import { useRouter } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import { I18nManager, Pressable, Text, View } from 'react-native';
 
 import { FormError } from '@/components/auth/FormError';
@@ -17,6 +18,8 @@ const providerPhoto = require('../../../assets/images/role-provider.jpg');
 export default function RegisterScreen() {
   const { colors, typography, spacing, auth } = useTheme();
   const router = useRouter();
+  // Renders again when the language changes (authStrings reads the current language).
+  useTranslation();
   const form = useRegisterForm();
 
   const goBack = () => (router.canGoBack() ? router.back() : router.replace('/login'));

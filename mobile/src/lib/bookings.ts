@@ -8,16 +8,27 @@ import { errorMessage } from '@/lib/error-messages';
 // The texts live here, in one place, so the language task (R9) can move them to i18n.
 
 export type BookingStatus =
-  'PENDING' | 'ACCEPTED' | 'IN_PROGRESS' | 'COMPLETED' | 'DECLINED' | 'CANCELLED';
+  | 'PENDING'
+  | 'ACCEPTED'
+  | 'IN_PROGRESS'
+  | 'COMPLETED'
+  | 'DECLINED'
+  | 'CANCELLED'
+  // Nobody answered the request in time.
+  | 'EXPIRED';
 
 export type ClientBooking = {
   id: string;
   status: BookingStatus;
   // ISO date. The time of the visit.
   scheduledAt: string;
+  // Null while the provider has not accepted (canReport reads it).
+  acceptedAt?: string | null;
   address: string;
   description: string;
   provider: { id: string; name: string };
+  // The slug of the trade of the booking, to search for another provider.
+  categorySlug: string | null;
   // The review of the client, or null while there is none.
   review: { id: string } | null;
   // null when the booking was made without a chosen service.
@@ -57,6 +68,7 @@ export const STATUS_LABELS: Record<BookingStatus, string> = {
   COMPLETED: 'Terminée',
   DECLINED: 'Refusée',
   CANCELLED: 'Annulée',
+  EXPIRED: 'Expirée',
 };
 
 // The badge of a status: the kit has no "info" colour, so a booking that is accepted or under way is
@@ -72,6 +84,7 @@ export const STATUS_BADGES: Record<
   COMPLETED: { variant: 'good', icon: 'check-circle' },
   DECLINED: { variant: 'neutral', icon: 'x' },
   CANCELLED: { variant: 'neutral', icon: 'x' },
+  EXPIRED: { variant: 'neutral', icon: 'clock' },
 };
 
 // The filter of the screen: which statuses each tab shows.
@@ -86,7 +99,7 @@ export const BOOKING_TABS: readonly { value: BookingTab; label: string }[] = [
 const TAB_STATUSES: Record<BookingTab, readonly BookingStatus[]> = {
   upcoming: ['PENDING', 'ACCEPTED', 'IN_PROGRESS'],
   done: ['COMPLETED'],
-  cancelled: ['CANCELLED', 'DECLINED'],
+  cancelled: ['CANCELLED', 'DECLINED', 'EXPIRED'],
 };
 
 export function filterBookings(items: ClientBooking[], tab: BookingTab): ClientBooking[] {
@@ -105,7 +118,7 @@ export const TAB_EMPTY: Record<BookingTab, { title: string; text: string }> = {
   },
   cancelled: {
     title: 'Aucune réservation annulée',
-    text: 'Les réservations annulées ou refusées apparaîtront ici.',
+    text: 'Les réservations annulées, refusées ou expirées apparaîtront ici.',
   },
 };
 
@@ -228,6 +241,17 @@ export const REVIEW_LABEL = 'Laisser un avis';
 
 export function reviewAccessibilityLabel(booking: ClientBooking): string {
   return `${REVIEW_LABEL} pour ${booking.provider.name}`;
+}
+
+// ---------- Book another provider ----------
+
+export const BOOK_AGAIN_LABEL = 'Réserver un autre prestataire';
+
+// The search tab, on the trade of the booking when it is known.
+export function bookAgainHref(booking: { categorySlug: string | null }): Href {
+  return booking.categorySlug === null
+    ? '/search'
+    : { pathname: '/search', params: { category: booking.categorySlug } };
 }
 
 // ---------- Empty state ----------

@@ -18,7 +18,8 @@ export const currentUserSelect = {
 export type CurrentUser = Prisma.UserGetPayload<{ select: typeof currentUserSelect }>;
 
 // The user who sent the request, or null when nobody is logged in: no Bearer token, a token that is
-// invalid or expired, a user that no longer exists, or a provider that an admin suspended (their old
+// invalid or expired, a user that no longer exists or deleted their account (R17), or a provider that
+// an admin suspended (their old
 // tokens stop working at once). The user comes from the database, so the role is the current one and
 // not the one written in the token when it was signed.
 export async function getCurrentUser(request: Request): Promise<CurrentUser | null> {
@@ -31,10 +32,14 @@ export async function getCurrentUser(request: Request): Promise<CurrentUser | nu
   // The status of the provider profile comes in the same query; it is only read, never returned.
   const found = await prisma.user.findUnique({
     where: { id: session.userId },
-    select: { ...currentUserSelect, providerProfile: { select: { status: true } } },
+    select: {
+      ...currentUserSelect,
+      deletedAt: true,
+      providerProfile: { select: { status: true } },
+    },
   });
   if (found === null) return null;
 
-  const { providerProfile, ...user } = found;
-  return providerProfile?.status === 'SUSPENDED' ? null : user;
+  const { providerProfile, deletedAt, ...user } = found;
+  return deletedAt instanceof Date || providerProfile?.status === 'SUSPENDED' ? null : user;
 }

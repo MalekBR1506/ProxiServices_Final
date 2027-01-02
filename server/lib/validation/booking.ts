@@ -54,6 +54,7 @@ export const BOOKING_STATUSES = [
   'IN_PROGRESS',
   'COMPLETED',
   'CANCELLED',
+  'EXPIRED',
 ] as const satisfies readonly BookingStatus[];
 
 // Pagination of the list routes (docs/api-contract.md, "Pagination"): the same rules as the admin list.
@@ -69,7 +70,9 @@ const wholeNumber = z
 
 // GET /api/bookings?status=&page=&limit=
 export const listBookingsQuerySchema = z.object({
-  status: z.enum(BOOKING_STATUSES, { error: 'Must be one of the six booking statuses' }).optional(),
+  status: z
+    .enum(BOOKING_STATUSES, { error: 'Must be one of the seven booking statuses' })
+    .optional(),
   page: wholeNumber.optional(),
   limit: wholeNumber.pipe(z.number().max(MAX_LIMIT, `Must be at most ${MAX_LIMIT}`)).optional(),
 });

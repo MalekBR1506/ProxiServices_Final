@@ -8,21 +8,17 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
-import Animated, {
-  useAnimatedStyle,
-  useSharedValue,
-  withRepeat,
-  withSequence,
-  withTiming,
-} from 'react-native-reanimated';
+import { useTranslation } from 'react-i18next';
 
 import { emptyStateLabel, hasEmptyAction } from '@/lib/empty-state';
-import { ERROR_TITLE, errorMessage, isNetworkError } from '@/lib/error-messages';
-import { dur, ease, useReduceMotion } from '@/lib/motion';
+import { errorMessage, errorTitle, isNetworkError } from '@/lib/error-messages';
+import { useReduceMotion } from '@/lib/motion';
+import { skeletonRowCount } from '@/lib/skeleton';
 import { useTheme } from '@/lib/theme';
 
 import { Button } from './Button';
 import { Card } from './Card';
+import { Skeleton, SkeletonBlock } from './Skeleton';
 
 // The states of a screen that loads data (docs: skill proxiservice-screen, "Required states").
 //  - LoadingState: while the first load runs. A spinner with a label, or a skeleton that has the
@@ -31,14 +27,12 @@ import { Card } from './Card';
 //  - EmptyState: when the load worked but there is nothing to show. A short title, an optional
 //    sentence and the action that fixes it ("Aucune réservation" -> "Trouver un artisan").
 
-const MAX_SKELETON_ROWS = 6;
-
 // ---------- LoadingState ----------
 
 export type LoadingStateProps = Readonly<{
   // Spinner (default) or rows of placeholders that look like the real list.
   variant?: 'spinner' | 'skeleton';
-  // Read by screen readers, and shown under the spinner. Default: "Chargement".
+  // Read by screen readers, and shown under the spinner. Default: the dictionary text "states.loading".
   label?: string;
   // Number of placeholder rows of the skeleton (default 3, at most 6).
   rows?: number;
@@ -53,7 +47,8 @@ export function LoadingState({
   style,
   testID,
 }: LoadingStateProps) {
-  const accessibilityLabel = label ?? 'Chargement';
+  const { t } = useTranslation();
+  const accessibilityLabel = label ?? t('states.loading');
   const common = { accessibilityLabel, style, testID } as const;
   return variant === 'skeleton' ? (
     <SkeletonRows {...common} rows={rows} />
@@ -97,47 +92,24 @@ function Spinner({ accessibilityLabel, label, style, testID }: PartProps & { lab
 }
 
 function SkeletonRows({ accessibilityLabel, rows, style, testID }: PartProps & { rows: number }) {
-  const { colors, spacing, radius } = useTheme();
-  const reduceMotion = useReduceMotion();
-  const pulse = useSharedValue(1);
-
-  // The rows breathe (opacity only). With reduce motion they stay still.
-  useEffect(() => {
-    if (reduceMotion) {
-      pulse.set(1);
-      return;
-    }
-    const step = { duration: dur.slow, easing: ease };
-    pulse.set(withRepeat(withSequence(withTiming(0.55, step), withTiming(1, step)), -1));
-  }, [reduceMotion, pulse]);
-
-  const pulseStyle = useAnimatedStyle(() => ({ opacity: pulse.get() }));
-
-  const block = { backgroundColor: colors.surfaceAlt, borderRadius: radius.thumbnail } as const;
-  const count = Math.min(Math.max(Math.floor(rows), 1), MAX_SKELETON_ROWS);
+  const { spacing } = useTheme();
+  const count = skeletonRowCount(rows);
 
   return (
-    <Animated.View
-      accessible
-      accessibilityRole="progressbar"
-      accessibilityLabel={accessibilityLabel}
-      accessibilityState={{ busy: true }}
-      testID={testID}
-      style={[{ gap: spacing.md }, style, pulseStyle]}
-    >
+    <Skeleton label={accessibilityLabel} testID={testID} style={[{ gap: spacing.md }, style]}>
       {Array.from({ length: count }, (_unused, index) => (
         <Card key={index} size="sm">
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-            <View style={[block, { width: spacing.xxxl, height: spacing.xxxl }]} />
+            <SkeletonBlock width={spacing.xxxl} height={spacing.xxxl} />
             <View style={{ flex: 1, gap: spacing.sm }}>
-              <View style={[block, { width: '60%', height: spacing.lg }]} />
-              <View style={[block, { width: '30%', height: spacing.lg }]} />
-              <View style={[block, { width: '45%', height: spacing.md }]} />
+              <SkeletonBlock width="60%" />
+              <SkeletonBlock width="30%" />
+              <SkeletonBlock width="45%" height={spacing.md} />
             </View>
           </View>
         </Card>
       ))}
-    </Animated.View>
+    </Skeleton>
   );
 }
 
@@ -148,7 +120,7 @@ export type ErrorStateProps = Readonly<{
   code?: string;
   // Replaces the message of the code, for an error that is not an API error.
   message?: string;
-  // Short title (default "Chargement impossible"). Not shown in the compact form.
+  // Short title (default: the dictionary text "errors.loadFailedTitle"). Not shown in the compact form.
   title?: string;
   // "Réessayer" calls it. Without it the state has no button.
   onRetry?: () => void;
@@ -162,14 +134,17 @@ export type ErrorStateProps = Readonly<{
 export function ErrorState({
   code,
   message,
-  title = ERROR_TITLE,
+  title: titleProp,
   onRetry,
-  retryLabel = 'Réessayer',
+  retryLabel,
   compact = false,
   style,
   testID,
 }: ErrorStateProps) {
   const { colors, typography, spacing } = useTheme();
+  const { t } = useTranslation();
+  const title = titleProp ?? errorTitle();
+  const retry = retryLabel ?? t('buttons.retry');
   const text = message ?? errorMessage(code);
   const icon = isNetworkError(code) ? 'wifi-off' : 'alert-circle';
 
@@ -200,9 +175,7 @@ export function ErrorState({
           <Feather name={icon} size={18} color={colors.error} />
           <Text style={[typography.small, { color: colors.error, flexShrink: 1 }]}>{text}</Text>
         </View>
-        {onRetry ? (
-          <Button label={retryLabel} variant="primary" size="sm" onPress={onRetry} />
-        ) : null}
+        {onRetry ? <Button label={retry} variant="primary" size="sm" onPress={onRetry} /> : null}
       </View>
     );
   }
@@ -222,7 +195,7 @@ export function ErrorState({
           {title}
         </Text>
         <Text style={[typography.body, { color: colors.error, textAlign: 'center' }]}>{text}</Text>
-        {onRetry ? <Button label={retryLabel} variant="primary" onPress={onRetry} /> : null}
+        {onRetry ? <Button label={retry} variant="primary" onPress={onRetry} /> : null}
       </View>
     </Card>
   );

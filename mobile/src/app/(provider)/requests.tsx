@@ -1,12 +1,14 @@
 import { ActivityIndicator, RefreshControl, SectionList, Text, View } from 'react-native';
 
 import { RequestCard } from '@/components/bookings/RequestCard';
+import { useOpenReports } from '@/components/reports/useOpenReports';
 import { useProviderBookings } from '@/components/bookings/useProviderBookings';
 import { useTabBarClearance } from '@/components/navigation/FloatingTabBar';
 import { EmptyState, ErrorState, LoadingState, Screen, StatRow, useToast } from '@/components/ui';
 import {
   ACCEPT_SUCCESS,
   answerErrorMessage,
+  isOutdated,
   bookingCounters,
   counterStats,
   DECLINE_SUCCESS,
@@ -34,6 +36,7 @@ export default function RequestsScreen() {
   const { colors, typography, spacing } = useTheme();
   const clearance = useTabBarClearance();
   const bookings = useProviderBookings();
+  const reported = useOpenReports();
   const toast = useToast();
 
   // Accepts or declines a request and tells the provider how it went. A request that already changed
@@ -45,7 +48,7 @@ export default function RequestsScreen() {
     } catch (error) {
       const code = error instanceof ApiError ? error.code : 'UNKNOWN';
       toast.show(answerErrorMessage(code), 'error');
-      if (code === 'INVALID_TRANSITION' || code === 'NOT_FOUND') bookings.reload();
+      if (isOutdated(code)) bookings.reload();
     }
   };
 
@@ -120,7 +123,12 @@ export default function RequestsScreen() {
         sections={sections}
         keyExtractor={(item) => item.id}
         renderItem={({ item }) => (
-          <RequestCard booking={item} onAnswer={answerRequest} onAdvance={advanceJob} />
+          <RequestCard
+            booking={item}
+            onAnswer={answerRequest}
+            onAdvance={advanceJob}
+            reported={reported.has(item.id)}
+          />
         )}
         renderSectionHeader={({ section }) => (
           <Text
