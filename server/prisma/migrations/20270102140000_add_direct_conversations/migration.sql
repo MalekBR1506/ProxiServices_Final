@@ -43,10 +43,10 @@ JOIN `direct_conversations` AS c ON c.`clientId` = b.`clientId` AND c.`providerI
 SET m.`conversationId` = c.`id`;
 
 -- AddForeignKey
-ALTER TABLE `direct_conversations` ADD CONSTRAINT `direct_conversations_clientId_fkey` FOREIGN KEY (`clientId`) REFERENCES `users`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE `direct_conversations` ADD CONSTRAINT `direct_conversations_clientId_fkey` FOREIGN KEY (`clientId`) REFERENCES `users`(`id`) ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE `direct_conversations` ADD CONSTRAINT `direct_conversations_providerId_fkey` FOREIGN KEY (`providerId`) REFERENCES `provider_profiles`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE `direct_conversations` ADD CONSTRAINT `direct_conversations_providerId_fkey` FOREIGN KEY (`providerId`) REFERENCES `provider_profiles`(`id`) ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE `booking_messages` ADD CONSTRAINT `booking_messages_conversationId_fkey` FOREIGN KEY (`conversationId`) REFERENCES `direct_conversations`(`id`) ON DELETE SET NULL ON UPDATE CASCADE;

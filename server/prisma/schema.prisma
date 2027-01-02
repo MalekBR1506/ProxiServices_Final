@@ -186,9 +186,10 @@ model DirectConversation {
   createdAt  DateTime  @default(now())
   updatedAt  DateTime  @updatedAt
 
-  // Restrict, like the bookings: an account is anonymised, never removed, so the rows stay.
-  client   User             @relation(fields: [clientId], references: [id], onDelete: Restrict)
-  provider ProviderProfile  @relation(fields: [providerId], references: [id], onDelete: Restrict)
+  // Cascade, like a favourite: a conversation is only a link. An account is anonymised, never removed,
+  // so this never fires in the app; the messages keep their booking and their author either way.
+  client   User             @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  provider ProviderProfile  @relation(fields: [providerId], references: [id], onDelete: Cascade)
   messages BookingMessage[]
 
   @@unique([clientId, providerId])
