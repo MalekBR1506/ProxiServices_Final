@@ -159,6 +159,36 @@
       },
       "by": "بواسطة {{name}}"
     },
+    "flags": {
+      "title": "الرسائل المبلّغ عنها",
+      "loading": "جارٍ تحميل البلاغات",
+      "loadingMore": "جارٍ تحميل المزيد",
+      "filters": {
+        "open": "للمراجعة",
+        "reviewed": "تمت مراجعتها"
+      },
+      "emptyOpenTitle": "لا شيء للمراجعة",
+      "emptyOpenText": "ردود المساعد التي يبلّغ عنها المستخدمون ستظهر هنا.",
+      "emptyReviewedTitle": "لا توجد رسائل تمت مراجعتها",
+      "emptyReviewedText": "الرسائل التي تضعها كمراجَعة ستظهر هنا.",
+      "reasons": {
+        "wrongTrade": "مهنة خاطئة",
+        "wrongLanguage": "لغة خاطئة",
+        "rude": "أسلوب غير لائق",
+        "other": "مشكلة أخرى"
+      },
+      "by": "بلّغ عنها {{name}}",
+      "unknownUser": "بلّغ عنها مستخدم",
+      "question": "السؤال: {{text}}",
+      "comment": "تعليق: {{text}}",
+      "reviewed": "تمت المراجعة",
+      "markReviewed": "وضع علامة تمت المراجعة",
+      "reviewErrors": {
+        "network": "لا يوجد اتصال. حاول مرة أخرى.",
+        "notFound": "هذا البلاغ لم يعد موجودًا.",
+        "generic": "تعذّر تحديث هذه الرسالة. حاول مرة أخرى."
+      }
+    },
     "overview": {
       "statsTitle": "أهم الأرقام",
       "loading": "جارٍ تحميل الأرقام",
@@ -291,16 +321,16 @@
     "hoursAgo_many": "قبل {{count}} ساعة",
     "hoursAgo_other": "قبل {{count}} ساعة"
   },
+  "searchMap": {
+    "view2d": "ثنائي الأبعاد",
+    "view3d": "ثلاثي الأبعاد"
+  },
   "search": {
     "ranking": {
       "near": "قريب",
       "topRated": "تقييم ممتاز",
       "availableToday": "متاح اليوم"
     }
-  },
-  "searchMap": {
-    "view2d": "ثنائي الأبعاد",
-    "view3d": "ثلاثي الأبعاد"
   },
   "bookingNotes": {
     "expired": "لم يردّ مقدّم الخدمة في الوقت المناسب."

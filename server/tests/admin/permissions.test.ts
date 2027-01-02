@@ -8,6 +8,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GET as logGET } from '@/app/api/admin/log/route';
 import { GET as providersGET } from '@/app/api/admin/providers/route';
 import { PATCH as providerPATCH } from '@/app/api/admin/providers/[id]/route';
+import { GET as chatFlagsGET } from '@/app/api/admin/chat-flags/route';
+import { PATCH as chatFlagPATCH } from '@/app/api/admin/chat-flags/[id]/route';
 import { GET as reportsGET } from '@/app/api/admin/reports/route';
 import { PATCH as reportPATCH } from '@/app/api/admin/reports/[id]/route';
 import { GET as statsGET } from '@/app/api/admin/stats/route';
@@ -93,6 +95,31 @@ const prismaMock = vi.hoisted(() => ({
     count: vi.fn(async () => 0),
     findMany: vi.fn(async () => []),
   },
+  // An OPEN flag that the PATCH case marks REVIEWED.
+  chatFlag: {
+    count: vi.fn(async () => 0),
+    groupBy: vi.fn(async () => []),
+    findMany: vi.fn(async () => []),
+    findUnique: vi.fn(async () => ({
+      id: 'flag-001',
+      messageId: 'message-001',
+      reason: 'OTHER',
+      comment: null,
+      status: 'OPEN',
+      adminNote: null,
+      reviewedAt: null,
+      createdAt: new Date('2026-12-23T10:00:00.000Z'),
+      user: { id: 'user-001', name: 'Leila' },
+      message: {
+        id: 'message-001',
+        content: 'Reponse',
+        conversationId: 'conversation-001',
+        createdAt: new Date('2026-12-23T09:00:01.000Z'),
+      },
+    })),
+    updateMany: vi.fn(async () => ({ count: 1 })),
+  },
+  chatMessage: { findMany: vi.fn(async () => []) },
   report: {
     count: vi.fn(async () => 0),
     groupBy: vi.fn(async () => []),
@@ -120,6 +147,12 @@ const dataMocks = [
   prismaMock.adminAction.create,
   prismaMock.adminAction.count,
   prismaMock.adminAction.findMany,
+  prismaMock.chatFlag.count,
+  prismaMock.chatFlag.groupBy,
+  prismaMock.chatFlag.findMany,
+  prismaMock.chatFlag.findUnique,
+  prismaMock.chatFlag.updateMany,
+  prismaMock.chatMessage.findMany,
   prismaMock.report.count,
   prismaMock.report.groupBy,
   prismaMock.$queryRaw,
@@ -203,6 +236,22 @@ const ROUTES: Record<string, Route> = {
           body: JSON.stringify({ action: 'approve' }),
         }),
         { params: Promise.resolve({ id: 'profile-001' }) },
+      ),
+    admin: 200,
+  },
+  'GET /api/admin/chat-flags': { call: get(chatFlagsGET, '/api/admin/chat-flags'), admin: 200 },
+  'PATCH /api/admin/chat-flags/[id]': {
+    call: (token) =>
+      chatFlagPATCH(
+        new Request('http://localhost/api/admin/chat-flags/flag-001', {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
+          body: JSON.stringify({ status: 'REVIEWED' }),
+        }),
+        { params: Promise.resolve({ id: 'flag-001' }) },
       ),
     admin: 200,
   },

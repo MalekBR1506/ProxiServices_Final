@@ -147,6 +147,36 @@
       },
       "by": "par {{name}}"
     },
+    "flags": {
+      "title": "Messages signalés",
+      "loading": "Chargement des signalements",
+      "loadingMore": "Chargement de la suite",
+      "filters": {
+        "open": "À voir",
+        "reviewed": "Vus"
+      },
+      "emptyOpenTitle": "Rien à voir",
+      "emptyOpenText": "Les réponses du chatbot signalées par les utilisateurs apparaîtront ici.",
+      "emptyReviewedTitle": "Aucun message vu",
+      "emptyReviewedText": "Les messages que vous marquez comme vus apparaîtront ici.",
+      "reasons": {
+        "wrongTrade": "Mauvais métier",
+        "wrongLanguage": "Mauvaise langue",
+        "rude": "Ton inapproprié",
+        "other": "Autre problème"
+      },
+      "by": "Signalé par {{name}}",
+      "unknownUser": "Signalé par un utilisateur",
+      "question": "Question : {{text}}",
+      "comment": "Commentaire : {{text}}",
+      "reviewed": "Vu",
+      "markReviewed": "Marquer comme vu",
+      "reviewErrors": {
+        "network": "Pas de connexion. Réessayez.",
+        "notFound": "Ce signalement n’existe plus.",
+        "generic": "Impossible de marquer ce message. Réessayez."
+      }
+    },
     "overview": {
       "statsTitle": "Chiffres clés",
       "loading": "Chargement des chiffres",
@@ -263,16 +293,16 @@
     "hoursAgo_one": "il y a {{count}} h",
     "hoursAgo_other": "il y a {{count}} h"
   },
+  "searchMap": {
+    "view2d": "2D",
+    "view3d": "3D"
+  },
   "search": {
     "ranking": {
       "near": "Proche",
       "topRated": "Très bien noté",
       "availableToday": "Dispo aujourd'hui"
     }
-  },
-  "searchMap": {
-    "view2d": "2D",
-    "view3d": "3D"
   },
   "bookingNotes": {
     "expired": "Le prestataire n'a pas répondu à temps."
