@@ -55,7 +55,6 @@ export type ProviderStrings = {
   noReviewsHint: string;
   // The paginated list of reviews.
   reviewSort: (sort: ReviewSort) => string;
-  moreReviews: string;
   reviewsLoading: string;
   reviewsError: string;
   // The reply of the provider under a review: its title, and the button that shows all of a long one.
@@ -177,7 +176,6 @@ export const providerStringsByLocale: Record<ProviderLocale, ProviderStrings> = 
     noReviewsHint: 'Les avis des clients apparaîtront ici après les premières interventions.',
     reviewSort: (sort) =>
       ({ recent: 'Plus récents', best: 'Meilleures notes', worst: 'Moins bonnes' })[sort],
-    moreReviews: 'Voir plus',
     reviewsLoading: 'Chargement des avis',
     reviewsError: 'Impossible de charger les avis.',
     replyTitle: "Réponse de l'artisan",
@@ -235,7 +233,6 @@ export const providerStringsByLocale: Record<ProviderLocale, ProviderStrings> = 
     noReviewsHint: 'Client reviews will appear here after the first jobs.',
     reviewSort: (sort) =>
       ({ recent: 'Newest', best: 'Highest rated', worst: 'Lowest rated' })[sort],
-    moreReviews: 'See more',
     reviewsLoading: 'Loading the reviews',
     reviewsError: 'The reviews could not be loaded.',
     replyTitle: 'Reply from the tradesperson',
@@ -282,7 +279,6 @@ export const providerStringsByLocale: Record<ProviderLocale, ProviderStrings> = 
     noReviewsHint: 'ستظهر تقييمات العملاء هنا بعد الخدمات الأولى.',
     reviewSort: (sort) =>
       ({ recent: 'الأحدث', best: 'الأعلى تقييمًا', worst: 'الأقل تقييمًا' })[sort],
-    moreReviews: 'عرض المزيد',
     reviewsLoading: 'جارٍ تحميل التقييمات',
     reviewsError: 'تعذّر تحميل التقييمات.',
     replyTitle: 'رد الحرفي',

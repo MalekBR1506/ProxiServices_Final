@@ -23,7 +23,11 @@ const booking: BookingParties = {
 
 function fakeDb() {
   const create = vi.fn().mockResolvedValue({});
-  return { db: { notification: { create } }, create };
+  // Nobody turned anything off.
+  const user = {
+    findUnique: vi.fn(async () => ({ notifyMessages: true, notifyBookingUpdates: true })),
+  };
+  return { db: { notification: { create }, user }, create };
 }
 
 describe('notify', () => {
@@ -63,6 +67,7 @@ describe('the types of the contract', () => {
       'BOOKING_STARTED',
       'BOOKING_COMPLETED',
       'BOOKING_CANCELLED',
+      'BOOKING_EXPIRED',
       'REVIEW_RECEIVED',
       'REVIEW_REPLIED',
       'REPORT_STATUS_CHANGED',

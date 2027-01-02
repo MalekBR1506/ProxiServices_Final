@@ -4,6 +4,7 @@ import { Tabs } from 'expo-router';
 import { NotificationsProvider, useUnread } from '@/components/notifications/NotificationsProvider';
 import { badgeLabel, tabAccessibilityLabel } from '@/lib/notifications';
 import { useTheme } from '@/lib/theme';
+import { TAB_ANIMATION } from '@/lib/transitions';
 
 import { FloatingTabBar } from './FloatingTabBar';
 import { TabBarScrollProvider } from './tab-bar-scroll';
@@ -42,7 +43,11 @@ function TabsView({ tabs, unreadCount }: { tabs: readonly TabConfig[]; unreadCou
     <TabBarScrollProvider>
       <Tabs
         tabBar={(props) => <FloatingTabBar {...props} />}
-        screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: colors.background } }}
+        screenOptions={{
+          headerShown: false,
+          animation: TAB_ANIMATION,
+          sceneStyle: { backgroundColor: colors.background },
+        }}
       >
         {tabs.map((tab) => {
           const count = tab.badge === 'unread' ? unreadCount : 0;

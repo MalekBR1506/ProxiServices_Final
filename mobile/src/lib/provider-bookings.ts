@@ -135,10 +135,16 @@ export function declineAlertMessage(booking: ProviderBooking): string {
   return `${clientShortName(booking.client.name)} · ${serviceTitle(booking)}${when ? `\n${when}` : ''}`;
 }
 
+// The answer failed because the request on screen is not the server's any more: read it again.
+export function isOutdated(code: string): boolean {
+  return code === 'INVALID_TRANSITION' || code === 'NOT_FOUND' || code === 'REQUEST_EXPIRED';
+}
+
 // The text of the toast when the answer failed, from the `code` of the ApiError.
 export function answerErrorMessage(code: string): string {
   if (code === 'INVALID_TRANSITION') return 'Cette demande a déjà été traitée.';
   if (code === 'NOT_FOUND') return 'Demande introuvable.';
+  if (code === 'REQUEST_EXPIRED') return 'Cette demande a expiré.';
   return errorMessage(code);
 }
 

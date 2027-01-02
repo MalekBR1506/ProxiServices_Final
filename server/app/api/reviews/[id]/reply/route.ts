@@ -23,19 +23,16 @@ import { replyReviewSchema } from '@/lib/validation/review';
 // See docs/api-contract.md, "Reply to a review".
 type Context = { params: Promise<{ id: string }> };
 
+type Provider = { id: string; role: 'PROVIDER' };
+
+// What both routes do once the caller is a logged-in provider (each route checks that first).
 async function handle(
   request: Request,
   context: Context,
-  run: (
-    userId: { id: string; role: 'PROVIDER' },
-    reviewId: string,
-    reply: string,
-  ) => Promise<ReplyResult>,
+  user: Provider,
+  run: (user: Provider, reviewId: string, reply: string) => Promise<ReplyResult>,
   success: 200 | 201,
 ): Promise<Response> {
-  const auth = await requireRole(request, 'PROVIDER');
-  if (auth instanceof Response) return auth;
-
   // An id that is empty or too long can not exist.
   const id = bookingIdSchema.safeParse((await context.params).id);
   if (!id.success) return reviewNotFound();
@@ -46,7 +43,7 @@ async function handle(
   const parsed = replyReviewSchema.safeParse(read.body);
   if (!parsed.success) return withNoStore(validationError(parsed.error));
 
-  const result = await run({ id: auth.user.id, role: 'PROVIDER' }, id.data, parsed.data.reply);
+  const result = await run(user, id.data, parsed.data.reply);
   switch (result.kind) {
     case 'saved':
       return replySaved(result.review, success);
@@ -61,10 +58,14 @@ async function handle(
   }
 }
 
-export function POST(request: Request, context: Context) {
-  return handle(request, context, replyToReview, 201);
+export async function POST(request: Request, context: Context) {
+  const auth = await requireRole(request, 'PROVIDER');
+  if (auth instanceof Response) return auth;
+  return handle(request, context, { id: auth.user.id, role: 'PROVIDER' }, replyToReview, 201);
 }
 
-export function PATCH(request: Request, context: Context) {
-  return handle(request, context, (user, reviewId, reply) => editReply(user, reviewId, reply), 200);
+export async function PATCH(request: Request, context: Context) {
+  const auth = await requireRole(request, 'PROVIDER');
+  if (auth instanceof Response) return auth;
+  return handle(request, context, { id: auth.user.id, role: 'PROVIDER' }, editReply, 200);
 }

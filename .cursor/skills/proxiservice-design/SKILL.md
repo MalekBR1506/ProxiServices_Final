@@ -52,11 +52,35 @@ the `@/` alias points to it.
   1.5 px field border, always together. `status.critical` is only for badges.
 - **No all-caps labels** (only the spaced logo). No emoji in the UI. Sentence case everywhere.
 - **Build from the UI kit** (`Screen`, `Button`, `TextField`, `Select`, `Card`, `Badge`, `Avatar`, `StatRow`,
-  `StatTile`, `SegmentedControl`, `Chip`, `Sheet`, `Toast`). Add a new component to the kit only if it will be
+  `StatTile`, `SegmentedControl`, `Chip`, `PressableCard`, `ListRow`, `Sheet`, `Toast`). Add a new component to the kit only if it will be
   reused; otherwise compose.
 - **Icons:** Feather from `@expo/vector-icons`, size 22.
 - **Touch targets** at least 48 × 48 (the project minimum is 44 pt). Page side padding 22.
+- **A tappable card or row must look tappable.** Use `PressableCard` (a card that opens something) or `ListRow`
+  (a line of a list or settings screen) from the UI kit; never a bare `Card onPress` or a `Pressable` with
+  text. They give: a **chevron at the end** (it flips to point left in Arabic), a **pressed state** (scale for
+  the card, a `surfaceAlt` background for the row), `accessibilityRole="button"`, a required
+  `accessibilityLabel`, an `accessibilityHint` when the label alone does not say what happens, and a height of
+  **at least 44 pt**. A card or row that does nothing has **no chevron** and no press state: do not make a
+  non-tappable thing look tappable. Hide the chevron (`showChevron={false}`) only when something else already
+  shows the tap (a button inside the card).
 - **Photos** use `expo-image` with a placeholder colour from `surfaceAlt` (see `proxiservice-media`).
+
+## Tappable rules
+
+Decide for every card, row, text and icon: **can the user tap it, or is it only information?** The look must
+say it.
+
+| It is | It must have | It must NOT have |
+|---|---|---|
+| **Tappable** (opens or does something) | A **chevron** at the end (flips to the left in Arabic) **or** an **action label** ("Réserver", "Marquer comme vu"), AND a **pressed state** (scale or `surfaceAlt` background, never only a change of opacity), a `button` role, an `accessibilityLabel` and, when needed, an `accessibilityHint`, and at least 44 pt of height | Looking like plain information |
+| **Information only** (a stat, a summary, a read-only card) | Text and icons only | **No chevron, no shadow, no pressed state**, no button role. A card that does nothing is a flat `Card`, never lifted |
+| **A link** (inside a sentence or alone: "Tout voir", "Mot de passe oublié") | Looks like a link: `accentText` colour **and** an underline or a trailing arrow/chevron, role `link`, same 44 pt target | Plain body colour with nothing else, or the look of a button |
+
+Use `PressableCard` and `ListRow` for the first row of the table, a flat `Card` or a `ListRow` without
+`onPress` for the second, and `accentText` with an underline for the third. Colour alone is never the signal:
+the chevron or the label is. When a card holds its own button (an action label inside), hide the chevron
+(`showChevron={false}`): the button already says it is tappable.
 
 ## Patterns to reuse
 
