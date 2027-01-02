@@ -303,5 +303,21 @@
       "topRated": "Très bien noté",
       "availableToday": "Dispo aujourd'hui"
     }
+  },
+  "bookingNotes": {
+    "expired": "Le prestataire n'a pas répondu à temps."
+  },
+  "quickReplies": {
+    "arriving": "J'arrive dans 10 min",
+    "atDoor": "Je suis devant la porte",
+    "late": "Je suis en retard de 15 min",
+    "done": "C'est terminé",
+    "here": "Je suis là",
+    "ring": "Sonnez à l'interphone",
+    "where": "Vous êtes où ?",
+    "hint": "Envoie ce message tout de suite",
+    "confirmTitle": "Envoyer « C'est terminé » ?",
+    "confirmMessage": "Le client verra que l'intervention est terminée.",
+    "confirmSend": "Envoyer"
   }
 }
