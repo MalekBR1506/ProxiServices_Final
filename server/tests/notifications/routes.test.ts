@@ -26,6 +26,7 @@ const { findUnique, db } = vi.hoisted(() => ({
   findUnique: vi.fn(),
   db: { users: [] as UserRow[], notifications: [] as NotificationRow[] },
 }));
+vi.mock('@/lib/booking/expire', () => ({ expireRequests: vi.fn(async () => undefined) }));
 vi.mock('@/lib/prisma', () => {
   const matches = (row: NotificationRow, where: Where) =>
     (where.id === undefined || row.id === where.id) &&

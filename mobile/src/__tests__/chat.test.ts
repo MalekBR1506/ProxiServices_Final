@@ -1,3 +1,6 @@
+import ar from '@/i18n/ar.json';
+import en from '@/i18n/en.json';
+import fr from '@/i18n/fr.json';
 import {
   appendMessages,
   bubbleAccessibilityLabel,
@@ -14,6 +17,8 @@ import {
   messageTime,
   messageToSend,
   partnerName,
+  needsConfirmation,
+  quickReplies,
   readOnlyText,
   seenAt,
   seenText,
@@ -258,9 +263,25 @@ describe('"Vu" under the last message', () => {
     const sameDay = new Date('2026-12-10T18:00:00');
     const later = new Date('2026-12-12T09:00:00');
 
-    expect(seenText(readAt, false, sameDay)).toBe('Vu');
-    expect(seenText(readAt, true, sameDay)).toBe('Vu à 14:32');
-    expect(seenText(readAt, true, later)).toBe('Vu le 10 déc. à 14:32');
+    expect(seenText(readAt, false, sameDay, 'fr')).toBe('Vu');
+    expect(seenText(readAt, true, sameDay, 'fr')).toBe('Vu à 14:32');
+    expect(seenText(readAt, true, later, 'fr')).toMatch(/^Vu le 10 déc\.? à 14:32$/);
+  });
+
+  it('is written in the three languages, with one key for the other day', () => {
+    const sameDay = new Date('2026-12-10T18:00:00');
+    const later = new Date('2026-12-12T09:00:00');
+
+    expect(seenText(readAt, false, sameDay, 'en')).toBe('Seen');
+    expect(seenText(readAt, true, sameDay, 'en')).toBe('Seen at 14:32');
+    expect(seenText(readAt, true, later, 'en')).toMatch(/^Seen on .*10.* at 14:32$/);
+    expect(seenText(readAt, false, sameDay, 'ar')).toBe(ar.chat.seen);
+    expect(seenText(readAt, true, later, 'ar')).toContain('14:32');
+    for (const dictionary of [fr, en, ar]) {
+      expect(dictionary.chat.seenOn).toContain('{{date}}');
+      expect(dictionary.chat.seenOn).toContain('{{time}}');
+      expect(dictionary.chat.typing).not.toBe('');
+    }
   });
 });
 
@@ -271,5 +292,62 @@ describe('the typing signal', () => {
     expect(shouldPingTyping('Bonj', 10_000, 12_999)).toBe(false);
     expect(shouldPingTyping('Bonjo', 10_000, 13_000)).toBe(true);
     expect(shouldPingTyping('   ', 0, 10_000)).toBe(false);
+  });
+});
+
+describe('the quick replies', () => {
+  it('gives the provider their four messages', () => {
+    expect(quickReplies('PROVIDER')).toEqual([
+      "J'arrive dans 10 min",
+      'Je suis devant la porte',
+      'Je suis en retard de 15 min',
+      "C'est terminé",
+    ]);
+  });
+
+  it('gives the client their three messages', () => {
+    expect(quickReplies('CLIENT')).toEqual([
+      'Je suis là',
+      "Sonnez à l'interphone",
+      'Vous êtes où ?',
+    ]);
+  });
+
+  it('asks a confirmation for the message that closes the job, and for no other', () => {
+    const [arriving, atDoor, late, done] = quickReplies('PROVIDER');
+
+    expect([arriving, atDoor, late].map(needsConfirmation)).toEqual([false, false, false]);
+    expect(needsConfirmation(done)).toBe(true);
+    expect(quickReplies('CLIENT').some(needsConfirmation)).toBe(false);
+  });
+
+  it('are in the dictionaries, in French, English and Arabic', () => {
+    for (const dictionary of [fr, en, ar]) {
+      expect(Object.keys(dictionary.quickReplies).sort()).toEqual(
+        [
+          'arriving',
+          'atDoor',
+          'confirmMessage',
+          'confirmSend',
+          'confirmTitle',
+          'done',
+          'here',
+          'hint',
+          'late',
+          'ring',
+          'where',
+        ].sort(),
+      );
+    }
+  });
+
+  it.each(['ADMIN', ''])('gives none to the role "%s"', (role) => {
+    expect(quickReplies(role)).toEqual([]);
+  });
+
+  it('are all sent as they are, like a typed message', () => {
+    for (const reply of [...quickReplies('PROVIDER'), ...quickReplies('CLIENT')]) {
+      expect(messageToSend(reply)).toBe(reply);
+    }
   });
 });
