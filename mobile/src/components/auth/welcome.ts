@@ -5,9 +5,6 @@ import { liveTexts } from '@/i18n/live';
 
 export const SLIDE_COUNT = 3;
 
-// The name under the clock, as the design writes it: lower case.
-export const WELCOME_NAME = 'depanini';
-
 export const welcomeStrings = liveTexts({
   skip: 'welcome.skip',
   next: 'welcome.next',

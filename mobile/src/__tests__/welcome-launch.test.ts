@@ -96,16 +96,34 @@ const fs = jest.requireActual<{ readFileSync(path: string, encoding: 'utf8'): st
 const src = (path: string) => fs.readFileSync(`src/${path}`, 'utf8');
 
 describe('the screens of the first launch', () => {
-  it('the welcome screen is in the (auth) group, so a logged-in user can not open it, and it saves the flag', () => {
+  it('the welcome screen is in the (auth) group, so a logged-in user can not open it', () => {
     const welcome = src('app/(auth)/welcome.tsx');
-    expect(welcome).toContain('markWelcomeSeen()');
     expect(welcome).toContain('<WelcomeSlides />');
+    // scroll={false} needs flex: 1 on its content, or the blocks of the slides get a height of 0.
+    expect(welcome).toMatch(/scroll=\{false\}\s+contentStyle=\{\{ flex: 1 \}\}/);
+  });
+
+  it('saves the flag when the person picks an account button, not when the slides open', () => {
+    expect(src('app/(auth)/welcome.tsx')).not.toContain('markWelcomeSeen');
+    const slides = src('components/auth/WelcomeSlides.tsx');
+    expect(slides).toContain('markWelcomeSeen()');
+    expect(slides).toContain("choose('/login')");
+    expect(slides).toContain("choose('/register')");
+    // "Passer" only moves to the last slide: it does not count as seen.
+    expect(slides).toMatch(/const skip = \(\) => setIndex\(LAST_SLIDE\);/);
+  });
+
+  it('the logo is the shared one (authStrings.logo), not a drawing of its own', () => {
+    const slides = src('components/auth/WelcomeSlides.tsx');
+    expect(slides).toContain('authStrings.logo');
+    expect(slides).not.toContain('Feather');
   });
 
   it('the account choice goes to the login and to the sign-up, with no way to browse without an account', () => {
     const slides = src('components/auth/WelcomeSlides.tsx');
-    expect(slides).toContain("router.replace('/login')");
-    expect(slides).toContain("router.replace('/register')");
+    expect(slides).toContain('router.replace(href)');
+    expect(slides).toContain("choose('/login')");
+    expect(slides).toContain("choose('/register')");
     // "Passer" jumps to the last slide (the choice), it does not leave the screen.
     expect(slides).toContain('setIndex(LAST_SLIDE)');
     expect(slides).not.toMatch(/router\.(replace|push)\('\/(home|search|requests)/);

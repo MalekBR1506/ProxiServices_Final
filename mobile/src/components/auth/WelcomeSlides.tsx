@@ -1,12 +1,13 @@
-import Feather from '@expo/vector-icons/Feather';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { I18nManager, PanResponder, Pressable, Text, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
 import { Button } from '@/components/ui';
+import { authStrings } from '@/components/auth/strings';
 import { dur, useReduceMotion } from '@/lib/motion';
 import { minTouchTarget, radius, useTheme } from '@/lib/theme';
+import { markWelcomeSeen } from '@/lib/welcome';
 
 import {
   isLastSlide,
@@ -15,40 +16,24 @@ import {
   pageLabel,
   SLIDE_COUNT,
   swipeStep,
-  WELCOME_NAME,
   welcomeSlide,
   welcomeStrings,
 } from './welcome';
 
-// The logo block: the clock in a round olive badge, the name right under it. It is the same on every
-// slide. It is one small component so it is easy to swap for the final logo files.
-const BADGE = 84;
+// The logo: the name of the app in the logo style, the same text as the login and the home screen
+// (authStrings.logo), so it changes in one place. It is the same on every slide.
 const DOT = 8;
 const DOT_ACTIVE = 24;
 
 function WelcomeLogo() {
-  const { colors, typography, spacing } = useTheme();
+  const { colors, typography } = useTheme();
   return (
-    <View
-      accessible
-      accessibilityRole="image"
-      accessibilityLabel={WELCOME_NAME}
-      style={{ alignItems: 'center', gap: spacing.md }}
+    <Text
+      accessibilityRole="header"
+      style={[typography.logo, { color: colors.text, textAlign: 'center' }]}
     >
-      <View
-        style={{
-          width: BADGE,
-          height: BADGE,
-          borderRadius: BADGE / 2,
-          backgroundColor: colors.primary,
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-      >
-        <Feather name="clock" size={40} color={colors.onPrimary} />
-      </View>
-      <Text style={[typography.title, { color: colors.text }]}>{WELCOME_NAME}</Text>
-    </View>
+      {authStrings.logo}
+    </Text>
   );
 }
 
@@ -77,6 +62,10 @@ export function WelcomeSlides() {
   const goForward = () => setIndex((current) => moveTo(current, 1));
   // "Passer" skips the slides, not the choice: it lands on the last slide, with the two account buttons.
   const skip = () => setIndex(LAST_SLIDE);
+  // The welcome counts as seen when the person picks an account button, not before.
+  const choose = (href: '/login' | '/register') => {
+    void markWelcomeSeen().then(() => router.replace(href));
+  };
 
   return (
     <View
@@ -149,12 +138,12 @@ export function WelcomeSlides() {
             <Button
               variant="primary"
               label={welcomeStrings.haveAccount}
-              onPress={() => router.replace('/login')}
+              onPress={() => choose('/login')}
             />
             <Button
               variant="primary"
               label={welcomeStrings.createAccount}
-              onPress={() => router.replace('/register')}
+              onPress={() => choose('/register')}
             />
           </View>
         ) : (
