@@ -57,7 +57,8 @@
       "BOOKING_NOT_COMPLETED": "This booking is not finished yet.",
       "REPORT_ALREADY_EXISTS": "You already reported this booking.",
       "BOOKING_NOT_REPORTABLE": "This booking cannot be reported: it was never accepted."
-    }
+    },
+    "bookingNotFound": "This booking was not found."
   },
   "language": {
     "title": "Language",

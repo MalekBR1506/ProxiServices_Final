@@ -8,15 +8,41 @@ import i18n from '@/i18n';
 // the current language each time they are called, so a component that calls useTranslation() shows
 // the new language after a change.
 
+// Every code the server can send (`code` of `{ error: { code, message } }`, listed in
+// docs/api-contract.md). The test __tests__/i18n-error-codes.test.ts reads the server source and fails
+// when a code of the server is missing here or in a dictionary.
+export const SERVER_ERROR_CODES = [
+  'ACCOUNT_SUSPENDED',
+  'BOOKING_NOT_COMPLETED',
+  'BOOKING_NOT_REPORTABLE',
+  'BOOKING_TOO_EARLY',
+  'CHAT_CLOSED',
+  'EMAIL_TAKEN',
+  'FORBIDDEN',
+  'INTERNAL_ERROR',
+  'INVALID_CREDENTIALS',
+  'INVALID_SLOT',
+  'INVALID_TRANSITION',
+  'NOT_FOUND',
+  'OUT_OF_RANGE',
+  'REPORT_ALREADY_EXISTS',
+  'REQUEST_EXPIRED',
+  'REVIEW_ALREADY_EXISTS',
+  'SLOT_TAKEN',
+  'UNAUTHENTICATED',
+  'VALIDATION_ERROR',
+] as const;
+
 // The key of the text of a code that has one of its own.
-const CODE_KEYS = {
+const CODE_KEYS: Record<string, string> = {
   // The phone could not reach the server (no network, wrong IP, server down).
   NETWORK_ERROR: 'errors.network',
   // 429: too many requests (the chatbot, docs/chatbot.md).
   RATE_LIMITED: 'errors.rateLimited',
-} as const;
+  ...Object.fromEntries(SERVER_ERROR_CODES.map((code) => [code, `errors.codes.${code}`])),
+};
 
-// Any other code (INTERNAL_ERROR, INVALID_RESPONSE, a code that does not exist yet...).
+// Any other code (INVALID_RESPONSE, NO_API_URL, a code that does not exist yet...).
 export function defaultErrorMessage(): string {
   return i18n.t('errors.generic');
 }
@@ -28,7 +54,7 @@ export function errorTitle(): string {
 
 export function errorMessage(code: string | undefined): string {
   if (code !== undefined && Object.prototype.hasOwnProperty.call(CODE_KEYS, code)) {
-    return i18n.t(CODE_KEYS[code as keyof typeof CODE_KEYS]);
+    return i18n.t(CODE_KEYS[code]);
   }
   return defaultErrorMessage();
 }

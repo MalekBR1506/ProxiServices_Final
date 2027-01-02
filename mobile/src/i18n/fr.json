@@ -57,7 +57,8 @@
       "BOOKING_NOT_COMPLETED": "Cette réservation n'est pas encore terminée.",
       "REPORT_ALREADY_EXISTS": "Vous avez déjà signalé cette réservation.",
       "BOOKING_NOT_REPORTABLE": "Cette réservation ne peut pas être signalée : elle n'a jamais été acceptée."
-    }
+    },
+    "bookingNotFound": "Cette réservation est introuvable."
   },
   "language": {
     "title": "Langue",

@@ -4,6 +4,7 @@
 
 import type { Href } from 'expo-router';
 
+import i18n from '@/i18n';
 import { errorMessage } from '@/lib/error-messages';
 import type { BookingStatus } from '@/lib/bookings';
 import type { ProviderBooking } from '@/lib/provider-bookings';
@@ -153,6 +154,6 @@ export function detailAccessibilityLabel(booking: { client: { name: string } }):
 
 // The text of an error of the detail screen, from the `code` of the ApiError.
 export function detailErrorMessage(code: string): string {
-  if (code === 'NOT_FOUND') return 'Cette réservation est introuvable.';
+  if (code === 'NOT_FOUND') return i18n.t('errors.bookingNotFound');
   return errorMessage(code);
 }

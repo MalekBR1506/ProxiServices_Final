@@ -57,7 +57,8 @@
       "BOOKING_NOT_COMPLETED": "لم يكتمل هذا الحجز بعد.",
       "REPORT_ALREADY_EXISTS": "لقد أبلغت عن هذا الحجز من قبل.",
       "BOOKING_NOT_REPORTABLE": "لا يمكن الإبلاغ عن هذا الحجز لأنه لم يُقبل أبدًا."
-    }
+    },
+    "bookingNotFound": "هذا الحجز غير موجود."
   },
   "language": {
     "title": "اللغة",
