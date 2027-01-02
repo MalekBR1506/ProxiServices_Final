@@ -24,16 +24,15 @@ const MIGRATION = join(
 
 // The INSERT and the UPDATE of the migration, exactly as written in the file.
 function fillStatements(): string[] {
-  const sql = readFileSync(MIGRATION, 'utf8').replace(/\r\n/g, '\n');
+  // The comment lines go first: a comment may hold a ";".
+  const sql = readFileSync(MIGRATION, 'utf8')
+    .replace(/\r\n/g, '\n')
+    .split('\n')
+    .filter((line) => !line.trim().startsWith('--'))
+    .join('\n');
   const statements = sql
     .split(';')
-    .map((part) =>
-      part
-        .split('\n')
-        .filter((line) => !line.trim().startsWith('--'))
-        .join('\n')
-        .trim(),
-    )
+    .map((part) => part.trim())
     .filter((part) => /^(INSERT INTO `direct_conversations`|UPDATE `booking_messages`)/.test(part));
   expect(statements).toHaveLength(2);
   return statements;

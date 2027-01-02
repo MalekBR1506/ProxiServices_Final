@@ -86,22 +86,24 @@ describe('unread booking messages (real database)', () => {
     expect(await counts(outsider)).toEqual({});
   });
 
-  it('marks one chat as read, with its notifications, and nothing else', async () => {
+  // `first` and `second` have the same client and provider: since R36 they share one conversation, so
+  // opening the chat of one marks the messages and the notifications of both.
+  it('marks the whole conversation as read, with its notifications, and nothing else', async () => {
     const { first, second, client, provider, providerUser } = await world();
     await write(client, first.id);
     await write(client, second.id);
     await write(provider, first.id);
 
-    expect(await (await open(provider, first.id)).json()).toEqual({ updated: 1 });
-    expect(await (await open(provider, first.id)).json()).toEqual({ updated: 0 });
+    expect(await (await open(provider, first.id)).json()).toEqual({ updated: 2 });
+    expect(await (await open(provider, second.id)).json()).toEqual({ updated: 0 });
 
-    expect(await counts(provider)).toEqual({ [second.id]: 1 });
+    expect(await counts(provider)).toEqual({});
     // The message the provider wrote is still unread by the client.
     expect(await counts(client)).toEqual({ [first.id]: 1 });
     const left = await prisma.notification.findMany({
       where: { userId: providerUser.id, readAt: null },
     });
-    expect(left.map((row) => row.data)).toEqual([{ bookingId: second.id }]);
+    expect(left).toEqual([]);
   });
 
   it('refuses anybody else', async () => {
