@@ -15,7 +15,14 @@ const wholeNumber = z
   .transform(Number);
 
 // GET /api/notifications?page=&limit=
+// `category`: one tab of the Alertes screen, or `all` (everything except the messages). Without it the
+// answer holds every notification, messages included.
+export const NOTIFICATION_FILTERS = ['all', 'bookings', 'reviews', 'reports', 'account'] as const;
+
 export const listNotificationsQuerySchema = z.object({
+  category: z
+    .enum(NOTIFICATION_FILTERS, { error: 'Must be all, bookings, reviews, reports or account' })
+    .optional(),
   page: wholeNumber.optional(),
   limit: wholeNumber
     .pipe(z.number().max(NOTIFICATIONS_MAX_LIMIT, `Must be at most ${NOTIFICATIONS_MAX_LIMIT}`))

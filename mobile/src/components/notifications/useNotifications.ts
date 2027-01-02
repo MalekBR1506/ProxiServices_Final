@@ -16,10 +16,14 @@ import {
   type NotificationsPage,
 } from '@/lib/notifications';
 
+import { withPinned, type CategoryKey } from '@/lib/notification-categories';
+
 import { useUnread } from './NotificationsProvider';
 
 type ListState = {
   items: AppNotification[];
+  // The unread warnings and suspensions, shown first.
+  pinned: AppNotification[];
   page: number;
   total: number;
   // 'loading': first load (skeleton). 'ready': rows or empty. 'error': first load failed.
@@ -33,6 +37,7 @@ type ListState = {
 
 const INITIAL: ListState = {
   items: [],
+  pinned: [],
   page: 0,
   total: 0,
   status: 'loading',
@@ -46,8 +51,8 @@ const INITIAL: ListState = {
 // "mark as read". At most ONE list request runs at a time (onEndReached can fire many times).
 // `markRead` changes the row and the tab badge at once, then tells the server; if the server refuses,
 // both go back and it answers false so the screen can say so.
-export function useNotifications() {
-  const { arrivals, unreadCount, setUnreadCount, adjustUnread } = useUnread();
+export function useNotifications(category: CategoryKey) {
+  const { arrivals, unreadCount, counts, setUnreadCount, adjustUnread } = useUnread();
   const [markingAll, setMarkingAll] = useState(false);
   const [state, setState] = useState<ListState>(INITIAL);
   const generation = useRef(0);
@@ -62,14 +67,15 @@ export function useNotifications() {
       const mine = ++generation.current;
       busy.current = true;
       api
-        .get<NotificationsPage>(notificationsPath(1))
+        .get<NotificationsPage>(notificationsPath(1, category))
         .then(
           (body) => {
             if (mine !== generation.current) return;
-            setUnreadCount(body.unreadCount);
+            setUnreadCount(body.unreadCount, body.unreadByCategory);
             setState({
               ...INITIAL,
               items: body.items,
+              pinned: body.pinned ?? [],
               page: 1,
               total: body.total,
               status: 'ready',
@@ -89,11 +95,15 @@ export function useNotifications() {
           if (mine === generation.current) busy.current = false;
         });
     },
-    [setUnreadCount],
+    [category, setUnreadCount],
   );
 
   useEffect(() => {
-    Promise.resolve().then(() => fetchFirst('initial'));
+    Promise.resolve().then(() => {
+      // Another category: the rows of the previous one are not shown while this one loads.
+      setState(INITIAL);
+      fetchFirst('initial');
+    });
     return () => {
       generation.current += 1;
       busy.current = false;
@@ -107,33 +117,38 @@ export function useNotifications() {
     Promise.resolve().then(() => fetchFirst('refresh'));
   }, [arrivals, fetchFirst]);
 
-  const loadMore = useCallback(async (afterFailure = false) => {
-    const current = latest.current;
-    if (busy.current || current.status !== 'ready') return;
-    if (current.failed !== null && !afterFailure) return;
-    if (!hasMore(current.items.length, current.total)) return;
+  const loadMore = useCallback(
+    async (afterFailure = false) => {
+      const current = latest.current;
+      if (busy.current || current.status !== 'ready') return;
+      if (current.failed !== null && !afterFailure) return;
+      if (!hasMore(current.items.length, current.total)) return;
 
-    const mine = generation.current;
-    busy.current = true;
-    setState((previous) => ({ ...previous, loadingMore: true, failed: null, errorCode: '' }));
-    try {
-      const body = await api.get<NotificationsPage>(notificationsPath(current.page + 1));
-      if (mine !== generation.current) return;
-      setState((previous) => ({
-        ...previous,
-        items: appendItems(previous.items, body.items),
-        page: body.page,
-        total: body.total,
-        loadingMore: false,
-      }));
-    } catch (error) {
-      if (mine !== generation.current) return;
-      const errorCode = error instanceof ApiError ? error.code : 'UNKNOWN';
-      setState((previous) => ({ ...previous, loadingMore: false, failed: 'more', errorCode }));
-    } finally {
-      if (mine === generation.current) busy.current = false;
-    }
-  }, []);
+      const mine = generation.current;
+      busy.current = true;
+      setState((previous) => ({ ...previous, loadingMore: true, failed: null, errorCode: '' }));
+      try {
+        const body = await api.get<NotificationsPage>(
+          notificationsPath(current.page + 1, category),
+        );
+        if (mine !== generation.current) return;
+        setState((previous) => ({
+          ...previous,
+          items: appendItems(previous.items, body.items),
+          page: body.page,
+          total: body.total,
+          loadingMore: false,
+        }));
+      } catch (error) {
+        if (mine !== generation.current) return;
+        const errorCode = error instanceof ApiError ? error.code : 'UNKNOWN';
+        setState((previous) => ({ ...previous, loadingMore: false, failed: 'more', errorCode }));
+      } finally {
+        if (mine === generation.current) busy.current = false;
+      }
+    },
+    [category],
+  );
 
   const refresh = useCallback(() => {
     if (busy.current) return;
@@ -158,14 +173,17 @@ export function useNotifications() {
   // Marks one notification as read. Already read: nothing to do (true).
   const markRead = useCallback(
     async (id: string): Promise<boolean> => {
-      const item = latest.current.items.find((entry) => entry.id === id);
+      const { items, pinned } = latest.current;
+      const item = [...pinned, ...items].find((entry) => entry.id === id);
       if (!item || !isUnread(item)) return true;
 
+      const readAt = new Date().toISOString();
       setState((previous) => ({
         ...previous,
-        items: markReadLocally(previous.items, id, new Date().toISOString()),
+        items: markReadLocally(previous.items, id, readAt),
+        pinned: markReadLocally(previous.pinned, id, readAt),
       }));
-      adjustUnread(-1);
+      adjustUnread(-1, item.type);
       try {
         await api.patch(readPath(id));
         return true;
@@ -173,8 +191,9 @@ export function useNotifications() {
         setState((previous) => ({
           ...previous,
           items: restoreReadAt(previous.items, id, null),
+          pinned: restoreReadAt(previous.pinned, id, null),
         }));
-        adjustUnread(1);
+        adjustUnread(1, item.type);
         return false;
       }
     },
@@ -184,30 +203,42 @@ export function useNotifications() {
   // Marks everything as read, also the notifications of the pages not loaded yet. The rows and the
   // badge change at once; false when the server refused, and then they go back.
   const markAllRead = useCallback(async (): Promise<boolean> => {
-    const ids = new Set(latest.current.items.filter(isUnread).map((entry) => entry.id));
+    const ids = new Set(
+      [...latest.current.items, ...latest.current.pinned].filter(isUnread).map((entry) => entry.id),
+    );
     const before = unreadCount;
+    const countsBefore = counts;
 
     setMarkingAll(true);
+    const readAt = new Date().toISOString();
     setState((previous) => ({
       ...previous,
-      items: markAllReadLocally(previous.items, new Date().toISOString()),
+      items: markAllReadLocally(previous.items, readAt),
+      pinned: markAllReadLocally(previous.pinned, readAt),
     }));
     setUnreadCount(0);
     try {
       await api.post(READ_ALL_PATH);
       return true;
     } catch {
-      setState((previous) => ({ ...previous, items: restoreUnread(previous.items, ids) }));
-      setUnreadCount(before);
+      setState((previous) => ({
+        ...previous,
+        items: restoreUnread(previous.items, ids),
+        pinned: restoreUnread(previous.pinned, ids),
+      }));
+      setUnreadCount(before, countsBefore);
       return false;
     } finally {
       setMarkingAll(false);
     }
-  }, [unreadCount, setUnreadCount]);
+  }, [unreadCount, counts, setUnreadCount]);
 
   return {
     ...state,
+    // The warnings first, then the page.
+    rows: withPinned(state.pinned, state.items),
     unreadCount,
+    counts,
     markingAll,
     loadMore,
     refresh,

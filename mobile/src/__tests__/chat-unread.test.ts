@@ -3,6 +3,7 @@ import {
   refreshUnread,
   subscribeChatRead,
   subscribeUnread,
+  totalUnread,
   unreadCount,
   type UnreadAnswer,
 } from '@/lib/chat-unread';
@@ -53,5 +54,19 @@ describe('unread messages store', () => {
     expect(unreadCount('b1')).toBe(0);
     expect(read).toHaveBeenCalledTimes(1);
     stop();
+  });
+
+  it('lowers the total of the badge when a chat is read', async () => {
+    await refreshUnread('token-g', async () => ({
+      items: [
+        { bookingId: 'x1', count: 2 },
+        { bookingId: 'x2', count: 3 },
+      ],
+    }));
+    expect(totalUnread()).toBe(5);
+
+    chatRead('x1');
+
+    expect(totalUnread()).toBe(3);
   });
 });

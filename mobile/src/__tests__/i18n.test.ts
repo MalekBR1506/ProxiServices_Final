@@ -100,6 +100,8 @@ describe('the dictionaries', () => {
       'auth.errors.maxBytes',
       'auth.errors.maxChars',
       'auth.errors.minChars',
+      'messages.unread',
+      'messages.unreadFrom',
       'time.hoursAgo',
       'time.minutesAgo',
     ]);

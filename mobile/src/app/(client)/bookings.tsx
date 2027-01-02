@@ -3,6 +3,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { ActivityIndicator, FlatList, RefreshControl, Text, View } from 'react-native';
 
 import { BookingRow } from '@/components/bookings/BookingRow';
+import { MessagesButton } from '@/components/chat/MessagesButton';
 import { useBookings } from '@/components/bookings/useBookings';
 import { useOpenReports } from '@/components/reports/useOpenReports';
 import { useTabBarClearance } from '@/components/navigation/FloatingTabBar';
@@ -67,9 +68,15 @@ export default function BookingsScreen() {
 
   const header = (
     <View style={{ gap: spacing.lg, paddingBottom: spacing.lg }}>
-      <Text accessibilityRole="header" style={[typography.title, { color: colors.text }]}>
-        Réservations
-      </Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+        <Text
+          accessibilityRole="header"
+          style={[typography.title, { color: colors.text, flex: 1 }]}
+        >
+          Réservations
+        </Text>
+        <MessagesButton />
+      </View>
       <SegmentedControl
         options={BOOKING_TABS}
         value={tab}

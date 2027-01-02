@@ -14,6 +14,7 @@ import { loadUnreadMessages } from '@/components/chat/useUnreadMessages';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { subscribeChatRead } from '@/lib/chat-unread';
+import { adjustCounts, NO_UNREAD, type UnreadByCategory } from '@/lib/notification-categories';
 import { prepareLocalNotifications, showLocalNotifications } from '@/lib/local-notifications';
 import {
   alertsFor,
@@ -33,11 +34,14 @@ import { notificationsPath, type NotificationsPage } from '@/lib/notifications';
 // Only the role tabs that have a notifications tab wrap their screens in it (components/navigation/RoleTabs.tsx).
 type UnreadValue = {
   unreadCount: number;
+  // The unread notifications per category, without the messages.
+  counts: UnreadByCategory;
   // Goes up each time new notifications arrive: the list reloads when it changes.
   arrivals: number;
-  setUnreadCount: (count: number) => void;
-  // Adds `delta` (negative to remove), never going below 0.
-  adjustUnread: (delta: number) => void;
+  // With `counts` they are replaced too; with a count of 0 and no `counts` they all go to 0.
+  setUnreadCount: (count: number, counts?: UnreadByCategory) => void;
+  // Adds `delta` (negative to remove), never going below 0. `type` is the notification concerned.
+  adjustUnread: (delta: number, type?: string) => void;
 };
 
 const UnreadContext = createContext<UnreadValue | null>(null);
@@ -51,18 +55,22 @@ export function useUnread(): UnreadValue {
 export function NotificationsProvider({ children }: Readonly<{ children: ReactNode }>) {
   const { token } = useAuth();
   const [unreadCount, setCount] = useState(0);
+  const [counts, setCounts] = useState<UnreadByCategory>(NO_UNREAD);
   const [arrivals, setArrivals] = useState(0);
   // The count of an answer that is older than a newer change is dropped.
   const generation = useRef(0);
 
-  const setUnreadCount = useCallback((count: number) => {
+  const setUnreadCount = useCallback((count: number, next?: UnreadByCategory) => {
     generation.current += 1;
     setCount(Math.max(0, count));
+    if (next) setCounts(next);
+    else if (count === 0) setCounts(NO_UNREAD);
   }, []);
 
-  const adjustUnread = useCallback((delta: number) => {
+  const adjustUnread = useCallback((delta: number, type?: string) => {
     generation.current += 1;
     setCount((previous) => Math.max(0, previous + delta));
+    if (type) setCounts((previous) => adjustCounts(previous, type, delta));
   }, []);
 
   useEffect(() => {
@@ -84,13 +92,17 @@ export function NotificationsProvider({ children }: Readonly<{ children: ReactNo
           signal: controller.signal,
         });
         if (stopped) return;
-        if (mine === generation.current) setCount(Math.max(0, body.unreadCount));
+        if (mine === generation.current) {
+          setCount(Math.max(0, body.unreadCount));
+          if (body.unreadByCategory) setCounts(body.unreadByCategory);
+        }
+        // The Alertes badge adds the unread messages: they are asked each time, since a message does
+        // not always make a notification (the Messages setting can be off).
+        void loadUnreadMessages(token);
         const result = collectNew(body.items, seen);
         seen = result.seen;
         if (result.fresh.length > 0) {
           setArrivals((previous) => previous + 1);
-          // A new message changes the badges of the Message buttons.
-          void loadUnreadMessages(token);
           await showLocalNotifications(alertsFor(result.fresh));
         }
       } catch {
@@ -130,8 +142,8 @@ export function NotificationsProvider({ children }: Readonly<{ children: ReactNo
   }, [token]);
 
   const value = useMemo(
-    () => ({ unreadCount, arrivals, setUnreadCount, adjustUnread }),
-    [unreadCount, arrivals, setUnreadCount, adjustUnread],
+    () => ({ unreadCount, counts, arrivals, setUnreadCount, adjustUnread }),
+    [unreadCount, counts, arrivals, setUnreadCount, adjustUnread],
   );
 
   return <UnreadContext.Provider value={value}>{children}</UnreadContext.Provider>;
