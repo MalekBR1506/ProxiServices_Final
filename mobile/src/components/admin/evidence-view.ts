@@ -1,10 +1,11 @@
 import type { AppLocale } from '@/lib/locale';
 import {
   dateTimeText,
-  otherSide,
+  safePhotoUrl,
   type Evidence,
   type EvidenceReport,
   type PersonHistory,
+  type ReportCase,
   type Side,
   type WarningEffects,
 } from '@/lib/evidence';
@@ -61,6 +62,8 @@ export function ratingLine(person: PersonHistory, locale: AppLocale, texts: Evid
 
 // The message of a failed load, from the code of the API.
 export function loadError(code: string, texts: EvidenceTexts): string {
+  // No report in the link, or the route refused it (400).
+  if (code === 'MISSING_REPORT' || code === 'VALIDATION_ERROR') return texts.missingReport;
   if (code === 'NOT_FOUND') return texts.notFound;
   if (code === 'FORBIDDEN') return texts.forbidden;
   return texts.error;
@@ -74,21 +77,47 @@ export function reportOf(evidence: Evidence, reportId: string | null): EvidenceR
   return evidence.reports.find((report) => report.id === reportId) ?? null;
 }
 
-// What to tell the admin about the other side: who to ask for a version, and how (by hand).
-export function otherSideText(
+// "Artisan : Sami", the person the report is about.
+export function respondentLine(
   evidence: Evidence,
-  filedBy: Side | null,
+  reportCase: ReportCase,
   texts: EvidenceTexts,
 ): string {
-  const side = otherSide(filedBy);
-  if (side === null) return texts.decision.otherSideUnknown;
-  const name = side === 'CLIENT' ? evidence.client.name : evidence.provider.name;
-  return texts.decision.otherSide
-    .replace('{side}', texts.sides[side])
+  const { side } = reportCase.respondent;
+  const name =
+    side === 'CLIENT' ? evidence.client.name : side === 'PROVIDER' ? evidence.provider.name : null;
+  return texts.version.who
+    .replace('{side}', sideLabel(side, texts))
     .replace('{name}', name ?? texts.notAvailable);
 }
 
-// The message of a failed warning or decision, from the code of the API.
+// "Réponse reçue", "En attente de sa réponse", "Pas de réponse", or "Non disponible".
+export function responseStatusText(reportCase: ReportCase, texts: EvidenceTexts): string {
+  return reportCase.responseStatus === null
+    ? texts.notAvailable
+    : texts.version.status[reportCase.responseStatus];
+}
+
+export type PhotoLink = { key: string; label: string; url: string | null };
+
+// The photos of the version, numbered; `url` is null for a link that is not https (not opened).
+export function photoLinks(
+  reportCase: ReportCase,
+  apiUrl: string | null,
+  texts: EvidenceTexts,
+): PhotoLink[] {
+  return (reportCase.response?.photos ?? []).map((photo, index) => {
+    const url = safePhotoUrl(photo, apiUrl);
+    const n = String(index + 1);
+    return {
+      key: `${index}-${photo}`,
+      label: (url === null ? texts.version.photoUnsafe : texts.version.photo).replace('{n}', n),
+      url,
+    };
+  });
+}
+
+// The message of a failed decision, from the code of the API.
 export function actionError(code: string, texts: EvidenceTexts): string {
   const { errors } = texts.decision;
   switch (code) {

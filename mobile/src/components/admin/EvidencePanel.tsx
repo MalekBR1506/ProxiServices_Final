@@ -17,9 +17,10 @@ import {
   sideLabel,
   warningsLine,
 } from './evidence-view';
+import { VersionSection } from './VersionSection';
 
 // The evidence of a booking, read only (task R33): the booking, its timeline, the chat, the reports
-// of the booking and the history of both people. Every missing value says "Non disponible".
+// of the booking, the version of the person the report is about, and the history of both people. Every missing value says "Non disponible".
 
 function Section({ title, children }: Readonly<{ title: string; children: ReactNode }>) {
   const { colors, typography, spacing } = useTheme();
@@ -170,6 +171,8 @@ export function EvidencePanel({
           />
         ))}
       </Section>
+
+      <VersionSection evidence={evidence} texts={texts} />
 
       <Section title={texts.sections.history}>
         <Person

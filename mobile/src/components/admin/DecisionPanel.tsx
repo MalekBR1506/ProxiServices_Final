@@ -1,46 +1,34 @@
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { Text, View } from 'react-native';
 
-import { Button, Card, Chip, SegmentedControl, TextField, useToast } from '@/components/ui';
+import { Button, Card, Chip, TextField, useToast } from '@/components/ui';
 import { api, ApiError } from '@/lib/api';
 import {
   canDecide,
   decisionBody,
-  DECISION_NOTE_MAX,
-  otherSide,
+  decisionPath,
+  DECISION_REASON_MAX,
+  needsPerson,
+  OUTCOMES,
   readEffects,
+  reasonIsLongEnough,
   userIdOf,
-  warningBody,
-  warningPath,
-  WARNING_REASONS,
-  type Decision,
   type Evidence,
   type EvidenceReport,
+  type Outcome,
   type Side,
-  type WarningDraft,
   type WarningEffects,
-  type WarningSeverity,
 } from '@/lib/evidence';
 import { isClosed } from '@/lib/reports';
 import { useTheme } from '@/lib/theme';
 
 import type { EvidenceTexts } from './evidence-strings';
-import { actionError, effectsLines, labelOf, otherSideText } from './evidence-view';
+import { actionError, dateOrNotAvailable, effectsLines } from './evidence-view';
 
-// The decision on a report, under its evidence (task R33): ask the other side for its version (by
-// hand: there is no route for it yet), give a warning if needed through Malek's route
-// (POST /api/admin/users/{id}/warnings), then close the report with a written decision
-// (PATCH /api/admin/reports/{id}). The evidence itself is never changed.
-
-function Group({ title, children }: Readonly<{ title: string; children: ReactNode }>) {
-  const { colors, typography, spacing } = useTheme();
-  return (
-    <View style={{ gap: spacing.sm }}>
-      <Text style={[typography.bodyStrong, { color: colors.text }]}>{title}</Text>
-      {children}
-    </View>
-  );
-}
+// The decision on a report, under its evidence (task R33, with the rules of #155): the admin chooses an
+// outcome (no action, warning, goodwill gesture, suspension), the person for a warning or a suspension,
+// and writes the reason both people will receive. ONE call, POST /api/admin/reports/{id}/decision: the
+// server closes the report, gives the warning, writes the admin log and notifies both people.
 
 function codeOf(error: unknown): string {
   return error instanceof ApiError ? error.code : 'UNKNOWN';
@@ -55,84 +43,93 @@ export function DecisionPanel({
   evidence: Evidence;
   report: EvidenceReport;
   texts: EvidenceTexts;
-  // Called once the report is closed (the screen goes back to the reports).
+  // Called once the decision is saved (the screen goes back to the reports).
   onClosed: () => void;
 }>) {
   const { colors, typography, spacing } = useTheme();
   const toast = useToast();
   const { decision } = texts;
-  // By default the warning goes to the side the report is about: the one that did not file it.
-  const [warning, setWarning] = useState<WarningDraft>({
-    who: otherSide(report.filedBy) ?? 'PROVIDER',
-    reason: WARNING_REASONS.includes(report.reason as WarningDraft['reason'])
-      ? (report.reason as WarningDraft['reason'])
-      : 'OTHER',
-    severity: 'NORMAL',
-    note: '',
-  });
-  const [warningBusy, setWarningBusy] = useState(false);
-  const [warningError, setWarningError] = useState('');
+  const reportCase = evidence.case;
+  // By default the person the report is about (the respondent of the case file).
+  const [who, setWho] = useState<Side>(reportCase?.respondent.side ?? 'PROVIDER');
+  const [outcome, setOutcome] = useState<Outcome | null>(null);
+  const [reason, setReason] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
   const [effects, setEffects] = useState<WarningEffects | null>(null);
-  const [note, setNote] = useState('');
-  const [closing, setClosing] = useState<Decision | null>(null);
-  const [closeError, setCloseError] = useState('');
 
-  if (isClosed(report.status)) {
+  const decided = reportCase?.decision ?? null;
+  if (isClosed(report.status) || decided !== null) {
     return (
       <Card>
-        <Text style={[typography.body, { color: colors.textMuted }]}>{decision.closed}</Text>
+        <View style={{ gap: spacing.sm }}>
+          <Text accessibilityRole="header" style={[typography.heading, { color: colors.text }]}>
+            {decision.title}
+          </Text>
+          <Text style={[typography.body, { color: colors.textMuted }]}>{decision.closed}</Text>
+          {decided?.outcome ? (
+            <Text style={[typography.bodyStrong, { color: colors.text }]}>
+              {decision.decided.replace('{outcome}', decision.outcomes[decided.outcome])}
+            </Text>
+          ) : null}
+          {decided?.reason ? (
+            <Text style={[typography.body, { color: colors.text }]}>{decided.reason}</Text>
+          ) : null}
+          {decided?.at ? (
+            <Text style={[typography.small, { color: colors.textMuted }]}>
+              {decision.decidedOn.replace('{date}', dateOrNotAvailable(decided.at, texts))}
+            </Text>
+          ) : null}
+        </View>
       </Card>
     );
   }
 
-  const warnedUser = userIdOf(evidence, warning.who);
+  const userId = userIdOf(evidence, who);
+  const draft = { outcome, reason, userId };
+  const showReasonError = reason.trim() !== '' && !reasonIsLongEnough(reason);
 
-  const giveWarning = async () => {
-    if (warnedUser === null) return;
-    setWarningBusy(true);
-    setWarningError('');
+  const save = async () => {
+    if (outcome === null || !canDecide(draft, busy)) return;
+    setBusy(true);
+    setError('');
     try {
       const body = await api.post<unknown>(
-        warningPath(warnedUser),
-        warningBody(report.id, warning),
+        decisionPath(report.id),
+        decisionBody(outcome, reason, userId),
       );
-      setEffects(
-        readEffects(body) ?? {
-          warningsInLast3Months: null,
-          suspendedUntil: null,
-          suspendedIndefinitely: false,
-          rankingPenaltyUntil: null,
-          confirmEachBooking: false,
-        },
-      );
-      toast.show(decision.warningGiven, 'success');
-    } catch (error) {
-      setWarningError(actionError(codeOf(error), texts));
-    } finally {
-      setWarningBusy(false);
+      const result = readEffects(body);
+      toast.show(decision.closedToast, 'success');
+      if (result !== null && effectsLines(result, texts).length > 0) {
+        // Show what the server applied (suspension, lower ranking...) before going back.
+        setEffects(result);
+        setBusy(false);
+        return;
+      }
+      onClosed();
+    } catch (caught) {
+      setError(actionError(codeOf(caught), texts));
+      setBusy(false);
     }
   };
 
-  const close = async (target: Decision) => {
-    if (note.trim() === '') {
-      setCloseError(decision.noteRequired);
-      return;
-    }
-    setClosing(target);
-    setCloseError('');
-    try {
-      await api.patch(
-        `/api/admin/reports/${encodeURIComponent(report.id)}`,
-        decisionBody(target, note),
-      );
-      toast.show(decision.closedToast, 'success');
-      onClosed();
-    } catch (error) {
-      setCloseError(actionError(codeOf(error), texts));
-    } finally {
-      setClosing(null);
-    }
-  };
+  if (effects !== null) {
+    return (
+      <Card>
+        <View accessibilityLiveRegion="polite" style={{ gap: spacing.sm }}>
+          <Text accessibilityRole="header" style={[typography.heading, { color: colors.text }]}>
+            {decision.closedToast}
+          </Text>
+          {effectsLines(effects, texts).map((line) => (
+            <Text key={line} style={[typography.body, { color: colors.text }]}>
+              {line}
+            </Text>
+          ))}
+          <Button label={texts.back} variant="primary" onPress={onClosed} />
+        </View>
+      </Card>
+    );
+  }
 
   const sides: Side[] = ['CLIENT', 'PROVIDER'];
 
@@ -143,116 +140,73 @@ export function DecisionPanel({
           {decision.title}
         </Text>
 
-        <Group title={decision.otherSideTitle}>
-          <Text style={[typography.body, { color: colors.text }]}>
-            {otherSideText(evidence, report.filedBy, texts)}
+        <View style={{ gap: spacing.sm }}>
+          <Text style={[typography.bodyStrong, { color: colors.text }]}>
+            {decision.outcomeLabel}
           </Text>
-        </Group>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
+            {OUTCOMES.map((item) => (
+              <Chip
+                key={item}
+                label={decision.outcomes[item]}
+                selected={outcome === item}
+                onPress={() => setOutcome(item)}
+              />
+            ))}
+          </View>
+          {outcome === null ? null : (
+            <Text
+              accessibilityLiveRegion="polite"
+              style={[typography.small, { color: colors.textMuted }]}
+            >
+              {decision.outcomeHelp[outcome]}
+            </Text>
+          )}
+        </View>
 
-        <Group title={decision.warningTitle}>
-          {effects === null ? (
-            <View style={{ gap: spacing.md }}>
-              <Text style={[typography.small, { color: colors.textMuted }]}>
-                {decision.warningWho}
-              </Text>
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
-                {sides.map((side) => (
-                  <Chip
-                    key={side}
-                    label={texts.sides[side]}
-                    selected={warning.who === side}
-                    onPress={() => setWarning({ ...warning, who: side })}
-                  />
-                ))}
-              </View>
-              <Text style={[typography.small, { color: colors.textMuted }]}>
-                {decision.warningReason}
-              </Text>
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
-                {WARNING_REASONS.map((reason) => (
-                  <Chip
-                    key={reason}
-                    label={labelOf(texts.reasons, reason)}
-                    selected={warning.reason === reason}
-                    onPress={() => setWarning({ ...warning, reason })}
-                  />
-                ))}
-              </View>
-              <SegmentedControl<WarningSeverity>
-                accessibilityLabel={decision.severity}
-                value={warning.severity}
-                onChange={(severity) => setWarning({ ...warning, severity })}
-                options={[
-                  { value: 'NORMAL', label: decision.severityNormal },
-                  { value: 'SERIOUS', label: decision.severitySerious },
-                ]}
-              />
-              <TextField
-                label={decision.warningNote}
-                value={warning.note}
-                onChangeText={(value) => setWarning({ ...warning, note: value })}
-                maxLength={DECISION_NOTE_MAX}
-                multiline
-                editable={!warningBusy}
-              />
-              {warnedUser === null ? (
-                <Text style={[typography.small, { color: colors.textMuted }]}>
-                  {decision.noUser}
-                </Text>
-              ) : null}
-              {warningError ? (
-                <Text accessibilityRole="alert" style={[typography.small, { color: colors.error }]}>
-                  {warningError}
-                </Text>
-              ) : null}
-              <Button
-                label={decision.giveWarning}
-                variant="secondary"
-                loading={warningBusy}
-                disabled={warningBusy || warnedUser === null}
-                onPress={() => void giveWarning()}
-              />
-            </View>
-          ) : (
-            <View accessibilityLiveRegion="polite" style={{ gap: spacing.xs }}>
-              <Text style={[typography.body, { color: colors.text }]}>{decision.warningGiven}</Text>
-              {effectsLines(effects, texts).map((line) => (
-                <Text key={line} style={[typography.small, { color: colors.textMuted }]}>
-                  {line}
-                </Text>
+        {outcome !== null && needsPerson(outcome) ? (
+          <View style={{ gap: spacing.sm }}>
+            <Text style={[typography.bodyStrong, { color: colors.text }]}>{decision.who}</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
+              {sides.map((side) => (
+                <Chip
+                  key={side}
+                  label={texts.sides[side]}
+                  selected={who === side}
+                  onPress={() => setWho(side)}
+                />
               ))}
             </View>
-          )}
-        </Group>
+            {userId === null ? (
+              <Text style={[typography.small, { color: colors.textMuted }]}>{decision.noUser}</Text>
+            ) : null}
+          </View>
+        ) : null}
 
         <View style={{ gap: spacing.md }}>
           <TextField
-            label={decision.noteLabel}
-            value={note}
-            onChangeText={setNote}
-            maxLength={DECISION_NOTE_MAX}
+            label={decision.reasonLabel}
+            value={reason}
+            onChangeText={setReason}
+            maxLength={DECISION_REASON_MAX}
             multiline
-            editable={closing === null}
-            placeholder={decision.notePlaceholder}
+            editable={!busy}
+            placeholder={decision.reasonPlaceholder}
+            accessibilityHint={decision.reasonHelp}
+            error={showReasonError ? decision.reasonTooShort : undefined}
           />
-          {closeError ? (
+          <Text style={[typography.small, { color: colors.textMuted }]}>{decision.reasonHelp}</Text>
+          {error ? (
             <Text accessibilityRole="alert" style={[typography.small, { color: colors.error }]}>
-              {closeError}
+              {error}
             </Text>
           ) : null}
           <Button
-            label={decision.resolve}
+            label={decision.submit}
             variant="primary"
-            loading={closing === 'RESOLVED'}
-            disabled={!canDecide(note, closing !== null)}
-            onPress={() => void close('RESOLVED')}
-          />
-          <Button
-            label={decision.reject}
-            variant="ghost"
-            loading={closing === 'REJECTED'}
-            disabled={!canDecide(note, closing !== null)}
-            onPress={() => void close('REJECTED')}
+            loading={busy}
+            disabled={!canDecide(draft, busy)}
+            onPress={() => void save()}
           />
         </View>
       </View>

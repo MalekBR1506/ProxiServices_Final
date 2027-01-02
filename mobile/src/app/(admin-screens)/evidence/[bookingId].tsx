@@ -9,29 +9,37 @@ import { evidenceTexts } from '@/components/admin/evidence-strings';
 import { loadError, reportOf } from '@/components/admin/evidence-view';
 import { useEvidence } from '@/components/admin/useEvidence';
 import { ErrorState, LoadingState, Screen } from '@/components/ui';
+import { reportIdParam } from '@/lib/evidence';
 import { useAppLocale } from '@/lib/locale';
 import { minTouchTarget, useTheme } from '@/lib/theme';
 
 // "Preuves de la réservation" (task R33): everything an admin needs to decide a report, from
-// GET /api/admin/bookings/{id}/evidence (read only), then the decision on the report. A route of the (admin-screens) group: it opens
+// GET /api/admin/bookings/{id}/evidence?reportId= (read only), then the decision on the report. A route of the (admin-screens) group: it opens
 // on top of the admin tabs with a back arrow, and only an admin can open it (lib/auth-routes.ts).
 // Opened from the report sheet with the booking id (and the report id, for the decision).
 export default function EvidenceScreen() {
   const params = useLocalSearchParams<{ bookingId?: string; reportId?: string }>();
   const bookingId = typeof params.bookingId === 'string' ? params.bookingId : '';
-  const reportId = typeof params.reportId === 'string' ? params.reportId : null;
+  // The route needs the report (?reportId=): without it the screen shows an error and calls nothing.
+  const reportId = reportIdParam(params.reportId);
   const router = useRouter();
   const locale = useAppLocale();
   const texts = evidenceTexts(locale);
   const { colors, typography, spacing, radius } = useTheme();
   const insets = useSafeAreaInsets();
-  const { state, retry } = useEvidence(bookingId);
+  const { state, retry } = useEvidence(bookingId, reportId);
 
   let body;
   if (state.status === 'loading') {
     body = <LoadingState variant="skeleton" rows={5} label={texts.loading} />;
   } else if (state.status === 'error') {
-    body = <ErrorState code={state.code} message={loadError(state.code, texts)} onRetry={retry} />;
+    body = (
+      <ErrorState
+        code={state.code}
+        message={loadError(state.code, texts)}
+        onRetry={state.code === 'MISSING_REPORT' ? undefined : retry}
+      />
+    );
   } else {
     // The decision shows only for a report of this booking (opened from the report sheet).
     const report = reportOf(state.evidence, reportId);

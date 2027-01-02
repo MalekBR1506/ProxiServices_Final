@@ -44,6 +44,21 @@ export type PersonHistory = {
   rating: { average: number; count: number } | null;
 };
 
+export type ResponseStatus = 'ANSWERED' | 'WAITING' | 'NO_ANSWER';
+export type Outcome = 'NO_ACTION' | 'WARNING' | 'CREDIT' | 'SUSPENSION';
+
+// The case file of the report the screen was opened for (`case` of the route, #155): the person it is
+// about, their version (text and photos) with its 48-hour deadline, and the decision once it is made.
+export type ReportCase = {
+  reportId: string;
+  respondent: { userId: string | null; side: Side | null };
+  responseDeadline: string | null;
+  response: { text: string; photos: string[]; createdAt: string | null } | null;
+  // null when the server sends a value this app does not know: shown "Non disponible".
+  responseStatus: ResponseStatus | null;
+  decision: { outcome: Outcome | null; reason: string | null; at: string | null } | null;
+};
+
 export type Evidence = {
   booking: {
     id: string;
@@ -67,6 +82,7 @@ export type Evidence = {
   arrivedAt: string | null;
   photos: unknown;
   history: { client: PersonHistory; provider: PersonHistory };
+  case: ReportCase | null;
 };
 
 type Json = Record<string, unknown>;
@@ -80,6 +96,44 @@ const count = (value: unknown): number | null =>
 const side = (value: unknown): Side | null =>
   value === 'CLIENT' || value === 'PROVIDER' ? value : null;
 const list = (value: unknown): Json[] => (Array.isArray(value) ? value.filter(isObject) : []);
+const RESPONSE_STATUSES: readonly ResponseStatus[] = ['ANSWERED', 'WAITING', 'NO_ANSWER'];
+export const OUTCOMES: readonly Outcome[] = ['NO_ACTION', 'WARNING', 'CREDIT', 'SUSPENSION'];
+const responseStatus = (value: unknown): ResponseStatus | null =>
+  RESPONSE_STATUSES.find((status) => status === value) ?? null;
+const outcome = (value: unknown): Outcome | null => OUTCOMES.find((item) => item === value) ?? null;
+
+function readCase(value: unknown): ReportCase | null {
+  if (!isObject(value)) return null;
+  const reportId = text(value.reportId);
+  if (reportId === null) return null;
+  const respondent = isObject(value.respondent) ? value.respondent : {};
+  const response = isObject(value.response) ? value.response : null;
+  const decision = isObject(value.decision) ? value.decision : null;
+  return {
+    reportId,
+    respondent: { userId: text(respondent.userId), side: side(respondent.side) },
+    responseDeadline: text(value.responseDeadline),
+    response:
+      response === null
+        ? null
+        : {
+            text: typeof response.text === 'string' ? response.text : '',
+            photos: Array.isArray(response.photos)
+              ? response.photos.filter((photo): photo is string => text(photo) !== null)
+              : [],
+            createdAt: text(response.createdAt),
+          },
+    responseStatus: responseStatus(value.responseStatus),
+    decision:
+      decision === null
+        ? null
+        : {
+            outcome: outcome(decision.outcome),
+            reason: text(decision.reason),
+            at: text(decision.at),
+          },
+  };
+}
 
 function readHistory(value: unknown): PersonHistory {
   const person = isObject(value) ? value : {};
@@ -180,11 +234,33 @@ export function readEvidence(body: unknown): Evidence | null {
     arrivedAt: text(evidence.arrivedAt),
     photos: evidence.photos ?? null,
     history: { client: readHistory(history.client), provider: readHistory(history.provider) },
+    case: readCase(evidence.case),
   };
 }
 
-export function evidencePath(bookingId: string): string {
-  return `/api/admin/bookings/${encodeURIComponent(bookingId)}/evidence`;
+// The case file of one report: the route needs the report (400 without it, 404 when it is not a report
+// of this booking), and writes each opening in the admin log.
+export function evidencePath(bookingId: string, reportId: string): string {
+  return `/api/admin/bookings/${encodeURIComponent(bookingId)}/evidence?reportId=${encodeURIComponent(reportId)}`;
+}
+
+// The report id of the link, or null when it is missing or blank (the screen then shows an error and
+// calls nothing).
+export function reportIdParam(value: unknown): string | null {
+  return typeof value === 'string' && value.trim() !== '' ? value.trim() : null;
+}
+
+// A photo of the version, as a link the phone may open: only https. A path of the server
+// ("/uploads/porte.jpg") is joined to the API address first, so it opens only when the API is https.
+// Anything else (http, javascript:, a broken link) gives null: the photo is listed but not opened.
+export function safePhotoUrl(photo: string, apiUrl: string | null): string | null {
+  let url: URL;
+  try {
+    url = photo.startsWith('/') && apiUrl ? new URL(photo, apiUrl) : new URL(photo);
+  } catch {
+    return null;
+  }
+  return url.protocol === 'https:' ? url.toString() : null;
 }
 
 // "05/01/2027 10:00", in Tunis, with Latin digits in every language; null for a missing or wrong date.
@@ -196,57 +272,44 @@ export function dateTimeText(iso: string | null): string | null {
 
 // ---------- The decision (step 2) ----------
 
-// The side that did not file the report: the admin asks it for its version by hand, by phone or by
-// message (there is no route for it yet), before deciding.
-export function otherSide(filedBy: Side | null): Side | null {
-  if (filedBy === 'CLIENT') return 'PROVIDER';
-  if (filedBy === 'PROVIDER') return 'CLIENT';
-  return null;
-}
-
-// The user id to warn, from the evidence: the client or the provider of the booking.
+// The user id of one side of the booking.
 export function userIdOf(evidence: Evidence, who: Side): string | null {
   return who === 'CLIENT' ? evidence.client.userId : evidence.provider.userId;
 }
 
-export const WARNING_REASONS = ['NO_SHOW', 'QUALITY', 'PRICE', 'BEHAVIOUR', 'OTHER'] as const;
-export type WarningReason = (typeof WARNING_REASONS)[number];
-export type WarningSeverity = 'NORMAL' | 'SERIOUS';
-export const DECISION_NOTE_MAX = 500;
+// Only a warning and a suspension fall on one person: the admin chooses who (by default the person the
+// report is about; a false report can be turned against its author).
+export function needsPerson(value: Outcome): boolean {
+  return value === 'WARNING' || value === 'SUSPENSION';
+}
 
-export type WarningDraft = {
-  who: Side;
-  reason: WarningReason;
-  severity: WarningSeverity;
-  note: string;
-};
+export const DECISION_REASON_MIN = 5;
+export const DECISION_REASON_MAX = 500;
 
-// The body of POST /api/admin/users/{id}/warnings (docs/api-contract.md, "Give a warning").
-export function warningBody(reportId: string, draft: WarningDraft) {
-  const note = draft.note.trim();
+export function decisionPath(reportId: string): string {
+  return `/api/admin/reports/${encodeURIComponent(reportId)}/decision`;
+}
+
+// The body of POST /api/admin/reports/{id}/decision (docs/api-contract.md, "Report decision"). The
+// server closes the report, gives the warning, writes the log and tells both people, in one call.
+export function decisionBody(value: Outcome, reason: string, userId: string | null) {
   return {
-    reportId,
-    reason: draft.reason,
-    severity: draft.severity,
-    ...(note === '' ? {} : { note: note.slice(0, DECISION_NOTE_MAX) }),
+    outcome: value,
+    reason: reason.trim().slice(0, DECISION_REASON_MAX),
+    ...(needsPerson(value) && userId !== null ? { userId } : {}),
   };
 }
 
-export function warningPath(userId: string): string {
-  return `/api/admin/users/${encodeURIComponent(userId)}/warnings`;
+export function reasonIsLongEnough(reason: string): boolean {
+  return reason.trim().length >= DECISION_REASON_MIN;
 }
 
-export type Decision = 'RESOLVED' | 'REJECTED';
-
-// The body of PATCH /api/admin/reports/{id}: the decision, with the note of the admin. The note is
-// required here (the guide of admin.md: "write the decision in the note of the report"), even if the
-// route accepts none.
-export function decisionBody(decision: Decision, note: string) {
-  return { status: decision, adminNote: note.trim().slice(0, DECISION_NOTE_MAX) };
-}
-
-export function canDecide(note: string, busy: boolean): boolean {
-  return !busy && note.trim().length > 0;
+export function canDecide(
+  draft: { outcome: Outcome | null; reason: string; userId: string | null },
+  busy: boolean,
+): boolean {
+  if (busy || draft.outcome === null || !reasonIsLongEnough(draft.reason)) return false;
+  return !needsPerson(draft.outcome) || draft.userId !== null;
 }
 
 // The effects of a warning as the server answers them (suspension, ranking penalty...), or null.

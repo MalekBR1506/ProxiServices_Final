@@ -1,3 +1,4 @@
+import type { Outcome, ResponseStatus } from '@/lib/evidence';
 import { getAppLocale, type AppLocale } from '@/lib/locale';
 
 // Texts of the evidence screen of a report (task R33) in the three languages of the app. {n}, {total},
@@ -45,33 +46,29 @@ export type EvidenceTexts = {
   unread: string;
   noReports: string;
   filedBy: string;
+  // The report the screen was opened for is missing from the link (?reportId=).
+  missingReport: string;
   decision: {
     title: string;
     closed: string;
-    otherSideTitle: string;
-    otherSide: string;
-    otherSideUnknown: string;
-    warningTitle: string;
-    warningWho: string;
-    warningReason: string;
-    severity: string;
-    severityNormal: string;
-    severitySerious: string;
-    warningNote: string;
-    giveWarning: string;
-    warningGiven: string;
+    decided: string;
+    decidedOn: string;
+    outcomeLabel: string;
+    outcomes: Record<Outcome, string>;
+    outcomeHelp: Record<Outcome, string>;
+    who: string;
+    reasonLabel: string;
+    reasonPlaceholder: string;
+    reasonHelp: string;
+    reasonTooShort: string;
+    submit: string;
+    closedToast: string;
     noUser: string;
     effectsRecent: string;
     effectsSuspendedUntil: string;
     effectsSuspendedForever: string;
     effectsPenaltyUntil: string;
     effectsConfirm: string;
-    noteLabel: string;
-    notePlaceholder: string;
-    noteRequired: string;
-    resolve: string;
-    reject: string;
-    closedToast: string;
     errors: {
       network: string;
       notInReport: string;
@@ -80,6 +77,20 @@ export type EvidenceTexts = {
       validation: string;
       other: string;
     };
+  };
+  // The version of the person the report is about (GET evidence, `case`).
+  version: {
+    title: string;
+    who: string;
+    deadline: string;
+    status: Record<ResponseStatus, string>;
+    sentOn: string;
+    noText: string;
+    photos: string;
+    photo: string;
+    photoHint: string;
+    photoUnsafe: string;
+    noCase: string;
   };
   history: {
     reportsAgainst: string;
@@ -146,43 +157,64 @@ const fr: EvidenceTexts = {
   unread: 'Non lu',
   noReports: 'Aucun signalement.',
   filedBy: 'Par',
+  missingReport: 'Ouvrez ces preuves depuis un signalement : le numéro du signalement manque.',
   decision: {
     title: 'Décision',
     closed: 'Ce signalement est clos : la décision a déjà été prise.',
-    otherSideTitle: "Version de l'autre partie",
-    otherSide:
-      "Demandez sa version à {side} ({name}) par téléphone ou par message, puis notez sa réponse dans la décision. L'application n'a pas encore de bouton pour la lui demander.",
-    otherSideUnknown:
-      "La personne qui a fait le signalement n'est pas connue : demandez leur version aux deux parties par téléphone ou par message.",
-    warningTitle: 'Avertissement (facultatif)',
-    warningWho: 'Personne avertie',
-    warningReason: 'Motif',
-    severity: 'Gravité',
-    severityNormal: 'Normale',
-    severitySerious: 'Grave',
-    warningNote: "Note de l'avertissement (facultative)",
-    giveWarning: "Donner l'avertissement",
-    warningGiven: 'Avertissement enregistré.',
-    noUser: "Cette personne n'est pas connue : aucun avertissement possible.",
+    decided: 'Décision : {outcome}',
+    decidedOn: 'Le {date}',
+    outcomeLabel: 'Issue',
+    outcomes: {
+      NO_ACTION: 'Aucune suite',
+      WARNING: 'Avertissement',
+      CREDIT: 'Geste commercial',
+      SUSPENSION: 'Suspension',
+    },
+    outcomeHelp: {
+      NO_ACTION: 'Le signalement est rejeté.',
+      WARNING: 'Un avertissement normal : 3 en 3 mois suspendent le compte 7 jours.',
+      CREDIT: 'Seulement noté : l’application n’a pas de paiement, rien n’est remboursé.',
+      SUSPENSION:
+        'Un avertissement grave : le compte reste suspendu jusqu’à ce qu’un administrateur le rétablisse.',
+    },
+    who: 'Personne concernée',
+    reasonLabel: 'Motif de la décision (obligatoire)',
+    reasonPlaceholder: 'Par exemple : l’artisan n’est pas venu et n’a pas prévenu',
+    reasonHelp: 'Les deux personnes recevront l’issue et ce motif (5 à 500 caractères).',
+    reasonTooShort: 'Écrivez au moins 5 caractères.',
+    submit: 'Enregistrer la décision',
+    closedToast: 'Décision enregistrée',
+    noUser: 'Cette personne n’est pas connue : choisissez l’autre.',
     effectsRecent: 'Avertissements ces 3 derniers mois : {n}',
     effectsSuspendedUntil: "Compte suspendu jusqu'au {date}",
     effectsSuspendedForever: "Compte suspendu jusqu'à décision d'un administrateur",
     effectsPenaltyUntil: "Classement pénalisé jusqu'au {date}",
     effectsConfirm: 'Doit maintenant confirmer chaque réservation',
-    noteLabel: 'Décision (obligatoire)',
-    notePlaceholder: "Par exemple : l'artisan n'a pas prévenu, avertissement donné",
-    noteRequired: 'Écrivez la décision avant de clore le signalement.',
-    resolve: 'Clore : signalement fondé',
-    reject: 'Clore : signalement rejeté',
-    closedToast: 'Signalement clos',
     errors: {
       network: 'Impossible de joindre le serveur. Vérifiez la connexion.',
       notInReport: 'Cette personne ne fait pas partie de la réservation de ce signalement.',
       notFound: "Ce signalement ou cette personne n'existe plus.",
       transition: 'Ce signalement a déjà été traité par un autre administrateur.',
-      validation: 'Un champ est trop long ou manquant.',
+      validation: 'Le motif est trop court, trop long ou manquant.',
       other: "L'action n'a pas pu être faite. Réessayez.",
     },
+  },
+  version: {
+    title: 'Version de l’autre personne',
+    who: '{side} : {name}',
+    deadline: 'Réponse attendue avant le {date}',
+    status: {
+      ANSWERED: 'Réponse reçue',
+      WAITING: 'En attente de sa réponse',
+      NO_ANSWER: 'Pas de réponse',
+    },
+    sentOn: 'Envoyée le {date}',
+    noText: 'Pas de texte.',
+    photos: 'Photos',
+    photo: 'Photo {n}',
+    photoHint: 'Ouvre la photo dans le navigateur',
+    photoUnsafe: 'Photo {n} : lien non sécurisé, non ouvert',
+    noCase: 'Aucune version : ce signalement n’a pas de dossier.',
   },
   history: {
     reportsAgainst: 'Signalements contre cette personne',
@@ -254,43 +286,63 @@ const en: EvidenceTexts = {
   unread: 'Unread',
   noReports: 'No report.',
   filedBy: 'By',
+  missingReport: 'Open this evidence from a report: the report number is missing.',
   decision: {
     title: 'Decision',
     closed: 'This report is closed: the decision was already made.',
-    otherSideTitle: "The other side's version",
-    otherSide:
-      'Ask {side} ({name}) for their version by phone or by message, then write their answer in the decision. The app has no button to ask them yet.',
-    otherSideUnknown:
-      'Who filed the report is not known: ask both sides for their version by phone or by message.',
-    warningTitle: 'Warning (optional)',
-    warningWho: 'Person warned',
-    warningReason: 'Reason',
-    severity: 'Severity',
-    severityNormal: 'Normal',
-    severitySerious: 'Serious',
-    warningNote: 'Note of the warning (optional)',
-    giveWarning: 'Give the warning',
-    warningGiven: 'Warning saved.',
-    noUser: 'This person is not known: no warning is possible.',
+    decided: 'Decision: {outcome}',
+    decidedOn: 'On {date}',
+    outcomeLabel: 'Outcome',
+    outcomes: {
+      NO_ACTION: 'No action',
+      WARNING: 'Warning',
+      CREDIT: 'Goodwill gesture',
+      SUSPENSION: 'Suspension',
+    },
+    outcomeHelp: {
+      NO_ACTION: 'The report is rejected.',
+      WARNING: 'A normal warning: 3 in 3 months suspend the account for 7 days.',
+      CREDIT: 'Only recorded: the app has no payment, nothing is refunded.',
+      SUSPENSION: 'A serious warning: the account stays suspended until an admin lifts it.',
+    },
+    who: 'Person concerned',
+    reasonLabel: 'Reason for the decision (required)',
+    reasonPlaceholder: 'For example: the provider did not come and did not warn the client',
+    reasonHelp: 'Both people will receive the outcome and this reason (5 to 500 characters).',
+    reasonTooShort: 'Write at least 5 characters.',
+    submit: 'Save the decision',
+    closedToast: 'Decision saved',
+    noUser: 'This person is not known: choose the other one.',
     effectsRecent: 'Warnings in the last 3 months: {n}',
     effectsSuspendedUntil: 'Account suspended until {date}',
     effectsSuspendedForever: 'Account suspended until an admin decides',
     effectsPenaltyUntil: 'Lower ranking until {date}',
     effectsConfirm: 'Must now confirm each booking',
-    noteLabel: 'Decision (required)',
-    notePlaceholder: 'For example: the provider did not warn the client, warning given',
-    noteRequired: 'Write the decision before closing the report.',
-    resolve: 'Close: report upheld',
-    reject: 'Close: report rejected',
-    closedToast: 'Report closed',
     errors: {
       network: 'Cannot reach the server. Check the connection.',
       notInReport: 'This person is not part of the booking of this report.',
       notFound: 'This report or this person no longer exists.',
       transition: 'Another admin has already handled this report.',
-      validation: 'A field is too long or missing.',
+      validation: 'The reason is too short, too long or missing.',
       other: 'The action could not be done. Try again.',
     },
+  },
+  version: {
+    title: 'The other person’s version',
+    who: '{side}: {name}',
+    deadline: 'Answer expected before {date}',
+    status: {
+      ANSWERED: 'Answer received',
+      WAITING: 'Waiting for their answer',
+      NO_ANSWER: 'No answer',
+    },
+    sentOn: 'Sent on {date}',
+    noText: 'No text.',
+    photos: 'Photos',
+    photo: 'Photo {n}',
+    photoHint: 'Opens the photo in the browser',
+    photoUnsafe: 'Photo {n}: link not secure, not opened',
+    noCase: 'No version: this report has no case file.',
   },
   history: {
     reportsAgainst: 'Reports against this person',
@@ -357,42 +409,63 @@ const ar: EvidenceTexts = {
   unread: 'غير مقروءة',
   noReports: 'لا توجد بلاغات.',
   filedBy: 'من طرف',
+  missingReport: 'افتح هذه الأدلة من بلاغ: رقم البلاغ ناقص.',
   decision: {
     title: 'القرار',
     closed: 'هذا البلاغ مغلق: تم اتخاذ القرار.',
-    otherSideTitle: 'رواية الطرف الآخر',
-    otherSide:
-      'اطلب روايته من {side} ({name}) بالهاتف أو برسالة، ثم اكتب جوابه في القرار. لا يوجد بعد زر في التطبيق لطلبها.',
-    otherSideUnknown: 'صاحب البلاغ غير معروف: اطلب رواية الطرفين بالهاتف أو برسالة.',
-    warningTitle: 'إنذار (اختياري)',
-    warningWho: 'الشخص المُنذَر',
-    warningReason: 'السبب',
-    severity: 'الخطورة',
-    severityNormal: 'عادية',
-    severitySerious: 'خطيرة',
-    warningNote: 'ملاحظة الإنذار (اختيارية)',
-    giveWarning: 'توجيه الإنذار',
-    warningGiven: 'تم تسجيل الإنذار.',
-    noUser: 'هذا الشخص غير معروف: لا يمكن توجيه إنذار.',
+    decided: 'القرار: {outcome}',
+    decidedOn: 'في {date}',
+    outcomeLabel: 'النتيجة',
+    outcomes: {
+      NO_ACTION: 'بدون إجراء',
+      WARNING: 'إنذار',
+      CREDIT: 'لفتة تجارية',
+      SUSPENSION: 'إيقاف',
+    },
+    outcomeHelp: {
+      NO_ACTION: 'يُرفض البلاغ.',
+      WARNING: 'إنذار عادي: 3 إنذارات في 3 أشهر توقف الحساب 7 أيام.',
+      CREDIT: 'يُسجَّل فقط: لا يوجد دفع في التطبيق ولا يُستردّ أي مبلغ.',
+      SUSPENSION: 'إنذار خطير: يبقى الحساب موقوفًا حتى يرفعه مشرف.',
+    },
+    who: 'الشخص المعني',
+    reasonLabel: 'سبب القرار (إجباري)',
+    reasonPlaceholder: 'مثلًا: الحرفي لم يأتِ ولم يُعلم الحريف',
+    reasonHelp: 'سيتلقى الشخصان النتيجة وهذا السبب (من 5 إلى 500 حرف).',
+    reasonTooShort: 'اكتب 5 أحرف على الأقل.',
+    submit: 'تسجيل القرار',
+    closedToast: 'تم تسجيل القرار',
+    noUser: 'هذا الشخص غير معروف: اختر الآخر.',
     effectsRecent: 'الإنذارات في الأشهر الثلاثة الأخيرة: {n}',
     effectsSuspendedUntil: 'الحساب موقوف إلى غاية {date}',
     effectsSuspendedForever: 'الحساب موقوف إلى أن يقرر المشرف',
     effectsPenaltyUntil: 'ترتيب أدنى إلى غاية {date}',
     effectsConfirm: 'يجب عليه الآن تأكيد كل حجز',
-    noteLabel: 'القرار (إجباري)',
-    notePlaceholder: 'مثلًا: الحرفي لم يُعلم الحريف، تم توجيه إنذار',
-    noteRequired: 'اكتب القرار قبل إغلاق البلاغ.',
-    resolve: 'إغلاق: البلاغ في محله',
-    reject: 'إغلاق: البلاغ مرفوض',
-    closedToast: 'تم إغلاق البلاغ',
     errors: {
       network: 'تعذّر الاتصال بالخادم. تحقق من الاتصال.',
       notInReport: 'هذا الشخص ليس طرفًا في حجز هذا البلاغ.',
       notFound: 'هذا البلاغ أو هذا الشخص لم يعد موجودًا.',
       transition: 'عالج مشرف آخر هذا البلاغ من قبل.',
-      validation: 'أحد الحقول طويل جدًا أو ناقص.',
+      validation: 'السبب قصير جدًا أو طويل جدًا أو ناقص.',
       other: 'تعذّر تنفيذ الإجراء. أعد المحاولة.',
     },
+  },
+  version: {
+    title: 'رواية الشخص الآخر',
+    who: 'المعني: {side}، {name}',
+    deadline: 'الجواب منتظر قبل {date}',
+    status: {
+      ANSWERED: 'وصل الجواب',
+      WAITING: 'في انتظار جوابه',
+      NO_ANSWER: 'لا جواب',
+    },
+    sentOn: 'أُرسل في {date}',
+    noText: 'لا يوجد نص.',
+    photos: 'الصور',
+    photo: 'صورة {n}',
+    photoHint: 'يفتح الصورة في المتصفح',
+    photoUnsafe: 'صورة {n}: رابط غير آمن، لم يُفتح',
+    noCase: 'لا توجد رواية: هذا البلاغ ليس له ملف.',
   },
   history: {
     reportsAgainst: 'البلاغات ضد هذا الشخص',
