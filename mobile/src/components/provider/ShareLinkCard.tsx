@@ -9,14 +9,16 @@ import { useTheme } from '@/lib/theme';
 import { shareProvider } from './share';
 import {
   MY_SHARE_PATH,
+  readReferralCount,
   readShareSlug,
+  referralText,
   shareLinkContent,
   shareLinkTexts,
   sharePath,
 } from './share-link';
 
-// The "Mon lien" card of the Profil tab of a provider (task R34): the link to their page and a button
-// that opens the phone's own share sheet. No copy button and no QR code: the app has no package for
+// The "Mon lien" card of the Profil tab of a provider (task R34): the link to their page, how many clients
+// came through it, and a button that opens the phone's own share sheet. No copy button and no QR code: the app has no package for
 // them. The link can be selected and copied by a long press.
 export function ShareLinkCard() {
   const locale = useAppLocale();
@@ -26,6 +28,7 @@ export function ShareLinkCard() {
   const { data, error, loading, refresh } = useApiGet<unknown>(MY_SHARE_PATH);
   const slug = data === null ? null : readShareSlug(data);
   const url = slug === null ? null : Linking.createURL(sharePath(slug));
+  const referrals = data === null ? null : readReferralCount(data);
 
   const share = async (link: string) => {
     const outcome = await shareProvider(
@@ -45,6 +48,11 @@ export function ShareLinkCard() {
             {url}
           </Text>
         </View>
+        {referrals === null ? null : (
+          <Text style={[typography.bodyStrong, { color: colors.text }]}>
+            {referralText(referrals, locale, texts)}
+          </Text>
+        )}
         <Button
           variant="primary"
           icon="share-2"

@@ -1,4 +1,4 @@
-import { getAppLocale, type AppLocale } from '@/lib/locale';
+import { getAppLocale, pluralForm, type AppLocale, type PluralForm } from '@/lib/locale';
 
 // "Mon lien" (task R34): the share link of the provider, from GET /api/provider/share. Until a public
 // web page exists, the link opens the app on /p/<slug> (Linking.createURL makes the Expo Go address in
@@ -10,11 +10,22 @@ export const MY_SHARE_PATH = '/api/provider/share';
 const SLUG_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
 export function readShareSlug(body: unknown): string | null {
+  const share = shareOf(body);
+  if (share === null) return null;
+  const slug = share.slug;
+  return typeof slug === 'string' && slug.length <= 64 && SLUG_PATTERN.test(slug) ? slug : null;
+}
+
+// How many clients came through the link; null when the answer does not say (the card hides the line).
+export function readReferralCount(body: unknown): number | null {
+  const count = shareOf(body)?.referralCount;
+  return typeof count === 'number' && Number.isInteger(count) && count >= 0 ? count : null;
+}
+
+function shareOf(body: unknown): Record<string, unknown> | null {
   if (typeof body !== 'object' || body === null) return null;
   const share = (body as { share?: unknown }).share;
-  if (typeof share !== 'object' || share === null) return null;
-  const slug = (share as { slug?: unknown }).slug;
-  return typeof slug === 'string' && slug.length <= 64 && SLUG_PATTERN.test(slug) ? slug : null;
+  return typeof share === 'object' && share !== null ? (share as Record<string, unknown>) : null;
 }
 
 // The path of the app that the link opens.
@@ -48,6 +59,8 @@ export type ShareLinkTexts = {
   notFound: string;
   openFailed: string;
   back: string;
+  // "3 clients sont venus par votre lien", by plural form ({n} is the number).
+  referrals: Record<PluralForm, string>;
 };
 
 const fr: ShareLinkTexts = {
@@ -65,6 +78,13 @@ const fr: ShareLinkTexts = {
   notFound: 'Ce lien ne mène à aucun artisan disponible.',
   openFailed: "La page de l'artisan n'a pas pu être ouverte.",
   back: 'Retour',
+  referrals: {
+    zero: 'Aucun client n’est encore venu par votre lien.',
+    one: '1 client est venu par votre lien.',
+    two: '{n} clients sont venus par votre lien.',
+    few: '{n} clients sont venus par votre lien.',
+    other: '{n} clients sont venus par votre lien.',
+  },
 };
 
 const en: ShareLinkTexts = {
@@ -82,6 +102,13 @@ const en: ShareLinkTexts = {
   notFound: 'This link does not lead to any available provider.',
   openFailed: "The provider's page could not be opened.",
   back: 'Back',
+  referrals: {
+    zero: 'No client has come through your link yet.',
+    one: '1 client came through your link.',
+    two: '{n} clients came through your link.',
+    few: '{n} clients came through your link.',
+    other: '{n} clients came through your link.',
+  },
 };
 
 const ar: ShareLinkTexts = {
@@ -98,12 +125,23 @@ const ar: ShareLinkTexts = {
   notFound: 'هذا الرابط لا يؤدي إلى أي حرفي متاح.',
   openFailed: 'تعذّر فتح صفحة الحرفي.',
   back: 'رجوع',
+  referrals: {
+    zero: 'لم يأتِ أي حريف عبر رابطك بعد.',
+    one: 'جاء حريف واحد عبر رابطك.',
+    two: 'جاء حريفان عبر رابطك.',
+    few: 'جاء {n} حرفاء عبر رابطك.',
+    other: 'جاء {n} حريفًا عبر رابطك.',
+  },
 };
 
 export const shareLinkStrings: Record<AppLocale, ShareLinkTexts> = { fr, ar, en };
 
 export function shareLinkTexts(locale: AppLocale = getAppLocale()): ShareLinkTexts {
   return shareLinkStrings[locale];
+}
+
+export function referralText(count: number, locale: AppLocale, texts: ShareLinkTexts): string {
+  return texts.referrals[pluralForm(count, locale)].replace('{n}', String(count));
 }
 
 // What the share sheet gets (the same shape as the share button of the public page, share.ts).

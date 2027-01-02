@@ -32,7 +32,8 @@ export type DeleteAccountResult =
 //     (The other person is not notified: there is no notification route yet.)
 //  2. the chat messages, then the chat conversations of the user are deleted, and so are the
 //     notifications of the user (their text can name a person or a place), and so are the favourites
-//     of the user (the user row stays, so the cascade of the foreign key does not fire);
+//     of the user and the share links the user came through (R34) (the user row stays, so the cascade
+//     of the foreign key does not fire);
 //  3. a provider profile is hidden: status SUSPENDED (the search only lists APPROVED), bio and phone
 //     emptied (both columns are required, so they become an empty text), latitude and longitude
 //     cleared (where the provider works is personal data), and the slug of the share link (R34) too;
@@ -69,6 +70,8 @@ export function deleteAccount(
     await tx.notification.deleteMany({ where: { userId: user.id } });
     // The favourites of the user: the cascade does not fire, the user row stays.
     await tx.favourite.deleteMany({ where: { userId: user.id } });
+    // The share links this client came through (R34): they tie the client to a provider.
+    await tx.providerReferral.deleteMany({ where: { clientId: user.id } });
 
     await tx.providerProfile.updateMany({
       where: { userId: user.id },

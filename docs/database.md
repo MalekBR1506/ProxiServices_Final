@@ -89,7 +89,8 @@ active account. This keeps the bookings and the reviews that other people rely o
 - the bio and the photo of a provider (there is no photo column yet: it is erased when it exists), and
   the latitude and longitude of its profile (where it works);
 - the slug of the share link of a provider (`provider_profiles.shareSlug`, R34): it is made from the name;
-- the chat messages and conversations of the user, the notifications of the user and the favourites of the user.
+- the chat messages and conversations of the user, the notifications of the user and the favourites of the user;
+- the rows of `provider_referrals` of a client (the share links they came through, R34).
 
 **Kept:**
 
@@ -110,6 +111,12 @@ active account. This keeps the bookings and the reviews that other people rely o
 provider, "Mon lien": `sami-trabelsi-k3x9`. It is `NULL` until the provider opens the card, then the
 server makes it from the name and a random end, and it never changes. MariaDB allows many `NULL`s in the
 unique index. Migration `20270102130000_add_provider_share_slug` only adds the column and its index.
+
+`provider_referrals` (migration `20270102130100_add_provider_referrals`) keeps the clients who came to a
+provider through that link: `id`, `providerId` (relation to the provider profile, `onDelete: Cascade`),
+`clientId` (relation to the client `User`, `onDelete: Cascade`), `createdAt`. One row per client and
+provider (unique `providerId, clientId`: the first visit only), and an index on `clientId` for the
+deletion of an account. No text. The "Mon lien" card shows the number of rows of the provider.
 
 ## Favourites
 

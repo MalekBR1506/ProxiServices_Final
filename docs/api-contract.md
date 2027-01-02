@@ -233,7 +233,7 @@ transaction. If one step fails, nothing is changed.
    notified yet: the notification routes are not written. Past bookings, `IN_PROGRESS` and finished ones
    are kept as they are.
 3. The chat messages and conversations of the user are deleted, and so are the user's own
-   notifications.
+   notifications, and the share links the user came through as a client (R34).
 4. A provider profile is hidden: `status` becomes `SUSPENDED` (the search only lists `APPROVED`), and
    `bio` and `phone` of the profile become an empty text, and `latitude` and `longitude` become `null`.
    The slug of its share link (`shareSlug`, R34) becomes `null`: it is made from the name, and the old
@@ -728,8 +728,10 @@ the same path), which asks the server which provider it is and shows the public 
 | ------ | --------------------- | ------------------ |
 | `GET`  | `/api/provider/share` | Provider           |
 | `GET`  | `/api/share/{slug}`   | Any logged-in user |
+| `POST` | `/api/share/{slug}`   | Any logged-in user |
 
-**`GET /api/provider/share`** answers `200 { "share": { "slug": "sami-trabelsi-k3x9" } }`. The slug is
+**`GET /api/provider/share`** answers
+`200 { "share": { "slug": "sami-trabelsi-k3x9", "referralCount": 3 } }`. The slug is
 made on the first call from the name (plain Latin letters and digits, 40 at most, `artisan` when the name
 has none) and a random end of 4 characters, and it never changes after that. It is unique. 401 without a
 login, 403 for a client or an admin, 404 `NOT_FOUND` when the provider has no profile. `no-store`.
@@ -738,6 +740,12 @@ login, 403 for a client or an admin, 404 `NOT_FOUND` when the provider has no pr
 rule as the public page: `APPROVED` with at least one service), then the app opens
 `GET /api/providers/{id}`. A slug that is malformed, unknown, or of a provider that is not listed is
 `404 NOT_FOUND`. 401 without a login. `no-store`.
+
+**`POST /api/share/{slug}`** (no body) is what the app calls when it opens a link: the same answer as
+`GET`, plus `counted`, `200 { "providerId": "cm4pp0001", "counted": true }`. For a **client** the visit
+is kept once per provider: `counted` is `true` the first time, `false` after that. A provider or an admin
+who opens a link is never counted (`counted: false`). `referralCount` of the card is the number of
+clients kept this way. The same 404 and 401 as `GET`.
 
 ## Provider services
 

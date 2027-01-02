@@ -40,6 +40,7 @@ vi.mock('@/lib/prisma', () => {
     chatConversation: { deleteMany: record('chatConversation.deleteMany') },
     notification: { deleteMany: record('notification.deleteMany') },
     favourite: { deleteMany: record('favourite.deleteMany') },
+    providerReferral: { deleteMany: record('providerReferral.deleteMany') },
     providerProfile: { updateMany: record('providerProfile.updateMany') },
   };
   return {
@@ -174,6 +175,7 @@ describe('DELETE /api/account: a client', () => {
       'chatConversation.deleteMany',
       'notification.deleteMany',
       'favourite.deleteMany',
+      'providerReferral.deleteMany',
       'providerProfile.updateMany',
       'user.updateMany',
     ]);
@@ -230,6 +232,14 @@ describe('DELETE /api/account: a client', () => {
 
     expect(calls.find((call) => call.name === 'favourite.deleteMany')?.args).toEqual({
       where: { userId: 'client-1' },
+    });
+  });
+
+  it('deletes the share links the client came through (R34), and only theirs', async () => {
+    await del(await token('client-1'));
+
+    expect(calls.find((call) => call.name === 'providerReferral.deleteMany')?.args).toEqual({
+      where: { clientId: 'client-1' },
     });
   });
 
