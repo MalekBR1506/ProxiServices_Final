@@ -32,6 +32,16 @@ export function shiftMonth(month: string, delta: number): string {
   return moved.toISOString().slice(0, 7);
 }
 
+// The chevron of the previous / next month button. In right-to-left the row is mirrored (the previous
+// month is on the right), so the arrows are mirrored too: each one points to the outside of the row.
+export function monthArrowIcon(
+  direction: 'previous' | 'next',
+  rtl: boolean,
+): 'chevron-left' | 'chevron-right' {
+  const pointsLeft = direction === 'previous' ? !rtl : rtl;
+  return pointsLeft ? 'chevron-left' : 'chevron-right';
+}
+
 export function daysInMonth(month: string): number {
   const [year, number] = month.split('-').map(Number);
   return new Date(Date.UTC(year, number, 0)).getUTCDate();

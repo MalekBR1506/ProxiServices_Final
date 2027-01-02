@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
+  I18nManager,
   Pressable,
   Text,
   View,
@@ -12,7 +13,16 @@ import Svg, { Line, Path } from 'react-native-svg';
 import { currentLanguage, formatDate, formatNumber } from '@/lib/format';
 import { minTouchTarget, useTheme } from '@/lib/theme';
 
-import { barBoxes, barPath, columnAt, gridValues, labelledIndexes, niceMax, trend } from './bars';
+import {
+  barBoxes,
+  barPath,
+  columnAt,
+  gridValues,
+  labelledIndexes,
+  niceMax,
+  plotOffset,
+  trend,
+} from './bars';
 
 export type WeekPoint = { weekStart: string; count: number };
 
@@ -69,7 +79,8 @@ export function WeeklyBars({
 
   const onLayout = (event: LayoutChangeEvent) => setWidth(event.nativeEvent.layout.width);
   const onPlotPress = (event: GestureResponderEvent) => {
-    const index = columnAt(event.nativeEvent.locationX - AXIS_WIDTH, column, weeks.length);
+    const x = plotOffset(event.nativeEvent.locationX, width, AXIS_WIDTH, I18nManager.isRTL);
+    const index = columnAt(x, column, weeks.length);
     if (index !== null) setSelected(selected === index ? null : index);
   };
   const shown = labelledIndexes(weeks.length);
@@ -89,7 +100,17 @@ export function WeeklyBars({
       >
         {width > 0 ? (
           <>
-            <Svg width={width} height={PLOT_HEIGHT} style={{ position: 'absolute', top: 0 }}>
+            {/* React Native swaps `left` and `right` in right to left, so the labels below move to the
+                mirrored side; the drawing is mirrored too, so each label stays under its bar. */}
+            <Svg
+              width={width}
+              height={PLOT_HEIGHT}
+              style={{
+                position: 'absolute',
+                top: 0,
+                transform: I18nManager.isRTL ? [{ scaleX: -1 }] : undefined,
+              }}
+            >
               {gridValues(top).map((value) => {
                 const y = PLOT_HEIGHT - (value / top) * PLOT_HEIGHT;
                 const lineY = Math.min(Math.max(y, 0.5), PLOT_HEIGHT - 0.5);

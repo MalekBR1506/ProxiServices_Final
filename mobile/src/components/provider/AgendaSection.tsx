@@ -1,6 +1,6 @@
 import Feather from '@expo/vector-icons/Feather';
 import { useTranslation } from 'react-i18next';
-import { Pressable, Text, View } from 'react-native';
+import { I18nManager, Pressable, Text, View } from 'react-native';
 
 import { ErrorState, LoadingState } from '@/components/ui';
 import { textsWith } from '@/i18n/live';
@@ -8,6 +8,7 @@ import {
   defaultSelectedDay,
   isDayInTimeOff,
   monthCells,
+  monthArrowIcon,
   monthLabel,
   shiftMonth,
 } from '@/lib/agenda';
@@ -63,7 +64,7 @@ export function AgendaSection({
     <View style={{ gap: spacing.lg }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <MonthArrow
-          icon="chevron-left"
+          icon={monthArrowIcon('previous', I18nManager.isRTL)}
           label={texts.previous}
           onPress={() => goTo(shiftMonth(month, -1))}
         />
@@ -75,7 +76,7 @@ export function AgendaSection({
           {monthLabel(month, t)}
         </Text>
         <MonthArrow
-          icon="chevron-right"
+          icon={monthArrowIcon('next', I18nManager.isRTL)}
           label={texts.next}
           onPress={() => goTo(shiftMonth(month, 1))}
         />

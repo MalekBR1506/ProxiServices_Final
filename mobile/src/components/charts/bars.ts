@@ -84,3 +84,15 @@ export function columnAt(x: number, column: number, count: number): number | nul
   if (count <= 0 || column <= 0) return null;
   return Math.min(count - 1, Math.max(0, Math.floor(x / column)));
 }
+
+// Where a tap falls in the plot, from the start of the first column. `locationX` is measured from the
+// physical left of the chart; in right to left the chart is mirrored (axis on the right, first week on
+// the right), so the distance is measured from the right.
+export function plotOffset(
+  locationX: number,
+  width: number,
+  axisWidth: number,
+  rtl: boolean,
+): number {
+  return (rtl ? width - locationX : locationX) - axisWidth;
+}

@@ -7,6 +7,7 @@ import {
   isDayInTimeOff,
   monthCells,
   monthLabel,
+  monthArrowIcon,
   shiftMonth,
 } from '@/lib/agenda';
 
@@ -134,5 +135,17 @@ describe('Tunis time', () => {
     const now = new Date('2026-12-21T10:00:00Z');
     expect(defaultSelectedDay('2026-12', now)).toBe('2026-12-21');
     expect(defaultSelectedDay('2027-01', now)).toBeNull();
+  });
+});
+
+describe('monthArrowIcon', () => {
+  it('points left for the previous month and right for the next one, left to right', () => {
+    expect(monthArrowIcon('previous', false)).toBe('chevron-left');
+    expect(monthArrowIcon('next', false)).toBe('chevron-right');
+  });
+
+  it('is mirrored in right to left', () => {
+    expect(monthArrowIcon('previous', true)).toBe('chevron-right');
+    expect(monthArrowIcon('next', true)).toBe('chevron-left');
   });
 });
