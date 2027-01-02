@@ -6,7 +6,7 @@ import type { Mock } from 'vitest';
 export type FakeState = {
   weekly: { providerId: string; weekday: number; startMinute: number; endMinute: number }[];
   timeOffs: { providerId: string; from: Date; to: Date }[];
-  bookings: { providerId: string; scheduledAt: Date; status: string }[];
+  bookings: { providerId: string; scheduledAt: Date; status: string; createdAt?: Date }[];
   /** The ids of the providers that are listed (approved, with a service). */
   listed: string[];
 };

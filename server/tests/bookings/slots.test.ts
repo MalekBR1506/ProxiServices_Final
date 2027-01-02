@@ -12,6 +12,7 @@ import {
   weekdayOf,
 } from '@/lib/booking/slots';
 
+import { expiresAt } from '@/lib/booking/expire';
 import { type FakePrisma, type FakeState, installFakePrisma } from '../helpers/availability-db';
 
 // The slots logic (lib/booking/slots.ts). No database: the pure functions are called directly and the
@@ -24,6 +25,28 @@ const prismaFake = vi.hoisted<FakePrisma>(() => ({
   providerProfile: { findFirst: vi.fn() },
 }));
 vi.mock('@/lib/prisma', () => ({ prisma: prismaFake }));
+
+// The expiry itself is tested in expire.test.ts. Here expireRequests is replaced by a version that works on
+// the rows of the fake with the REAL rule (`expiresAt`), so the tests below prove that the slot functions
+// call it, once, with the right filter, and that an expired request stops blocking.
+const expireFake = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/booking/expire', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/booking/expire')>()),
+  expireRequests: expireFake,
+}));
+
+function installFakeExpiry(state: FakeState): void {
+  expireFake.mockReset().mockImplementation(async (where, now: Date) => {
+    const ids: string[] =
+      typeof where.providerId === 'string' ? [where.providerId] : where.providerId.in;
+    for (const row of state.bookings) {
+      const inRange =
+        row.scheduledAt >= where.scheduledAt.gte && row.scheduledAt < where.scheduledAt.lt;
+      if (!ids.includes(row.providerId) || !inRange || row.status !== 'PENDING') continue;
+      if (row.createdAt && expiresAt(row.createdAt, row.scheduledAt) <= now) row.status = 'EXPIRED';
+    }
+  });
+}
 
 const MONDAY = '2026-12-21';
 const iso = (slots: { start: Date; end: Date }[]) =>
@@ -215,6 +238,7 @@ describe('getFreeSlots: reads the weekly hours, the time off and the bookings', 
     state.bookings = [];
     state.listed = [];
     installFakePrisma(prismaFake, state);
+    installFakeExpiry(state);
   });
 
   const startsOf = async (providerId = 'p1', date = MONDAY, now = BEFORE) =>
@@ -278,6 +302,60 @@ describe('getFreeSlots: reads the weekly hours, the time off and the bookings', 
     expect(await startsOf('p1', MONDAY)).toEqual(['23:00', '00:00', '00:30']);
   });
 
+  describe('expired requests', () => {
+    const NOW = z('2026-12-20T00:00:00Z');
+    const visit = z('2026-12-21T08:45:00Z');
+    const all = ['08:00', '08:30', '09:00', '09:30'];
+
+    it('an old PENDING request no longer blocks its slot', async () => {
+      state.bookings = [
+        {
+          providerId: 'p1',
+          scheduledAt: visit,
+          status: 'PENDING',
+          createdAt: z('2026-12-10T10:00:00Z'),
+        },
+      ];
+      expect(await startsOf('p1', MONDAY, NOW)).toEqual(all);
+    });
+
+    it('a recent PENDING request still blocks its slot', async () => {
+      state.bookings = [
+        {
+          providerId: 'p1',
+          scheduledAt: visit,
+          status: 'PENDING',
+          createdAt: z('2026-12-19T12:00:00Z'),
+        },
+      ];
+      expect(await startsOf('p1', MONDAY, NOW)).toEqual(['08:00', '09:00', '09:30']);
+    });
+
+    it('an ACCEPTED booking still blocks, however old', async () => {
+      state.bookings = [
+        {
+          providerId: 'p1',
+          scheduledAt: visit,
+          status: 'ACCEPTED',
+          createdAt: z('2026-12-10T10:00:00Z'),
+        },
+      ];
+      expect(await startsOf('p1', MONDAY, NOW)).toEqual(['08:00', '09:00', '09:30']);
+    });
+
+    it('expires once, for the provider and the day in Tunis, with the moment asked', async () => {
+      await startsOf('p1', MONDAY, NOW);
+      expect(expireFake).toHaveBeenCalledTimes(1);
+      expect(expireFake).toHaveBeenCalledWith(
+        {
+          providerId: 'p1',
+          scheduledAt: { gte: z('2026-12-20T23:00:00Z'), lt: z('2026-12-21T23:00:00Z') },
+        },
+        NOW,
+      );
+    });
+  });
+
   it('removes the slots in the past', async () => {
     expect(await startsOf('p1', MONDAY, z('2026-12-21T08:45:00Z'))).toEqual(['09:00', '09:30']);
   });
@@ -306,6 +384,7 @@ describe('availableProviderIds and isProviderAvailable', () => {
       { providerId: 'c', scheduledAt: z('2026-12-21T09:15:00Z'), status: 'ACCEPTED' },
     ];
     installFakePrisma(prismaFake, state);
+    installFakeExpiry(state);
   });
 
   const ask = (ids: string[], from = start, to = end, now = NOW) =>
@@ -313,6 +392,55 @@ describe('availableProviderIds and isProviderAvailable', () => {
 
   it('keeps the providers whose hours cover the period, with no time off and no booking', async () => {
     expect(await ask(['a', 'b', 'c', 'd', 'e', 'f', 'unknown'])).toEqual(['a']);
+  });
+
+  describe('expired requests', () => {
+    const later = z('2026-12-20T00:00:00Z');
+
+    it('an old PENDING request no longer blocks', async () => {
+      state.bookings = [
+        {
+          providerId: 'a',
+          scheduledAt: z('2026-12-21T09:15:00Z'),
+          status: 'PENDING',
+          createdAt: z('2026-12-10T10:00:00Z'),
+        },
+      ];
+      expect(await ask(['a'], start, end, later)).toEqual(['a']);
+    });
+
+    it('a recent PENDING request still blocks', async () => {
+      state.bookings = [
+        {
+          providerId: 'a',
+          scheduledAt: z('2026-12-21T09:15:00Z'),
+          status: 'PENDING',
+          createdAt: z('2026-12-19T12:00:00Z'),
+        },
+      ];
+      expect(await ask(['a'], start, end, later)).toEqual([]);
+    });
+
+    it('an ACCEPTED booking still blocks, however old', async () => {
+      state.bookings = [
+        {
+          providerId: 'a',
+          scheduledAt: z('2026-12-21T09:15:00Z'),
+          status: 'ACCEPTED',
+          createdAt: z('2026-12-10T10:00:00Z'),
+        },
+      ];
+      expect(await ask(['a'], start, end, later)).toEqual([]);
+    });
+
+    it('expires once for all the providers, not once per provider', async () => {
+      await ask(['a', 'b', 'c'], start, end, later);
+      expect(expireFake).toHaveBeenCalledTimes(1);
+      expect(expireFake).toHaveBeenCalledWith(
+        { providerId: { in: ['a', 'b', 'c'] }, scheduledAt: { gte: start, lt: end } },
+        later,
+      );
+    });
   });
 
   it('uses 3 queries for all the providers, not one per provider', async () => {

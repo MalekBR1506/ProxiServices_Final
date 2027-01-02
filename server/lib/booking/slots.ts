@@ -1,6 +1,7 @@
 import { prisma } from '@/lib/prisma';
 
 import { BLOCKING_STATUSES } from './create';
+import { expireRequests } from './expire';
 import { SLOT_STEP_MINUTES } from './slot';
 
 // Free time slots of a provider (docs/api-contract.md, "Free slots of a provider"). The weekly hours
@@ -156,6 +157,9 @@ export async function getDaySlots(
   const dayStart = tunisToInstant(date, 0);
   const dayEnd = tunisToInstant(date, MINUTES_PER_DAY);
 
+  // First, so that a due request that nobody has read yet does not hold its slot (same as takenSlots).
+  await expireRequests({ providerId, scheduledAt: { gte: dayStart, lt: dayEnd } }, now);
+
   const [hours, timeOffs, bookings] = await Promise.all([
     prisma.weeklyAvailability.findMany({
       where: { providerId, weekday: weekdayOf(date) },
@@ -231,6 +235,9 @@ export async function availableProviderIds(
   const endMinute = Math.round((end.getTime() - tunisToInstant(date, 0).getTime()) / MS_PER_MINUTE);
   const endsOnTheMinute = tunisToInstant(date, endMinute).getTime() === end.getTime();
   if (!endsOnTheMinute || endMinute > MINUTES_PER_DAY) return [];
+
+  // First, for all the providers at once: a due request that nobody has read yet does not hold the period.
+  await expireRequests({ providerId: { in: ids }, scheduledAt: { gte: start, lt: end } }, now);
 
   const [covering, off, booked] = await Promise.all([
     prisma.weeklyAvailability.findMany({
