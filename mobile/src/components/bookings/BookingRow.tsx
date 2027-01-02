@@ -1,5 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Alert, Pressable, Text, View } from 'react-native';
 
 import { MessageButton } from '@/components/chat/MessageButton';
@@ -41,6 +42,7 @@ type BookingRowProps = Readonly<{
 // One booking of the client: the provider, the service, when, the price, the status, and the cancel
 // button while the booking can still be cancelled, or the review button once the job is done.
 export function BookingRow({ booking, onCancel, reported = false }: BookingRowProps) {
+  const { t } = useTranslation();
   const { colors, typography, spacing } = useTheme();
   const router = useRouter();
   const price = priceRange(booking);
@@ -116,6 +118,11 @@ export function BookingRow({ booking, onCancel, reported = false }: BookingRowPr
           style={{ marginTop: spacing.md }}
           testID={`cancel-${booking.id}`}
         />
+      ) : null}
+      {booking.status === 'EXPIRED' ? (
+        <Text style={[typography.small, { color: colors.textMuted, marginTop: spacing.md }]}>
+          {t('bookingNotes.expired')}
+        </Text>
       ) : null}
       {booking.status === 'EXPIRED' ? (
         <Button

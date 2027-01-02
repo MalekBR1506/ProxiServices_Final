@@ -76,6 +76,19 @@ describe('expireRequests', () => {
     });
   });
 
+  it.each([
+    ['exactly 24 h old', '2026-12-18T12:00:00.000Z', '2026-12-25T08:00:00.000Z', 1],
+    ['1 ms short of 24 h old', '2026-12-18T12:00:00.001Z', '2026-12-25T08:00:00.000Z', 0],
+    ['exactly 2 h before the visit', '2026-12-19T08:00:00.000Z', '2026-12-19T14:00:00.000Z', 1],
+    ['1 ms more than 2 h before it', '2026-12-19T08:00:00.000Z', '2026-12-19T14:00:00.001Z', 0],
+  ])('at the limit, a request %s', async (_, createdAt, scheduledAt, updates) => {
+    findMany.mockResolvedValue([request(createdAt, scheduledAt)]);
+
+    await expireRequests({}, NOW);
+
+    expect(updateMany).toHaveBeenCalledTimes(updates);
+  });
+
   it('keeps a request sent less than 2 h before the visit open', async () => {
     findMany.mockResolvedValue([request('2026-12-19T11:30:00Z', '2026-12-19T13:00:00Z')]);
 
