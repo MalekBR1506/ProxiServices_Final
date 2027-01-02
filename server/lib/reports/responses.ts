@@ -65,3 +65,29 @@ export function invalidReportTransition(from: ReportStatus, to: ReportStatus): R
 export function internalError(): Response {
   return authJson({ error: { code: 'INTERNAL_ERROR', message: 'Something went wrong.' } }, 500);
 }
+
+// 409: the person already gave their version of this report (one answer only).
+export function responseAlreadySent(): Response {
+  return authJson(
+    {
+      error: {
+        code: 'RESPONSE_ALREADY_SENT',
+        message: 'You already gave your version of this report.',
+      },
+    },
+    409,
+  );
+}
+
+// 409: more than 48 hours since the report was made, or the report is already closed.
+export function responseWindowClosed(): Response {
+  return authJson(
+    {
+      error: {
+        code: 'RESPONSE_WINDOW_CLOSED',
+        message: 'The time to give your version is over.',
+      },
+    },
+    409,
+  );
+}

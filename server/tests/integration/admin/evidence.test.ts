@@ -37,6 +37,8 @@ async function world() {
       address: 'Rue de la République, Ben Arous',
       description: 'Fuite chauffe-eau.',
       status: 'ACCEPTED',
+      // Fixed dates: the timeline is sorted, so a createdAt of "now" would move with the calendar.
+      createdAt: new Date('2027-01-01T10:00:00.000Z'),
       acceptedAt: new Date('2027-01-02T10:00:00.000Z'),
     },
   });
@@ -52,24 +54,39 @@ async function world() {
   };
 }
 
-const evidence = (token: string | undefined, id: string) =>
+const evidence = (token: string | undefined, id: string, reportId?: string) =>
   evidenceRoute(
-    new Request(`http://localhost/api/admin/bookings/${id}/evidence`, {
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
-    }),
+    new Request(
+      `http://localhost/api/admin/bookings/${id}/evidence${reportId ? `?reportId=${reportId}` : ''}`,
+      {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      },
+    ),
     { params: Promise.resolve({ id }) },
   );
+
+async function reportOf(w: Awaited<ReturnType<typeof world>>) {
+  return prisma.report.create({
+    data: {
+      reporterId: w.client.id,
+      bookingId: w.booking.id,
+      reason: 'NO_SHOW',
+      description: 'Il ne est pas venu.',
+    },
+  });
+}
 
 describe('GET /api/admin/bookings/{id}/evidence', () => {
   it('is for admins only, and 404 for a booking that does not exist', async () => {
     const w = await world();
-    expect((await evidence(undefined, w.booking.id)).status).toBe(401);
-    expect((await evidence(w.clientToken, w.booking.id)).status).toBe(403);
-    expect((await evidence(w.providerToken, w.booking.id)).status).toBe(403);
-    const missing = await evidence(w.adminToken, 'nope');
+    const report = await reportOf(w);
+    expect((await evidence(undefined, w.booking.id, report.id)).status).toBe(401);
+    expect((await evidence(w.clientToken, w.booking.id, report.id)).status).toBe(403);
+    expect((await evidence(w.providerToken, w.booking.id, report.id)).status).toBe(403);
+    const missing = await evidence(w.adminToken, 'nope', report.id);
     expect(missing.status).toBe(404);
     expect(missing.headers.get('cache-control')).toBe('no-store');
-    expect((await evidence(w.adminToken, w.booking.id)).status).toBe(200);
+    expect((await evidence(w.adminToken, w.booking.id, report.id)).status).toBe(200);
   });
 
   it('gives the timeline, the chat in order, who sent each message, and the reports', async () => {
@@ -99,7 +116,7 @@ describe('GET /api/admin/bookings/{id}/evidence', () => {
       },
     });
 
-    const body = await (await evidence(w.adminToken, w.booking.id)).json();
+    const body = await (await evidence(w.adminToken, w.booking.id, report.id)).json();
     const e = body.evidence;
 
     expect(e.booking).toMatchObject({ id: w.booking.id, status: 'ACCEPTED', service: null });
@@ -132,7 +149,8 @@ describe('GET /api/admin/bookings/{id}/evidence', () => {
 
   it('has the fields of unmerged pull requests as null', async () => {
     const w = await world();
-    const { evidence: e } = await (await evidence(w.adminToken, w.booking.id)).json();
+    const report = await reportOf(w);
+    const { evidence: e } = await (await evidence(w.adminToken, w.booking.id, report.id)).json();
     expect(e.estimate).toBeNull();
     expect(e.finalPrice).toBeNull();
     expect(e.enRouteAt).toBeNull();
@@ -171,7 +189,7 @@ describe('GET /api/admin/bookings/{id}/evidence', () => {
     );
     expect(warned.status).toBe(201);
 
-    const { evidence: e } = await (await evidence(w.adminToken, w.booking.id)).json();
+    const { evidence: e } = await (await evidence(w.adminToken, w.booking.id, report.id)).json();
 
     expect(e.history.provider).toMatchObject({
       userId: w.providerUser.id,

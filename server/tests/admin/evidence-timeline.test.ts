@@ -43,14 +43,14 @@ describe('buildTimeline', () => {
     expect(timeline.at(-1)).toEqual({ status: 'DECLINED', at: at(2), by: 'PROVIDER' });
   });
 
-  it('does not say who cancelled: the data does not know', () => {
+  it('says the client cancelled: only a client can', () => {
     const timeline = buildTimeline({
       ...base,
       status: 'CANCELLED',
       acceptedAt: at(2),
       updatedAt: at(4),
     });
-    expect(timeline.at(-1)).toEqual({ status: 'CANCELLED', at: at(4), by: null });
+    expect(timeline.at(-1)).toEqual({ status: 'CANCELLED', at: at(4), by: 'CLIENT' });
     expect(timeline.map((entry) => entry.status)).toEqual(['PENDING', 'ACCEPTED', 'CANCELLED']);
   });
 });

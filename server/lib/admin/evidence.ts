@@ -1,16 +1,22 @@
 import type {
   BookingStatus,
+  ReportOutcome,
   ReportReason,
   ReportStatus,
   WarningSeverity,
 } from '@/app/generated/prisma/client';
 import { prisma } from '@/lib/prisma';
+import { respondentOf, responseDeadline } from '@/lib/reports/dispute-notifications';
+import { photosOf } from '@/lib/reports/response';
 
+import { logAdminAction } from './log';
 import { windowStart } from './warning-rules';
 
 // The evidence of a booking for the admin who handles a report (docs/api-contract.md, "Booking
 // evidence"): what happened, who said what, and what the two people did before. An admin is not a
-// participant, so this is the only way to read the chat and the dates of a booking.
+// participant, so this is the only way to read the chat and the dates of a booking. It is the case file
+// of ONE report: it can only be opened for a booking that has that report, and every opening is written
+// in the admin log (REPORT_OPENED: who, when, which report).
 //
 // The fields that come from pull requests that are not merged yet (the estimate, the final price, the
 // "En route" time, the arrival time, the before / after photos) are `null` until they are; the route
@@ -74,6 +80,20 @@ export type BookingEvidence = {
     filedBy: Actor;
     createdAt: Date;
   }[];
+  // The review of the client, if there is one.
+  review: { rating: number; comment: string; createdAt: Date } | null;
+  // The report that was opened, and the version of the person it is about.
+  case: {
+    reportId: string;
+    respondent: { userId: string; side: Actor };
+    // 48 hours after the creation of the report.
+    responseDeadline: Date;
+    response: { text: string; photos: string[]; createdAt: Date } | null;
+    // NO_ANSWER: nothing was sent and the time is over (or the report was closed first).
+    responseStatus: 'ANSWERED' | 'WAITING' | 'NO_ANSWER';
+    // What the admin decided, null while the report is open.
+    decision: { outcome: ReportOutcome; reason: string | null; at: Date } | null;
+  };
   // From pull requests that are not merged: null until then.
   estimate: null;
   finalPrice: null;
@@ -84,7 +104,8 @@ export type BookingEvidence = {
 };
 
 // The status changes we can date from the booking row, in order. PENDING is the creation; the
-// terminal DECLINED or CANCELLED is dated by the last update of the row.
+// terminal DECLINED or CANCELLED is dated by the last update of the row. Only the client can cancel
+// (lib/booking/transitions.ts), so a cancellation is the client's.
 export function buildTimeline(booking: {
   status: BookingStatus;
   createdAt: Date;
@@ -104,7 +125,7 @@ export function buildTimeline(booking: {
     entries.push({ status: 'DECLINED', at: booking.updatedAt, by: 'PROVIDER' });
   }
   if (booking.status === 'CANCELLED') {
-    entries.push({ status: 'CANCELLED', at: booking.updatedAt, by: null });
+    entries.push({ status: 'CANCELLED', at: booking.updatedAt, by: 'CLIENT' });
   }
   return entries.sort((a, b) => a.at.getTime() - b.at.getTime());
 }
@@ -147,9 +168,11 @@ async function historyOf(
   };
 }
 
-// The evidence of a booking, or null when the booking does not exist.
+// The evidence of a booking for one of its reports, or null when the booking does not exist or the
+// report is not about it. Does NOT write the log: the route opens it with openCaseFile.
 export async function getBookingEvidence(
   bookingId: string,
+  reportId: string,
   now: Date = new Date(),
 ): Promise<BookingEvidence | null> {
   const booking = await prisma.booking.findUnique({
@@ -182,12 +205,25 @@ export async function getBookingEvidence(
         take: MAX_MESSAGES + 1,
       },
       reports: {
-        select: { id: true, reason: true, status: true, reporterId: true, createdAt: true },
+        select: {
+          id: true,
+          reason: true,
+          status: true,
+          reporterId: true,
+          createdAt: true,
+          outcome: true,
+          adminNote: true,
+          resolvedAt: true,
+          response: { select: { text: true, photos: true, createdAt: true } },
+        },
         orderBy: { createdAt: 'asc' },
       },
+      review: { select: { rating: true, comment: true, createdAt: true } },
     },
   });
   if (booking === null) return null;
+  const opened = booking.reports.find((report) => report.id === reportId);
+  if (opened === undefined) return null;
 
   const [client, provider] = await Promise.all([
     historyOf(booking.client, 'CLIENT', null, now),
@@ -228,6 +264,8 @@ export async function getBookingEvidence(
       filedBy: senderOf(report.reporterId),
       createdAt: report.createdAt,
     })),
+    review: booking.review,
+    case: caseOf(booking, opened, now),
     estimate: null,
     finalPrice: null,
     enRouteAt: null,
@@ -235,4 +273,72 @@ export async function getBookingEvidence(
     photos: null,
     history: { client, provider },
   };
+}
+
+function caseOf(
+  booking: { clientId: string; provider: { user: { id: string } } },
+  report: {
+    id: string;
+    status: ReportStatus;
+    reporterId: string;
+    createdAt: Date;
+    outcome: ReportOutcome | null;
+    adminNote: string | null;
+    resolvedAt: Date | null;
+    response: { text: string; photos: unknown; createdAt: Date } | null;
+  },
+  now: Date,
+): BookingEvidence['case'] {
+  const userId = respondentOf(
+    { clientId: booking.clientId, provider: { userId: booking.provider.user.id } },
+    report.reporterId,
+  );
+  const deadline = responseDeadline(report.createdAt);
+  const closed = report.status === 'RESOLVED' || report.status === 'REJECTED';
+  const over = closed || now.getTime() > deadline.getTime();
+  return {
+    reportId: report.id,
+    respondent: { userId, side: userId === booking.clientId ? 'CLIENT' : 'PROVIDER' },
+    responseDeadline: deadline,
+    response: report.response
+      ? {
+          text: report.response.text,
+          photos: photosOf(report.response.photos as Parameters<typeof photosOf>[0]),
+          createdAt: report.response.createdAt,
+        }
+      : null,
+    responseStatus: report.response ? 'ANSWERED' : over ? 'NO_ANSWER' : 'WAITING',
+    decision:
+      report.outcome && report.resolvedAt
+        ? { outcome: report.outcome, reason: report.adminNote, at: report.resolvedAt }
+        : null,
+  };
+}
+
+// Opens the case file of a report for an admin: writes REPORT_OPENED in the admin log (who, when,
+// which report), then reads the evidence. null when the booking has no such report: nothing is logged
+// and nothing is read, so an admin can not browse the chat of a booking that nobody reported.
+export async function openCaseFile(
+  bookingId: string,
+  reportId: string,
+  adminId: string,
+  now: Date = new Date(),
+): Promise<BookingEvidence | null> {
+  const logged = await prisma.$transaction(async (tx) => {
+    const report = await tx.report.findFirst({
+      where: { id: reportId, bookingId },
+      select: { id: true },
+    });
+    if (report === null) return false;
+    await logAdminAction(tx, {
+      adminId,
+      action: 'REPORT_OPENED',
+      targetType: 'REPORT',
+      targetId: reportId,
+      note: `case file of booking ${bookingId}`,
+    });
+    return true;
+  });
+  if (!logged) return null;
+  return getBookingEvidence(bookingId, reportId, now);
 }

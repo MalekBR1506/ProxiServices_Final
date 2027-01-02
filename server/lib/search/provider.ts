@@ -1,4 +1,5 @@
 import { prisma } from '@/lib/prisma';
+import { pauseObject } from '@/lib/providers/pause';
 
 import { listedWhere } from './listed';
 import { providerSelect, toItem } from './query';
@@ -20,12 +21,15 @@ export function firstName(fullName: string): string {
 // does not need it, the page of one provider shows it. Only the fields of `providerSelect` and the
 // service description are read (and, for the reviews, the rating, comment, date and the client's name,
 // of which only the first name is sent), so no email, phone or password hash can leave. Returns null when the
-// provider is not listed (see listed.ts) or does not exist.
+// provider is not listed (see listed.ts) or does not exist. A provider "En pause" still has a page:
+// `paused` is true and `pausedUntil` is the end of the pause (null when there is no end date), so the
+// app can show "Indisponible pour le moment" and turn the booking button off.
 export async function getListedProvider(id: string) {
   const row = await prisma.providerProfile.findFirst({
     where: { id, ...listedWhere },
     select: {
       ...providerSelect,
+      pausedUntil: true,
       services: {
         select: { ...providerSelect.services.select, description: true },
         orderBy: providerSelect.services.orderBy,
@@ -56,8 +60,11 @@ export async function getListedProvider(id: string) {
 
   // toItem keeps the order of the services, so the descriptions line up with them.
   const item = toItem(row);
+  const pause = pauseObject(row.pausedUntil, new Date());
   return {
     ...item,
+    paused: pause.paused,
+    pausedUntil: pause.until,
     services: item.services.map((service, index) => ({
       ...service,
       description: row.services[index].description,

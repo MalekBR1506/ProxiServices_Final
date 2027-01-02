@@ -44,122 +44,138 @@ export type GiveWarningResult =
   | { kind: 'report_not_found' }
   | { kind: 'not_a_party' };
 
+type WarningInput = {
+  reportId: string;
+  reason: ReportReason;
+  severity: WarningSeverity;
+  note?: string;
+};
+
 // The person must be the client or the provider of the booking of the report.
-export async function giveWarning(
+export function giveWarning(
   adminId: string,
   userId: string,
-  input: { reportId: string; reason: ReportReason; severity: WarningSeverity; note?: string },
+  input: WarningInput,
   now: Date = new Date(),
 ): Promise<GiveWarningResult> {
-  return prisma.$transaction(async (tx): Promise<GiveWarningResult> => {
-    const user = await tx.user.findUnique({
-      where: { id: userId },
-      select: {
-        id: true,
-        role: true,
-        deletedAt: true,
-        suspendedUntil: true,
-        suspendedIndefinitely: true,
-        confirmEachBooking: true,
-        providerProfile: { select: { id: true, rankingPenaltyUntil: true } },
-      },
-    });
-    if (user === null || user.deletedAt !== null || user.role === 'ADMIN') {
-      return { kind: 'user_not_found' };
-    }
-    const report = await tx.report.findUnique({
-      where: { id: input.reportId },
-      select: { booking: { select: { clientId: true, provider: { select: { userId: true } } } } },
-    });
-    if (report === null) return { kind: 'report_not_found' };
-    if (report.booking.clientId !== userId && report.booking.provider.userId !== userId) {
-      return { kind: 'not_a_party' };
-    }
+  return prisma.$transaction((tx) => applyWarning(tx, adminId, userId, input, now));
+}
 
-    const warning = await tx.userWarning.create({
-      data: {
-        userId,
-        reportId: input.reportId,
-        adminId,
-        reason: input.reason,
-        severity: input.severity,
-        note: input.note ?? null,
-      },
-      select: warningSelect,
-    });
-    const [inWindow, noShows] = await Promise.all([
-      tx.userWarning.count({ where: { userId, createdAt: { gte: windowStart(now) } } }),
-      tx.userWarning.count({ where: { userId, reason: 'NO_SHOW' } }),
-    ]);
-    const steps = warningSteps({
-      role: user.role,
+// The warning and its steps, with the transaction of the caller: the decision on a report (lib/admin/
+// decision.ts) warns in the same transaction that closes the report, so both succeed or fail together.
+export async function applyWarning(
+  tx: Prisma.TransactionClient,
+  adminId: string,
+  userId: string,
+  input: WarningInput,
+  now: Date = new Date(),
+): Promise<GiveWarningResult> {
+  const user = await tx.user.findUnique({
+    where: { id: userId },
+    select: {
+      id: true,
+      role: true,
+      deletedAt: true,
+      suspendedUntil: true,
+      suspendedIndefinitely: true,
+      confirmEachBooking: true,
+      providerProfile: { select: { id: true, rankingPenaltyUntil: true } },
+    },
+  });
+  if (user === null || user.deletedAt !== null || user.role === 'ADMIN') {
+    return { kind: 'user_not_found' };
+  }
+  const report = await tx.report.findUnique({
+    where: { id: input.reportId },
+    select: { booking: { select: { clientId: true, provider: { select: { userId: true } } } } },
+  });
+  if (report === null) return { kind: 'report_not_found' };
+  if (report.booking.clientId !== userId && report.booking.provider.userId !== userId) {
+    return { kind: 'not_a_party' };
+  }
+
+  const warning = await tx.userWarning.create({
+    data: {
+      userId,
+      reportId: input.reportId,
+      adminId,
+      reason: input.reason,
       severity: input.severity,
-      inWindow,
-      noShows,
-      now,
+      note: input.note ?? null,
+    },
+    select: warningSelect,
+  });
+  const [inWindow, noShows] = await Promise.all([
+    tx.userWarning.count({ where: { userId, createdAt: { gte: windowStart(now) } } }),
+    tx.userWarning.count({ where: { userId, reason: 'NO_SHOW' } }),
+  ]);
+  const steps = warningSteps({
+    role: user.role,
+    severity: input.severity,
+    inWindow,
+    noShows,
+    now,
+  });
+
+  const suspendedUntil = later(user.suspendedUntil, steps.suspendedUntil);
+  const suspendedIndefinitely = user.suspendedIndefinitely || steps.suspendedIndefinitely;
+  const newSuspension = steps.suspendedIndefinitely || steps.suspendedUntil !== null;
+  const rankingPenaltyUntil = later(
+    user.providerProfile?.rankingPenaltyUntil ?? null,
+    steps.rankingPenaltyUntil,
+  );
+  const confirmEachBooking = user.confirmEachBooking || steps.confirmEachBooking;
+
+  const userData: Prisma.UserUpdateInput = {};
+  if (newSuspension) {
+    userData.suspendedUntil = suspendedUntil;
+    userData.suspendedIndefinitely = suspendedIndefinitely;
+  }
+  if (steps.confirmEachBooking && !user.confirmEachBooking) userData.confirmEachBooking = true;
+  if (Object.keys(userData).length > 0)
+    await tx.user.update({ where: { id: userId }, data: userData });
+  if (user.providerProfile !== null && steps.rankingPenaltyUntil !== null) {
+    await tx.providerProfile.update({
+      where: { id: user.providerProfile.id },
+      data: { rankingPenaltyUntil },
     });
+  }
 
-    const suspendedUntil = later(user.suspendedUntil, steps.suspendedUntil);
-    const suspendedIndefinitely = user.suspendedIndefinitely || steps.suspendedIndefinitely;
-    const newSuspension = steps.suspendedIndefinitely || steps.suspendedUntil !== null;
-    const rankingPenaltyUntil = later(
-      user.providerProfile?.rankingPenaltyUntil ?? null,
-      steps.rankingPenaltyUntil,
-    );
-    const confirmEachBooking = user.confirmEachBooking || steps.confirmEachBooking;
-
-    const userData: Prisma.UserUpdateInput = {};
-    if (newSuspension) {
-      userData.suspendedUntil = suspendedUntil;
-      userData.suspendedIndefinitely = suspendedIndefinitely;
-    }
-    if (steps.confirmEachBooking && !user.confirmEachBooking) userData.confirmEachBooking = true;
-    if (Object.keys(userData).length > 0)
-      await tx.user.update({ where: { id: userId }, data: userData });
-    if (user.providerProfile !== null && steps.rankingPenaltyUntil !== null) {
-      await tx.providerProfile.update({
-        where: { id: user.providerProfile.id },
-        data: { rankingPenaltyUntil },
-      });
-    }
-
-    const parts = [`${input.severity} warning (${input.reason}), ${inWindow} in the last 3 months`];
-    if (steps.rankingPenaltyUntil !== null) parts.push('ranking penalty');
-    if (steps.confirmEachBooking && !user.confirmEachBooking)
-      parts.push('must confirm each booking');
+  const parts = [`${input.severity} warning (${input.reason}), ${inWindow} in the last 3 months`];
+  if (steps.rankingPenaltyUntil !== null) parts.push('ranking penalty');
+  if (steps.confirmEachBooking && !user.confirmEachBooking) parts.push('must confirm each booking');
+  await logAdminAction(tx, {
+    adminId,
+    action: 'USER_WARNED',
+    targetType: 'USER',
+    targetId: userId,
+    note: [parts.join(', '), input.note].filter(Boolean).join(': '),
+  });
+  if (newSuspension) {
     await logAdminAction(tx, {
       adminId,
-      action: 'USER_WARNED',
+      action: 'USER_SUSPENDED',
       targetType: 'USER',
       targetId: userId,
-      note: [parts.join(', '), input.note].filter(Boolean).join(': '),
+      note: suspendedIndefinitely
+        ? 'Automatic: serious warning, suspended until an admin lifts it'
+        : `Automatic: ${inWindow} warnings in 3 months, suspended until ${suspendedUntil?.toISOString()}`,
     });
-    if (newSuspension) {
-      await logAdminAction(tx, {
-        adminId,
-        action: 'USER_SUSPENDED',
-        targetType: 'USER',
-        targetId: userId,
-        note: suspendedIndefinitely
-          ? 'Automatic: serious warning, suspended until an admin lifts it'
-          : `Automatic: ${inWindow} warnings in 3 months, suspended until ${suspendedUntil?.toISOString()}`,
-      });
-    }
+  }
 
-    return {
-      kind: 'ok',
-      warning,
-      effects: {
-        warningsInLast3Months: inWindow,
-        suspendedUntil: isSuspended({ suspendedUntil, suspendedIndefinitely }, now)
-          ? suspendedUntil
-          : null,
-        suspendedIndefinitely,
-        rankingPenaltyUntil,
-        confirmEachBooking,
-      },
-    };
-  });
+  return {
+    kind: 'ok',
+    warning,
+    effects: {
+      warningsInLast3Months: inWindow,
+      suspendedUntil: isSuspended({ suspendedUntil, suspendedIndefinitely }, now)
+        ? suspendedUntil
+        : null,
+      suspendedIndefinitely,
+      rankingPenaltyUntil,
+      confirmEachBooking,
+    },
+  };
 }
 
 export type UserWarnings = {

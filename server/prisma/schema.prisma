@@ -47,6 +47,13 @@ model User {
   createdAt             DateTime  @default(now())
   updatedAt             DateTime  @updatedAt
 
+  // Notification settings (I26): false stops that kind of notification. Warnings, suspensions and report
+  // updates have no setting: they are always sent. The tips are promotional, so they are opt-in.
+  notifyMessages       Boolean @default(true)
+  notifyBookingUpdates Boolean @default(true)
+  notifyReminders      Boolean @default(true)
+  notifyTips           Boolean @default(false)
+
   providerProfile ProviderProfile?
   bookings        Booking[]
   reviews         Review[]
@@ -56,6 +63,7 @@ model User {
   reports         Report[]
   warnings        UserWarning[]      @relation("WarnedUser")
   warningsGiven   UserWarning[]      @relation("WarningAdmin")
+  reportResponses ReportResponse[]
   bookingMessages BookingMessage[]
   favourites      Favourite[]
 
@@ -76,6 +84,10 @@ model ProviderProfile {
   // The 2nd warning in 3 months puts the provider down in the ranking until this date: the ranking reads
   // it (`rankingPenaltyUntil > now`). null: no penalty.
   rankingPenaltyUntil DateTime?
+  // The provider is "En pause" until this date: hidden from the search, not bookable. null = available.
+  // A date in the past = available again (the pause ended by itself). "Until I come back" is stored as
+  // 9999-12-31 23:59:59.000 UTC (lib/providers/pause.ts, PAUSED_UNTIL_BACK).
+  pausedUntil         DateTime?
 
   user               User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
   categories         Category[]
@@ -130,6 +142,7 @@ enum BookingStatus {
   IN_PROGRESS
   COMPLETED
   CANCELLED
+  EXPIRED
 }
 
 model Booking {
@@ -281,15 +294,15 @@ model ChatConversation {
 }
 
 model ChatMessage {
-  id             String   @id @default(cuid())
+  id             String           @id @default(cuid())
   conversationId String
   role           ChatRole
-  content        String   @db.Text
+  content        String           @db.Text
   meta           Json?
   // Set on a message of the CLIENT that the model judged not ok (see docs/chatbot.md, "Safety").
   // null for a normal message. The admin sees flagged messages (M20).
   flag           ChatMessageFlag?
-  createdAt      DateTime @default(now())
+  createdAt      DateTime         @default(now())
 
   conversation ChatConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
 
@@ -306,6 +319,7 @@ enum AdminActionType {
   USER_WARNED
   USER_SUSPENDED
   USER_SUSPENSION_LIFTED
+  REPORT_OPENED
 }
 
 // What the action was done to. `targetId` is the id of a ProviderProfile, a report or a ChatMessage,
@@ -345,6 +359,16 @@ enum ReportReason {
   OTHER
 }
 
+// The decision of an admin on a report. CREDIT is a "geste commercial" that is only recorded: the app has
+// no payment, so nothing is refunded by the server. SUSPENSION is a serious warning (suspended until an
+// admin lifts it). NO_ACTION closes the report as REJECTED, the other three as RESOLVED.
+enum ReportOutcome {
+  NO_ACTION
+  WARNING
+  CREDIT
+  SUSPENSION
+}
+
 enum ReportStatus {
   OPEN
   IN_REVIEW
@@ -381,23 +405,26 @@ model UserWarning {
 }
 
 model Report {
-  id          String       @id @default(cuid())
+  id          String         @id @default(cuid())
   reporterId  String
   bookingId   String
   reason      ReportReason
-  description String       @db.Text
-  status      ReportStatus @default(OPEN)
+  description String         @db.Text
+  status      ReportStatus   @default(OPEN)
   // What the admin wrote when handling it (shown on the closed report), and when it was closed
   // (RESOLVED or REJECTED): the average time to resolve is counted from createdAt to resolvedAt.
-  adminNote   String?      @db.Text
+  adminNote   String?        @db.Text
+  // What the admin decided (M37 case file): set with the closing of the report, null before.
+  outcome     ReportOutcome?
   resolvedAt  DateTime?
-  createdAt   DateTime     @default(now())
-  updatedAt   DateTime     @updatedAt
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
 
   // Restrict: a report keeps its author and its booking, like the admin log keeps its admin.
-  reporter User          @relation(fields: [reporterId], references: [id], onDelete: Restrict)
-  booking  Booking       @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  reporter User            @relation(fields: [reporterId], references: [id], onDelete: Restrict)
+  booking  Booking         @relation(fields: [bookingId], references: [id], onDelete: Restrict)
   warnings UserWarning[]
+  response ReportResponse?
 
   // One OPEN report per person and booking: a closed one does not prevent a new one, so it can not be a
   // unique index. The create route checks it, with the booking row locked.
@@ -405,4 +432,21 @@ model Report {
   @@index([status, createdAt])
   @@index([bookingId])
   @@map("reports")
+}
+
+// The version of the person a report is about (M37 case file). One answer per report, within 48 hours of
+// the creation of the report; the admin reads it in the case file. Photos are the urls of the uploads.
+model ReportResponse {
+  id          String   @id @default(cuid())
+  reportId    String   @unique
+  responderId String
+  text        String   @db.Text
+  photos      Json?
+  createdAt   DateTime @default(now())
+
+  report    Report @relation(fields: [reportId], references: [id], onDelete: Restrict)
+  responder User   @relation(fields: [responderId], references: [id], onDelete: Restrict)
+
+  @@index([responderId])
+  @@map("report_responses")
 }

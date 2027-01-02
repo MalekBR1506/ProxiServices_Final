@@ -4,10 +4,12 @@ import { RequestCard } from '@/components/bookings/RequestCard';
 import { useOpenReports } from '@/components/reports/useOpenReports';
 import { useProviderBookings } from '@/components/bookings/useProviderBookings';
 import { useTabBarClearance } from '@/components/navigation/FloatingTabBar';
+import { PauseSwitch } from '@/components/provider/PauseSwitch';
 import { EmptyState, ErrorState, LoadingState, Screen, StatRow, useToast } from '@/components/ui';
 import {
   ACCEPT_SUCCESS,
   answerErrorMessage,
+  isOutdated,
   bookingCounters,
   counterStats,
   DECLINE_SUCCESS,
@@ -47,7 +49,7 @@ export default function RequestsScreen() {
     } catch (error) {
       const code = error instanceof ApiError ? error.code : 'UNKNOWN';
       toast.show(answerErrorMessage(code), 'error');
-      if (code === 'INVALID_TRANSITION' || code === 'NOT_FOUND') bookings.reload();
+      if (isOutdated(code)) bookings.reload();
     }
   };
 
@@ -83,6 +85,7 @@ export default function RequestsScreen() {
       <Text accessibilityRole="header" style={[typography.title, { color: colors.text }]}>
         {REQUESTS_TITLE}
       </Text>
+      <PauseSwitch />
       {bookings.status === 'ready' ? (
         <StatRow testID="request-counters" stats={counterStats(bookingCounters(bookings.items))} />
       ) : null}
