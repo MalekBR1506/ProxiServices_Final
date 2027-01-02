@@ -57,6 +57,10 @@ export type ProviderStrings = {
   reviewSort: (sort: ReviewSort) => string;
   reviewsLoading: string;
   reviewsError: string;
+  // The reply of the provider under a review: its title, and the button that shows all of a long one.
+  replyTitle: string;
+  replyReadMore: string;
+  replyReadLess: string;
   // "4,7 out of 5" for screen readers, "5 stars" for a bar, and a review date.
   ratingOutOf: (rating: string) => string;
   starsLabel: (stars: number) => string;
@@ -174,6 +178,9 @@ export const providerStringsByLocale: Record<ProviderLocale, ProviderStrings> = 
       ({ recent: 'Plus récents', best: 'Meilleures notes', worst: 'Moins bonnes' })[sort],
     reviewsLoading: 'Chargement des avis',
     reviewsError: 'Impossible de charger les avis.',
+    replyTitle: "Réponse de l'artisan",
+    replyReadMore: 'Lire la suite',
+    replyReadLess: 'Réduire',
     ratingOutOf: (rating) => `${rating} sur 5`,
     starsLabel: (stars) => (stars > 1 ? `${stars} étoiles` : `${stars} étoile`),
     months: [
@@ -228,6 +235,9 @@ export const providerStringsByLocale: Record<ProviderLocale, ProviderStrings> = 
       ({ recent: 'Newest', best: 'Highest rated', worst: 'Lowest rated' })[sort],
     reviewsLoading: 'Loading the reviews',
     reviewsError: 'The reviews could not be loaded.',
+    replyTitle: 'Reply from the tradesperson',
+    replyReadMore: 'Read more',
+    replyReadLess: 'Show less',
     ratingOutOf: (rating) => `${rating} out of 5`,
     starsLabel: (stars) => (stars === 1 ? '1 star' : `${stars} stars`),
     months: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
@@ -271,6 +281,9 @@ export const providerStringsByLocale: Record<ProviderLocale, ProviderStrings> = 
       ({ recent: 'الأحدث', best: 'الأعلى تقييمًا', worst: 'الأقل تقييمًا' })[sort],
     reviewsLoading: 'جارٍ تحميل التقييمات',
     reviewsError: 'تعذّر تحميل التقييمات.',
+    replyTitle: 'رد الحرفي',
+    replyReadMore: 'قراءة المزيد',
+    replyReadLess: 'عرض أقل',
     ratingOutOf: (rating) => `${rating} من 5`,
     starsLabel: (stars) => (stars === 1 ? 'نجمة واحدة' : stars === 2 ? 'نجمتان' : `${stars} نجوم`),
     months: [

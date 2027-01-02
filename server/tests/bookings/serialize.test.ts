@@ -96,6 +96,8 @@ describe('serializeBooking', () => {
       rating: 5,
       comment: 'Travail rapide et propre.',
       createdAt: new Date('2026-12-09T08:00:00.000Z'),
+      reply: null,
+      replyAt: null,
       client: { name: 'Leila Karoui' },
     };
 

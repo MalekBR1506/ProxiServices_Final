@@ -76,6 +76,8 @@ function provider(over: Partial<PublicProvider> = {}): PublicProvider {
         comment: 'Très bien.',
         authorName: 'Leila',
         createdAt: '2026-11-22T11:00:00.000Z',
+        reply: null,
+        replyAt: null,
       },
     ],
     ...over,

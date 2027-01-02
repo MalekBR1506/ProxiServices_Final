@@ -1,12 +1,27 @@
 import { useState } from 'react';
-import { ActivityIndicator, FlatList, Text, useWindowDimensions, View } from 'react-native';
+import {
+  ActivityIndicator,
+  FlatList,
+  Pressable,
+  Text,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 
 import { StarRating } from '@/components/reviews/StarRating';
 import { Button, Chip, LoadingState } from '@/components/ui';
 import type { ProviderReview } from '@/lib/providers';
-import { useTheme } from '@/lib/theme';
+import { minTouchTarget, useTheme } from '@/lib/theme';
 
-import { canSortReviews, REVIEW_SORTS, reviewCardWidth, type ReviewSort } from './reviews';
+import {
+  canSortReviews,
+  REPLY_COLLAPSED_LINES,
+  REVIEW_SORTS,
+  replyHeading,
+  reviewCardWidth,
+  reviewSpoken,
+  type ReviewSort,
+} from './reviews';
 import type { ProviderStrings } from './strings';
 import { useRailNudge } from './useRailNudge';
 import { useReviews } from './useReviews';
@@ -69,7 +84,7 @@ function ReviewRail({ providerId, sort, strings }: ReviewListProps & { sort: Rev
     return (
       <View
         accessible
-        accessibilityLabel={`${review.authorName}, ${strings.ratingOutOf(String(review.rating))}, ${date}. ${review.comment}`}
+        accessibilityLabel={reviewSpoken(review, strings)}
         style={{
           width: cardWidth,
           gap: spacing.md,
@@ -86,6 +101,7 @@ function ReviewRail({ providerId, sort, strings }: ReviewListProps & { sort: Rev
             {[review.authorName, date].filter(Boolean).join(' · ')}
           </Text>
         </View>
+        {review.reply === null ? null : <ReviewReply review={review} strings={strings} />}
       </View>
     );
   };
@@ -115,5 +131,42 @@ function ReviewRail({ providerId, sort, strings }: ReviewListProps & { sort: Rev
       />
       {error}
     </View>
+  );
+}
+
+// The reply of the provider under a review: a soft block with its title and date, the text cut after a few
+// lines, and a tap to show all of a long one. The card is one element for a screen reader (it reads the
+// reply too), so the block only shows and toggles.
+function ReviewReply({
+  review,
+  strings,
+}: Readonly<{ review: ProviderReview; strings: ProviderStrings }>) {
+  const { colors, typography, spacing, radius } = useTheme();
+  const [open, setOpen] = useState(false);
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={open ? strings.replyReadLess : strings.replyReadMore}
+      accessibilityState={{ expanded: open }}
+      onPress={() => setOpen((value) => !value)}
+      style={{
+        minHeight: minTouchTarget,
+        gap: spacing.xs,
+        padding: spacing.md,
+        borderRadius: radius.input,
+        backgroundColor: colors.surfaceAlt,
+      }}
+    >
+      <Text style={[typography.small, { color: colors.text }]}>
+        {replyHeading(review, strings)}
+      </Text>
+      <Text
+        numberOfLines={open ? undefined : REPLY_COLLAPSED_LINES}
+        style={[typography.small, { color: colors.text }]}
+      >
+        {review.reply}
+      </Text>
+    </Pressable>
   );
 }

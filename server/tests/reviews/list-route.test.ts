@@ -13,6 +13,8 @@ type ReviewRow = {
   rating: number;
   comment: string;
   createdAt: Date;
+  reply: string | null;
+  replyAt: Date | null;
   client: { name: string };
 };
 
@@ -41,6 +43,8 @@ function review(n: number, over: Partial<ReviewRow> = {}): ReviewRow {
     comment: `Avis numéro ${n}.`,
     // The higher the number, the newer the review.
     createdAt: new Date(Date.UTC(2026, 11, 1, 0, n)),
+    reply: null,
+    replyAt: null,
     client: { name: 'Leila Karoui' },
     ...over,
   };
@@ -119,6 +123,8 @@ describe('GET /api/providers/[id]/reviews: the page', () => {
         authorName: 'Leila K.',
         photos: [],
         createdAt: '2026-12-01T00:01:00.000Z',
+        reply: null,
+        replyAt: null,
       },
     ]);
   });

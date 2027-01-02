@@ -15,6 +15,7 @@ export const NOTIFICATION_TYPES = [
   'BOOKING_CANCELLED',
   'BOOKING_EXPIRED',
   'REVIEW_RECEIVED',
+  'REVIEW_REPLIED',
   'REPORT_STATUS_CHANGED',
   'MESSAGE_RECEIVED',
 ] as const;
@@ -101,7 +102,10 @@ type Text = { title: string; body: string };
 
 // The French fallback text of a booking notification.
 export function bookingNotificationText(
-  type: Exclude<NotificationType, 'REVIEW_RECEIVED' | 'REPORT_STATUS_CHANGED' | 'MESSAGE_RECEIVED'>,
+  type: Exclude<
+    NotificationType,
+    'REVIEW_RECEIVED' | 'REVIEW_REPLIED' | 'REPORT_STATUS_CHANGED' | 'MESSAGE_RECEIVED'
+  >,
   names: NotificationNames,
 ): Text {
   const client = authorName(names.client);
@@ -134,6 +138,14 @@ export function reviewNotificationText(clientName: string, rating: number): Text
   return {
     title: 'Nouvel avis',
     body: `${authorName(clientName)} a laissé un avis de ${rating}/5.`,
+  };
+}
+
+// The French fallback text of the reply of a provider to a review. The provider is shown with the full name.
+export function reviewReplyNotificationText(providerName: string): Text {
+  return {
+    title: 'Réponse à votre avis',
+    body: `${providerName} a répondu à votre avis.`,
   };
 }
 
@@ -230,6 +242,21 @@ export function notifyReviewReceived(
   const { title, body } = reviewNotificationText(clientName, review.rating);
   return notify(db, providerUserId, 'REVIEW_RECEIVED', title, body, {
     bookingId: review.bookingId,
+  });
+}
+
+// A provider replied to a review for the first time: tell the client who wrote it. `providerId` lets the app
+// open the public page of the provider, where the reply is shown.
+export function notifyReviewReplied(
+  db: NotificationDb,
+  review: { bookingId: string; providerId: string },
+  providerName: string,
+  clientUserId: string,
+) {
+  const { title, body } = reviewReplyNotificationText(providerName);
+  return notify(db, clientUserId, 'REVIEW_REPLIED', title, body, {
+    bookingId: review.bookingId,
+    providerId: review.providerId,
   });
 }
 

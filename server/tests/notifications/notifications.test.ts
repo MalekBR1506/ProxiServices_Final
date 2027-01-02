@@ -6,8 +6,10 @@ import {
   notify,
   notifyBookingRequested,
   notifyReviewReceived,
+  notifyReviewReplied,
   notifyStatusChanged,
   reviewNotificationText,
+  reviewReplyNotificationText,
   STATUS_NOTIFICATIONS,
   type BookingParties,
 } from '../../lib/notifications';
@@ -57,7 +59,7 @@ describe('notify', () => {
 });
 
 describe('the types of the contract', () => {
-  it('are the eight of docs/api-contract.md', () => {
+  it('are the nine of docs/api-contract.md', () => {
     expect([...NOTIFICATION_TYPES]).toEqual([
       'BOOKING_REQUESTED',
       'BOOKING_ACCEPTED',
@@ -67,6 +69,7 @@ describe('the types of the contract', () => {
       'BOOKING_CANCELLED',
       'BOOKING_EXPIRED',
       'REVIEW_RECEIVED',
+      'REVIEW_REPLIED',
       'REPORT_STATUS_CHANGED',
       'MESSAGE_RECEIVED',
     ]);
@@ -87,6 +90,7 @@ describe('the types of the contract', () => {
     const bookingTypes = NOTIFICATION_TYPES.filter(
       (item) =>
         item !== 'REVIEW_RECEIVED' &&
+        item !== 'REVIEW_REPLIED' &&
         item !== 'REPORT_STATUS_CHANGED' &&
         item !== 'MESSAGE_RECEIVED',
     );
@@ -150,5 +154,28 @@ describe('who is told', () => {
       body: 'Leila K. a laissé un avis de 3/5.',
       data: { bookingId: 'booking-1' },
     });
+  });
+
+  it('the reply of a provider is told to the client who wrote the review, with the provider to open', async () => {
+    const { db, create } = fakeDb();
+    await notifyReviewReplied(
+      db,
+      { bookingId: 'booking-1', providerId: 'provider-1' },
+      'Sami Trabelsi',
+      'client-1',
+    );
+    expect(create.mock.calls[0][0].data).toMatchObject({
+      userId: 'client-1',
+      type: 'REVIEW_REPLIED',
+      title: 'Réponse à votre avis',
+      body: 'Sami Trabelsi a répondu à votre avis.',
+      data: { bookingId: 'booking-1', providerId: 'provider-1' },
+    });
+  });
+
+  it('has a French text for the reply, with the full name of the provider', () => {
+    expect(reviewReplyNotificationText('Sami Trabelsi').body).toBe(
+      'Sami Trabelsi a répondu à votre avis.',
+    );
   });
 });

@@ -60,3 +60,20 @@ export const listReviewsQuerySchema = z.object({
 });
 
 export type ListReviewsQuery = z.infer<typeof listReviewsQuerySchema>;
+
+// ---- Reply of the provider ----------------------------------------------------------------------------
+
+export const REPLY_MIN = 2;
+// Review.reply is a Text column, so the limit is the contract's, not the database's.
+export const REPLY_MAX = 500;
+
+// POST and PATCH /api/reviews/{id}/reply. A reply of only spaces is empty.
+export const replyReviewSchema = z.object({
+  reply: z
+    .string({ error: (issue) => (issue.input === undefined ? 'Required' : 'Must be a string') })
+    .trim()
+    .min(REPLY_MIN, `Must be at least ${REPLY_MIN} characters`)
+    .max(REPLY_MAX, `Must be at most ${REPLY_MAX} characters`),
+});
+
+export type ReplyReviewInput = z.infer<typeof replyReviewSchema>;
