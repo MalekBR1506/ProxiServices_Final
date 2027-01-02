@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Pressable, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 
+import { tappableAccessibility } from '@/lib/affordance';
 import { spring, useReduceMotion } from '@/lib/motion';
 import { useTheme } from '@/lib/theme';
 
@@ -33,9 +34,7 @@ export function PressableScale({
   return (
     <Animated.View style={[style, animatedStyle]}>
       <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={accessibilityLabel}
-        accessibilityHint={accessibilityHint}
+        {...tappableAccessibility(accessibilityLabel, accessibilityHint)}
         onPress={onPress}
         onPressIn={() => setPressed(true)}
         onPressOut={() => setPressed(false)}

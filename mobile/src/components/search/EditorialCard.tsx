@@ -9,6 +9,7 @@ import { useTheme } from '@/lib/theme';
 
 import { providerAccessibilityLabel, summarizeProvider } from './format';
 import { PressableScale } from './PressableScale';
+import { searchStrings } from './strings';
 import type { ProviderListItem } from './types';
 import { useOpenProvider } from './useOpenProvider';
 
@@ -30,6 +31,7 @@ export function EditorialCard({
     <PressableScale
       onPress={() => openProvider(provider.id)}
       accessibilityLabel={providerAccessibilityLabel(summary, locale)}
+      accessibilityHint={searchStrings[locale].openHint}
       style={{ width: editorial.width }}
     >
       <View

@@ -9,6 +9,8 @@ export type SearchStrings = {
   currency: string;
   km: string;
   ratingLabel: string;
+  // The screen reader hint of a provider card or row: what the tap does.
+  openHint: string;
   reviews: Record<PluralForm, string>;
   rail: { title: string; loading: string; error: string; retry: string; empty: string };
 };
@@ -20,6 +22,7 @@ export const searchStrings: Record<AppLocale, SearchStrings> = {
     currency: 'DT',
     km: 'km',
     ratingLabel: 'Note {rating} sur 5',
+    openHint: 'Ouvre la page de l’artisan',
     reviews: {
       zero: 'Aucun avis',
       one: '1 avis',
@@ -41,6 +44,7 @@ export const searchStrings: Record<AppLocale, SearchStrings> = {
     currency: 'DT',
     km: 'km',
     ratingLabel: 'Rated {rating} out of 5',
+    openHint: 'Opens the artisan’s page',
     reviews: {
       zero: 'No reviews',
       one: '1 review',
@@ -62,6 +66,7 @@ export const searchStrings: Record<AppLocale, SearchStrings> = {
     currency: 'د.ت',
     km: 'كم',
     ratingLabel: 'التقييم {rating} من 5',
+    openHint: 'يفتح صفحة الحرفي',
     reviews: {
       zero: 'لا تقييمات',
       one: 'تقييم واحد',

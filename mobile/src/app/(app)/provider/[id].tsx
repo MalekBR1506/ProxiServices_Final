@@ -8,13 +8,14 @@ import { FavouriteButton } from '@/components/favourites/FavouriteButton';
 import { BookBar } from '@/components/provider/BookBar';
 import { bookingHref, canBook, dockPrice } from '@/components/provider/booking';
 import { ProviderHeader } from '@/components/provider/ProviderHeader';
+import { ProviderSkeleton } from '@/components/provider/ProviderSkeleton';
 import { providerPath, shareContent, shareProvider } from '@/components/provider/share';
 import { RatingSummary } from '@/components/provider/RatingSummary';
 import { ReviewList } from '@/components/provider/ReviewList';
 import { ServiceList } from '@/components/provider/ServiceList';
 import { getProviderStrings } from '@/components/provider/strings';
 import { useProvider } from '@/components/provider/useProvider';
-import { EmptyState, ErrorState, LoadingState, Screen, useToast } from '@/components/ui';
+import { EmptyState, ErrorState, Screen, useToast } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { isProviderPaused } from '@/lib/providers';
 import { minTouchTarget, useTheme } from '@/lib/theme';
@@ -108,7 +109,7 @@ export default function ProviderScreen() {
 
   let body;
   if (state.status === 'loading') {
-    body = <LoadingState variant="skeleton" rows={2} label={strings.loading} />;
+    body = <ProviderSkeleton label={strings.loading} />;
   } else if (state.status === 'notFound') {
     body = (
       <EmptyState

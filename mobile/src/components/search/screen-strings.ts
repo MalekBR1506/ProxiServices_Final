@@ -43,6 +43,7 @@ export type ScreenStrings = {
   recentClear: string;
   recentClearLabel: string;
   recentRow: string;
+  recentHint: string;
   loadingMore: string;
   moreError: string;
   position: {
@@ -116,6 +117,7 @@ export const searchScreenStrings: Record<AppLocale, ScreenStrings> = {
     recentClear: 'Effacer',
     recentClearLabel: 'Effacer les recherches récentes',
     recentRow: 'Rechercher à nouveau : {q}',
+    recentHint: 'Relance cette recherche',
     loadingMore: 'Chargement des artisans suivants',
     moreError: 'Impossible de charger la suite.',
     position: {
@@ -187,6 +189,7 @@ export const searchScreenStrings: Record<AppLocale, ScreenStrings> = {
     recentClear: 'Clear',
     recentClearLabel: 'Clear recent searches',
     recentRow: 'Search again: {q}',
+    recentHint: 'Runs this search again',
     loadingMore: 'Loading more artisans',
     moreError: 'Could not load more.',
     position: {
@@ -258,6 +261,7 @@ export const searchScreenStrings: Record<AppLocale, ScreenStrings> = {
     recentClear: 'مسح',
     recentClearLabel: 'مسح عمليات البحث الأخيرة',
     recentRow: 'ابحث مرة أخرى: {q}',
+    recentHint: 'يعيد هذا البحث',
     loadingMore: 'جارٍ تحميل المزيد من الحرفيين',
     moreError: 'تعذّر تحميل المزيد.',
     position: {
