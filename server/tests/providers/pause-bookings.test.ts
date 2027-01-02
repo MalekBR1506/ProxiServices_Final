@@ -22,6 +22,8 @@ const { userFindUnique, queryRaw, bookingFindFirst, bookingCreate, bookingUpdate
       booking: {} as Row,
     },
   }));
+// The expiry of old requests (I21) is covered by its own tests: here it does nothing.
+vi.mock('@/lib/booking/expire', () => ({ expireRequests: vi.fn() }));
 vi.mock('@/lib/prisma', () => {
   const tx = {
     $queryRaw: queryRaw,
@@ -33,6 +35,10 @@ vi.mock('@/lib/prisma', () => {
       findUniqueOrThrow: vi.fn(async () => db.booking),
     },
     notification: { create: vi.fn(async ({ data }: { data: unknown }) => data) },
+    // The notification settings of the person told (I26): everything on.
+    user: {
+      findUnique: vi.fn(async () => ({ notifyMessages: true, notifyBookingUpdates: true })),
+    },
   };
   return {
     prisma: {
@@ -66,6 +72,7 @@ function bookingRow(status: string): Row {
       ratingAvg: 4.9,
       ratingCount: 32,
       user: { name: 'Sami Trabelsi' },
+      categories: [],
     },
     service: null,
   };
