@@ -110,7 +110,9 @@
       "passwordRequired": "Choisissez un mot de passe",
       "passwordNoLetter": "Ajoutez au moins une lettre",
       "passwordNoDigit": "Ajoutez au moins un chiffre"
-    }
+    },
+    "registerHaveAccount": "Déjà un compte ?",
+    "registerLogin": "Se connecter"
   },
   "admin": {
     "summary": "Résumé",
@@ -324,5 +326,24 @@
     "confirmTitle": "Envoyer « C'est terminé » ?",
     "confirmMessage": "Le client verra que l'intervention est terminée.",
     "confirmSend": "Envoyer"
+  },
+  "welcome": {
+    "skip": "Passer",
+    "next": "Suivant",
+    "page": "Page {{current}} sur {{total}}",
+    "slide1": {
+      "title": "Trouvez un artisan près de chez vous",
+      "text": "Plombiers, électriciens, peintres et bien d'autres dans le Grand Tunis."
+    },
+    "slide2": {
+      "title": "Réservez et suivez votre demande",
+      "text": "Choisissez un créneau, discutez avec l'artisan et suivez chaque étape de votre demande."
+    },
+    "slide3": {
+      "title": "Notez et partagez avec photos",
+      "text": "Une fois le travail terminé, donnez votre avis avec des photos pour aider les autres clients."
+    },
+    "haveAccount": "J'ai déjà un compte",
+    "createAccount": "Créer un compte"
   }
 }

@@ -42,6 +42,8 @@ const texts = liveTexts({
   loginNoAccount: 'auth.loginNoAccount',
   loginCreateAccount: 'auth.loginCreateAccount',
   registerWelcome: 'auth.registerWelcome',
+  registerHaveAccount: 'auth.registerHaveAccount',
+  registerLogin: 'auth.registerLogin',
   profileTitle: 'auth.profileTitle',
   logout: 'auth.logout',
   logoutTitle: 'auth.logoutTitle',

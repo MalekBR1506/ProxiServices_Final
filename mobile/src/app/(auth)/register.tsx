@@ -1,5 +1,5 @@
 import Feather from '@expo/vector-icons/Feather';
-import { useRouter } from 'expo-router';
+import { Link, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { I18nManager, Pressable, Text, View } from 'react-native';
 
@@ -8,7 +8,7 @@ import { RoleCard } from '@/components/auth/RoleCard';
 import { authStrings } from '@/components/auth/strings';
 import { useRegisterForm } from '@/components/auth/useRegisterForm';
 import { Button, Screen, TextField } from '@/components/ui';
-import { useTheme } from '@/lib/theme';
+import { minTouchTarget, useTheme } from '@/lib/theme';
 
 const clientPhoto = require('../../../assets/images/role-client.jpg');
 const providerPhoto = require('../../../assets/images/role-provider.jpg');
@@ -125,6 +125,35 @@ export default function RegisterScreen() {
           loading={form.busy}
           style={{ marginTop: spacing.sm }}
         />
+      </View>
+
+      <View
+        style={{
+          flexDirection: 'row',
+          flexWrap: 'wrap',
+          justifyContent: 'center',
+          alignItems: 'center',
+          columnGap: spacing.xs,
+          marginTop: spacing.lg,
+        }}
+      >
+        <Text style={[typography.body, { color: colors.textMuted }]}>
+          {authStrings.registerHaveAccount}
+        </Text>
+        <Link
+          href="/login"
+          replace
+          accessibilityRole="link"
+          style={[
+            typography.bodyStrong,
+            {
+              color: colors.text,
+              paddingVertical: (minTouchTarget - typography.bodyStrong.lineHeight) / 2,
+            },
+          ]}
+        >
+          {authStrings.registerLogin}
+        </Link>
       </View>
     </Screen>
   );

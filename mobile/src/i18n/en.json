@@ -110,7 +110,9 @@
       "passwordRequired": "Choose a password",
       "passwordNoLetter": "Add at least one letter",
       "passwordNoDigit": "Add at least one digit"
-    }
+    },
+    "registerHaveAccount": "Already have an account?",
+    "registerLogin": "Log in"
   },
   "admin": {
     "summary": "Summary",
@@ -324,5 +326,24 @@
     "confirmTitle": "Send \"All done\"?",
     "confirmMessage": "The client will see that the job is finished.",
     "confirmSend": "Send"
+  },
+  "welcome": {
+    "skip": "Skip",
+    "next": "Next",
+    "page": "Page {{current}} of {{total}}",
+    "slide1": {
+      "title": "Find a tradesperson near you",
+      "text": "Plumbers, electricians, painters and more in Greater Tunis."
+    },
+    "slide2": {
+      "title": "Book and follow your request",
+      "text": "Pick a time slot, chat with the tradesperson and follow every step of your request."
+    },
+    "slide3": {
+      "title": "Rate and share with photos",
+      "text": "When the job is done, leave a review with photos to help other clients."
+    },
+    "haveAccount": "I already have an account",
+    "createAccount": "Create an account"
   }
 }
