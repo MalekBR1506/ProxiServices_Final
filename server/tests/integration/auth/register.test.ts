@@ -10,7 +10,7 @@ import { createUser, disconnectDb, resetDb } from '../../helpers/db';
 // tests of tests/auth/register-route.test.ts cover the logic with a fake database; these cover what
 // only a real one can show: what is stored, the unique index, a real rollback.
 
-const SAFE_USER_FIELDS = ['createdAt', 'email', 'id', 'name', 'phone', 'role'];
+const SAFE_USER_FIELDS = ['avatarUrl', 'createdAt', 'email', 'id', 'name', 'phone', 'role'];
 
 const clientBody = {
   name: 'Imen Test',

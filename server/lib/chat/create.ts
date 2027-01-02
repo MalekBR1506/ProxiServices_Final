@@ -7,6 +7,9 @@ import { canSendMessages, messageSelect, serializeMessage, type MessageObject } 
 
 // Sending a message in the chat of a booking (docs/api-contract.md, "Send a message").
 
+// What a message holds: a text, or a sound that was already stored (lib/chat/voice.ts).
+export type MessageContent = { text: string } | { audioUrl: string; audioMs: number };
+
 export type CreateMessageResult =
   { kind: 'created'; message: MessageObject } | { kind: 'not-found' } | { kind: 'closed' };
 
@@ -17,7 +20,7 @@ export type CreateMessageResult =
 export function createMessage(
   user: { id: string; role: Role },
   bookingId: string,
-  text: string,
+  content: MessageContent,
 ): Promise<CreateMessageResult> {
   return prisma.$transaction(
     async (tx): Promise<CreateMessageResult> => {
@@ -37,7 +40,16 @@ export function createMessage(
       if (!locked[0] || !canSendMessages(locked[0].status)) return { kind: 'closed' };
 
       const row = await tx.bookingMessage.create({
-        data: { bookingId, senderId: user.id, text },
+        data:
+          'text' in content
+            ? { bookingId, senderId: user.id, text: content.text }
+            : {
+                bookingId,
+                senderId: user.id,
+                text: '',
+                audioUrl: content.audioUrl,
+                audioMs: content.audioMs,
+              },
         select: messageSelect,
       });
       await notifyMessageReceived(tx, own, user.id);

@@ -14,8 +14,13 @@ import { signToken } from '@/lib/auth/session';
 type Row = Record<string, unknown>;
 const { calls, db } = vi.hoisted(() => ({
   calls: [] as { name: string; args: unknown }[],
-  db: { users: [] as Row[] },
+  // `voices`: the sounds of the voice messages of the user.
+  db: { users: [] as Row[], voices: [] as string[] },
 }));
+
+// The files are not touched: deleteFile is recorded only.
+const { deleteFile } = vi.hoisted(() => ({ deleteFile: vi.fn(async () => undefined) }));
+vi.mock('@/lib/storage', () => ({ deleteFile }));
 
 vi.mock('@/lib/prisma', () => {
   const record = (name: string, result: unknown = { count: 1 }) =>
@@ -36,6 +41,13 @@ vi.mock('@/lib/prisma', () => {
       },
     },
     booking: { updateMany: record('booking.updateMany') },
+    bookingMessage: {
+      findMany: vi.fn(async (args: unknown) => {
+        calls.push({ name: 'bookingMessage.findMany', args });
+        return db.voices.map((audioUrl) => ({ audioUrl }));
+      }),
+      deleteMany: record('bookingMessage.deleteMany'),
+    },
     chatMessage: { deleteMany: record('chatMessage.deleteMany') },
     chatConversation: { deleteMany: record('chatConversation.deleteMany') },
     notification: { deleteMany: record('notification.deleteMany') },
@@ -96,6 +108,8 @@ const names = () => calls.map((call) => call.name);
 beforeEach(async () => {
   vi.stubEnv('JWT_SECRET', SECRET);
   calls.length = 0;
+  db.voices = [];
+  deleteFile.mockClear();
   const hash = await hashPassword('Demo1234');
   db.users = [
     user('client-1', 'CLIENT', hash),
@@ -170,6 +184,8 @@ describe('DELETE /api/account: a client', () => {
     // A client has no provider profile to hide, but the call is harmless and keeps one code path.
     expect(names()).toEqual([
       'booking.updateMany',
+      'bookingMessage.findMany',
+      'bookingMessage.deleteMany',
       'chatMessage.deleteMany',
       'chatConversation.deleteMany',
       'notification.deleteMany',
@@ -207,11 +223,11 @@ describe('DELETE /api/account: a client', () => {
   it('deletes the chat messages before the conversations, only those of the user', async () => {
     await del(await token('client-1'));
 
-    expect(calls[1]).toEqual({
+    expect(calls[3]).toEqual({
       name: 'chatMessage.deleteMany',
       args: { where: { conversation: { userId: 'client-1' } } },
     });
-    expect(calls[2]).toEqual({
+    expect(calls[4]).toEqual({
       name: 'chatConversation.deleteMany',
       args: { where: { userId: 'client-1' } },
     });
@@ -239,6 +255,40 @@ describe('DELETE /api/account: a client', () => {
     const row = db.users[0];
     expect(row.passwordHash).toMatch(/^[0-9a-f]{64}$/);
     expect(await verifyPassword('Demo1234', String(row.passwordHash))).toBe(false);
+  });
+
+  it('removes the profile photo: avatarUrl cleared, then the file deleted', async () => {
+    db.users[0].avatarUrl = '/api/uploads/avatars/0123456789abcdef0123456789abcdef.jpg';
+    await del(await token('client-1'));
+
+    expect(db.users[0].avatarUrl).toBeNull();
+    expect(deleteFile).toHaveBeenCalledWith(
+      '/api/uploads/avatars/0123456789abcdef0123456789abcdef.jpg',
+    );
+  });
+
+  it('erases the voice messages of the user, then deletes their sounds', async () => {
+    db.voices = [
+      '/api/uploads/voice/0123456789abcdef0123456789abcdef.m4a',
+      '/api/uploads/voice/fedcba9876543210fedcba9876543210.m4a',
+    ];
+
+    await del(await token('client-1'));
+
+    const where = { senderId: 'client-1', audioUrl: { not: null } };
+    expect(calls.find((call) => call.name === 'bookingMessage.deleteMany')?.args).toEqual({
+      where,
+    });
+    expect(deleteFile).toHaveBeenCalledWith(db.voices[0]);
+    expect(deleteFile).toHaveBeenCalledWith(db.voices[1]);
+  });
+
+  it('deletes no file for a wrong password', async () => {
+    db.users[0].avatarUrl = '/api/uploads/avatars/0123456789abcdef0123456789abcdef.jpg';
+    await del(await token('client-1'), { password: 'Wrong1234' });
+
+    expect(db.users[0].avatarUrl).not.toBeNull();
+    expect(deleteFile).not.toHaveBeenCalled();
   });
 });
 

@@ -2,7 +2,7 @@ import { useRouter } from 'expo-router';
 import { Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { Button } from '@/components/ui';
-import { MESSAGE_LABEL, messageAccessibilityLabel } from '@/lib/chat';
+import { messageAccessibilityLabel, messageLabel } from '@/lib/chat';
 import { badgeLabel } from '@/lib/notifications';
 import { useTheme } from '@/lib/theme';
 
@@ -24,7 +24,7 @@ export function MessageButton({
   return (
     <View style={style}>
       <Button
-        label={MESSAGE_LABEL}
+        label={messageLabel()}
         variant="secondary"
         size="sm"
         icon="message-circle"

@@ -27,10 +27,13 @@ import {
 } from '@/lib/chat';
 import { errorMessage } from '@/lib/error-messages';
 import { minTouchTarget, useTheme } from '@/lib/theme';
+import { voiceErrorKey } from '@/lib/voice';
 
 import { MessageBubble } from './MessageBubble';
 import { QuickReplies } from './QuickReplies';
 import { useChat } from './useChat';
+import { useVoiceRecorder } from './useVoiceRecorder';
+import { VoiceNotice, VoiceRecordingBar } from './VoiceRecordingBar';
 
 const INPUT_MAX_HEIGHT = 120;
 
@@ -44,11 +47,14 @@ export function ChatScreen({ bookingId }: Readonly<{ bookingId: string }>) {
   const { colors, typography, spacing, radius } = useTheme();
   const insets = useSafeAreaInsets();
   const chat = useChat(bookingId);
+  const voice = useVoiceRecorder();
   const [draft, setDraft] = useState('');
   // The reference of the times of the bubbles: one value per render, the same for every one.
   const now = new Date();
 
-  const partner = chat.booking ? partnerName(chat.booking, user?.role ?? 'CLIENT') : 'Discussion';
+  const partner = chat.booking
+    ? partnerName(chat.booking, user?.role ?? 'CLIENT')
+    : t('chatScreen.title');
   const ready = messageToSend(draft) !== null && !chat.sending;
   const rtlDraft = isRtlText(draft);
 
@@ -76,6 +82,25 @@ export function ChatScreen({ bookingId }: Readonly<{ bookingId: string }>) {
   const onSend = async () => {
     if (await sendText(draft)) setDraft('');
   };
+
+  // Stops the recording if it is still running, sends it, and keeps it when the sending failed so the
+  // user can try again.
+  const onSendVoice = async () => {
+    const clip = await voice.stop();
+    if (!clip) return;
+    const failed = await chat.sendVoice(clip);
+    if (failed === null || failed === 'CHAT_CLOSED') await voice.reset();
+    else if (failed !== 'IGNORED') toast.show(t(voiceErrorKey(failed)), 'error');
+  };
+
+  const voiceNotice =
+    voice.problem === null
+      ? null
+      : {
+          denied: 'voice.denied',
+          short: 'voice.tooShort',
+          failed: 'voice.recordFailed',
+        }[voice.problem];
 
   const header = (
     <View
@@ -128,8 +153,8 @@ export function ChatScreen({ bookingId }: Readonly<{ bookingId: string }>) {
       <View style={{ flex: 1, justifyContent: 'center', paddingHorizontal: spacing.page }}>
         <EmptyState
           icon="message-circle"
-          title="Aucun message"
-          message={chat.canSend ? 'Écrivez le premier message.' : undefined}
+          title={t('chatScreen.emptyTitle')}
+          message={chat.canSend ? t('chatScreen.emptyText') : undefined}
         />
       </View>
     );
@@ -159,11 +184,20 @@ export function ChatScreen({ bookingId }: Readonly<{ bookingId: string }>) {
   if (chat.status === 'ready' && chat.booking) {
     footer = chat.canSend ? (
       <View style={{ paddingBottom: insets.bottom + spacing.sm }}>
-        <QuickReplies
-          replies={quickReplies(user?.role ?? '')}
-          disabled={chat.sending}
-          onPick={onQuickReply}
-        />
+        {voiceNotice ? (
+          <VoiceNotice
+            message={t(voiceNotice)}
+            settings={voice.problem === 'denied'}
+            onClose={voice.clearProblem}
+          />
+        ) : null}
+        {voice.status === 'idle' ? (
+          <QuickReplies
+            replies={quickReplies(user?.role ?? '')}
+            disabled={chat.sending}
+            onPick={onQuickReply}
+          />
+        ) : null}
         <View
           style={{
             flexDirection: 'row',
@@ -173,54 +207,82 @@ export function ChatScreen({ bookingId }: Readonly<{ bookingId: string }>) {
             paddingTop: spacing.sm,
           }}
         >
-          <TextInput
-            accessibilityLabel="Votre message"
-            placeholder="Votre message"
-            placeholderTextColor={colors.textMuted}
-            value={draft}
-            onChangeText={setDraft}
-            multiline
-            maxLength={MESSAGE_MAX}
-            style={[
-              typography.body,
-              {
-                flex: 1,
-                minHeight: minTouchTarget,
-                // Android keeps a multiline input tall after its text is cleared: back to one line.
-                height: draft === '' ? minTouchTarget : undefined,
-                maxHeight: INPUT_MAX_HEIGHT,
-                paddingHorizontal: spacing.lg,
-                paddingVertical: spacing.md,
-                borderRadius: radius.dayChip,
-                backgroundColor: colors.surface,
-                color: colors.text,
-                writingDirection: rtlDraft ? 'rtl' : 'ltr',
-                textAlign: rtlDraft ? 'right' : 'left',
-              },
-            ]}
-          />
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Envoyer"
-            accessibilityState={{ disabled: !ready, busy: chat.sending }}
-            disabled={!ready}
-            onPress={() => void onSend()}
-            style={{
-              width: minTouchTarget,
-              height: minTouchTarget,
-              borderRadius: radius.full,
-              alignItems: 'center',
-              justifyContent: 'center',
-              backgroundColor: ready ? colors.accent : colors.surfaceAlt,
-            }}
-          >
-            <Feather
-              name="send"
-              size={22}
-              color={ready ? colors.onAccent : colors.textMuted}
-              style={I18nManager.isRTL ? { transform: [{ scaleX: -1 }] } : undefined}
+          {voice.status === 'idle' ? (
+            <>
+              <TextInput
+                accessibilityLabel={t('chatScreen.placeholder')}
+                placeholder={t('chatScreen.placeholder')}
+                placeholderTextColor={colors.textMuted}
+                value={draft}
+                onChangeText={setDraft}
+                multiline
+                maxLength={MESSAGE_MAX}
+                style={[
+                  typography.body,
+                  {
+                    flex: 1,
+                    minHeight: minTouchTarget,
+                    // Android keeps a multiline input tall after its text is cleared: back to one line.
+                    height: draft === '' ? minTouchTarget : undefined,
+                    maxHeight: INPUT_MAX_HEIGHT,
+                    paddingHorizontal: spacing.lg,
+                    paddingVertical: spacing.md,
+                    borderRadius: radius.dayChip,
+                    backgroundColor: colors.surface,
+                    color: colors.text,
+                    writingDirection: rtlDraft ? 'rtl' : 'ltr',
+                    textAlign: rtlDraft ? 'right' : 'left',
+                  },
+                ]}
+              />
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t('voice.record')}
+                disabled={chat.sending}
+                onPress={() => void voice.start()}
+                style={{
+                  width: minTouchTarget,
+                  height: minTouchTarget,
+                  borderRadius: radius.full,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  backgroundColor: colors.surfaceAlt,
+                }}
+              >
+                <Feather name="mic" size={22} color={colors.text} />
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t('chatScreen.send')}
+                accessibilityState={{ disabled: !ready, busy: chat.sending }}
+                disabled={!ready}
+                onPress={() => void onSend()}
+                style={{
+                  width: minTouchTarget,
+                  height: minTouchTarget,
+                  borderRadius: radius.full,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  backgroundColor: ready ? colors.accent : colors.surfaceAlt,
+                }}
+              >
+                <Feather
+                  name="send"
+                  size={22}
+                  color={ready ? colors.onAccent : colors.textMuted}
+                  style={I18nManager.isRTL ? { transform: [{ scaleX: -1 }] } : undefined}
+                />
+              </Pressable>
+            </>
+          ) : (
+            <VoiceRecordingBar
+              status={voice.status}
+              elapsedMs={voice.elapsedMs}
+              sending={chat.sending}
+              onCancel={() => void voice.reset()}
+              onSend={() => void onSendVoice()}
             />
-          </Pressable>
+          )}
         </View>
       </View>
     ) : (

@@ -4,11 +4,17 @@
 
 import i18n from '@/i18n';
 
+import { formatDuration } from './voice';
+
 export type ChatMessage = {
   id: string;
   // The id of the user account of the sender.
   senderId: string;
+  // Empty for a voice message.
   text: string;
+  // A voice message: the URL of its sound and its length in milliseconds. null for a text message.
+  audioUrl: string | null;
+  audioMs: number | null;
   // ISO date.
   createdAt: string;
   readAt: string | null;
@@ -76,15 +82,15 @@ export function needsConfirmation(text: string): boolean {
 export function readOnlyText(status: BookingStatus): string {
   switch (status) {
     case 'PENDING':
-      return 'La discussion ouvrira quand la demande sera acceptée.';
+      return i18n.t('chatScreen.readOnlyPending');
     case 'DECLINED':
-      return 'Demande refusée. La discussion est en lecture seule.';
+      return i18n.t('chatScreen.readOnlyDeclined');
     case 'CANCELLED':
-      return 'Réservation annulée. La discussion est en lecture seule.';
+      return i18n.t('chatScreen.readOnlyCancelled');
     case 'COMPLETED':
-      return 'Intervention terminée. La discussion est en lecture seule.';
+      return i18n.t('chatScreen.readOnlyCompleted');
     default:
-      return 'La discussion est en lecture seule.';
+      return i18n.t('chatScreen.readOnly');
   }
 }
 
@@ -190,24 +196,34 @@ export function createPoller(
   return { start, stop };
 }
 
-// What a screen reader reads for a bubble.
+export function isVoiceMessage(message: Pick<ChatMessage, 'audioUrl'>): boolean {
+  return message.audioUrl !== null;
+}
+
+// What a screen reader reads for a bubble. `voiceName` is the words "Message vocal" in the language of
+// the app: a voice message reads "<name>, 0:12".
 export function bubbleAccessibilityLabel(
   message: ChatMessage,
   mine: boolean,
   partner: string,
   now: Date = new Date(),
+  voiceName = i18n.t('voice.message'),
 ): string {
-  return `${mine ? 'Vous' : partner}, ${messageTime(message.createdAt, now)} : ${message.text}`;
+  const content = isVoiceMessage(message)
+    ? `${voiceName}, ${formatDuration(message.audioMs ?? 0)}`
+    : message.text;
+  return `${mine ? i18n.t('chatScreen.you') : partner}, ${messageTime(message.createdAt, now)} : ${content}`;
 }
 
 // ---------- Opening the chat ----------
 
-export const MESSAGE_LABEL = 'Message';
+// The label of the button that opens the chat.
+export const messageLabel = (): string => i18n.t('chatScreen.open');
 
 export function messageAccessibilityLabel(name: string, unread = 0): string {
-  const label = `Envoyer un message à ${name}`;
+  const label = i18n.t('chatScreen.sendTo', { name });
   if (unread < 1) return label;
-  return `${label}, ${unread} ${unread === 1 ? 'message non lu' : 'messages non lus'}`;
+  return `${label}, ${i18n.t('chatScreen.unread', { count: unread })}`;
 }
 
 export const UNREAD_MESSAGES_PATH = '/api/messages/unread';

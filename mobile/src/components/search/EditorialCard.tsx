@@ -1,5 +1,4 @@
-import { Image } from 'expo-image';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { FavouriteButton } from '@/components/favourites/FavouriteButton';
 import { tradePhoto } from '@/components/home/trade-photos';
@@ -9,13 +8,14 @@ import { useTheme } from '@/lib/theme';
 
 import { providerAccessibilityLabel, summarizeProvider } from './format';
 import { PressableScale } from './PressableScale';
+import { ProviderFace } from './ProviderFace';
 import type { ProviderListItem } from './types';
 import { useOpenProvider } from './useOpenProvider';
 
 // The 276 x 350 photo card of the "Le savoir-faire du quartier" rail (docs/design/screens/03-home-scrolled.png):
 // the photo with the trade badge and the rating chip, then the name and the neighbourhood under it.
-// There is no provider photo in the API, so the photo is the one of the provider's trade; "N ans de
-// métier" is not shown either (no such field). The whole card opens provider/[id].
+// The photo is the face of the provider; without one, the initials on the photo of the trade. "N ans
+// de métier" is not shown (no such field). The whole card opens provider/[id].
 export function EditorialCard({
   provider,
   locale,
@@ -41,16 +41,13 @@ export function EditorialCard({
           backgroundColor: colors.primaryDeep,
         }}
       >
-        {photo ? (
-          <Image
-            source={photo}
-            contentFit="cover"
-            transition={search.row.imageFade}
-            cachePolicy="memory-disk"
-            accessible={false}
-            style={StyleSheet.absoluteFill}
-          />
-        ) : null}
+        <ProviderFace
+          key={provider.avatarUrl ?? 'initials'}
+          name={summary.name}
+          avatarUrl={provider.avatarUrl}
+          tradePhoto={photo}
+          initialsSize="xl"
+        />
         {summary.categoryName ? (
           <Badge
             variant="trade"

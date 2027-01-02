@@ -264,6 +264,22 @@ describe('ApiError', () => {
     expect(error.status).toBe(0);
   });
 
+  it('is REQUEST_FAILED, not NETWORK_ERROR, when fetch refuses the request before sending it', async () => {
+    fetchMock.mockRejectedValue(new TypeError('Unsupported FormDataPart implementation'));
+
+    const error = await failure(api.post('/api/bookings/b1/messages', new FormData()));
+
+    expect(error.code).toBe('REQUEST_FAILED');
+    expect(error.status).toBe(0);
+  });
+
+  it('still calls a lost connection NETWORK_ERROR, whatever the wording of the system', async () => {
+    for (const message of ['Network request failed', 'Failed to fetch', 'Load failed']) {
+      fetchMock.mockRejectedValue(new TypeError(message));
+      expect((await failure(api.get('/api/health'))).code).toBe('NETWORK_ERROR');
+    }
+  });
+
   it('is NO_API_URL, without any request, when mobile/.env has no url', async () => {
     delete process.env.EXPO_PUBLIC_API_URL;
 

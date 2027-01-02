@@ -17,6 +17,7 @@ import {
   type MessagesAnswer,
 } from '@/lib/chat';
 import { chatRead } from '@/lib/chat-unread';
+import { voiceForm, type VoiceClip } from '@/lib/voice';
 
 type ChatState = {
   // 'loading': first load. 'ready': the conversation. 'error': the load failed.
@@ -149,18 +150,16 @@ export function useChat(bookingId: string) {
     void load();
   }, [load]);
 
-  // Sends the draft. null when it was sent; otherwise the code of the error (the draft is kept by
-  // the screen). A chat that was closed in the meantime is loaded again, to show why.
-  const send = useCallback(
-    async (draft: string): Promise<string | null> => {
-      const text = messageToSend(draft);
-      if (text === null || busy.current) return 'IGNORED';
+  // Posts a text (JSON) or a voice message (multipart). null when it was sent; otherwise the code of
+  // the error (the draft or the recording is kept by the screen). A chat that was closed in the
+  // meantime is loaded again, to show why.
+  const post = useCallback(
+    async (body: unknown): Promise<string | null> => {
+      if (busy.current) return 'IGNORED';
       busy.current = true;
       setSending(true);
       try {
-        const { message } = await api.post<{ message: ChatMessage }>(messagesPath(bookingId), {
-          text,
-        });
+        const { message } = await api.post<{ message: ChatMessage }>(messagesPath(bookingId), body);
         setState((previous) => ({
           ...previous,
           messages: appendMessages(previous.messages, [message]),
@@ -178,5 +177,15 @@ export function useChat(bookingId: string) {
     [bookingId, load],
   );
 
-  return { ...state, sending, send, retry };
+  const send = useCallback(
+    async (draft: string): Promise<string | null> => {
+      const text = messageToSend(draft);
+      return text === null ? 'IGNORED' : post({ text });
+    },
+    [post],
+  );
+
+  const sendVoice = useCallback((clip: VoiceClip) => post(voiceForm(clip)), [post]);
+
+  return { ...state, sending, send, sendVoice, retry };
 }

@@ -63,6 +63,8 @@ Every error has the same shape. `fields` is present only for validation errors.
 | 409  | `REPORT_ALREADY_EXISTS`  | The caller already has an open report about this booking                                   |
 | 409  | `BOOKING_NOT_COMPLETED`  | A review was sent for a booking that is not `COMPLETED`                                    |
 | 409  | `REVIEW_ALREADY_EXISTS`  | The booking already has a review                                                           |
+| 413  | `FILE_TOO_LARGE`         | An uploaded file is bigger than allowed (a profile photo: 2 MB)                            |
+| 415  | `UNSUPPORTED_FILE_TYPE`  | An uploaded file is not of an accepted type (a profile photo: JPEG, PNG or WebP)           |
 | 429  | `RATE_LIMITED`           | Too many requests: wait `Retry-After` seconds (see [Chat](#chat))                          |
 | 500  | `INTERNAL_ERROR`         | A change and its log could not be saved: nothing was changed (see Admin)                   |
 
@@ -95,6 +97,7 @@ The answers that carry a token, a user or an authentication error are never cach
   "email": "client@proxiservice.tn",
   "phone": "+21622123456",
   "role": "CLIENT",
+  "avatarUrl": null,
   "createdAt": "2026-12-01T10:00:00.000Z"
 }
 ```
@@ -106,6 +109,7 @@ The answers that carry a token, a user or an authentication error are never cach
 | `email`     | string         | Always lowercase                                                                           |
 | `phone`     | string or null | `+216` followed by 8 digits. `null` only for a deleted account, which can not log in (R17) |
 | `role`      | string         | `CLIENT`, `PROVIDER` or `ADMIN`                                                            |
+| `avatarUrl` | string or null | The URL of the profile photo (see Profile photo). `null`: no photo, the app shows initials |
 | `createdAt` | string         | ISO 8601 date                                                                              |
 
 ### Register
@@ -235,12 +239,12 @@ transaction. If one step fails, nothing is changed.
    notified yet: the notification routes are not written. Past bookings, `IN_PROGRESS` and finished ones
    are kept as they are.
 3. The chat messages and conversations of the user are deleted, and so are the user's own
-   notifications.
+   notifications. The voice messages the user sent in a booking are deleted too, with their sound files.
 4. A provider profile is hidden: `status` becomes `SUSPENDED` (the search only lists `APPROVED`), and
    `bio` and `phone` of the profile become an empty text, and `latitude` and `longitude` become `null`.
    An admin can not approve it again.
 5. The account is anonymised: `name` is `Utilisateur supprimé`, `email` is
-   `deleted-<id>@deleted.invalid`, `phone` is `null`, the password hash is a random value, and
+   `deleted-<id>@deleted.invalid`, `phone` and `avatarUrl` are `null` (the photo file is deleted too), the password hash is a random value, and
    `deletedAt` is the time of the deletion. The row stays, so the bookings and the reviews that point
    to it stay too.
 
@@ -252,6 +256,43 @@ transaction. If one step fails, nothing is changed.
 
 After the deletion, the old token gets 401 on every route, and `POST /api/auth/login` answers 401
 `INVALID_CREDENTIALS` for the old email: a deleted account can not log in again.
+
+### Profile photo
+
+Any logged-in user (`CLIENT`, `PROVIDER` or `ADMIN`) changes or removes their **own** photo. Send
+`Authorization: Bearer <token>`. The answers are `Cache-Control: no-store`.
+
+`PUT /api/account/avatar` with a `multipart/form-data` body and one file field `photo`:
+
+| Field   | Type | Required | Rule                                              |
+| ------- | ---- | -------- | ------------------------------------------------- |
+| `photo` | file | yes      | JPEG, PNG or WebP, 2 MB (2 097 152 bytes) at most |
+
+The type is read from the first bytes of the file, never from its name or from the type sent by the
+phone. The app sends a square JPEG of 512 px, compressed, well below the limit.
+
+Success: `200` with `{ "avatarUrl": "https://..." }`. The file is stored by `server/lib/storage.ts`
+(Vercel Blob in production, the git-ignored folder `server/.uploads` in development, served by
+`GET /api/uploads/avatars/<file>`), `avatarUrl` of the user points to it, then the old photo file is
+deleted. If the database can not be updated, the new file is deleted and the old photo stays.
+
+`DELETE /api/account/avatar`: removes the photo. Success: `200` with `{ "avatarUrl": null }`, also
+when there was no photo.
+
+| Error                       | When                                                                      |
+| --------------------------- | ------------------------------------------------------------------------- |
+| 400 `VALIDATION_ERROR`      | No `photo` file in the body, or the body is not `multipart/form-data`     |
+| 401 `UNAUTHENTICATED`       | No token, an invalid token, or the account is deleted                     |
+| 413 `FILE_TOO_LARGE`        | The photo is bigger than 2 MB (refused before reading the body if needed) |
+| 415 `UNSUPPORTED_FILE_TYPE` | The content is not a JPEG, a PNG or a WebP (a GIF, a HEIC, a PDF, a text) |
+
+Test with curl (development):
+
+```bash
+curl -X PUT http://localhost:3000/api/account/avatar \
+  -H "Authorization: Bearer <token>" -F "photo=@face.jpg"
+# {"avatarUrl":"http://localhost:3000/api/uploads/avatars/<32 hex>.jpg"}
+```
 
 ## Taken slots
 
@@ -306,6 +347,7 @@ same object as an item of `GET /api/providers`, with the `description` of each s
 {
   "id": "cm4pp0001",
   "name": "Sami Trabelsi",
+  "avatarUrl": "https://example.public.blob.vercel-storage.com/avatars/3f2a.jpg",
   "bio": "Plombier depuis 10 ans.",
   "delegation": "Ben Arous",
   "latitude": 36.7517,
@@ -361,6 +403,9 @@ same object as an item of `GET /api/providers`, with the `description` of each s
   [List a provider's reviews](#list-a-providers-reviews) (`GET /api/providers/{id}/reviews`).
 - Each service of this page has a `description` (`""` when empty). The items of `GET /api/providers`
   do not have it.
+- `avatarUrl` is the profile photo of the provider's account (see [Profile photo](#profile-photo)), or
+  `null` without one: the app shows the initials. The items of `GET /api/providers` and of the
+  favourites have it too.
 - `latitude` and `longitude` can be `null`. `priceMin`, `priceMax` (in DT) and `durationMin` (in
   minutes) can be `null`. `services` are sorted by title and `categories` by French name.
 - The phone, the email and the password hash are **never** in the answer.
@@ -610,6 +655,7 @@ error. A bad parameter is a `400 VALIDATION_ERROR` with the problem under its na
       "name": "Sami Trabelsi",
       "email": "provider@proxiservice.tn",
       "phone": "+21698765432",
+      "avatarUrl": null,
       "delegation": "Ben Arous",
       "bio": "Plombier et électricien avec 10 ans d’expérience.",
       "categories": [
@@ -630,7 +676,7 @@ error. A bad parameter is a `400 VALIDATION_ERROR` with the problem under its na
 
 `id` is the id of the provider **profile** (the one the `PATCH` below takes), and `registeredAt` is when
 the account was created. The email and the phone are shown because the route is for admins only. `phone` is `null` for an account
-that was deleted (R17). Nothing secret is in the answer.
+that was deleted (R17). `avatarUrl` is the profile photo of the account, or `null` (see "Profile photo"). Nothing secret is in the answer.
 
 **Approve or suspend:** `PATCH /api/admin/providers/{id}` (admin only), with the body
 `{ "action": "approve" }` or `{ "action": "suspend" }`. Success: `200` with `{ "provider": { ... } }`, the
@@ -669,6 +715,19 @@ What a status means for the provider:
 
 No notification is sent to the provider when the status changes. Imen's I11 can add
 `PROVIDER_APPROVED` and `PROVIDER_SUSPENDED` notifications later.
+
+**Remove a provider's photo:** `DELETE /api/admin/providers/{id}/avatar` (admin only; `id` is the id of
+the provider profile). For a photo that must not be shown (offensive, not a face, someone else). The
+`avatarUrl` of the provider's account becomes `null` and the file is deleted; the app shows the
+initials. Success: `200` with `{ "avatarUrl": null }`, also when there was no photo. The provider can
+send a new photo later. This removal is **not** written to the admin log yet: `AdminActionType` has no
+value for it, and adding one is a schema change with its own migration.
+
+| Error                 | When                                      |
+| --------------------- | ----------------------------------------- |
+| 401 `UNAUTHENTICATED` | No token or an invalid token              |
+| 403 `FORBIDDEN`       | The caller is a `CLIENT` or a `PROVIDER`  |
+| 404 `NOT_FOUND`       | There is no provider profile with this id |
 
 ### Admin log
 
@@ -1330,12 +1389,15 @@ in any status, so the history stays after the booking is cancelled or completed.
   "id": "cm4ms0001",
   "senderId": "cm4us0001",
   "text": "J'arrive à 9 h.",
+  "audioUrl": null,
+  "audioMs": null,
   "createdAt": "2026-12-01T08:51:00.000Z",
   "readAt": null
 }
 ```
 
-`senderId` is the id of the user account of the sender.
+`senderId` is the id of the user account of the sender. A **voice message** has an empty `text`, the URL
+of its sound in `audioUrl` and its length in milliseconds in `audioMs`. A text message has both at `null`.
 
 ### List the messages of a booking
 
@@ -1365,6 +1427,36 @@ Success: `201` with `{ "message": { ... } }`. The sender is the logged-in user.
 | 403 `FORBIDDEN`        | An admin                                          |
 | 404 `NOT_FOUND`        | The booking does not exist or is not the caller's |
 | 409 `CHAT_CLOSED`      | The booking is not `ACCEPTED` or `IN_PROGRESS`    |
+
+### Send a voice message
+
+`POST /api/bookings/{id}/messages` as `multipart/form-data` with two fields:
+
+- `audio`: the sound, an MP4/M4A file (AAC) of at most 2 MB. Its type is read from the first bytes of the
+  file, not from its name or its `Content-Type`.
+- `durationMs`: its length in milliseconds, a whole number from 1000 to 60000.
+
+Success: `201` with `{ "message": { ... } }` (see the message object, with `audioUrl` and `audioMs`). The
+sound is stored with the other uploads (folder `voice`). The other party gets the usual "Nouveau message"
+notification, never the sound. The server cannot decode the sound: it trusts `durationMs`, and the size
+limit is the real protection. In production the URL is a public Vercel Blob address with a random name.
+
+**Deployment note:** in production (`NODE_ENV=production`) the sounds, like the profile photos, are stored in
+Vercel Blob, so the server needs the environment variable `BLOB_READ_WRITE_TOKEN` (Vercel: Storage, then the
+Blob store, then its read-write token; set it in the project's environment variables and redeploy). When it is
+missing, `saveFile` throws before anything is saved: the request answers `500`, **no message is created and no
+file is stored anywhere else**, and the app shows "The voice message could not be sent. Try again." (`voice.failed`).
+Text messages are not affected. In development no token is needed (the sounds go to `server/.uploads`).
+
+| Error                       | When                                                 |
+| --------------------------- | ---------------------------------------------------- |
+| 400 `VALIDATION_ERROR`      | `audio` is missing or `durationMs` is not 1000–60000 |
+| 401 `UNAUTHENTICATED`       | Not logged in                                        |
+| 403 `FORBIDDEN`             | An admin                                             |
+| 404 `NOT_FOUND`             | The booking does not exist or is not the caller's    |
+| 409 `CHAT_CLOSED`           | The booking is not `ACCEPTED` or `IN_PROGRESS`       |
+| 413 `FILE_TOO_LARGE`        | The sound is larger than 2 MB                        |
+| 415 `UNSUPPORTED_FILE_TYPE` | The file is not an MP4/M4A sound                     |
 
 ## Reviews
 

@@ -34,7 +34,7 @@ const providerSelect = {
   ratingAvg: true,
   ratingCount: true,
   status: true,
-  user: { select: { name: true, email: true, phone: true, createdAt: true } },
+  user: { select: { name: true, email: true, phone: true, avatarUrl: true, createdAt: true } },
   categories: {
     select: { slug: true, nameFr: true, nameAr: true, nameEn: true },
     orderBy: { nameFr: 'asc' },
@@ -49,6 +49,8 @@ export type AdminProvider = {
   name: string;
   email: string;
   phone: string | null;
+  // The profile photo of the account, or null. An admin can remove it (lib/admin/avatar.ts).
+  avatarUrl: string | null;
   delegation: string;
   bio: string;
   categories: { slug: string; nameFr: string; nameAr: string; nameEn: string }[];
@@ -66,6 +68,7 @@ function toAdminProvider(row: ProviderRow): AdminProvider {
     name: row.user.name,
     email: row.user.email,
     phone: row.user.phone,
+    avatarUrl: row.user.avatarUrl,
     delegation: row.delegation,
     bio: row.bio,
     categories: row.categories,

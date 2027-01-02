@@ -62,6 +62,10 @@ vi.mock('@/lib/prisma', () => {
         return { count: hits.length };
       },
     },
+    bookingMessage: {
+      findMany: async () => [],
+      deleteMany: async () => ({ count: 0 }),
+    },
     chatMessage: { deleteMany: async () => ({ count: 0 }) },
     chatConversation: { deleteMany: async () => ({ count: 0 }) },
     notification: { deleteMany: async () => ({ count: 0 }) },
